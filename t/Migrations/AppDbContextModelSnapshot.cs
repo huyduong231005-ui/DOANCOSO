@@ -246,6 +246,12 @@ namespace t.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("DiaChi");
 
+                    b.Property<bool>("AllowsPets")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("ChoPhepThuCung");
+
                     b.Property<DateTime?>("ApprovedAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("NgayDuyet");
@@ -257,6 +263,12 @@ namespace t.Migrations
                     b.Property<double>("Area")
                         .HasColumnType("double precision")
                         .HasColumnName("DienTich");
+
+                    b.Property<DateOnly>("AvailableFrom")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("date")
+                        .HasColumnName("NgayCoTheVaoO")
+                        .HasDefaultValueSql("CURRENT_DATE");
 
                     b.Property<int>("Bathrooms")
                         .HasColumnType("integer")
@@ -312,10 +324,24 @@ namespace t.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("TangId");
 
+                    b.Property<int?>("FloorNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("SoTang");
+
+                    b.Property<int>("FurnishingLevel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("MucNoiThat");
+
                     b.Property<string>("HostId")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("ChuNhaId");
+
+                    b.Property<int?>("HouseDirection")
+                        .HasColumnType("integer")
+                        .HasColumnName("HuongNha");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -333,6 +359,18 @@ namespace t.Migrations
                         .HasColumnType("double precision")
                         .HasColumnName("KinhDo");
 
+                    b.Property<int>("MaxLeaseMonths")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(12)
+                        .HasColumnName("SoThangThueToiDa");
+
+                    b.Property<int>("MinLeaseMonths")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("SoThangThueToiThieu");
+
                     b.Property<string>("ModerationNote")
                         .HasColumnType("text")
                         .HasColumnName("GhiChuKiemDuyet");
@@ -340,6 +378,12 @@ namespace t.Migrations
                     b.Property<int>("Occupancy")
                         .HasColumnType("integer")
                         .HasColumnName("TinhTrangThue");
+
+                    b.Property<int>("ParkingType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("LoaiChoDauXe");
 
                     b.Property<decimal>("Price")
                         .HasColumnType("decimal(18,0)")
@@ -395,17 +439,23 @@ namespace t.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AvailableFrom");
+
                     b.HasIndex("BuildingId");
 
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("FloorId");
 
+                    b.HasIndex("FurnishingLevel");
+
                     b.HasIndex("HostId");
 
                     b.HasIndex("IsFeatured");
 
                     b.HasIndex("Occupancy");
+
+                    b.HasIndex("ParkingType");
 
                     b.HasIndex("Price");
 
@@ -2221,6 +2271,270 @@ namespace t.Migrations
                     b.ToTable("KhuVuc", (string)null);
                 });
 
+            modelBuilder.Entity("t.Models.Entities.RentalPreferenceAmenity", b =>
+                {
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("integer")
+                        .HasColumnName("HoSoNhuCauThueId");
+
+                    b.Property<int>("AmenityId")
+                        .HasColumnType("integer")
+                        .HasColumnName("TienIchId");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayTao");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiTao");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuoc");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayCapNhat");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiCapNhat");
+
+                    b.HasKey("ProfileId", "AmenityId");
+
+                    b.HasIndex("AmenityId");
+
+                    b.ToTable("HoSoNhuCauThue_TienIch", (string)null);
+                });
+
+            modelBuilder.Entity("t.Models.Entities.RentalPreferenceCategory", b =>
+                {
+                    b.Property<int>("ProfileId")
+                        .HasColumnType("integer")
+                        .HasColumnName("HoSoNhuCauThueId");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("integer")
+                        .HasColumnName("DanhMucId");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayTao");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiTao");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayCapNhat");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiCapNhat");
+
+                    b.HasKey("ProfileId", "CategoryId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("HoSoNhuCauThue_DanhMuc", (string)null);
+                });
+
+            modelBuilder.Entity("t.Models.Entities.RentalPreferenceProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("Id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool?>("AllowsPets")
+                        .HasColumnType("boolean")
+                        .HasColumnName("CanChoPhepThuCung");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayTao");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiTao");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayXoa");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiXoa");
+
+                    b.Property<int?>("FurnishingLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("MucNoiThat");
+
+                    b.Property<int?>("HouseDirection")
+                        .HasColumnType("integer")
+                        .HasColumnName("HuongNha");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("DaXoa");
+
+                    b.Property<double?>("MaxArea")
+                        .HasColumnType("double precision")
+                        .HasColumnName("DienTichToiDa");
+
+                    b.Property<double?>("MaxDistanceKm")
+                        .HasColumnType("double precision")
+                        .HasColumnName("BanKinhToiDaKm");
+
+                    b.Property<int?>("MaxFloor")
+                        .HasColumnType("integer")
+                        .HasColumnName("TangToiDa");
+
+                    b.Property<int?>("MaxLeaseMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("SoThangThueToiDa");
+
+                    b.Property<decimal?>("MaxPrice")
+                        .HasColumnType("decimal(18,0)")
+                        .HasColumnName("GiaToiDa");
+
+                    b.Property<double?>("MinArea")
+                        .HasColumnType("double precision")
+                        .HasColumnName("DienTichToiThieu");
+
+                    b.Property<int?>("MinBedrooms")
+                        .HasColumnType("integer")
+                        .HasColumnName("SoPhongNguToiThieu");
+
+                    b.Property<int?>("MinFloor")
+                        .HasColumnType("integer")
+                        .HasColumnName("TangToiThieu");
+
+                    b.Property<int?>("MinLeaseMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("SoThangThueToiThieu");
+
+                    b.Property<decimal?>("MinPrice")
+                        .HasColumnType("decimal(18,0)")
+                        .HasColumnName("GiaToiThieu");
+
+                    b.Property<DateOnly?>("MoveInDate")
+                        .HasColumnType("date")
+                        .HasColumnName("NgayDuKienVaoO");
+
+                    b.Property<int?>("ParkingType")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiChoDauXe");
+
+                    b.Property<string>("PreferredAddress")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("DiaChiUuTien");
+
+                    b.Property<double?>("PreferredLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("ViDoUuTien");
+
+                    b.Property<double?>("PreferredLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("KinhDoUuTien");
+
+                    b.Property<int?>("RegionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("KhuVucId");
+
+                    b.Property<bool>("RequireAreaRange")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocDienTich");
+
+                    b.Property<bool>("RequireBedrooms")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocPhongNgu");
+
+                    b.Property<bool>("RequireCategoryMatch")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocLoaiHinh");
+
+                    b.Property<bool>("RequireDirection")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocHuongNha");
+
+                    b.Property<bool>("RequireFloorRange")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocKhoangTang");
+
+                    b.Property<bool>("RequireFurnishing")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocNoiThat");
+
+                    b.Property<bool>("RequireLeaseRange")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocThoiHanThue");
+
+                    b.Property<bool>("RequireMaxDistance")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocKhoangCach");
+
+                    b.Property<bool>("RequireMoveInDate")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocNgayVaoO");
+
+                    b.Property<bool>("RequireParking")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocDauXe");
+
+                    b.Property<bool>("RequirePets")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocThuCung");
+
+                    b.Property<bool>("RequirePriceRange")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocKhoangGia");
+
+                    b.Property<bool>("RequireRegion")
+                        .HasColumnType("boolean")
+                        .HasColumnName("BatBuocKhuVuc");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bytea")
+                        .HasColumnName("PhienBan");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayCapNhat");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiCapNhat");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("NguoiDungId");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RegionId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("HoSoNhuCauThue", (string)null);
+                });
+
             modelBuilder.Entity("t.Models.Entities.Review", b =>
                 {
                     b.Property<int>("Id")
@@ -3008,6 +3322,62 @@ namespace t.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("t.Models.Entities.RentalPreferenceAmenity", b =>
+                {
+                    b.HasOne("t.Models.Entities.Amenity", "Amenity")
+                        .WithMany()
+                        .HasForeignKey("AmenityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("t.Models.Entities.RentalPreferenceProfile", "Profile")
+                        .WithMany("Amenities")
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Amenity");
+
+                    b.Navigation("Profile");
+                });
+
+            modelBuilder.Entity("t.Models.Entities.RentalPreferenceCategory", b =>
+                {
+                    b.HasOne("t.Models.Entities.Category", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("t.Models.Entities.RentalPreferenceProfile", "Profile")
+                        .WithMany("Categories")
+                        .HasForeignKey("ProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Profile");
+                });
+
+            modelBuilder.Entity("t.Models.Entities.RentalPreferenceProfile", b =>
+                {
+                    b.HasOne("t.Models.Entities.Region", "Region")
+                        .WithMany()
+                        .HasForeignKey("RegionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("t.Models.Entities.AppUser", "User")
+                        .WithOne("RentalPreferenceProfile")
+                        .HasForeignKey("t.Models.Entities.RentalPreferenceProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Region");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("t.Models.Entities.Review", b =>
                 {
                     b.HasOne("t.Models.Entities.Apartment", "Apartment")
@@ -3113,6 +3483,8 @@ namespace t.Migrations
 
                     b.Navigation("ManagedBuildings");
 
+                    b.Navigation("RentalPreferenceProfile");
+
                     b.Navigation("Reviews");
                 });
 
@@ -3172,6 +3544,13 @@ namespace t.Migrations
                     b.Navigation("Apartments");
 
                     b.Navigation("Projects");
+                });
+
+            modelBuilder.Entity("t.Models.Entities.RentalPreferenceProfile", b =>
+                {
+                    b.Navigation("Amenities");
+
+                    b.Navigation("Categories");
                 });
 
             modelBuilder.Entity("t.Models.Entities.UtilityType", b =>

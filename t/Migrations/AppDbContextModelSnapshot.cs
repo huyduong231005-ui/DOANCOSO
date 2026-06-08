@@ -2201,6 +2201,81 @@ namespace t.Migrations
                     b.ToTable("AnhDuAn", (string)null);
                 });
 
+            modelBuilder.Entity("t.Models.Entities.RecurringCharge", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("Id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,0)")
+                        .HasColumnName("SoTien");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayTao");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiTao");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayXoa");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiXoa");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("MoTa");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("DangApDung");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("DaXoa");
+
+                    b.Property<int>("LeaseId")
+                        .HasColumnType("integer")
+                        .HasColumnName("HopDongId");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bytea")
+                        .HasColumnName("PhienBan");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("ThuTu");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayCapNhat");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiCapNhat");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LeaseId");
+
+                    b.ToTable("PhiDinhKy", (string)null);
+                });
+
             modelBuilder.Entity("t.Models.Entities.Region", b =>
                 {
                     b.Property<int>("Id")
@@ -3322,6 +3397,17 @@ namespace t.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("t.Models.Entities.RecurringCharge", b =>
+                {
+                    b.HasOne("t.Models.Entities.Lease", "Lease")
+                        .WithMany("RecurringCharges")
+                        .HasForeignKey("LeaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lease");
+                });
+
             modelBuilder.Entity("t.Models.Entities.RentalPreferenceAmenity", b =>
                 {
                     b.HasOne("t.Models.Entities.Amenity", "Amenity")
@@ -3523,6 +3609,8 @@ namespace t.Migrations
                     b.Navigation("Invoices");
 
                     b.Navigation("MaintenanceRequests");
+
+                    b.Navigation("RecurringCharges");
 
                     b.Navigation("UtilityReadings");
                 });

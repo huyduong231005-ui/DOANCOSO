@@ -809,6 +809,24 @@ namespace t.Migrations
                         .HasColumnType("character varying(450)")
                         .HasColumnName("NguoiTao");
 
+                    b.Property<int>("DefaultBillingDay")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("NgayChotKyMacDinh");
+
+                    b.Property<int>("DefaultLateFeeAfterDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(7)
+                        .HasColumnName("SoNgayTreHanMacDinh");
+
+                    b.Property<int>("DefaultLateFeePercent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(5)
+                        .HasColumnName("PhanTramPhiTreMacDinh");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("NgayXoa");

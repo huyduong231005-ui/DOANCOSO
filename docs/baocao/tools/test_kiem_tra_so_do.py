@@ -10,22 +10,7 @@ ALL = sd.diagrams()
 def run(mutate):
     ds = copy.deepcopy(ALL)
     mutate({d["name"]: d for d in ds})
-    kt.ERRORS.clear()
-    for d in ds:
-        if d["kind"] == "activity":
-            kt.check_activity(d)
-        elif d["kind"] == "sequence":
-            kt.check_sequence(d)
-        elif d["kind"] == "usecase":
-            kt.check_usecase(d)
-        elif d["kind"] == "erd":
-            kt.check_overlaps(d, ("entity",))
-            kt.check_rd(d)
-    kt.check_erds([d for d in ds if d["kind"] == "class" and "ERD" in d["name"]])
-    kt.check_classes([d for d in ds if d["kind"] == "class" and "ERD" not in d["name"]])
-    kt.check_attributes([d for d in ds if d["kind"] == "class" and "ERD" in d["name"]],
-                        [d for d in ds if d["kind"] == "class" and "ERD" not in d["name"]])
-    return list(kt.ERRORS)
+    return kt.check_all(ds)
 
 
 def find(prefix, ds):
@@ -49,13 +34,24 @@ def diamond_to_diamond(ds):
 
 
 def rd_crossing_lines(ds):
-    import so_do_v2 as sd
     d = find("Hinh 2.2", ds)
-    r = sd.Rd("x", "x", "x")
-    r.nodes, r.keys = d["nodes"], {n["key"] for n in d["nodes"]}
-    for e in d["edges"]:
-        if e["from"] == "YeuCauBaoTri" and e["to"] == "AnhYeuCau":
-            e["points"] = r.anchor("YeuCauBaoTri", "AnhYeuCau")   # đường thẳng cắt đường người báo
+    e = next(e for e in d["edges"] if e["from"] == "CanHo" and e["to"] == "HoaDon")
+    e["points"] = [[1340, 300], [1050, 300], [1050, 640]]   # cắt đường khu vực chung của toà
+
+
+def use_case_line_through_ellipse(ds):
+    d = find("Hinh 1.6", ds)
+    e = next(e for e in d["edges"] if e["from"] == "ktv" and e["to"] == "uc15")
+    e.pop("points")          # đường thẳng từ kỹ thuật viên xuyên qua UC16
+
+
+def isolated_entity(ds):
+    d = find("Hinh 2.1", ds)
+    d["edges"] = [e for e in d["edges"] if "NHAT_KY_HE_THONG" not in (e["from"], e["to"])]
+
+
+def tiny_text(ds):
+    find("Hinh 2.1", ds)["fontSize"] = 8
 
 
 def message_without_activation(ds):
@@ -99,6 +95,7 @@ def test_each_injected_bug_is_caught():
                            (composite_on_restrict, "hợp thành"), (wrong_cardinality, "MucUuTien"),
                            (internal_use_case, "bước nội bộ"), (stale_attribute, "SoLuongTang"),
                            (diamond_to_diamond, "hai hình thoi"), (rd_crossing_lines, "cắt đường"),
+                           (use_case_line_through_ellipse, "đi xuyên"), (isolated_entity, "đứng lẻ"), (tiny_text, "chữ chỉ còn"),
                            (rd_missing_key, "thiếu khoá LoaiDichVuId")]:
         errs = run(mutate)
         assert any(needle in e for e in errs), (mutate.__name__, errs)
@@ -107,4 +104,4 @@ def test_each_injected_bug_is_caught():
 if __name__ == "__main__":
     test_clean()
     test_each_injected_bug_is_caught()
-    print("ok: sơ đồ sạch, 9/9 lỗi cấy đều bị bắt")
+    print("ok: sơ đồ sạch, 12/12 lỗi cấy đều bị bắt")

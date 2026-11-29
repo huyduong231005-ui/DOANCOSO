@@ -146,12 +146,10 @@ def danh_so_lai(body, set_text):
 # ====================================================================== UC03, UC16 về Chương 1
 # Hình use case chi tiết đặt ngay trên bảng đặc tả; đặc tả bỏ phần hình đã thể hiện (tác nhân, quan hệ include/extend).
 MO_TA_UC = {
-    "UC03": "Hình 3.2: cư dân luôn nhập mô tả và chọn nơi xảy ra sự cố (khu vực chung thì ghi thêm vị trí); chọn "
-            "loại, mức ưu tiên và đính kèm ảnh là tuỳ chọn. UC03 luôn bao gồm UC07 Phân loại sự cố, trong đó Mô hình "
-            "AI xác định loại, mức ưu tiên và nhận diện sự cố nguy hiểm, và UC08 Điều phối sự cố, trong đó hệ thống "
-            "luôn tìm kỹ thuật viên phù hợp. Giao việc là phần mở rộng, chỉ xảy ra khi có thợ phù hợp và mô tả rõ; đã "
-            "giao thì luôn gửi thư thông báo giao việc qua Dịch vụ email. Không giao được thì báo quản lý phân công; "
-            "sự cố khẩn cấp thì báo thêm quản lý.",
+    "UC03": "Hình 3.2: cư dân luôn nhập mô tả, chọn nơi xảy ra sự cố (khu vực chung thì ghi thêm vị trí) và xem kết quả "
+            "tiếp nhận; chọn loại, mức ưu tiên và đính kèm ảnh là tuỳ chọn. Mô hình AI tham gia khi hệ thống phân loại, "
+            "Dịch vụ email tham gia khi hệ thống gửi thư; hai bước này nằm trong luồng chính và luồng thay thế của bảng đặc "
+            "tả bên dưới.",
     "UC16": "Hình 3.4: kỹ thuật viên xem việc được giao (có thể mở chi tiết từng yêu cầu), bắt đầu rồi hoàn tất xử "
             "lý; hoàn tất luôn ghi kết quả, có thể kèm ảnh nghiệm thu. Tạm dừng (luôn ghi lý do) và tiếp tục xử lý chỉ "
             "xảy ra khi phải chờ vật tư hoặc hẹn lịch.",
@@ -163,9 +161,9 @@ DAC_TA_UC = {
                            "cầu”."]),
         ("Luồng chính", ["1. Cư dân nhập tiêu đề, mô tả; chọn trong căn hoặc khu vực chung; có thể chọn loại và mức "
                          "ưu tiên.",
-                         "2. Hệ thống phân loại (UC07) và gộp với lựa chọn của cư dân (BR-SC-09).",
+                         "2. Hệ thống nhờ Mô hình AI phân loại và gộp với lựa chọn của cư dân (BR-SC-09).",
                          "3. Hệ thống cấp số yêu cầu, tính hạn SLA, lưu yêu cầu, ảnh và dòng lịch sử đầu.",
-                         "4. Hệ thống điều phối (UC08): giao thợ đúng chuyên môn ít việc nhất, gửi thư giao việc "
+                         "4. Hệ thống điều phối: giao thợ đúng chuyên môn ít việc nhất, gửi thư giao việc "
                          "(BR-SC-12).",
                          "5. Cư dân thấy chi tiết yêu cầu."]),
         ("Luồng thay thế", ["Ở bước 2, nếu AI không phản hồi trong thời gian chờ: giữ lựa chọn của cư dân, cảnh báo quản trị "
@@ -237,10 +235,10 @@ def dua_uc_ve_chuong1(body, set_text, new_p):
         mo_ta_cu.getparent().remove(mo_ta_cu)
         tcap = next(p for p in body.iter(qn("w:p")) if "Đặc tả " + ma + " –" in _text(p) and _kieu(p) == "ChuthichBang")
         tcap.addprevious(new_p("Noidung", MO_TA_UC[ma]))
-        tcap.addprevious(fig)
-        tcap.addprevious(cap)
         tbl = tcap.getnext()
         assert tbl.tag == qn("w:tbl"), ma
+        tbl.addnext(fig)          # hình trang ngang đặt sau bảng đặc tả để trang trước không bỏ trống
+        fig.addnext(cap)
         moi = dict(DAC_TA_UC[ma])
         for tr in tbl.findall(qn("w:tr"))[1:]:
             tcs = tr.findall(qn("w:tc"))
@@ -327,10 +325,14 @@ DOAN_UC_MOI = {   # đoạn bắt đầu bằng ... -> nội dung mới (số h�
 
 
 SUA_SAU_DA_AP = set()   # câu nguồn của SUA_SAU đã gặp; câu không gặp được in ra để không trượt im lặng
-SUA_SAU = [   # thay chuỗi con trên mọi đoạn (kể cả ô bảng) trừ mục lục; chạy trong bo_muc_uc_chuong3, trước DAN_THAY
+SUA_SAU = [
+    ("qwen3-suco4", "qwen3-suco5"),      # mô hình ứng dụng dùng từ 29/11   # thay chuỗi con trên mọi đoạn (kể cả ô bảng) trừ mục lục; chạy trong bo_muc_uc_chuong3, trước DAN_THAY
     # Tuần 9: bỏ cột quản lý toà và người tải ảnh (không quy tắc nào dùng)
     # Rà sơ đồ 27/11: tầng đã gộp vào căn; chữ theo các hình đã sửa
     # Rà toàn bài 27/11
+    ("AI phân loại loại, mức ưu tiên, nguy hiểm, câu hỏi lại, nhóm xử lý",
+     "AI xác định loại sự cố, mức ưu tiên, nguy hiểm, câu hỏi lại, nhóm xử lý"),
+    ("Mỗi yêu cầu sự cố đi qua tám trạng thái như", "Yêu cầu sự cố có tám trạng thái, vẽ ở"),
     ("mô hình hoá dữ liệu xây dựng một hệ thống", "mô hình hoá dữ liệu để xây dựng một hệ thống"),
     ("Gửi thư giao việc, thư cần phân công, thư cảnh báo",
      "Gửi thư mời cư dân, thư giao việc, thư cần phân công, thư cảnh báo, nhắc hạn thanh toán"),
@@ -342,7 +344,9 @@ SUA_SAU = [   # thay chuỗi con trên mọi đoạn (kể cả ô bảng) trừ
      "nghiệp vụ, cũng đã sửa: quản lý giao việc bằng tay thì thợ không nhận thư giao việc; yêu cầu bị mở lại rồi hoàn "
      "tất lần nữa thì lập thêm một hoá đơn phí sửa chữa, tức thu tiền cư dân hai lần (nay mỗi yêu cầu chỉ có một hoá "
      "đơn chưa huỷ, BR-SC-14). Sau đó 127 kiểm thử tự động đều đạt; tình huống hoàn tất hai lần được thử lại trên "
-     "trình duyệt."),
+     "trình duyệt. Lần rà ngày 29/11/2026 sửa thêm hai chỗ: thợ hoàn tất xong thì quản lý không còn chỗ thu phí sửa "
+     "chữa, nay thu được ở yêu cầu Đã xử lý hoặc Đã đóng (UC08), mỗi yêu cầu một lần; nhật ký được nối khoá ngoại tới "
+     "người thao tác. Lần chạy này 128 kiểm thử tự động đều đạt, cả trên bộ nhớ và trên PostgreSQL."),
     # Hoá đơn phí sửa chữa nối với yêu cầu sự cố (khoá ngoại YeuCauBaoTriId của HoaDon)
     ("Một yêu cầu xảy ra tại một căn hoặc ở khu vực chung của một toà, không đồng thời cả hai.",
      "Một yêu cầu xảy ra tại một căn hoặc ở khu vực chung của một toà, không đồng thời cả hai. Hoá đơn phí sửa chữa "
@@ -353,27 +357,22 @@ SUA_SAU = [   # thay chuỗi con trên mọi đoạn (kể cả ô bảng) trừ
      "đơn phí sửa chữa nối với YeuCauBaoTri sinh ra nó (phiSuaChua)."),
     ("Đánh giá từ 1 đến 5; chi phí sửa chữa không âm; số yêu cầu không trùng.",
      "Đánh giá từ 1 đến 5; chi phí sửa chữa không âm; số yêu cầu không trùng; mỗi yêu cầu có nhiều nhất một hoá "
-     "đơn phí sửa chữa chưa huỷ, nên mở lại rồi hoàn tất lần nữa không thu tiền hai lần."),
+     "đơn phí sửa chữa chưa huỷ, do quản lý lập khi hoàn tất hoặc sau khi thợ hoàn tất; mở lại rồi hoàn tất lần nữa "
+     "không thu tiền hai lần."),
     ("CHECK (RB05), UNIQUE (SoYeuCau)", "CHECK (RB05), UNIQUE (SoYeuCau), UNIQUE có điều kiện (YeuCauBaoTriId)"),
     ("Khu – Toà – Tầng – Căn", "Khu – Toà – Căn hộ"),
-    ("UC08 “Điều phối sự cố” (tác nhân phụ Dịch vụ email).",
-     "UC08 “Điều phối sự cố” (tác nhân phụ Dịch vụ email). UC11 “Phân công xử lý sự cố” cũng gửi thư giao việc qua "
-     "Dịch vụ email khi quản lý giao tay; UC16 luôn bao gồm UC15 “Xem việc được giao”."),
-    ("Không giao được thì báo quản lý phân công; sự cố khẩn cấp thì báo thêm quản lý.",
-     "Mô tả mơ hồ thì báo quản lý hỏi lại cư dân; không có thợ phù hợp thì báo quản lý phân công; sự cố khẩn cấp "
-     "thì báo thêm quản lý."),
     ("kỹ thuật viên xem việc được giao (có thể mở chi tiết từng yêu cầu), bắt đầu rồi hoàn tất xử lý; hoàn tất luôn",
      "kỹ thuật viên luôn xem việc được giao (có thể mở chi tiết từng yêu cầu); bắt đầu và hoàn tất xử lý là phần mở "
      "rộng vì mỗi lần cập nhật chỉ làm một bước; hoàn tất luôn"),
-    ("vì nhật ký phải giữ cả thao tác trên dòng đã bị xoá.",
-     "vì nhật ký phải giữ cả thao tác trên dòng đã bị xoá; người thao tác chỉ được ghi mã (NguoiThaoTacId), không "
-     "thành khoá ngoại."),
+    ("NhatKyHeThong ghi mọi thay đổi dữ liệu; không có khoá ngoại tới bảng khác (giữ được nhật ký kể cả khi người dùng bị "
+     "xoá) nên đứng riêng.",
+     "NhatKyHeThong ghi mọi thay đổi dữ liệu và nối với NguoiDung đã thao tác. Bội số phía người dùng là 0..1: thao tác do "
+     "tác vụ nền làm không có người, và xoá một tài khoản thì nhật ký của người đó vẫn được giữ."),
+    ("gồm bốn làn: cư dân, hệ thống web, dịch vụ phân loại AI và dịch vụ email.",
+     "từ lúc cư dân gửi tới lúc yêu cầu được lưu; AI tắt hoặc trả lời sai thì giữ lựa chọn của cư dân. Hình 3.15 là phần "
+     "điều phối chạy ngay sau khi lưu. Đã giao thợ mà sự cố ở mức Khẩn cấp thì thư được gửi cho cả thợ và quản lý."),
     ("khu vực chung của 0..1 toà (toaNha), có người báo",
      "khu vực chung của 0..1 toà (toaNha), đúng một trong hai nơi (ghi chú {xor}), có người báo"),
-    ("NhatKyHeThong ghi mọi thay đổi dữ liệu; không có khoá ngoại", "NhatKyHeThong ghi mọi thay đổi dữ liệu và mã người thao tác; không có khoá ngoại"),
-    ("gồm bốn làn: cư dân, hệ thống web, dịch vụ phân loại AI và dịch vụ email.",
-     "gồm bốn làn: cư dân, hệ thống web, dịch vụ phân loại AI và dịch vụ email. Đã giao thợ mà sự cố ở mức Khẩn "
-     "cấp thì thư được gửi cho cả thợ và quản lý để theo dõi."),
     (" Một người dùng có thể là quản lý của nhiều toà (quan hệ quanLy) và có thể có nhiều lần cư trú (CuTru).",
      " Một người dùng có thể có nhiều lần cư trú (CuTru)."),
     ("; mỗi ảnh, mỗi dòng lịch sử ghi người tải lên hoặc người thực hiện.", "; mỗi dòng lịch sử ghi người thực hiện."),
@@ -582,7 +581,7 @@ def sua_gach_dau_dong(body):
 # câu kiểm tra đủ 56 cặp trạng thái là kết quả kiểm thử nên chuyển sang mục 4.5.2.
 DOAN_TUAN_TU = ("Ba sơ đồ tuần tự mô tả ba chức năng chính: cư dân báo sự cố có AI phân loại, kỹ thuật viên hoàn tất "
                 "xử lý, và quản lý duyệt xác nhận chuyển khoản của cư dân. Bước điều phối sau khi lưu yêu cầu đã thể "
-                "hiện ở sơ đồ hoạt động (Hình 3.7). Khung opt là đoạn chỉ chạy khi điều kiện đúng, khung alt là các "
+                "hiện ở sơ đồ hoạt động (Hình 3.15). Khung opt là đoạn chỉ chạy khi điều kiện đúng, khung alt là các "
                 "nhánh loại trừ nhau; thông điệp nét đứt là giá trị trả về.")
 CAU_56_CAP = (" Ngoài ra, bảng chuyển trạng thái được kiểm tra trên đủ 56 cặp trạng thái (từ, sang): 11 cặp được phép, "
               "45 cặp bị chặn; bắt đầu xử lý khi chưa có người phụ trách, hoặc hoàn tất khi chưa ghi kết quả, cũng bị "
@@ -600,6 +599,12 @@ def gon_chuong3(body, set_text):
     for el in (mo_ta, hinh, cap):
         el.getparent().remove(el)
     set_text(next(p for p in ps if _text(p).startswith("Bốn sơ đồ tuần tự mô tả")), DOAN_TUAN_TU)
+    # Lời mô tả ba hình đứng liền nhau, hình trang ngang theo sau, để không có trang chỉ vài dòng chữ.
+    neo = next(p for p in ps if _text(p).startswith("Hình 3.11: "))
+    for dau in ("Hình 3.13: ", "Hình 3.14: "):
+        p = next(p for p in ps if _text(p).startswith(dau))
+        neo.addnext(p)
+        neo = p
     # 2. Bỏ mục "Kết quả tuần 4 và việc tiếp theo" (từ tiêu đề tới trước CHƯƠNG 4).
     dau = next(p for p in ps if re.match(r"3\.\d\. Kết quả tuần 4", _text(p)))
     el = dau
@@ -660,7 +665,7 @@ DAN_THAY = [   # (chuỗi cũ, chuỗi mới) trong đoạn văn, áp một lầ
      "liên kết ứng với một khoá ngoại; mỗi thông điệp tuần tự gọi thao tác có trong lớp nhận; mỗi quy tắc nghiệp vụ có "
      "ràng buộc hoặc bước kiểm tra tương ứng.",
      "Các mô hình được đối chiếu chéo: hai use case trọng tâm có đặc tả (Bảng 1.13, 1.14) và sơ đồ tuần tự tương ứng "
-     "(Hình 3.4, 3.5), các bước của hai sơ đồ này khớp với luồng chính trong đặc tả và sơ đồ hoạt động; mỗi lớp nghiệp vụ "
+     "(Hình 3.5, 3.6), các bước của hai sơ đồ này khớp với luồng chính trong đặc tả và sơ đồ hoạt động; mỗi lớp nghiệp vụ "
      "ứng với một bảng, mỗi liên kết ứng với một khoá ngoại hoặc bảng trung gian; mỗi quy "
      "tắc nghiệp vụ có ràng buộc hoặc bước kiểm tra tương ứng (Bảng 1.8)."),
     ("Khung opt là đoạn chỉ chạy khi điều kiện đúng,", "Đối tượng có dấu “:” là bộ phận xử lý của ứng dụng (Hình "
@@ -721,7 +726,12 @@ def sua_muc_tinh_chat(body, set_text):
 
 # Sửa một ô theo (bảng, dòng, cột) khi chữ trong ô lặp ở nhiều dòng, không thay chuỗi được.
 O_THEO_DONG = [   # (chữ trong chú thích bảng, ô đầu của dòng, số thứ tự cột, chữ mới hoặc (chữ cũ, chữ mới))
+    ("Yêu cầu chức năng, mức ưu tiên", "FR-05", 2, "UC03"),      # phân loại, điều phối là bước trong UC03
+    ("Yêu cầu chức năng, mức ưu tiên", "FR-06", 2, "UC03"),
+    ("Yêu cầu chức năng, mức ưu tiên", "FR-10", 2, "UC04, UC05, UC06, UC07"),
+    ("Yêu cầu chức năng, mức ưu tiên", "FR-13", 2, "UC08, UC17, UC18"),
     ("Yêu cầu chức năng, mức ưu tiên", "FR-03", 3, "Quản lý, Cư dân"),   # UC02 (kích hoạt tài khoản) do cư dân làm
+    ("Thiết kế đáp ứng các tính chất", "Tính an toàn và bảo mật", 2, "2.3, 4.2"),   # phân quyền, mật khẩu thử ở 4.2
     ("Thành phần kiến trúc", "Gửi email", 2, ("Gửi thư giao việc, theo dõi, cảnh báo; khi chưa cấu hình SMTP thì chỉ ghi "
      "nội dung thư", "Gửi thư mời, giao việc, cảnh báo, nhắc hạn; chưa cấu hình SMTP thì chỉ ghi thư")),
 ]

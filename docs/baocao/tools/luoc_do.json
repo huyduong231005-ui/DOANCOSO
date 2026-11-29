@@ -1055,8 +1055,8 @@
     "type": "varchar(36)",
     "null": true,
     "pk": false,
-    "fk": null,
-    "on_delete": null,
+    "fk": "NguoiDung",
+    "on_delete": "SET NULL",
     "unique": false,
     "generated": false
    },

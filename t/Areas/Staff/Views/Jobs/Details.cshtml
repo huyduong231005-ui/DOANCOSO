@@ -110,7 +110,7 @@
                     @foreach (var (h, from) in MaintenanceStatusChange.WithFrom(Model.History))
                     {
                         <div class="row">
-                            <span>@(from == null ? "Tạo yêu cầu" : from == h.ToStatus ? "Giao việc" : h.ToStatus.Vi())@(h.Note != null && from != null ? " · " + h.Note : "")</span>
+                            <span>@(from == null ? "Tạo yêu cầu" : from == h.ToStatus ? (h.Note?.StartsWith("Giao cho") == true ? "Giao việc" : "Ghi nhận") : h.ToStatus.Vi())@(h.Note != null && from != null ? " · " + h.Note : "")</span>
                             <span class="muted no-wrap">@Local(h.ChangedAt)</span>
                         </div>
                     }

@@ -10,7 +10,8 @@ namespace t.Infrastructure.Maintenance;
 
 /// <summary>
 /// Cảnh báo quá hạn SLA: định kỳ tìm yêu cầu còn mở đã qua hạn hoàn tất mà chưa được báo, gửi một thư tổng hợp
-/// cho quản lý (không có quản lý thì gửi quản trị) và ghi một dòng lịch sử làm dấu "đã báo".
+/// cho quản lý (không có quản lý thì gửi quản trị) và ghi một dòng lịch sử làm dấu "đã báo". Cùng lượt, đóng các yêu
+/// cầu đã xử lý mà cư dân không phản hồi (BR-SC-15).
 /// </summary>
 public class MaintenanceOverdueAlertService : BackgroundService
 {
@@ -39,8 +40,12 @@ public class MaintenanceOverdueAlertService : BackgroundService
             try
             {
                 using var scope = _services.CreateScope();
-                var count = await RunOnceAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(),
-                    scope.ServiceProvider.GetRequiredService<IEmailSender>(), DateTime.UtcNow, stoppingToken);
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                // Đóng trước, gửi thư sau: máy chủ thư hỏng không được giữ lại việc đóng yêu cầu.
+                var closed = await CloseUnconfirmedAsync(db, DateTime.UtcNow, stoppingToken);
+                if (closed > 0) _log.LogInformation("Auto-closed {Count} unconfirmed maintenance requests", closed);
+                var count = await RunOnceAsync(db, scope.ServiceProvider.GetRequiredService<IEmailSender>(),
+                    DateTime.UtcNow, stoppingToken);
                 if (count > 0) _log.LogInformation("Overdue alert sent for {Count} maintenance requests", count);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -94,6 +99,29 @@ public class MaintenanceOverdueAlertService : BackgroundService
             });
         await db.SaveChangesAsync(ct);
         return due.Count;
+    }
+
+    /// <summary>Đóng yêu cầu đã xử lý quá <see cref="MaintenanceWorkflow.ConfirmDays"/> ngày mà cư dân không xác nhận. Trả số yêu cầu đã đóng.</summary>
+    public static async Task<int> CloseUnconfirmedAsync(AppDbContext db, DateTime nowUtc, CancellationToken ct = default)
+    {
+        var limit = nowUtc.AddDays(-MaintenanceWorkflow.ConfirmDays);
+        // Mốc là lần "đã xử lý" gần nhất: yêu cầu bị mở lại rồi xử lý lại thì đếm lại từ đầu.
+        var ids = await db.MaintenanceRequests
+            .Where(r => r.Status == MaintenanceStatus.Resolved)
+            .Where(r => r.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved).Max(h => (DateTime?)h.ChangedAt) < limit)
+            .Select(r => r.Id)
+            .ToListAsync(ct);
+        var workflow = new MaintenanceWorkflow(db);
+        var closed = 0;
+        foreach (var id in ids)
+        {
+            // Nạp lại từng yêu cầu: xung đột ở một yêu cầu xoá bộ theo dõi, không được kéo theo yêu cầu khác.
+            var r = await db.MaintenanceRequests.FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (r != null && await workflow.TransitionAsync(r, MaintenanceStatus.Closed, WorkflowActor.System, null,
+                    $"Quá {MaintenanceWorkflow.ConfirmDays} ngày không có phản hồi, hệ thống tự đóng", ct: ct) == null)
+                closed++;
+        }
+        return closed;
     }
 
     private static Task<List<string>> RecipientsAsync(AppDbContext db, string role, CancellationToken ct) =>

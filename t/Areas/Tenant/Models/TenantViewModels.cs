@@ -41,7 +41,7 @@ public class TenantMaintenanceRow
 public class CreateMaintenanceVm
 {
     [Required, StringLength(200)] public string Title { get; set; } = string.Empty;
-    [Required] public string Description { get; set; } = string.Empty;
+    [Required, StringLength(2000)] public string Description { get; set; } = string.Empty;
     public MaintenanceCategory Category { get; set; } = MaintenanceCategory.Other;
     public MaintenancePriority Priority { get; set; } = MaintenancePriority.Medium;
     public string? PhotoUrls { get; set; }

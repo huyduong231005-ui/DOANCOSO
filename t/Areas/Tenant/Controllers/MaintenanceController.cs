@@ -66,6 +66,7 @@ public class MaintenanceController : TenantBaseController
         if (r == null) return NotFound();
         SetBreadcrumb(("Báo sự cố", Url.Action(nameof(Index))), (r.RequestNumber, null));
         ViewBag.NextStatuses = MaintenanceWorkflow.NextStatuses(r, WorkflowActor.Resident, CurrentUserId);
+        ViewBag.PendingQuestion = PendingQuestion(r);
         return View(r);
     }
 
@@ -103,7 +104,7 @@ public class MaintenanceController : TenantBaseController
         }
 
         var triage = await _triage.TriageAsync(input.Description, HttpContext.RequestAborted);
-        var (category, priority) = MaintenanceTriageService.Apply(input.Category, input.Priority, triage);
+        var (category, priority) = Classify(input.Description, input.Category, input.Priority, triage);
 
         var req = new MaintenanceRequest
         {
@@ -134,10 +135,51 @@ public class MaintenanceController : TenantBaseController
         await _dispatcher.DispatchAsync(req, triage, aiUnavailable: triage == null && _triage.IsEnabled);
 
         TempData["Success"] = "Đã gửi yêu cầu. Ban quản lý sẽ phản hồi sớm.";
-        if (triage?.FollowUpQuestion != null)
-            TempData["Info"] = "Ban quản lý cần thêm thông tin: " + triage.FollowUpQuestion;
+        if (PendingQuestion(req) != null)
+            TempData["Info"] = "Ban quản lý cần thêm thông tin: " + PendingQuestion(req);
         return RedirectToAction(nameof(Details), new { id = req.Id });
     }
+
+    /// <summary>
+    /// Cư dân trả lời câu hỏi khi mô tả ban đầu quá mơ hồ: nối vào mô tả, phân loại lại trên mô tả đầy đủ rồi điều phối.
+    /// Chỉ nhận khi yêu cầu còn chờ trả lời.
+    /// </summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AddInfo(int id, string? info)
+    {
+        var r = await MyRequests().FirstOrDefaultAsync(x => x.Id == id);
+        if (r == null) return NotFound();
+        var text = $"{r.Description}\n\nBổ sung: {info?.Trim()}";
+        var error = PendingQuestion(r) == null ? "Yêu cầu này không còn chờ bổ sung thông tin."
+            : string.IsNullOrWhiteSpace(info) ? "Ghi nội dung cần bổ sung."
+            : text.Length > 2000 ? "Mô tả sau khi bổ sung dài quá 2000 ký tự, vui lòng viết ngắn lại."
+            : null;
+        if (error == null)
+        {
+            var triage = await _triage.TriageAsync(text, HttpContext.RequestAborted);
+            r.Description = text;
+            r.AiTriageJson = triage?.RawJson;
+            (r.Category, r.Priority) = Classify(text, r.Category, r.Priority, triage);
+            error = await _workflow.SaveAddedInfoAsync(r, CurrentUserId);
+            if (error == null) await _dispatcher.DispatchAsync(r, triage, aiUnavailable: triage == null && _triage.IsEnabled);
+        }
+        if (error == null) TempData["Success"] = "Đã gửi thông tin bổ sung.";
+        else TempData["Danger"] = error;
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private static (MaintenanceCategory, MaintenancePriority) Classify(string description, MaintenanceCategory category,
+        MaintenancePriority priority, MaintenanceTriage? triage)
+    {
+        var (byModel, raised) = MaintenanceTriageService.Apply(category, priority, triage);
+        return HazardRules.Apply(byModel, raised, category, HazardRules.Detect(description), triage != null);
+    }
+
+    /// <summary>Câu hỏi đang chờ cư dân trả lời; null khi đã giao thợ, đã xử lý hoặc sự cố nguy hiểm cần quản lý ngay.</summary>
+    private static string? PendingQuestion(MaintenanceRequest r) =>
+        r.Status == MaintenanceStatus.Open && r.AssignedToId == null && !HazardRules.NeedsManager(HazardRules.Detect(r.Description))
+            ? MaintenanceTriageService.Parse(r.AiTriageJson)?.FollowUpQuestion
+            : null;
 
     /// <summary>Huỷ (trước khi kỹ thuật bắt đầu), xác nhận đã xong (kèm đánh giá) hoặc báo chưa khắc phục.</summary>
     [HttpPost, ValidateAntiForgeryToken]

@@ -190,9 +190,9 @@
                     {
                         <div class="row">
                             <span>
-                                <b>@(from == null ? "Tạo yêu cầu" : from == h.ToStatus ? "Giao việc" : from.Value.Vi() + " → " + h.ToStatus.Vi())</b>
+                                <b>@(from == null ? "Tạo yêu cầu" : from == h.ToStatus ? (h.Note?.StartsWith("Giao cho") == true ? "Giao việc" : "Ghi nhận") : from.Value.Vi() + " → " + h.ToStatus.Vi())</b>
                                 @if (h.Note != null && h.Note != "Tạo yêu cầu") { <span class="muted"> · @h.Note</span> }
-                                <br /><span class="muted">@(h.ChangedBy?.FullName ?? (from == null ? Model.Reporter?.FullName : "Hệ thống điều phối"))</span>
+                                <br /><span class="muted">@(h.ChangedBy?.FullName ?? (from == null ? Model.Reporter?.FullName : "Hệ thống"))</span>
                             </span>
                             <span class="muted no-wrap">@Local(h.ChangedAt)</span>
                         </div>

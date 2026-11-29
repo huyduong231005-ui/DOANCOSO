@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using t.Data;
+using t.Infrastructure.Maintenance;
 using t.Models.Entities;
 
 namespace t.Tests.Integration;
@@ -91,15 +92,82 @@ public sealed class MaintenanceFlowTests : IClassFixture<TestWebApplicationFacto
         Assert.Equal(ownBuilding, r.CommonBuildingId);
     }
 
+    [Fact]
+    public async Task Resident_AnswersFollowUpQuestion_ThenRequestIsDispatched()
+    {
+        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        // Loại Khác không có thợ nên yêu cầu còn ở Mới gửi; gắn câu hỏi như khi AI thấy mô tả mơ hồ.
+        var id = await ReportAsync(resident, "Nhà hư", "Nhà em bị hư rồi.", commonArea: false, category: MaintenanceCategory.Other);
+        await EditAsync(id, r =>
+        {
+            r.Category = MaintenanceCategory.Plumbing;
+            r.AiTriageJson = """{"category":"plumbing","priority":"medium","is_dangerous":false,"need_more_info":true,"follow_up_question":"Hư cái gì ạ?"}""";
+        });
+        Assert.Contains("Hư cái gì ạ?", WebUtility.HtmlDecode(await resident.GetStringAsync($"/Tenant/Maintenance/Details/{id}")));
+
+        await PostAsync(resident, $"/Tenant/Maintenance/Details/{id}", $"/Tenant/Maintenance/AddInfo/{id}",
+            new() { ["info"] = "Vòi bồn rửa rỉ nước" });
+
+        var r = await LoadAsync(id);
+        Assert.Contains("Vòi bồn rửa rỉ nước", r.Description);
+        Assert.Equal(MaintenanceStatus.Acknowledged, r.Status);
+        Assert.Contains(r.History, h => h.Note == MaintenanceWorkflow.AddInfoNote);
+
+        // Đã giao thợ thì không còn câu hỏi chờ trả lời: lần gửi sau bị chặn.
+        await PostAsync(resident, $"/Tenant/Maintenance/Details/{id}", $"/Tenant/Maintenance/AddInfo/{id}", new() { ["info"] = "Thêm lần hai" });
+        Assert.DoesNotContain("Thêm lần hai", (await LoadAsync(id)).Description);
+    }
+
+    [Fact]
+    public async Task UnconfirmedRequest_IsClosedBySystemAfterThreeDays()
+    {
+        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        var old = await ReportAsync(resident, "Vòi rỉ 1", "Vòi rỉ nước.", commonArea: false);
+        var recent = await ReportAsync(resident, "Vòi rỉ 2", "Vòi rỉ nước.", commonArea: false);
+        var now = DateTime.UtcNow;
+        foreach (var (id, days) in new[] { (old, 4), (recent, 1) })
+        {
+            await EditAsync(id, r => r.Status = MaintenanceStatus.InProgress);
+            await EditAsync(id, r =>
+            {
+                r.Status = MaintenanceStatus.Resolved;
+                r.ResolutionNote = "Đã thay ron";
+                r.History.Add(new MaintenanceStatusChange { ToStatus = MaintenanceStatus.Resolved, ChangedAt = now.AddDays(-days) });
+            });
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+            await MaintenanceOverdueAlertService.CloseUnconfirmedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), now);
+
+        var closed = await LoadAsync(old);
+        Assert.Equal(MaintenanceStatus.Closed, closed.Status);
+        Assert.Null(closed.Rating);
+        Assert.Contains(closed.History, h => h.ToStatus == MaintenanceStatus.Closed && h.ChangedById == null);
+        Assert.Equal(MaintenanceStatus.Resolved, (await LoadAsync(recent)).Status);
+    }
+
+    [Fact]
+    public async Task UrgentGasReport_ShowsSafetyAdvice_AndStaysWithManagers()
+    {
+        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        var id = await ReportAsync(resident, "Mùi gas", "Bếp có mùi gas rất nặng.", commonArea: false);
+
+        var r = await LoadAsync(id);
+        Assert.Equal(MaintenancePriority.Urgent, r.Priority);
+        Assert.Null(r.AssignedToId);
+        Assert.Contains("114", await resident.GetStringAsync($"/Tenant/Maintenance/Details/{id}"));
+    }
+
     // ── helpers ──
 
-    private async Task<int> ReportAsync(HttpClient resident, string title, string description, bool commonArea, string? location = null)
+    private async Task<int> ReportAsync(HttpClient resident, string title, string description, bool commonArea, string? location = null,
+        MaintenanceCategory category = MaintenanceCategory.Plumbing)
     {
         var token = await TokenAsync(resident, "/Tenant/Maintenance/Create");
         var res = await resident.PostAsync("/Tenant/Maintenance/Create", Form(token, new()
         {
             ["Title"] = title, ["Description"] = description,
-            ["Category"] = ((int)MaintenanceCategory.Plumbing).ToString(), ["Priority"] = ((int)MaintenancePriority.Medium).ToString(),
+            ["Category"] = ((int)category).ToString(), ["Priority"] = ((int)MaintenancePriority.Medium).ToString(),
             ["CommonArea"] = commonArea ? "true" : "false", ["Location"] = location ?? ""
         }));
         Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
@@ -115,6 +183,14 @@ public sealed class MaintenanceFlowTests : IClassFixture<TestWebApplicationFacto
         return await db.MaintenanceRequests.AsNoTracking()
             .Include(x => x.History).Include(x => x.Photos)
             .SingleAsync(x => x.Id == id);
+    }
+
+    private async Task EditAsync(int id, Action<MaintenanceRequest> edit)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        edit(await db.MaintenanceRequests.Include(x => x.History).SingleAsync(x => x.Id == id));
+        await db.SaveChangesAsync();
     }
 
     private async Task<string?> EmailOfAsync(string? userId)

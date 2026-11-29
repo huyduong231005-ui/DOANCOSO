@@ -246,6 +246,7 @@ public class MaintenanceController : AdminBaseController
             return RedirectToAction(nameof(Details), new { id = input.Id });
         }
 
+        await _dispatcher.NotifyReporterAsync(r);
         // Lỗi trong căn do cư dân → tạo hoá đơn phát sinh cho căn (sự cố khu vực chung không tính cho ai).
         if (r.ChargeToTenant && input.ActualCost > 0)
         {
@@ -304,6 +305,7 @@ public class MaintenanceController : AdminBaseController
         var r = await Db.MaintenanceRequests.FindAsync(id);
         if (r == null) return NotFound();
         var error = await _workflow.TransitionAsync(r, status, WorkflowActor.Manager, Me, note);
+        if (error == null) await _dispatcher.NotifyReporterAsync(r);
         Flash(error, $"Đã chuyển sang: {status.Vi()}.");
         return RedirectToLocalOrDefault(returnUrl, Url.Action(nameof(Details), new { id })!);
     }

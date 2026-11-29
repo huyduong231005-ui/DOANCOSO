@@ -54,7 +54,7 @@ Mỗi vai trò chỉ nhận loại thư của mình:
 | Giao được thợ, mức thường | Thư "Giao việc" | không | không |
 | Giao được thợ, khẩn cấp | Thư "KHẨN CẤP - Giao việc" | Thư "Cần theo dõi" | không |
 | Không có thợ phù hợp | không | Thư "Cần phân công" | không |
-| Mô tả mơ hồ | không | Thư "Cần hỏi lại cư dân" | không |
+| Mô tả mơ hồ (cư dân cũng nhận câu hỏi) | không | Thư "Cần hỏi lại cư dân" | không |
 | Mô hình AI không phản hồi | như các dòng trên | như các dòng trên | Thư "Mô hình phân loại sự cố không phản hồi" (tối đa 30 phút một thư) |
 
 Quản trị viên nhận thay quản lý nếu hệ thống chưa có tài khoản quản lý nào.
@@ -67,10 +67,10 @@ Quản trị viên nhận thay quản lý nếu hệ thống chưa có tài kho�
 | 4 | Cánh cửa tủ bếp dưới bị rớt bản lề, không đóng lại được. | Kết cấu, thấp | Giao thợ mộc; ưu tiên giữ "Trung bình" vì app không hạ mức cư dân chọn |
 | 5 | Cửa kính lùa ra ban công bị trật ray, kéo rất nặng và kêu rít. | Kết cấu, trung bình | Giao thợ nhôm kính (nhờ từ khóa "kính") |
 | 6 | Thang máy block A đứng im ở tầng 3 từ sáng, bấm gọi không chạy. | Khác, nhóm xử lý: kỹ thuật tòa nhà | Không giao thợ; quản lý nhận thư "Cần phân công" có dòng "Đề xuất chuyển cho: Kỹ thuật tòa nhà" |
-| 7 | Nhà em bị hư rồi, nhờ BQL xem giúp. | Khác, cần hỏi lại | Không giao thợ; cư dân thấy câu hỏi lại của mô hình; quản lý nhận thư "Cần hỏi lại cư dân" kèm câu hỏi |
+| 7 | Nhà em bị hư rồi, nhờ BQL xem giúp. | Khác, cần hỏi lại | Không giao thợ; cư dân thấy câu hỏi lại, nhận thư và trả lời ngay trên trang chi tiết (trả lời "Vòi bồn rửa rỉ nước" thì giao thợ nước); quản lý nhận thư "Cần hỏi lại cư dân" kèm câu hỏi |
 | 8 | Chào BQL, tối qua em phát hiện nước từ nhà tắm tràn ra hành lang trong nhà, sáng nay nước đã ngấm tới ổ điện sát sàn ở phòng khách, em thấy ổ điện kêu lẹt xẹt nên đã ngắt cầu dao. Nhờ BQL cho người qua gấp. | Nước, khẩn cấp, nguy hiểm | Giao thợ nước, email "KHẨN CẤP" (mô tả dài nhiều ý vẫn bắt được nguy hiểm) |
 | 9 | Nhà bếp có nhiều gián, nhờ BQL phun thuốc giúp. | Côn trùng, thấp | Không có thợ chuyên trách; thư quản lý ghi "Đề xuất chuyển cho: Đơn vị diệt côn trùng" |
-| 10 | Em ngửi thấy mùi gas trong bếp dù đã khóa van bình. | Điện, khẩn cấp, nguy hiểm | **Chọn mức ưu tiên "Thấp" trước khi gửi**: app tự nâng lên "Khẩn cấp", giao thợ điện (chưa có loại riêng cho gas) và báo quản lý theo dõi |
+| 10 | Em ngửi thấy mùi gas trong bếp dù đã khóa van bình. | Điện, khẩn cấp, nguy hiểm | **Chọn mức ưu tiên "Thấp" trước khi gửi**: app tự nâng lên "Khẩn cấp", không giao thợ, báo quản lý điều người; cư dân thấy hướng dẫn an toàn |
 
 ## 4. Phía quản lý
 
@@ -78,8 +78,8 @@ Quản trị viên nhận thay quản lý nếu hệ thống chưa có tài kho�
 2. Danh sách có 10 yêu cầu vừa gửi kèm loại, mức ưu tiên và người phụ trách đã được điền sẵn.
 3. Mở yêu cầu ở bước 6 (thang máy): mô hình không giao thợ mà đề xuất nhóm xử lý. Chọn người phụ trách rồi
    bấm phân công để trình bày việc quản lý quyết định cuối cùng.
-4. Mở hộp thư demo: 13 email. Bảy thư giao việc cho thợ (bước 1, 2, 3, 4, 5, 8, 10), ba thư "Cần theo dõi"
-   cho quản lý (bước 1, 8, 10), ba thư cho quản lý ở các bước không giao thợ (6, 7, 9). Tiêu đề cho biết mỗi
+4. Mở hộp thư demo: 13 email. Sáu thư giao việc cho thợ (bước 1, 2, 3, 4, 5, 8), hai thư "Cần theo dõi"
+   cho quản lý (bước 1, 8), bốn thư cho quản lý ở các bước không giao thợ (6, 7, 9, 10), một thư hỏi lại cho cư dân (7). Tiêu đề cho biết mỗi
    thư vốn gửi cho ai.
 5. Muốn trình bày thư của quản trị viên: tắt Ollama rồi gửi thêm một sự cố. Yêu cầu vẫn được lưu theo lựa
    chọn của cư dân, và quản trị viên nhận thư báo mô hình không phản hồi.

@@ -1,5 +1,6 @@
 @model t.Models.Entities.MaintenanceRequest
 @using t.Models.Entities
+@using t.Infrastructure.Maintenance
 @{
     ViewData["Title"] = Model.RequestNumber;
     var next = (IReadOnlyList<MaintenanceStatus>)ViewBag.NextStatuses;
@@ -22,8 +23,12 @@
         _ => "pill pill-neutral"
     };
     // Cư dân không thấy tên người thao tác nội bộ, chỉ thấy bước tiến độ.
+    // Dòng cảnh báo quá hạn là việc nội bộ của Ban quản lý, không phải một bước tiến độ.
+    var steps = MaintenanceStatusChange.WithFrom(Model.History).Where(x => x.Item1.Note != MaintenanceOverdueAlertService.AlertNote).ToList();
+    var question = (string?)ViewBag.PendingQuestion;
+    var resolvedAt = Model.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved).Max(h => (DateTime?)h.ChangedAt);
     string StepText(MaintenanceStatusChange h, MaintenanceStatus? from) => from == null ? "Đã gửi yêu cầu"
-        : from == h.ToStatus ? "Đã phân công kỹ thuật viên"
+        : from == h.ToStatus ? (h.Note == MaintenanceWorkflow.AddInfoNote ? "Bạn đã bổ sung thông tin" : "Đã phân công kỹ thuật viên")
         : h.ToStatus switch
         {
             MaintenanceStatus.Acknowledged => "Ban quản lý đã tiếp nhận",
@@ -46,11 +51,35 @@
     </div>
 </section>
 
+@if (Model.Priority == MaintenancePriority.Urgent && MaintenanceRequest.ActiveStatuses.Contains(Model.Status))
+{
+    <div class="card" role="alert" style="border-left:4px solid var(--admin-danger);">
+        <div class="card-header"><h2>Việc nên làm ngay trong lúc chờ</h2></div>
+        <div class="card-body">@HazardRules.Advice(Model)</div>
+    </div>
+}
+
+@if (question != null)
+{
+    <div class="card">
+        <div class="card-header"><h2>Ban quản lý cần thêm thông tin</h2></div>
+        <div class="card-body vstack">
+            <p>@question</p>
+            <form asp-action="AddInfo" asp-route-id="@Model.Id" method="post" class="form-field">
+                @Html.AntiForgeryToken()
+                <textarea name="info" rows="2" required maxlength="1000" aria-label="Thông tin bổ sung" placeholder="Hỏng cái gì, ở đâu, từ lúc nào"></textarea>
+                <button type="submit" class="btn btn-accent" style="align-self:flex-start;"><span class="material-symbols-outlined">send</span>Gửi bổ sung</button>
+            </form>
+        </div>
+    </div>
+}
+
 @if (next.Contains(MaintenanceStatus.Closed))
 {
     <div class="card">
         <div class="card-header"><h2>Sự cố đã được xử lý xong chưa?</h2></div>
         <div class="card-body vstack">
+            @if (resolvedAt != null) { <p class="text-muted">Nếu không phản hồi trước @Local(resolvedAt.Value.AddDays(MaintenanceWorkflow.ConfirmDays)), yêu cầu sẽ tự đóng.</p> }
             <form asp-action="ChangeStatus" method="post" class="hstack" style="flex-wrap:wrap;gap:.5rem;">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="id" value="@Model.Id" />
@@ -74,7 +103,7 @@
     </div>
 }
 
-<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:1.2rem;">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:1.2rem;">
     <div class="vstack">
         <div class="card">
             <div class="card-header"><h2>Mô tả</h2></div>
@@ -101,7 +130,7 @@
         <div class="card">
             <div class="card-header"><h2>Tiến độ</h2></div>
             <div class="card-body vstack">
-                @foreach (var (h, from) in MaintenanceStatusChange.WithFrom(Model.History))
+                @foreach (var (h, from) in steps)
                 {
                     <div class="hstack">
                         <span class="material-symbols-outlined" style="color:var(--admin-muted);">radio_button_checked</span>

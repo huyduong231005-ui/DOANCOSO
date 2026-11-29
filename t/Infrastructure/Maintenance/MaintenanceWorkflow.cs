@@ -32,7 +32,7 @@ public class MaintenanceWorkflow
         [(MaintenanceStatus.InProgress, MaintenanceStatus.OnHold)] = new[] { WorkflowActor.Technician, WorkflowActor.Manager },
         [(MaintenanceStatus.InProgress, MaintenanceStatus.Resolved)] = new[] { WorkflowActor.Technician, WorkflowActor.Manager },
         [(MaintenanceStatus.OnHold, MaintenanceStatus.InProgress)] = new[] { WorkflowActor.Technician, WorkflowActor.Manager },
-        [(MaintenanceStatus.Resolved, MaintenanceStatus.Closed)] = new[] { WorkflowActor.Resident, WorkflowActor.Manager },
+        [(MaintenanceStatus.Resolved, MaintenanceStatus.Closed)] = new[] { WorkflowActor.Resident, WorkflowActor.Manager, WorkflowActor.System },
         [(MaintenanceStatus.Resolved, MaintenanceStatus.InProgress)] = new[] { WorkflowActor.Resident, WorkflowActor.Manager },
     };
 
@@ -44,6 +44,12 @@ public class MaintenanceWorkflow
         (MaintenanceStatus.InProgress, MaintenanceStatus.OnHold),
         (MaintenanceStatus.Resolved, MaintenanceStatus.InProgress),
     };
+
+    /// <summary>Số ngày chờ cư dân xác nhận sau khi đã xử lý; quá hạn thì hệ thống tự đóng (BR-SC-15).</summary>
+    public const int ConfirmDays = 3;
+
+    /// <summary>Ghi chú lịch sử khi cư dân trả lời câu hỏi của Ban quản lý.</summary>
+    public const string AddInfoNote = "Cư dân bổ sung thông tin";
 
     private readonly AppDbContext _db;
 
@@ -154,6 +160,14 @@ public class MaintenanceWorkflow
             return await TransitionAsync(r, MaintenanceStatus.Acknowledged, actor, userId, text, ct: ct);
 
         AddHistory(r, r.Status, userId, text);
+        return await SaveOrConflictAsync(ct);
+    }
+
+    /// <summary>Lưu phần cư dân bổ sung (đã gộp vào yêu cầu) kèm một dòng lịch sử; hạn tính lại vì mức ưu tiên có thể đổi.</summary>
+    public async Task<string?> SaveAddedInfoAsync(MaintenanceRequest r, string? userId, CancellationToken ct = default)
+    {
+        await RecalculateDueAsync(r, ct);
+        AddHistory(r, r.Status, userId, AddInfoNote);
         return await SaveOrConflictAsync(ct);
     }
 

@@ -12,6 +12,7 @@ namespace t.Infrastructure.Maintenance;
 /// Sau khi yêu cầu sự cố được lưu: chọn thợ theo loại sự cố, gán, rồi gửi cho mỗi vai trò đúng loại thư của mình.
 /// <list type="bullet">
 /// <item>Thợ: thư giao việc khi được giao.</item>
+/// <item>Cư dân: thư khi cần họ trả lời (mô tả mơ hồ) hoặc khi có kết quả (đã xử lý, từ chối).</item>
 /// <item>Quản lý: thư khi cần ra tay (không có thợ phù hợp, mô tả mơ hồ) hoặc cần theo dõi (khẩn cấp).</item>
 /// <item>Quản trị viên: thư về hệ thống (mô hình AI không phản hồi), và nhận thay khi chưa có quản lý nào.</item>
 /// </list>
@@ -85,8 +86,10 @@ public class MaintenanceDispatcher
         try
         {
             // Mô tả mơ hồ thì loại do mô hình đoán không đáng tin: để quản lý hỏi lại trước khi giao thợ.
-            var isVague = triage?.FollowUpQuestion != null;
-            var role = isVague ? null : RoleFor(req.Category, req.Description);
+            // Riêng gas, người mắc kẹt: không hỏi lại, không giao thợ, quản lý phải điều người ngay.
+            var hazard = HazardRules.Detect(req.Description);
+            var isVague = triage?.FollowUpQuestion != null && !HazardRules.NeedsManager(hazard);
+            var role = isVague || HazardRules.NeedsManager(hazard) ? null : RoleFor(req.Category, req.Description);
             var assignee = role == null ? null : await LeastBusyAsync(role, ct);
             if (assignee != null)
             {
@@ -117,7 +120,13 @@ public class MaintenanceDispatcher
                 sends.Add(SendSafeAsync(new[] { assignee }, $"[Luxe Haven] {tag}Giao việc {label}",
                     "<p>Anh/chị được giao xử lý sự cố sau.</p>" + details, req.RequestNumber, ct));
 
-            var managerMail = ManagerMail(assignee, isVague, isUrgent, triage, SuggestedHandler(req.Category, triage));
+            if (isVague && req.Reporter != null)
+                sends.Add(SendSafeAsync(new[] { req.Reporter }, $"[Luxe Haven] Cần bổ sung thông tin {label}",
+                    $"<p>Ban quản lý cần thêm thông tin để xử lý: <em>{E(triage!.FollowUpQuestion)}</em></p>" +
+                    "<p>Vui lòng mở yêu cầu trên cổng cư dân và trả lời.</p>", req.RequestNumber, ct));
+
+            var managerMail = ManagerMail(assignee, isVague, isUrgent, triage,
+                HazardRules.Handler(hazard) ?? SuggestedHandler(req.Category, triage));
             if (managerMail != null)
                 sends.Add(SendSafeAsync(managers, $"[Luxe Haven] {tag}{managerMail.Value.Subject} {label}",
                     managerMail.Value.Lead + details, req.RequestNumber, ct));
@@ -156,6 +165,35 @@ public class MaintenanceDispatcher
         catch (Exception ex)
         {
             _log.LogError(ex, "Assign mail failed for {RequestNumber}", req.RequestNumber);
+        }
+    }
+
+    /// <summary>
+    /// Thư báo kết quả cho người báo: đã xử lý (cần xác nhận) hoặc bị từ chối. Trạng thái khác không gửi,
+    /// nên gọi được sau mọi lần chuyển trạng thái.
+    /// </summary>
+    public async Task NotifyReporterAsync(MaintenanceRequest req, CancellationToken ct = default)
+    {
+        var mail = req.Status switch
+        {
+            MaintenanceStatus.Resolved => ((string, string)?)("Đã xử lý",
+                $"<p>Sự cố đã được xử lý. Vui lòng xác nhận hoặc báo chưa khắc phục trên cổng cư dân trong " +
+                $"{MaintenanceWorkflow.ConfirmDays} ngày; quá hạn này yêu cầu tự đóng.</p>"),
+            MaintenanceStatus.Rejected => ("Từ chối", "<p>Ban quản lý không tiếp nhận yêu cầu này.</p>"),
+            _ => null,
+        };
+        if (mail == null) return;
+        try
+        {
+            await _db.Entry(req).Reference(r => r.Reporter).LoadAsync(ct);
+            if (req.Reporter == null) return;
+            await SendSafeAsync(new[] { req.Reporter },
+                $"[Luxe Haven] {mail.Value.Item1} {req.RequestNumber}: {req.Title.ReplaceLineEndings(" ")}",
+                mail.Value.Item2 + $"<p style=\"white-space:pre-wrap\">{E(req.ResolutionNote)}</p>", req.RequestNumber, ct);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "Reporter mail failed for {RequestNumber}", req.RequestNumber);
         }
     }
 

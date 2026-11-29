@@ -21,11 +21,13 @@ public class JobsController : Controller
 
     private readonly AppDbContext _db;
     private readonly MaintenanceWorkflow _workflow;
+    private readonly MaintenanceDispatcher _dispatcher;
 
-    public JobsController(AppDbContext db, MaintenanceWorkflow workflow)
+    public JobsController(AppDbContext db, MaintenanceWorkflow workflow, MaintenanceDispatcher dispatcher)
     {
         _db = db;
         _workflow = workflow;
+        _dispatcher = dispatcher;
     }
 
     private string Me => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -73,6 +75,7 @@ public class JobsController : Controller
         var r = await MyJobs().FirstOrDefaultAsync(x => x.Id == id);
         if (r == null) return NotFound();
         var error = await _workflow.TransitionAsync(r, status, WorkflowActor.Technician, Me, note);
+        if (error == null) await _dispatcher.NotifyReporterAsync(r);
         if (error == null) TempData["Success"] = $"Đã chuyển sang: {status.Vi()}.";
         else TempData["Danger"] = error;
         return RedirectToAction(nameof(Details), new { id });
@@ -87,6 +90,7 @@ public class JobsController : Controller
         r.Photos.AddRange(MaintenanceWorkflow.PhotosFrom(photoUrls, MaintenancePhotoStage.Result, Me));
         var error = await _workflow.TransitionAsync(r, MaintenanceStatus.Resolved, WorkflowActor.Technician, Me,
             resolutionNote: resolutionNote);
+        if (error == null) await _dispatcher.NotifyReporterAsync(r);
         if (error == null) TempData["Success"] = "Đã báo hoàn tất. Chờ cư dân / quản lý xác nhận.";
         else TempData["Danger"] = error;
         return RedirectToAction(nameof(Details), new { id });

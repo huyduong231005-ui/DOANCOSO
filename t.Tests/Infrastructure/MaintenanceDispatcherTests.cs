@@ -155,6 +155,78 @@ public class MaintenanceDispatcherTests
     }
 
     [Fact]
+    public async Task Vague_report_also_mails_the_question_to_the_reporter()
+    {
+        await using var db = NewDb();
+        AddUser(db, "manager", SeedData.RoleManager);
+        var req = AddRequest(db, MaintenanceCategory.Other, MaintenancePriority.Medium);
+        req.ReporterId = AddUser(db, "resident", "Resident").Id;
+        await db.SaveChangesAsync();
+        var sender = new RecordingSender();
+
+        await Dispatcher(db, sender).DispatchAsync(req, new MaintenanceTriage(MaintenanceCategory.Other,
+            MaintenancePriority.Medium, false, "{}", "Căn hộ bị hư cái gì ạ?"));
+
+        Assert.Contains("hư cái gì", System.Net.WebUtility.HtmlDecode(sender.MailTo("resident@test.local").Body));
+    }
+
+    [Fact]
+    public async Task Gas_report_goes_to_managers_even_when_the_category_has_a_technician()
+    {
+        await using var db = NewDb();
+        AddUser(db, "electrician", SeedData.RoleElectrician);
+        AddUser(db, "manager", SeedData.RoleManager);
+        var req = AddRequest(db, MaintenanceCategory.Electrical, MaintenancePriority.Urgent);
+        req.Description = "Em ngửi thấy mùi gas trong bếp";
+        await db.SaveChangesAsync();
+        var sender = new RecordingSender();
+
+        await Dispatcher(db, sender).DispatchAsync(req, null);
+
+        Assert.Null(req.AssignedToId);
+        var mail = Assert.Single(sender.Mails);
+        Assert.Equal("manager@test.local", mail.To);
+        Assert.Contains("KHẨN CẤP - Cần phân công", mail.Subject);
+        Assert.Contains("Đề xuất chuyển cho", System.Net.WebUtility.HtmlDecode(mail.Body));
+    }
+
+    [Theory]
+    [InlineData(MaintenanceStatus.Resolved, "Đã xử lý")]
+    [InlineData(MaintenanceStatus.Rejected, "Từ chối")]
+    public async Task Reporter_is_mailed_the_outcome(MaintenanceStatus status, string expected)
+    {
+        await using var db = NewDb();
+        var req = AddRequest(db, MaintenanceCategory.Plumbing, MaintenancePriority.Medium);
+        req.ReporterId = AddUser(db, "resident", "Resident").Id;
+        req.Status = status;
+        req.ResolutionNote = "Thay <ron>";
+        await db.SaveChangesAsync();
+        var sender = new RecordingSender();
+
+        await Dispatcher(db, sender).NotifyReporterAsync(req);
+
+        var mail = Assert.Single(sender.Mails);
+        Assert.Equal("resident@test.local", mail.To);
+        Assert.Contains(expected, mail.Subject);
+        Assert.DoesNotContain("<ron>", mail.Body);
+    }
+
+    [Fact]
+    public async Task Reporter_is_not_mailed_for_steps_that_need_nothing_from_them()
+    {
+        await using var db = NewDb();
+        var req = AddRequest(db, MaintenanceCategory.Plumbing, MaintenancePriority.Medium);
+        req.ReporterId = AddUser(db, "resident", "Resident").Id;
+        req.Status = MaintenanceStatus.InProgress;
+        await db.SaveChangesAsync();
+        var sender = new RecordingSender();
+
+        await Dispatcher(db, sender).NotifyReporterAsync(req);
+
+        Assert.Empty(sender.Mails);
+    }
+
+    [Fact]
     public async Task Admins_receive_manager_mail_only_when_no_manager_exists()
     {
         await using var db = NewDb();

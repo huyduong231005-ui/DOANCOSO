@@ -1636,6 +1636,14 @@ namespace t.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("t.Models.Entities.AuditLog", b =>
+                {
+                    b.HasOne("t.Models.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
             modelBuilder.Entity("t.Models.Entities.Building", b =>
                 {
                     b.HasOne("t.Models.Entities.Project", "Project")

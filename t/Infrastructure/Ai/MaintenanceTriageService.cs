@@ -151,9 +151,10 @@ public class MaintenanceTriageService
     }
 
     /// <summary>
-    /// Nạp sẵn mô hình vào bộ nhớ (Ollama: messages rỗng thì chỉ nạp, không sinh chữ) để yêu cầu đầu tiên của
-    /// cư dân không phải chờ thêm ~5 giây nạp mô hình. Không đụng tới prompt hay tham số sinh nên không ảnh
-    /// hưởng kết quả phân loại. False nếu tắt tính năng hoặc Ollama chưa chạy.
+    /// Nạp sẵn mô hình và cho mô hình đọc trước phần hướng dẫn (system prompt), chỉ sinh 1 token rồi bỏ. Ollama giữ
+    /// phần đã đọc trong bộ nhớ đệm nên yêu cầu đầu tiên của cư dân không phải chờ nạp (~3 giây) và đọc lại hướng dẫn
+    /// (~4,5 giây). Không đổi prompt hay tham số sinh nên không ảnh hưởng kết quả phân loại. False nếu tắt tính năng
+    /// hoặc Ollama chưa chạy.
     /// </summary>
     public async Task<bool> WarmUpAsync(CancellationToken ct = default)
     {
@@ -166,9 +167,11 @@ public class MaintenanceTriageService
             using var response = await client.PostAsJsonAsync(baseUrl.TrimEnd('/') + "/api/chat", new
             {
                 model = _config["Ollama:Model"],
-                messages = Array.Empty<object>(),
+                messages = new object[] { new { role = "system", content = SystemPrompt } },
+                stream = false,
                 keep_alive = KeepAlive,
-                options = new { num_ctx = NumCtx },
+                think = false,
+                options = new { temperature = 0, num_ctx = NumCtx, num_predict = 1 },
             }, ct);
             return response.IsSuccessStatusCode;
         }

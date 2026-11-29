@@ -204,6 +204,52 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
         Assert.Equal(1, await db.Invoices.CountAsync(i => i.MaintenanceRequestId == req.Id));
     }
 
+    // Thợ hoàn tất (không ghi chi phí) thì quản lý vẫn thu được phí sửa chữa, đúng một hoá đơn.
+    [Fact]
+    public async Task Manager_CanChargeRepair_AfterTechnicianResolved_OnlyOnce()
+    {
+        int id;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var apt = await NewApartmentAsync(db);
+            var req = new MaintenanceRequest
+            {
+                RequestNumber = "YC-THU-" + Guid.NewGuid().ToString("N")[..8], ApartmentId = apt.Id,
+                ReporterId = await UserIdAsync("quanly@luxehaven.vn"), Title = "Thử", Description = "Thử",
+                Status = MaintenanceStatus.InProgress, ResolutionNote = "Thay gioăng",
+            };
+            db.MaintenanceRequests.Add(req);
+            await db.SaveChangesAsync();
+            id = req.Id;
+        }
+        using var ql = await ClientAsync("quanly@luxehaven.vn", "Quanly@123");
+        var page = $"/Admin/Maintenance/Details/{id}";
+        async Task Charge(string cost) =>
+            await ql.PostAsync($"/Admin/Maintenance/Charge/{id}", Form(await TokenAsync(ql, page), new() { ["cost"] = cost }));
+        async Task<int> Count()
+        {
+            using var scope = _factory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Invoices.CountAsync(i => i.MaintenanceRequestId == id);
+        }
+
+        await Charge("200000");                       // chưa xử lý xong
+        Assert.Equal(0, await Count());
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.MaintenanceRequests.FindAsync(id))!.Status = MaintenanceStatus.Resolved;
+            await db.SaveChangesAsync();
+        }
+        await Charge("0");                            // chi phí không hợp lệ
+        Assert.Equal(0, await Count());
+        await Charge("200000");
+        await Charge("300000");                       // lần hai bị chặn
+        Assert.Equal(1, await Count());
+        using (var scope = _factory.Services.CreateScope())
+            Assert.Equal(200_000m, (await scope.ServiceProvider.GetRequiredService<AppDbContext>().MaintenanceRequests.FindAsync(id))!.ActualCost);
+    }
+
     // T1: đã hoàn một phần vẫn hoàn tiếp được phần còn lại.
     [Fact]
     public async Task Refund_CanContinueAfterPartialRefund()

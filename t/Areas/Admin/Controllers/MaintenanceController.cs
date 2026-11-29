@@ -130,6 +130,9 @@ public class MaintenanceController : AdminBaseController
 
         ViewBag.Staff = await StaffOptionsAsync();
         ViewBag.NextStatuses = MaintenanceWorkflow.NextStatuses(r, WorkflowActor.Manager, Me);
+        ViewBag.RepairInvoice = await Db.Invoices
+            .Where(i => i.MaintenanceRequestId == id && i.Status != InvoiceStatus.Cancelled)
+            .Select(i => new HostOption { Id = i.Id.ToString(), Label = i.InvoiceNumber }).FirstOrDefaultAsync();
         return View(r);
     }
 
@@ -246,23 +249,52 @@ public class MaintenanceController : AdminBaseController
         // Lỗi trong căn do cư dân → tạo hoá đơn phát sinh cho căn (sự cố khu vực chung không tính cho ai).
         if (r.ChargeToTenant && input.ActualCost > 0)
         {
-            var repairId = await Db.UtilityTypes.Where(x => x.Code == UtilityType.RepairCode).Select(x => x.Id).FirstOrDefaultAsync();
-            var result = repairId == 0
-                ? new t.Infrastructure.Billing.InvoiceResult(false, "chưa có loại dịch vụ sửa chữa trong bảng giá")
-                : await _invoiceGen.GenerateOneOffInvoiceAsync(
-                    r.ApartmentId!.Value, $"Bảo trì {r.RequestNumber}", new[] { (repairId, 1m, input.ActualCost) },
-                    t.Infrastructure.Time.VnTime.Today.AddDays(7),
-                    note: $"Sửa chữa {r.RequestNumber} — {r.Title}" + (string.IsNullOrWhiteSpace(input.ResolutionNote) ? "" : $". {input.ResolutionNote}"),
-                    maintenanceRequestId: r.Id);
+            var result = await CreateRepairInvoiceAsync(r, input.ActualCost);
             TempData["Success"] = result.Success
-                ? $"Đã hoàn tất. Sinh hoá đơn truy đòi {result.InvoiceId}."
-                : "Đã hoàn tất (không sinh được hoá đơn: " + result.Message + ").";
+                ? "Đã hoàn tất. " + result.Message
+                : "Đã hoàn tất (không lập được hoá đơn: " + result.Message + ").";
         }
         else
         {
             TempData["Success"] = "Đã hoàn tất.";
         }
         return RedirectToAction(nameof(Details), new { id = input.Id });
+    }
+
+    /// <summary>Thợ hoàn tất thì chỉ ghi kết quả; quản lý xem xong mới quyết định thu phí sửa chữa của căn (BR-SC-14).</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Charge(int id, decimal cost)
+    {
+        var r = await Db.MaintenanceRequests.FindAsync(id);
+        if (r == null) return NotFound();
+        var error = r.Status is not (MaintenanceStatus.Resolved or MaintenanceStatus.Closed)
+                ? "Chỉ thu phí sửa chữa khi yêu cầu đã xử lý."
+            : r.ApartmentId == null ? "Sự cố khu vực chung không tính phí cho căn nào."
+            : cost <= 0 ? "Chi phí phải lớn hơn 0."
+            : null;
+        if (error != null)
+        {
+            Flash(error, "");
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // Gán trước khi lập để chi phí và hoá đơn lưu chung một giao dịch; không lập được thì không lưu gì.
+        r.ActualCost = cost;
+        r.ChargeToTenant = true;
+        var result = await CreateRepairInvoiceAsync(r, cost);
+        Flash(result.Success ? null : "Không lập được hoá đơn: " + result.Message + ".", result.Message);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    private async Task<InvoiceResult> CreateRepairInvoiceAsync(MaintenanceRequest r, decimal cost)
+    {
+        var repairId = await Db.UtilityTypes.Where(x => x.Code == UtilityType.RepairCode).Select(x => x.Id).FirstOrDefaultAsync();
+        if (repairId == 0) return new InvoiceResult(false, "chưa có loại dịch vụ sửa chữa trong bảng giá");
+        return await _invoiceGen.GenerateOneOffInvoiceAsync(
+            r.ApartmentId!.Value, $"Bảo trì {r.RequestNumber}", new[] { (repairId, 1m, cost) },
+            t.Infrastructure.Time.VnTime.Today.AddDays(7),
+            note: $"Sửa chữa {r.RequestNumber} — {r.Title}" + (string.IsNullOrWhiteSpace(r.ResolutionNote) ? "" : $". {r.ResolutionNote}"),
+            maintenanceRequestId: r.Id);
     }
 
     /// <summary>Mọi chuyển trạng thái còn lại (tiếp nhận, bắt đầu, tạm dừng, đóng, từ chối, huỷ) đi qua workflow.</summary>

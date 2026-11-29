@@ -81,8 +81,8 @@ CAU = [
     ("Riêng thành phần AI đã có số đo sơ bộ trên bộ 120 ca kiểm thử tự xây dựng (mô hình qwen3-suco4): đúng loại 93%, "
      "bắt được 21/22 sự cố nguy hiểm, đúng mức ưu tiên 72% (99% lệch tối đa một bậc), đúng nhóm xử lý 39/47 so với "
      "30/47 của mô hình gốc chưa tinh chỉnh.",
-     "Riêng thành phần AI đã có số đo sơ bộ trên 120 ca kiểm thử tự xây dựng (mô hình qwen3-suco4): đúng loại 93%, "
-     "bắt được 21/22 sự cố nguy hiểm, đúng mức ưu tiên 72% (99% lệch tối đa một bậc). Đúng nhóm xử lý 39/47, so với "
+     "Riêng thành phần AI đã có số đo trên 120 ca kiểm thử tự xây dựng (mô hình qwen3-suco5): đúng loại 90%, bắt được "
+     "22/22 sự cố nguy hiểm, đúng mức ưu tiên 80% (mọi ca lệch tối đa một bậc). Đúng nhóm xử lý 37/47, so với "
      "30/47 của mô hình gốc chưa tinh chỉnh."),
     # ---------------------------------------------------------------- Chương 3
     ("Chương này là sản phẩm tuần 4, trả lời sáu câu hỏi của bộ mô hình thiết kế: ai được làm gì (use case), điều "
@@ -201,7 +201,7 @@ CAU += [
     ("4. Hệ thống ghi mốc giải quyết, lưu lịch sử;", "4. Hệ thống lưu kết quả và dòng lịch sử;"),
     ("chuyển Đã tiếp nhận, ghi mốc tiếp nhận và lịch sử;", "chuyển Đã tiếp nhận và ghi lịch sử;"),
     ("UC06: Đã đóng, có mốc đóng và điểm đánh giá. UC06b: quay lại Đang xử lý, bỏ mốc giải quyết.",
-     "UC06: Đã đóng, có dòng lịch sử đóng và điểm đánh giá. UC06b: quay lại Đang xử lý, lý do ghi vào lịch sử."),
+     "UC06: Đã đóng, có dòng lịch sử đóng và điểm đánh giá. UC07: quay lại Đang xử lý, lý do ghi vào lịch sử."),
     ("Trung bình DanhGia (1–5)", "Trung bình DiemDanhGia (1–5)"),
     ("Khung nhìn công nợ hoá đơn", "HoaDon"),
     ("với vai trò Manager", "với vai trò Quản lý"),

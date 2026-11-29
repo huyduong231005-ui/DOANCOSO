@@ -60,6 +60,11 @@ người dùng áp được (ở đây: "quá trừu tượng, ưu tiên dễ hi
 | E3 | Một sơ đồ lớp tổng |
 | E4 | Đoạn kỹ thuật mục 1.1.3 viết lại dễ hiểu |
 
+## F. Yêu cầu tuần 7 đến cuối kỳ (29/11/2026)
+
+32 ý, trạng thái từng ý, mâu thuẫn giữa các nguồn và câu phải hỏi thầy: `PhanTich_YeuCau_Tuan7_CuoiKy_20261129.md`.
+Lưu ý: rà ngày 29/11 thấy B1 (hình ngang, chữ đọc được) và B5 (tên use case) **chưa đạt** trên bản 27/11.
+
 ## Kết quả rà ngày 25/11/2026 (tối)
 
 Đã đọc toàn văn từng chương theo danh sách; mọi mục A1–E4 đạt trên bản dựng mới. Chỗ sót đã sửa trong lượt này:
@@ -248,3 +253,39 @@ ngoại nối hai bảng.
 - Bố cục: giới hạn cao ERD, Hình 3.2, Hình 3.6 để không nhảy trang; vẫn 76 trang.
 - Công cụ: bước dựng dừng khi câu thay của DAN_THAY không còn khớp hoặc ô bảng cần sửa không tìm thấy; in danh sách
   câu SUA_SAU không gặp; tự lưu mốc ngay sau khi ghi file (tránh báo nhầm "sửa tay" khi chưa xuất PDF).
+
+## Rà lần 11 ngày 27/11/2026 (chính tả, tham chiếu, bố cục từng trang, số liệu)
+
+- Quét dấu câu, khoảng trắng, kiểu bỏ dấu (toà/tòa, hoá/hóa), chữ lặp: chỉ FR-05 "AI phân loại loại" → "AI xác định
+  loại sự cố".
+- Đối chiếu mọi "mục x.y", "Bảng x.y", "Hình x.y" với nội dung đích: đều đúng. Sửa câu "Mỗi yêu cầu sự cố đi qua tám
+  trạng thái" (một yêu cầu không đi qua cả tám) → "Yêu cầu sự cố có tám trạng thái". Bảng 2.7, tính an toàn: thêm 4.2.
+- Thứ tự các kiểu liệt kê trên sơ đồ lớp khớp giá trị trong mã nguồn.
+- Xem 76 trang: các trang trống nửa dưới đều đứng trước hình lớn, trang ngang hoặc chương mới.
+- Số liệu khớp CSDL: 2 khu, 5 toà, 77 tầng, 538 căn, 748 cư dân đang ở; SLA bốn mức; bảng giá; ngày lập phí, ân hạn,
+  phí trễ của toà.
+
+## Rà lần 12 ngày 29/11/2026 (ERD và phần liên quan theo góp ý tuần 7; làm tiếp tuần 8)
+
+- ERD, lược đồ quan hệ, sơ đồ lớp vẽ lại trang ngang, chữ 5,8–6,5pt (trước 3–4pt), không đường nào cắt nhau.
+- NHAT_KY_HE_THONG nối với NGUOI_DUNG: CSDL thêm khoá ngoại (xoá người thì để rỗng), bỏ thuộc tính mã người trên ERD.
+- ERD, lớp ghi ràng buộc "mỗi yêu cầu ở đúng một trong hai nơi"; HOA_DON thêm loại và hạn thanh toán.
+- RD: YeuCauBaoTriId của HoaDon không còn ghi U (một yêu cầu có thể có hoá đơn đã huỷ và hoá đơn mới).
+- Use case (B5): bỏ UC "Phân loại", "Điều phối" vì là bước của hệ thống; AI và email là tác nhân phụ. UC06b thành UC07;
+  UC08 là Thu phí sửa chữa. Hình UC03 chỉ còn việc của cư dân.
+- Nghiệp vụ: thợ hoàn tất xong quản lý vẫn thu được phí sửa chữa (một lần mỗi yêu cầu).
+- Sơ đồ hoạt động 3.7 tách hai hình (tiếp nhận – phân loại; điều phối). Sơ đồ tuần tự giãn khoảng cách, chữ không đè
+  lên đường. Hình chỉ sang trang ngang khi chữ trên trang dọc dưới 7pt.
+- Bước nạp sẵn mô hình đọc trước phần hướng dẫn: lần gọi đầu sau khi nạp nhanh hơn. Số 6,2–6,5 giây trước đây là lần
+  gọi đầu, không phải trung bình.
+- Bài thêm: chốt phạm vi ba mức (1.2.3), 4.8 Đánh giá mô hình AI, 4.9 Mức độ đáp ứng yêu cầu; hồ sơ kiểm thử Excel
+  `docs/kiem-thu/HoSo_KiemThu.xlsx` (dựng bằng `tools/ho_so_kiem_thu.py`).
+- Luật kiểm mới và lý do sót: xem cuối `QuyTrinh_SuaLoi.md`.
+
+
+## Chuyển mô hình sang suco5 (29/11/2026, người dùng chọn)
+
+- Cấu hình ứng dụng, Hình 3.1, Bảng 1.3, mục 1.6, 4.1, 4.8, 4.9 và tài liệu demo dùng suco5.
+- Chạy lại kịch bản 4.5 và 10 sự cố mẫu trên bản sao CSDL: kết quả như trước, chỉ khác sự cố mùi gas được giao thợ điện
+  (trước là thợ nước); ghi ở 4.5.1. Thu phí sửa chữa bấm hai lần chỉ lập một hoá đơn.
+- Các số của lần chạy 06/11 giữ nguyên và ghi rõ là lần chạy với suco4.

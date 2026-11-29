@@ -34,7 +34,7 @@ FIG_FILE = {
     "Hình 3.3.": "Hinh 3.3 Use case UC11 Phan cong xu ly su co",
     "Hình 3.4.": "Hinh 3.4 Use case UC16 Cap nhat tien do xu ly",
     "Hình 3.5.": "Hinh 3.5 Use case UC06 Xac nhan ket qua xu ly", "Hình 3.6.": "Hinh 3.6 Use case UC20 Xu ly thanh toan",
-    "Hình 3.7.": "Hinh 3.7 Hoat dong bao su co AI dieu phoi",
+    "Hình 3.7.": "Hinh 3.7 Hoat dong tiep nhan phan loai",
     "Hình 3.8.": "Hinh 3.8 So do lop tong", "Hình 3.11.": "Hinh 3.11 Tuan tu bao su co AI phan loai",
     "Hình 3.12.": "Hinh 3.12 Tuan tu dieu phoi sau khi luu", "Hình 3.13.": "Hinh 3.13 Tuan tu ky thuat vien hoan tat",
     "Hình 3.14.": "Hinh 3.14 Tuan tu quan ly duyet thanh toan",
@@ -49,6 +49,7 @@ NEW_CAPTION = {
     "Hình 4.5.": "Hình 4.5. Bảng điều khiển của quản lý ngày 25/11/2026",
     "Hình 4.6.": "Hình 4.6. Báo cáo công nợ phân tuổi ngày 25/11/2026",
     "Hình 4.7.": "Hình 4.7. Báo cáo KPI sự cố từ 01/11/2026 đến 25/11/2026",
+    "Hình 3.7.": "Hình 3.7. Sơ đồ hoạt động tiếp nhận và phân loại sự cố",
     "Hình 3.8.": "Hình 3.8. Sơ đồ lớp của hệ thống",
     "Hình 3.14.": "Hình 3.14. Sơ đồ tuần tự quản lý duyệt xác nhận chuyển khoản",
 }
@@ -180,16 +181,17 @@ def new_table(header, rows, widths):
 CAO_TOI_DA = {"Hinh 4.5": Pt(283), "Hinh 4.6": Pt(283), "Hinh 4.7": Pt(300)}   # 4.7 vừa nửa trang dưới 4.6
 # Sơ đồ duyệt chuyển khoản (Hình 3.6 trong báo cáo) thấp lại 2 dòng để đoạn cuối Chương 3 không rơi sang trang riêng.
 CAO_TOI_DA["Hinh 3.14"] = Pt(425)
-CAO_TOI_DA["Hinh 3.11"] = Pt(370)   # Hình 3.4 vừa nửa dưới trang có đoạn mở mục 3.4
-CAO_TOI_DA["Hinh 3.7"] = Pt(495)
-CAO_TOI_DA["Hinh 2.1"] = Pt(395)    # ERD (thêm "phát sinh phí") vẫn cùng trang với mở đầu mục 2.2    # Hình 3.2 (thêm nhánh khẩn cấp) vẫn nằm cùng trang với mở đầu mục 3.2
+
+
+CO_CHU = {d["name"]: d.get("fontSize", 13) for d in sd.diagrams()}
 
 
 def fig_size(png):
     w, h = Image.open(png).size
     sp = min(PORTRAIT[0] / w, PORTRAIT[1] / h)
     sl = min(LANDSCAPE[0] / w, LANDSCAPE[1] / h)
-    landscape = sl > sp * 1.15
+    # Trang ngang chỉ khi trên trang dọc chữ trong hình nhỏ hơn 7pt và nằm ngang thì chữ lớn hơn rõ rệt.
+    landscape = sl > sp * 1.04 and CO_CHU.get(png.stem, 13) * sp * 4 < 7
     s = sl if landscape else sp
     cao = next((v for k, v in CAO_TOI_DA.items() if png.name.startswith(k)), None)
     if cao is not None and not landscape:
@@ -284,6 +286,10 @@ def replace_figures():
             fig.addnext(cap)
         else:
             cap.addprevious(fig)
+        if prefix == "Hình 3.7.":      # nửa sau của luồng: hình riêng để chữ đọc được (số tạm, danh_so_hinh đánh lại)
+            them = new_figure(IMG / "Hinh 3.15 Hoat dong dieu phoi.png")
+            cap.addnext(them)
+            them.addnext(new_p("ChuthichHinh", "Hình 3.15. Sơ đồ hoạt động điều phối sau khi lưu yêu cầu"))
 
 
 # ======================================================================= trang ngang
@@ -360,6 +366,7 @@ REPL = [
 ]
 # Câu viết lại cho gọn (so khớp chữ đã qua các phép thay ở trên), rồi mới đổi tên bảng.
 from cau_viet_lai import CAU, TEN_MOI  # noqa: E402
+import bo_sung_tuan8  # noqa: E402
 import gon_bao_cao  # noqa: E402
 import ten_moi_tuan8  # noqa: E402
 REPL = REPL + CAU + TEN_MOI
@@ -374,16 +381,15 @@ REWRITE = {  # đoạn bắt đầu bằng ... -> nội dung mới
         "kế dữ liệu dựa trên mô hình quan hệ của Codd [3] và lý thuyết chuẩn hoá trong giáo trình của Elmasri và "
         "Navathe [4]. Phần đặc tả yêu cầu theo hướng dẫn của Wiegers và Beatty [13]; các sơ đồ vẽ theo chuẩn UML [8].",
     "Hình 1.6 là sơ đồ use case tổng quát.":
-        "Hình 1.6 là sơ đồ use case tổng quát. Cư dân, quản lý BQL và kỹ thuật viên đều là người dùng (quan hệ tổng "
-        "quát hoá) nên cùng dùng UC01 Đăng nhập; quản trị viên có mọi quyền của quản lý. UC03 “Báo sự cố” luôn bao "
-        "gồm UC07 “Phân loại sự cố” (tác nhân phụ Mô hình AI) và UC08 “Điều phối sự cố” (tác nhân phụ Dịch vụ email). "
-        "UC06b “Báo sự cố chưa khắc phục” là use case riêng của cư dân. UC17 – UC21 thuộc phân hệ thu phí; UC18 còn "
-        "được tác vụ nền thực hiện tự động vào ngày lập phí hằng tháng của toà.",
+        "Hình 1.6 là sơ đồ use case tổng quát, chỉ gồm mục tiêu của người dùng. Cư dân, quản lý BQL và kỹ thuật viên đều "
+        "là người dùng (quan hệ tổng quát hoá) nên cùng dùng UC01 Đăng nhập; quản trị viên có mọi quyền của quản lý. Mô "
+        "hình AI và Dịch vụ email là tác nhân phụ: khi cư dân báo sự cố (UC03), hệ thống nhờ Mô hình AI phân loại và gửi "
+        "thư giao việc qua Dịch vụ email; khi quản lý phân công (UC11), thư giao việc cũng gửi qua Dịch vụ email. Phân "
+        "loại và điều phối là bước bên trong UC03 nên được mô tả ở đặc tả, không vẽ thành use case. UC16 luôn bao gồm "
+        "UC15 “Xem việc được giao”. UC08, UC17 – UC21 thuộc phân hệ thu phí; hoá đơn tháng của UC18 còn được tác vụ nền "
+        "lập tự động vào ngày lập phí của toà.",
     "Hình 3.2:":
-        "Hình 3.2: UC03 – Báo sự cố luôn bao gồm UC07 Phân loại sự cố (tác nhân phụ Mô hình AI) và UC08 Điều phối sự "
-        "cố (tác nhân phụ Dịch vụ email); cư dân có thể đính kèm ảnh hiện trạng (mở rộng). Hỏi lại khi mô tả mơ hồ, "
-        "cảnh báo sự cố khẩn cấp và cảnh báo khi AI lỗi là bước xử lý bên trong UC07, UC08 nên được mô tả ở luồng "
-        "thay thế của đặc tả (Bảng 3.2, 3.3), không vẽ thành use case.",
+        "Hình 3.2: các chức năng cư dân dùng khi báo sự cố.",
     "Hình 3.3:":
         "Hình 3.3: khi phân công, quản lý luôn xem danh sách sự cố và giao kỹ thuật viên (thư giao việc gửi qua Dịch "
         "vụ email); phân loại lại và từ chối yêu cầu là phần mở rộng, chỉ làm khi cần.",
@@ -575,7 +581,12 @@ def main():
     con = gon_bao_cao.dan_bang_hinh(body, set_text, new_p)
     if con:   # câu nguồn đã bị bước trước đổi mất: dừng, không lưu file thiếu câu sửa
         sys.exit(f"DỪNG: {len(con)} câu thay trong DAN_THAY không còn khớp: {[c[:70] for c in con]}")
+    bo_sung_tuan8.them(body, set_text, new_p, new_table)
     print(f"đánh số lại {doi} hình; tham chiếu hình treo: {treo or 'không'}")
+    for tbl in body.iterchildren(qn("w:tbl")):      # chữ ngay sau bảng cách bảng một khoảng
+        nxt = tbl.getnext()
+        if nxt is not None and nxt.tag == qn("w:p") and style_of(nxt) == "Noidung" and text(nxt).strip():
+            docx.text.paragraph.Paragraph(nxt, doc._body).paragraph_format.space_before = Pt(8)
     groups, nland = landscape_sections()
     doc.save(str(OUT))
     if "BAOCAO_OUT" not in os.environ:   # mốc cho bản vừa ghi; cap_nhat_word.ps1 lưu lại sau khi Word cập nhật mục lục

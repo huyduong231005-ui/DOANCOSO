@@ -128,7 +128,7 @@ def deployment():
         N("bg", "component", "Dịch vụ nền: lập hoá đơn tháng, nhắc hạn thanh toán, báo sự cố quá hạn, nạp sẵn mô hình AI", 40, 550, 460, 52),
         N("smtp", "node", "Máy chủ email SMTP (Gmail)", 620, 150, 230, 80, stereotype="device"),
         N("ai", "node", "Máy chủ AI: Ollama (GPU)", 620, 270, 230, 180, stereotype="device"),
-        N("model", "artifact", "qwen3-suco4 (Qwen3-4B tinh chỉnh QLoRA, nén 4-bit)", 640, 355, 190, 75),
+        N("model", "artifact", "qwen3-suco5 (Qwen3-4B tinh chỉnh QLoRA, nén 4-bit)", 640, 355, 190, 75),
         N("pg", "node", "Máy chủ CSDL PostgreSQL", 620, 500, 230, 90, stereotype="device"),
     ]
     edges = [

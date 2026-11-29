@@ -12,11 +12,14 @@ Quy tắc (theo góp ý GVHD và UML 2.5):
   ERD:       mỗi mối kết hợp có 2 nhánh với bản số (min,max); khớp từng khoá ngoại của CSDL (bên (x,1) giữ khoá ngoại,
              min = 0 thì khoá ngoại cho phép NULL); n–n ứng với bảng trung gian.
   Lớp:       bội số khớp khoá ngoại (1 khi NOT NULL, 0..1 khi NULL); hợp thành chỉ khi xoá cha thì xoá con (CASCADE).
-  Chung:     các hộp không chồng lên nhau.
+  Chung:     các hộp không chồng lên nhau; đường nối không đi xuyên hộp khác, hai đường không cắt nhau; không có hộp
+             đứng lẻ; chữ trong hình khi đặt vào trang Word không nhỏ hơn CHU_NHO_NHAT; cột tên ...Id phải là khoá.
 """
 import re
 import sys
 from collections import defaultdict
+
+from PIL import Image
 
 import so_do_v2 as sd
 
@@ -82,11 +85,6 @@ def seg_cross(p1, q1, p2, q2):
     return p2[0] + t * (q2[0] - p2[0]), p2[1] + t * (q2[1] - p2[1])
 
 
-# Cặp đường được phép cắt nhau (bố cục không tránh được): đường toà – căn bao quanh nhóm sự cố, nên đường
-# yêu cầu – hoá đơn phí sửa chữa phải cắt nó một lần.
-CHO_PHEP_CAT = {frozenset({("YeuCauBaoTri", "HoaDon"), ("ToaNha", "CanHo")})}
-
-
 def check_rd(d):
     """Lược đồ quan hệ: đủ khoá chính, khoá ngoại; đường nối không cắt qua bảng khác; hai khoá ngoại cùng cặp bảng
     phải tách và có tên."""
@@ -121,8 +119,6 @@ def check_rd(d):
             if any(b[k][0] - 60 < x[0] < b[k][0] + b[k][2] + 60 and b[k][1] - 60 < x[1] < b[k][1] + b[k][3] + 60
                    for k in chung):
                 continue
-            if frozenset({(e1["from"], e1["to"]), (e2["from"], e2["to"])}) in CHO_PHEP_CAT:
-                continue
             err(d, f"đường {e1['from']} → {e1['to']} cắt đường {e2['from']} → {e2['to']}")
     for (a, c), es in seen.items():
         if len(es) > 1:
@@ -139,6 +135,59 @@ def check_overlaps(d, kinds):
                 err(d, f"hộp {k} chồng lên {k2}")
 
 
+HOP = ("class", "enum", "entity", "nary", "usecase", "actor")
+CHU_NHO_NHAT = 5.0     # pt, cỡ chữ in trên trang A4
+
+
+def check_lines(d):
+    """Sơ đồ cấu trúc và use case: đường không xuyên hộp lạ, không cắt nhau; hộp nào cũng có đường nối."""
+    b = boxes(d, HOP)
+    tam = {k: (x + w / 2, y + h / 2) for k, (x, y, w, h) in b.items()}
+    noi, segs = set(), []
+    for i, e in enumerate(d["edges"]):
+        if e["from"] not in b or e["to"] not in b:
+            continue
+        noi |= {e["from"], e["to"]}
+        pts = e.get("points") or [tam[e["from"]], tam[e["to"]]]
+        for p, q in zip(pts, pts[1:]):
+            segs.append((i, e, p, q))
+            for k, box in b.items():
+                if k not in (e["from"], e["to"]) and seg_cross_box(p, q, box):
+                    err(d, f"đường {e['from']} – {e['to']} đi xuyên {k}")
+    for i1, e1, p1, q1 in segs:
+        for i2, e2, p2, q2 in segs:
+            if i1 < i2 and not {e1["from"], e1["to"]} & {e2["from"], e2["to"]} and seg_cross(p1, q1, p2, q2):
+                err(d, f"đường {e1['from']} – {e1['to']} cắt đường {e2['from']} – {e2['to']}")
+    for n in d["nodes"]:
+        if n["kind"] in HOP and n["kind"] != "enum" and n["key"] not in noi:
+            err(d, f"{n['key']} đứng lẻ, không nối với gì")
+
+
+def check_font(d):
+    """Cỡ chữ thật trên trang = cỡ chữ sơ đồ x tỉ lệ thu nhỏ khi đặt ảnh (ảnh xuất ở 4 điểm ảnh mỗi đơn vị)."""
+    png = sd.IMG / (d["name"] + ".png")
+    if not png.exists():
+        err(d, "chưa có ảnh xuất ra")
+        return
+    w, h = (v / 4 for v in Image.open(png).size)
+    ty_le = max(min(453 / w, 610 / h), min(700 / w, 430 / h))
+    co = d.get("fontSize", 13) * ty_le
+    CO_CHU[d["name"]] = co
+    if co < CHU_NHO_NHAT:
+        err(d, f"chữ chỉ còn {co:.1f}pt khi đặt vào trang (tối thiểu {CHU_NHO_NHAT})")
+
+
+CO_CHU = {}
+
+
+def check_id_columns():
+    """Cột tên ...Id mà không phải khoá chính, khoá ngoại là quan hệ bị bỏ quên."""
+    for t, v in sd.SCHEMA.items():
+        for c in v["columns"]:
+            if c["name"].endswith("Id") and not c["pk"] and not c["fk"]:
+                ERRORS.append(f"[CSDL] {t}.{c['name']} có dạng khoá ngoại nhưng không nối bảng nào")
+
+
 # ------------------------------------------------------------------ hoạt động
 BAD_ACTION = re.compile(r"[,;:(]")
 
@@ -146,6 +195,7 @@ BAD_ACTION = re.compile(r"[,;:(]")
 def check_activity(d):
     kind = {n["key"]: n["kind"] for n in d["nodes"]}
     name = {n["key"]: n.get("name", "") for n in d["nodes"]}
+    rong = {n["key"]: n.get("w", 0) for n in d["nodes"]}
     inc, out = defaultdict(list), defaultdict(list)
     for e in d["edges"]:
         out[e["from"]].append(e)
@@ -171,6 +221,8 @@ def check_activity(d):
         elif kd == "action":
             if len(inc[k]) != 1 or len(out[k]) != 1:
                 err(d, f"hành động '{name[k]}': {len(inc[k])} vào, {len(out[k])} ra (phải 1 vào, 1 ra)")
+            if sd.F13B.getlength(name[k]) + 10 > rong[k]:
+                err(d, f"hành động '{name[k]}' dài hơn hộp: chữ xuống dòng, hộp cao lên đè vào luồng")
             if BAD_ACTION.search(name[k]) or len(name[k].split()) > 6:
                 err(d, f"hành động '{name[k]}' không phải một hành động ngắn gọn")
         elif kd == "initial" and (inc[k] or len(out[k]) != 1):
@@ -233,7 +285,8 @@ def check_sequence(d):
 
 
 # ------------------------------------------------------------------ use case
-INTERNAL = ("Ghi nhận", "Hỏi lại", "Kiểm tra", "Tính ", "Lưu ", "Cảnh báo", "Gửi thư", "Làm rõ", "Áp dụng")
+INTERNAL = ("Ghi nhận", "Hỏi lại", "Kiểm tra", "Tính ", "Lưu ", "Cảnh báo", "Gửi thư", "Làm rõ", "Áp dụng", "Báo quản",
+            "Thông báo", "Xác định", "Nhận diện", "Tìm kỹ thuật", "Phân loại sự cố", "Điều phối")
 
 
 def check_usecase(d):
@@ -375,9 +428,9 @@ def check_classes(classes):
                 err(d, f"{a}–{b}: CSDL xoá theo (CASCADE) nhưng sơ đồ lớp không vẽ hợp thành")
 
 
-def main():
-    ds = sd.diagrams()
-    erds, classes = [], []
+def check_all(ds):
+    """Chạy mọi luật trên danh sách sơ đồ, trả về danh sách lỗi."""
+    ERRORS.clear()
     for d in ds:
         if d["kind"] == "activity":
             check_activity(d)
@@ -385,20 +438,29 @@ def main():
             check_sequence(d)
         elif d["kind"] == "usecase":
             check_usecase(d)
-        elif d["kind"] == "class" and "ERD" in d["name"]:
-            erds.append(d)
-        elif d["kind"] == "class":
-            classes.append(d)
         elif d["kind"] == "erd":
             check_overlaps(d, ("entity",))
             check_rd(d)
+        if d["kind"] in ("usecase", "class", "erd"):
+            check_lines(d)
+        check_font(d)
+    erds = [d for d in ds if d["kind"] == "class" and "ERD" in d["name"]]
+    classes = [d for d in ds if d["kind"] == "class" and "ERD" not in d["name"]]
+    check_id_columns()
     check_erds(erds)
     check_classes(classes)
     check_attributes(erds, classes)
+    return list(ERRORS)
+
+
+def main():
+    ds = sd.diagrams()
+    check_all(ds)
     sys.stdout.reconfigure(encoding="utf-8")
     for e in ERRORS:
         print(e)
-    print(f"{len(ERRORS)} lỗi trên {len(ds)} sơ đồ")
+    print(f"{len(ERRORS)} lỗi trên {len(ds)} sơ đồ; chữ nhỏ nhất: "
+          + ", ".join(f"{k.split(' ', 2)[1]} {v:.1f}pt" for k, v in sorted(CO_CHU.items(), key=lambda x: x[1])[:5]))
     return 1 if ERRORS else 0
 
 

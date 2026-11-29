@@ -96,7 +96,8 @@ def blocks():
       "dịch vụ, người dùng có ít nhất một vai trò. Một yêu cầu xảy ra tại một căn hoặc ở khu vực chung của một toà, "
       "không đồng thời cả hai. Chi tiết hoá đơn là mối kết hợp “gồm dịch vụ” giữa HOA_DON và LOAI_DICH_VU: mỗi hoá "
       "đơn có mỗi dịch vụ nhiều nhất một dòng, với số lượng, đơn giá và thành tiền là thuộc tính của mối kết hợp. "
-      "NHAT_KY_HE_THONG không nối với thực thể nào vì nhật ký phải giữ cả thao tác trên dòng đã bị xoá.")
+      "Một dòng nhật ký do nhiều nhất một người dùng thao tác, vì tác vụ nền cũng ghi nhật ký; nhật ký chỉ ghi tên bảng "
+      "và mã dòng bị đổi, không nối tới bảng đó, để giữ được cả thao tác trên dòng đã xoá.")
 
     # ------------------------------------------------------------------ 2.3
     B.append(("h2", "2.3. Lược đồ quan hệ"))
@@ -142,10 +143,9 @@ def blocks():
 
     # ------------------------------------------------------------------ 2.6
     B.append(("h2", "2.6. Kết quả"))
-    p(f"Thiết kế dữ liệu gồm {n_bang} bảng, thể hiện trên một ERD và một lược đồ quan hệ; mọi quan hệ đạt BCNF. Các "
+    p(f"Thiết kế dữ liệu gồm {n_bang} bảng, thể hiện trên một ERD và một lược đồ quan hệ. Các "
       "KPI ở Bảng 1.10 tính từ đúng một nguồn: mốc thời gian sự cố từ LichSuYeuCau, căn có người ở từ CuTru, số tiền "
-      "từ HoaDon. Mọi khoản thu dùng chung một bảng giá và mỗi dòng hoá đơn là một loại dịch vụ. Bảng 2.7 đối chiếu "
-      "thiết kế với năm tính chất của cơ sở dữ liệu.")
+      "từ HoaDon. Bảng 2.7 đối chiếu thiết kế với năm tính chất của cơ sở dữ liệu.")
     T("Bảng 2.7. Thiết kế đáp ứng các tính chất của cơ sở dữ liệu", ["Tính chất", "Cách bảo đảm", "Mục"], [
         ["Tính cấu trúc", "Bảng có kiểu dữ liệu, khoá và ràng buộc khai báo trong lược đồ; đi từ ERD sang lược đồ "
          "quan hệ", "2.2, 2.3"],
@@ -159,7 +159,7 @@ def blocks():
          "sửa mã nghiệp vụ", "2.3"],
         ["Tính không dư thừa", "Mọi quan hệ đạt BCNF; mỗi thông tin chỉ lưu một nơi, đơn giá chỉ ở bảng giá; chỉ chép "
          "số chốt lên chứng từ", "2.1, 2.4"],
-    ], [2.8, 6.6, 2.0])
+    ], [2.0, 6.6, 1.5])
     return B
 
 

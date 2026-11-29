@@ -257,6 +257,11 @@ function buildEdge (diagram, owner, views, e, d) {
   if (ev && ev.nameLabel && e.labelDistance !== undefined) app.engine.setProperty(ev.nameLabel, 'distance', e.labelDistance)
   if (ev && ev.nameLabel && e.labelAlpha !== undefined) app.engine.setProperty(ev.nameLabel, 'alpha', e.labelAlpha)
   if (ev && ev.nameLabel && e.labelEdgePosition !== undefined) app.engine.setProperty(ev.nameLabel, 'edgePosition', e.labelEdgePosition)
+  // Bản số ở đầu đường (ERD): đặt lệch khỏi đường và khỏi hình thoi.
+  if (ev && ev.tailMultiplicityLabel && e.multAlpha !== undefined) {
+    app.engine.setProperty(ev.tailMultiplicityLabel, 'alpha', e.multAlpha)
+    app.engine.setProperty(ev.tailMultiplicityLabel, 'distance', e.multDistance)
+  }
   // Nhãn «stereotype» (vd «use»): lật sang phía bên kia đường khi phía mặc định nằm ngoài khung.
   if (ev && ev.stereotypeLabel && e.stLabelAlpha !== undefined) app.engine.setProperty(ev.stereotypeLabel, 'alpha', e.stLabelAlpha)
   if (ev && ev.stereotypeLabel && e.stLabelDistance !== undefined) app.engine.setProperty(ev.stereotypeLabel, 'distance', e.stLabelDistance)

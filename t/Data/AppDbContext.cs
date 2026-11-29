@@ -578,6 +578,8 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
             e.HasIndex(x => new { x.EntityName, x.EntityKey });
             e.HasIndex(x => x.UserId);
+            // Người thao tác là một tài khoản có thật (null = hệ thống); xoá tài khoản không làm mất nhật ký.
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.Timestamp);
         });
 

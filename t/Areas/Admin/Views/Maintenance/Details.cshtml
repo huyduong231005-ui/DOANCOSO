@@ -142,6 +142,21 @@
             </details>
         }
 
+        @{ var repairInvoice = ViewBag.RepairInvoice as t.Areas.Admin.Models.HostOption; }
+        @if (Model.Status is MaintenanceStatus.Resolved or MaintenanceStatus.Closed && Model.ApartmentId != null && repairInvoice == null)
+        {
+            <details class="card fold" data-fold="charge">
+                <summary class="card-header"><h2>Thu phí sửa chữa</h2></summary>
+                <div class="card-body">
+                    <form asp-action="Charge" asp-route-id="@Model.Id" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <label>Chi phí thực tế (VND)<input type="number" name="cost" min="1000" step="1000" required /></label>
+                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined">receipt_long</span>Lập hoá đơn cho căn</button></div>
+                    </form>
+                </div>
+            </details>
+        }
+
         @if (!string.IsNullOrEmpty(Model.ResolutionNote) || resultPhotos.Any())
         {
             <div class="card">
@@ -156,7 +171,8 @@
                     }
                     @if (Model.ActualCost > 0)
                     {
-                        <p class="text-muted">Chi phí: <strong>@Money(Model.ActualCost) đ</strong> @(Model.ChargeToTenant ? "· tính vào hoá đơn của căn" : "")</p>
+                        <p class="text-muted">Chi phí: <strong>@Money(Model.ActualCost) đ</strong>
+                            @if (repairInvoice != null) { <text>· hoá đơn <a asp-controller="Invoices" asp-action="Details" asp-route-id="@repairInvoice.Id">@repairInvoice.Label</a></text> }</p>
                     }
                     @if (Model.Rating != null)
                     {

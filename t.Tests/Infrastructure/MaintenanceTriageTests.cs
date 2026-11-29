@@ -162,7 +162,7 @@ public class MaintenanceTriageTests
 
     // Lệch num_ctx hay keep_alive thì Ollama nạp lại mô hình ở lời gọi phân loại, bước mồi thành vô ích.
     [Fact]
-    public async Task WarmUpAsync_loads_model_with_same_context_as_triage_and_sends_no_prompt()
+    public async Task WarmUpAsync_preloads_model_and_system_prompt_with_same_context_as_triage()
     {
         var handler = new RecordingHandler();
         var (service, _) = ServiceWith("http://ollama.test", handler);
@@ -172,7 +172,8 @@ public class MaintenanceTriageTests
 
         using var warm = System.Text.Json.JsonDocument.Parse(handler.Bodies[0]);
         using var real = System.Text.Json.JsonDocument.Parse(handler.Bodies[1]);
-        Assert.Equal(0, warm.RootElement.GetProperty("messages").GetArrayLength());
+        Assert.Equal(real.RootElement.GetProperty("messages")[0].ToString(),
+            Assert.Single(warm.RootElement.GetProperty("messages").EnumerateArray()).ToString());
         foreach (var path in new[] { "model", "keep_alive" })
             Assert.Equal(real.RootElement.GetProperty(path).ToString(), warm.RootElement.GetProperty(path).ToString());
         Assert.Equal(real.RootElement.GetProperty("options").GetProperty("num_ctx").GetInt32(),
@@ -184,7 +185,7 @@ public class MaintenanceTriageTests
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Ollama:BaseUrl"] = baseUrl,
-            ["Ollama:Model"] = "qwen3-suco4",
+            ["Ollama:Model"] = "qwen3-suco5",
         }).Build();
         var services = new ServiceCollection();
         services.AddHttpClient("ollama").ConfigurePrimaryHttpMessageHandler(() => handler);

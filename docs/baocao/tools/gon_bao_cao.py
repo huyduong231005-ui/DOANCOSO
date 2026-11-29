@@ -147,9 +147,8 @@ def danh_so_lai(body, set_text):
 # Hình use case chi tiết đặt ngay trên bảng đặc tả; đặc tả bỏ phần hình đã thể hiện (tác nhân, quan hệ include/extend).
 MO_TA_UC = {
     "UC03": "Hình 3.2: cư dân luôn nhập mô tả, chọn nơi xảy ra sự cố (khu vực chung thì ghi thêm vị trí) và xem kết quả "
-            "tiếp nhận; chọn loại, mức ưu tiên và đính kèm ảnh là tuỳ chọn. Mô hình AI tham gia khi hệ thống phân loại, "
-            "Dịch vụ email tham gia khi hệ thống gửi thư; hai bước này nằm trong luồng chính và luồng thay thế của bảng đặc "
-            "tả bên dưới.",
+            "tiếp nhận; chọn loại, mức ưu tiên và đính kèm ảnh là tuỳ chọn. AI phân loại, email gửi thư ở luồng chính và "
+            "luồng thay thế của đặc tả.",
     "UC16": "Hình 3.4: kỹ thuật viên xem việc được giao (có thể mở chi tiết từng yêu cầu), bắt đầu rồi hoàn tất xử "
             "lý; hoàn tất luôn ghi kết quả, có thể kèm ảnh nghiệm thu. Tạm dừng (luôn ghi lý do) và tiếp tục xử lý chỉ "
             "xảy ra khi phải chờ vật tư hoặc hẹn lịch.",
@@ -168,8 +167,9 @@ DAC_TA_UC = {
                          "5. Cư dân thấy chi tiết yêu cầu."]),
         ("Luồng thay thế", ["Ở bước 2, nếu AI không phản hồi trong thời gian chờ: giữ lựa chọn của cư dân, cảnh báo quản trị "
                             "viên (BR-SC-10).",
-                            "Ở bước 4, nếu mô tả mơ hồ: không giao thợ; cư dân thấy câu hỏi lại, quản lý nhận thư “Cần hỏi lại "
-                            "cư dân”.",
+                            "Ở bước 4, nếu mô tả mơ hồ: không giao thợ; cư dân và quản lý nhận câu hỏi lại. Cư dân trả lời (UC22) thì quay lại "
+                            "bước 2.",
+                            "Ở bước 4, nếu rò gas hoặc có người mắc kẹt: không giao thợ, quản lý nhận thư để điều người (BR-SC-12).",
                             "Ở bước 4, nếu không có thợ chuyên trách: quản lý nhận thư “Cần phân công” kèm nhóm xử lý gợi ý.",
                             "Ở bước 4, nếu sự cố ở mức Khẩn cấp: quản lý nhận thêm thư “Cần theo dõi”."]),
         ("Ngoại lệ", ["Cư dân chưa cư trú ở căn nào: báo lỗi, không cho tạo.",
@@ -183,7 +183,7 @@ DAC_TA_UC = {
         ("Luồng chính", ["1. Kỹ thuật viên chọn một yêu cầu trong danh sách việc được giao.",
                          "2. Bấm Bắt đầu xử lý (Đã tiếp nhận → Đang xử lý).",
                          "3. Sửa xong, ghi nguyên nhân và cách xử lý, bấm Hoàn tất (Đang xử lý → Đã xử lý).",
-                         "4. Hệ thống lưu kết quả và dòng lịch sử; cư dân thấy nút xác nhận."]),
+                         "4. Hệ thống lưu kết quả và dòng lịch sử, gửi thư cho cư dân; cư dân thấy nút xác nhận."]),
         ("Luồng thay thế", ["Giữa bước 2 và 3, nếu phải chờ vật tư hoặc hẹn lịch: bấm Tạm dừng và ghi lý do; khi tiếp tục, hạn SLA dời "
                             "thêm đúng thời gian đã dừng (BR-SC-07)."]),
         ("Ngoại lệ", ["Mở yêu cầu không giao cho mình: trả về không tìm thấy.",
@@ -728,7 +728,19 @@ def sua_muc_tinh_chat(body, set_text):
 O_THEO_DONG = [   # (chữ trong chú thích bảng, ô đầu của dòng, số thứ tự cột, chữ mới hoặc (chữ cũ, chữ mới))
     ("Yêu cầu chức năng, mức ưu tiên", "FR-05", 2, "UC03"),      # phân loại, điều phối là bước trong UC03
     ("Yêu cầu chức năng, mức ưu tiên", "FR-06", 2, "UC03"),
-    ("Yêu cầu chức năng, mức ưu tiên", "FR-10", 2, "UC04, UC05, UC06, UC07"),
+    ("Yêu cầu chức năng, mức ưu tiên", "FR-10", 2, "UC04 – UC07, UC22"),
+    ("Yêu cầu chức năng, mức ưu tiên", "FR-10", 1, "Cư dân theo dõi, bổ sung, huỷ, xác nhận và đánh giá, báo chưa khắc phục"),
+    ("Yêu cầu chức năng, mức ưu tiên", "FR-10", 5, "Không huỷ được yêu cầu đang xử lý; bổ sung xong được điều phối lại"),
+    ("Bảng chuyển trạng thái", "Đã xử lý", 2, "Cư dân, Quản lý, Hệ thống"),
+    ("Bảng chuyển trạng thái", "Đã xử lý", 3, "Cư dân có thể đánh giá 1–5; quá 3 ngày không phản hồi thì hệ thống đóng"),
+    ("Đối chiếu các bước AS-IS", "Theo dõi", 2, "Cư dân xem trạng thái và lịch sử trên cổng cư dân; nhận thư khi cần trả lời "
+     "hoặc khi có kết quả"),
+    ("Danh mục quy tắc nghiệp vụ", "BR-SC-10", 1, ("theo lựa chọn của cư dân;", "theo lựa chọn của cư dân, mô tả có từ khoá "
+     "nguy hiểm thì nâng lên Khẩn cấp;")),
+    ("Danh mục quy tắc nghiệp vụ", "BR-SC-11", 1, "Mô tả mơ hồ (AI trả câu hỏi lại) thì không tự giao thợ; câu hỏi gửi cho "
+     "cư dân và quản lý, cư dân trả lời thì phân loại và điều phối lại."),
+    ("Danh mục quy tắc nghiệp vụ", "BR-SC-12", 1, "Tự giao cho thợ đúng chuyên môn đang có ít yêu cầu chưa xong nhất. Rò gas, "
+     "người mắc kẹt luôn là Khẩn cấp và không giao thợ, quản lý điều người."),
     ("Yêu cầu chức năng, mức ưu tiên", "FR-13", 2, "UC08, UC17, UC18"),
     ("Yêu cầu chức năng, mức ưu tiên", "FR-03", 3, "Quản lý, Cư dân"),   # UC02 (kích hoạt tài khoản) do cư dân làm
     ("Thiết kế đáp ứng các tính chất", "Tính an toàn và bảo mật", 2, "2.3, 4.2"),   # phân quyền, mật khẩu thử ở 4.2

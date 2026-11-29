@@ -289,3 +289,12 @@ ngoại nối hai bảng.
 - Chạy lại kịch bản 4.5 và 10 sự cố mẫu trên bản sao CSDL: kết quả như trước, chỉ khác sự cố mùi gas được giao thợ điện
   (trước là thợ nước); ghi ở 4.5.1. Thu phí sửa chữa bấm hai lần chỉ lập một hoá đơn.
 - Các số của lần chạy 06/11 giữ nguyên và ghi rõ là lần chạy với suco4.
+
+## Cải thiện phân hệ sự cố (29/11/2026)
+
+- Cư dân nhận thư khi cần trả lời, khi đã xử lý, khi bị từ chối (trước đây không nhận thư nào).
+- Câu hỏi làm rõ ở lại trên trang chi tiết, cư dân trả lời thì phân loại và điều phối lại (UC22, BR-SC-11).
+- Luật từ khoá nguy hiểm: thay AI khi AI tắt; rò gas, người mắc kẹt không giao thợ mà báo quản lý (BR-SC-10, 12); sự cố
+  khẩn cấp hiện việc nên làm ngay.
+- Đã xử lý quá 3 ngày không phản hồi thì hệ thống đóng (BR-SC-15). Không đổi CSDL.
+- Sửa lỗi: dòng cảnh báo quá hạn hiện với cư dân thành "Đã phân công kỹ thuật viên"; mô tả quá 2000 ký tự bị lỗi máy chủ.

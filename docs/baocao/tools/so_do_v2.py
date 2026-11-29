@@ -273,11 +273,12 @@ def activity_ai():
     a.act("w3", WB, 8, "Gộp lựa chọn cư dân", dx=95, w=176)
     a.act("w9", WB, 8, "Giữ lựa chọn cư dân", dx=-95, w=176)
     a.merge("m1", WB, 9, dx=95)
-    a.act("w4", WB, 10, "Tính hạn xử lý", dx=95, w=176)
-    a.act("w5", WB, 11, "Lưu yêu cầu", dx=95, w=176)
-    a.final("f", WB, 12, dx=95)
+    a.act("w6", WB, 10, "Áp luật từ khoá nguy hiểm", dx=95, w=176)
+    a.act("w4", WB, 11, "Tính hạn xử lý", dx=95, w=176)
+    a.act("w5", WB, 12, "Lưu yêu cầu", dx=95, w=176)
+    a.final("f", WB, 13, dx=95)
     for x, y in [("i", "m0"), ("m0", "a1"), ("a1", "w1"), ("w1", "d1"), ("w2", "d2"), ("x2", "d3"), ("w3", "m1"),
-                 ("m1", "w4"), ("w4", "w5"), ("w5", "f")]:
+                 ("m1", "w6"), ("w6", "w4"), ("w4", "w5"), ("w5", "f")]:
         a.flow(x, y)
     a.flow("d1", "w0", "không", [a.L("d1"), [a.T("w0")[0], a.L("d1")[1]], a.T("w0")])
     a.flow("d1", "w2", "có", [a.R("d1"), [a.T("w2")[0], a.R("d1")[1]], a.T("w2")])
@@ -302,7 +303,7 @@ def activity_dieu_phoi():
     a.start("i", WB, 0)
     a.act("w6", WB, 1, "Kiểm tra mô tả")
     a.dec("d4", WB, 2, "Mô tả rõ ràng?")
-    a.act("e1", EM, 2, "Báo quản lý hỏi lại")
+    a.act("e1", EM, 2, "Gửi câu hỏi làm rõ")
     a.act("w7", WB, 3, "Kiểm tra thợ phù hợp")
     a.dec("d5", WB, 4, "Có thợ phù hợp?")
     a.act("e2", EM, 4, "Báo quản lý phân công")
@@ -699,14 +700,14 @@ def use_case_overview():
     nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": 235, "y": 95, "w": 810, "h": 690},
              {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": 245, "y": 102, "w": 250, "h": 20}]
     cd = [("uc02", "UC02 Kích hoạt tài khoản"), ("uc03", "UC03 Báo sự cố"), ("uc04", "UC04 Theo dõi sự cố"),
-          ("uc05", "UC05 Huỷ yêu cầu sự cố"), ("uc06", "UC06 Xác nhận kết quả xử lý"),
+          ("uc22", "UC22 Bổ sung thông tin sự cố"), ("uc05", "UC05 Huỷ yêu cầu sự cố"), ("uc06", "UC06 Xác nhận kết quả xử lý"),
           ("uc07", "UC07 Báo sự cố chưa khắc phục"), ("uc19", "UC19 Thanh toán hoá đơn")]
     ql = [("uc09", "UC09 Quản lý cơ cấu khu – toà – căn hộ"), ("uc10", "UC10 Quản lý cư dân"),
           ("uc11", "UC11 Phân công xử lý sự cố"), ("uc08", "UC08 Thu phí sửa chữa"), ("uc12", "UC12 Xem báo cáo sự cố"),
           ("uc17", "UC17 Ghi chỉ số điện nước"), ("uc18", "UC18 Lập hoá đơn"), ("uc20", "UC20 Xử lý thanh toán"),
           ("uc21", "UC21 Xem báo cáo tài chính")]
     qt = [("uc13", "UC13 Quản lý người dùng và phân quyền"), ("uc14", "UC14 Xem nhật ký hệ thống")]
-    y1 = lambda i: 165 + i * 74
+    y1 = lambda i: 165 + i * 67
     y3 = lambda i: 155 + i * 58
     for i, (k, n) in enumerate(cd):
         nodes.append(_uc(k, n, c1, y1(i)))
@@ -731,10 +732,11 @@ def use_case_overview():
     yb, yp = y1(1), y3(2)
     edges += [{**a("ai", "uc03"), "lineStyle": 0, "points": [[545, 80], [545, yb - 6], [c1 + 100, yb - 6]]},
               {**a("mail", "uc03"), "lineStyle": 0, "points": [[715, 80], [715, yb + 8], [c1 + 100, yb + 8]]},
-              {**a("mail", "uc11"), "lineStyle": 0, "points": [[755, 80], [755, yp], [c3 - 100, yp]]}]
-    # UC15 nằm thẳng trên UC16 nên đường từ kỹ thuật viên tới UC15 đi vòng bên phải UC16.
+              {**a("mail", "uc11"), "lineStyle": 0, "points": [[772, 80], [772, yp], [c3 - 100, yp]]},
+              {**a("mail", "uc16"), "lineStyle": 0, "points": [[748, 80], [748, 680], [c2 + 100, 680]]}]
+    # UC15 nằm thẳng trên UC16 nên đường từ kỹ thuật viên tới UC15 đi vòng bên trái UC16.
     next(e for e in edges if e["from"] == "ktv" and e["to"] == "uc15").update(
-        lineStyle=0, points=[[c2 + 45, 850], [c2 + 125, 850], [c2 + 125, 560], [c2 + 100, 560]])
+        lineStyle=0, points=[[c2 - 45, 832], [c2 - 125, 832], [c2 - 125, 560], [c2 - 100, 560]])
     edges += [{"kind": "generalization", "from": "cd", "to": "nd", "lineStyle": 0, "points": [[80, 410], [80, 855], [c1 - 45, 855]]},
               {"kind": "generalization", "from": "ql", "to": "nd", "lineStyle": 0,
                "points": [[1235, 380], [1290, 380], [1290, 925], [c1, 925], [c1, 895]]},
@@ -797,7 +799,8 @@ def uc16():
             ("include", "ht", "kq"), ("extend", "anh", "ht"), ("extend", "td", "root"), ("include", "td", "lydo"),
             ("extend", "tt", "root")]
     return uc_detail("Hinh 3.4 Use case UC16 Cap nhat tien do xu ly", "UC16 – Cập nhật tiến độ xử lý", ucs, rels,
-                     {"ktv": ("Kỹ thuật viên", 60, 280)}, [("ktv", "root")], 1000, 740)
+                     {"ktv": ("Kỹ thuật viên", 60, 280), "mail": ("Dịch vụ email", 60, 440)},
+                     [("ktv", "root"), ("mail", "root")], 1000, 740)
 
 
 def uc06():
@@ -848,7 +851,7 @@ CLS = {
                       _p("viTri", "string"), _p("loaiSuCo", "LoaiSuCo"), _p("trangThaiYeuCau", "TrangThaiYeuCau"),
                       _p("ngayBao", "datetime"), _p("hanXuLy", "datetime"), _p("diemDanhGia", "int")],
                      [_o("guiYeuCau"), _o("phanLoaiBangAI"), _o("tinhHanXuLy"), _o("giaoViec", ["kyThuatVien"]),
-                      _o("chuyenTrangThai", ["trangThaiMoi", "ghiChu"]), _o("hoanTat", ["ketQuaXuLy"]),
+                      _o("chuyenTrangThai", ["trangThaiMoi", "ghiChu"]), _o("hoanTat", ["ketQuaXuLy"]), _o("boSungThongTin", ["noiDung"]),
                       _o("xacNhanVaDanhGia", ["diem"]), _o("quaHan", ret="bool")]),
     "MucUuTien": ([_p("tenMucUuTien", "string"), _p("phutPhanHoi", "int"), _p("phutHoanTat", "int")],
                   [_o("tinhHan", ["ngayBao"], "datetime")]),
@@ -1102,21 +1105,23 @@ def seq_dieu_phoi():
 
 def seq_hoan_tat():
     s = Seq([("ktv", "Kỹ thuật viên"), ("xl", ":Xử lý việc được giao"), ("qt", ":Quy trình sự cố"),
-             ("db", ":CSDL")])
+             ("db", ":CSDL"), ("mail", ":Dịch vụ email")])
     s.m("ktv", "xl", "hoàn tất(yêu cầu, kết quả, ảnh)")
     s.m("xl", "db", "tìm yêu cầu được giao cho mình")
     s.m("db", "xl", "yêu cầu hoặc rỗng", "reply")
-    s.begin("alt", "không tìm thấy", "ktv", "db")
+    s.begin("alt", "không tìm thấy", "ktv", "mail")
     s.m("xl", "ktv", "báo không tìm thấy", "reply", close=False)
     s.other("tìm thấy")
     s.m("xl", "qt", "chuyển sang Đã xử lý(kết quả, ảnh)")
     s.m("qt", "qt", "kiểm tra bảng chuyển, kết quả")
-    s.begin("alt", "vi phạm quy tắc", "xl", "db")
+    s.begin("alt", "vi phạm quy tắc", "xl", "mail")
     s.m("qt", "xl", "lỗi vi phạm", "reply", close=False)
     s.other("hợp lệ")
     s.m("qt", "db", "lưu kết quả, ảnh, lịch sử")
     s.m("db", "qt", "đã lưu", "reply")
     s.m("qt", "xl", "thành công", "reply")
+    s.m("xl", "mail", "gửi thư báo kết quả(cư dân)")
+    s.m("mail", "xl", "đã gửi", "reply")
     s.end()
     s.m("xl", "ktv", "trang chi tiết kèm thông báo", "reply")
     s.end()

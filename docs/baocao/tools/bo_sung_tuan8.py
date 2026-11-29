@@ -1,5 +1,6 @@
 """Phần bổ sung tuần 7–8: chốt phạm vi (mục 1.2.3), đánh giá mô hình AI (4.8), mức đáp ứng yêu cầu (4.9).
 Chạy sau khi đánh số lại bảng, hình: các số ở đây là số cuối cùng. Số đo AI đọc thẳng từ ml/results*."""
+import copy
 import csv
 from pathlib import Path
 
@@ -44,7 +45,7 @@ YEU_CAU = [   # mã, bằng chứng, kết luận
     ["FR-07", "Bảng 4.6: giao tay, phân loại lại, từ chối phải có lý do", "Đạt"],
     ["FR-08", "Bảng 4.5, 4.6; thợ mở việc của người khác nhận mã 404", "Đạt"],
     ["FR-09", "Bảng 4.7: KPI sự cố khớp SQL", "Đạt"],
-    ["FR-10", "Bảng 4.6: xác nhận, đánh giá, báo chưa khắc phục, huỷ", "Đạt"],
+    ["FR-10", "Bảng 4.6: xác nhận, đánh giá, báo chưa khắc phục, huỷ; mục 4.5.1: bổ sung thông tin", "Đạt"],
     ["FR-11", "Mục 4.5.3; kiểm thử tự động dời hạn khi tạm dừng", "Đạt"],
     ["FR-12", "Mục 4.2; kiểm thử tự động che cột mật khẩu trong nhật ký", "Đạt"],
     ["FR-13", "Bảng 4.4: hoá đơn tháng, phát sinh, chỉ số điện nước", "Đạt"],
@@ -53,7 +54,7 @@ YEU_CAU = [   # mã, bằng chứng, kết luận
     ["FR-16", "Bảng 4.7: tình trạng căn, tài chính, công nợ khớp SQL", "Đạt"],
     ["NFR-01", "Mục 4.2, 4.7", "Đạt"],
     ["NFR-02", "Mục 2.5: ràng buộc đặt ở CSDL, mỗi trigger được thử bằng lệnh vi phạm cố ý", "Đạt"],
-    ["NFR-03", "Bảng 4.6: tắt AI vẫn lưu được yêu cầu", "Đạt"],
+    ["NFR-03", "Bảng 4.6: tắt AI vẫn lưu được yêu cầu; luật từ khoá thay AI (mục 4.8)", "Đạt"],
     ["NFR-04", "Bảng 4.9, mục 4.5.1", "Đạt về thời gian AI; thời gian gửi kể cả thư mới đo một lần (12 giây)"],
     ["NFR-05", "Mục 3.1, 4.1", "Đạt"],
     ["NFR-06", "Mục 4.2, Bảng 4.5", "Đạt"],
@@ -95,6 +96,30 @@ def them(body, set_text, new_p, new_table):
         gach("Không làm trong kỳ: cổng thanh toán thật (mã VietQR chỉ để cư dân chuyển khoản, BQL đối soát và duyệt trên hệ "
              "thống), cảm biến IoT, ứng dụng di động gốc, chatbot hỏi đáp."))
 
+    # ---------------------------------------------------------------- BR-SC-15: dòng mới của bảng quy tắc
+    cap = next(p for p in ps if _text(p).startswith("Bảng 1.8."))
+    dong = next(tr for tr in cap.getnext().iter(qn("w:tr")) if _text(tr.find(qn("w:tc"))).strip() == "BR-SC-14")
+    moi = copy.deepcopy(dong)
+    for tc, chu in zip(moi.findall(qn("w:tc")), ["BR-SC-15", "Thợ hoàn tất hoặc quản lý từ chối thì cư dân nhận thư. Đã xử lý "
+                                                 "quá 3 ngày mà cư dân không xác nhận thì hệ thống tự đóng.",
+                                                 "Ứng dụng: thư sau khi lưu; tác vụ nền"]):
+        set_text(tc.find(qn("w:p")), chu)
+    dong.addnext(moi)
+
+    def o(chu_thich, dau, cot, cu, moi_chu):
+        c = next(p for p in ps if _text(p).startswith("Bảng ") and chu_thich in _text(p))
+        tr = next(t for t in c.getnext().iter(qn("w:tr")) if _text(t.find(qn("w:tc"))).strip().startswith(dau))
+        p1 = tr.findall(qn("w:tc"))[cot].find(qn("w:p"))
+        assert cu in _text(p1), (dau, cu)
+        set_text(p1, _text(p1).replace(cu, moi_chu))
+
+    o("Tác nhân của hệ thống", "Dịch vụ email", 1, "thư cảnh báo,", "thư cảnh báo, câu hỏi và kết quả cho cư dân,")
+    o("Tác nhân của hệ thống", "Tác vụ nền", 1, "sự cố quá hạn", "sự cố quá hạn, đóng yêu cầu quá 3 ngày không phản hồi")
+    o("Thành phần kiến trúc", "Gửi email", 2, "giao việc, cảnh báo,", "giao việc, cảnh báo, báo kết quả,")
+    o("Thành phần kiến trúc", "Dịch vụ nền", 2, "sự cố quá hạn;", "sự cố quá hạn, đóng yêu cầu quá 3 ngày không phản hồi;")
+    thay("Hình 3.6: kỹ thuật viên", "trong cùng một giao dịch.", "trong cùng một giao dịch, rồi gửi thư báo kết quả cho cư dân.")
+    thay("Hình 3.2 chi tiết hoá", "thì giữ lựa chọn của cư dân.", "thì giữ lựa chọn của cư dân; luật từ khoá nguy hiểm chạy sau cùng.")
+
     # ---------------------------------------------------------------- Chương 4: các câu nay đã có số đo
     thay("Chương này trình bày phần xây dựng và kiểm thử", "của tuần 5 và tuần 6, theo từng phân hệ",
          "theo từng phân hệ")
@@ -110,10 +135,19 @@ def them(body, set_text, new_p, new_table):
         doan("Lần chạy ngày 06/11 dùng mô hình suco4. Sau khi chuyển sang suco5, nhóm chạy lại ngày 29/11/2026 trên bản sao "
              "CSDL (thư chỉ ghi nhật ký). Mô tả của YC-202611-0001 vẫn được xếp loại Cấp / thoát nước, mức Trung bình, giao "
              "thợ nước và đi hết các bước ở Bảng 4.5; quản lý thu phí sửa chữa 150.000 đ, bấm lần hai không lập thêm hoá đơn. "
-             "Mười sự cố mẫu khác được xử lý đúng kịch bản: mô tả mơ hồ thì hỏi lại, thang máy và gián không có thợ chuyên "
-             "trách thì chờ quản lý, mùi gas cư dân chọn mức Thấp được nâng lên Khẩn cấp. Riêng sự cố mùi gas được xếp loại "
-             "Điện và giao thợ điện, vì hệ thống chưa có loại riêng cho gas; quản lý nhận thư theo dõi nên vẫn kịp phân công "
-             "lại. Mỗi lần gửi mất 2,3–3,8 giây."))
+             "Mười sự cố mẫu khác được xử lý đúng kịch bản; thang máy và gián không có thợ chuyên trách thì chờ quản lý. "
+             "Lần chạy đầu cho thấy mùi gas bị xếp loại Điện và giao thợ điện, nên nhóm thêm luật: rò gas, người mắc kẹt "
+             "không giao thợ mà báo quản lý điều người (BR-SC-12). Chạy lại thì mùi gas cư dân chọn mức Thấp được nâng lên "
+             "Khẩn cấp, chờ quản lý, và cư dân thấy hướng dẫn khoá van gas, mở cửa, gọi 114. Mô tả “Nhà em bị hư rồi” được "
+             "hỏi lại; cư dân trả lời “vòi bồn rửa chén bị rỉ” thì yêu cầu chuyển sang Cấp / thoát nước và giao thợ nước. "
+             "Mỗi lần gửi mất 1,6–2,9 giây, chưa tính gửi thư."))
+    cuoi = tim("Hạn xử lý của mỗi yêu cầu bằng thời điểm báo")
+    set_text(cuoi, _text(cuoi) + " Cùng lượt quét, yêu cầu Đã xử lý quá 3 ngày mà cư dân không phản hồi được hệ thống đóng "
+             "(BR-SC-15); thử ngày 29/11 trên bản sao CSDL, một yêu cầu tháng 10 được đóng kèm dòng lịch sử do hệ thống ghi.")
+    thay("Các lỗi mức trung bình và thấp", "Lần chạy này 128 kiểm thử tự động đều đạt, cả trên bộ nhớ và trên PostgreSQL.",
+         "Cùng ngày, phân hệ sự cố được bổ sung bốn việc: thư báo cho cư dân, cư dân trả lời câu hỏi làm rõ, luật từ khoá nguy "
+         "hiểm, tự đóng yêu cầu; và sửa một lỗi hiển thị: dòng cảnh báo quá hạn hiện với cư dân thành “Đã phân công kỹ thuật "
+         "viên”. Sau đó 149 kiểm thử tự động đều đạt, cả trên bộ nhớ và trên PostgreSQL.")
 
     rows, s4, s5, p4, p5 = bang_ai()
     cu = tim("4.8. Kết quả tuần 5–6 và việc tiếp theo")
@@ -137,6 +171,10 @@ def them(body, set_text, new_p, new_table):
                  "ghế và quạt trần lắc lư vì ốc lỏng; ca báo động giả thường là câu có từ gợi nguy hiểm, ví dụ sợ chuột "
                  "“cắn dây điện”. Vì vậy hệ thống chỉ dùng AI để nâng mức ưu tiên, không bao giờ hạ mức cư dân đã chọn, và quản "
                  "lý luôn phân loại lại được (BR-SC-09)."),
+            doan("Khi AI tắt, luật từ khoá là lưới đỡ. Đo lần đầu trên hai bộ ca, luật bắt được 7/22 và 13/42 sự cố nguy hiểm, "
+                 "báo động giả 0/81 và 1/140; trước đó không bắt được ca nào. Luật kém xa AI vì nhiều mô tả không chứa từ khoá "
+                 "nên chỉ thay AI khi AI không trả lời. Sau lần đo này nhóm thêm ba cụm từ (khói bốc, có người bên trong, trong "
+                 "thang có), không đo lại trên cùng bộ ca."),
             doan(f"Về thời gian, khi mô hình đã nạp, một lần phân loại mất trung bình {_so(s5['giay_trung_binh'])} giây, chậm "
                  f"nhất {_so(s5['giay_cham_nhat'])} giây (GTX 1650), đạt mục tiêu dưới 5 giây của NFR-04. Riêng lần gọi đầu sau "
                  "khi nạp mất 5,7–6,1 giây vì mô hình phải đọc phần hướng dẫn; nhóm đã cho bước nạp sẵn đọc trước phần này, "

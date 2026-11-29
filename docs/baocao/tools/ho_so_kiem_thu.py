@@ -23,6 +23,7 @@ NHOM_TU_DONG = {"HighSeverityFixTests": "Sửa lỗi mức cao", "BqlFlowTests":
                 "MaintenanceFlowTests": "Luồng sự cố", "MaintenanceWorkflowTests": "Quy tắc chuyển trạng thái",
                 "MaintenanceTriageTests": "AI phân loại", "MaintenanceDispatcherTests": "Điều phối, thư",
                 "MaintenanceKpiTests": "KPI sự cố", "ResidentInviteTests": "Thư mời cư dân",
+                "HazardRulesTests": "Luật từ khoá nguy hiểm",
                 "AdminSecurityHardeningTests": "Phân quyền, bảo mật", "PlannedFlowTests": "Tài khoản",
                 "PlannedEndpointsTests": "Mở trang theo vai trò"}
 

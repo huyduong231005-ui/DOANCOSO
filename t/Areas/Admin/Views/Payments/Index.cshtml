@@ -9,7 +9,6 @@
     var sumOutstanding = (decimal)(ViewBag.SumOutstanding ?? 0m);
     var sumOverdue = (decimal)(ViewBag.SumOverdue ?? 0m);
     var invoiceCount = (int)(ViewBag.InvoiceCount ?? 0);
-    var pendingCount = (int)(ViewBag.PendingPaymentsCount ?? 0);
     string Money(decimal v) => v.ToString("N0");
     string Pill(InvoiceStatus s) => s switch
     {
@@ -25,37 +24,19 @@
 
 <section class="page-header">
     <div>
-        <h1>Công nợ phải thu</h1>
-        <p class="subtitle">Chỉ hiển thị hoá đơn <strong>còn nợ</strong> (đã phát hành, chưa trả đủ) · @pager.TotalCount khoản cần thu</p>
-    </div>
-    <div class="actions">
-        <a class="btn btn-outline" asp-controller="Invoices" asp-action="Index" title="Xem tất cả hoá đơn (mọi trạng thái)">
-            <span class="material-symbols-outlined">receipt_long</span>Tất cả hoá đơn
-        </a>
-        <a class="btn btn-outline" asp-controller="Invoices" asp-action="PendingPayments">
-            <span class="material-symbols-outlined">pending_actions</span>Chờ duyệt
-            @if (pendingCount > 0) { <span class="pill pill-warning" style="margin-left:.4rem;">@pendingCount</span> }
-        </a>
+        <h1>Hoá đơn &amp; công nợ</h1>
+        <p class="summary-line">
+            <span><b>@invoiceCount</b> hoá đơn còn nợ</span>
+            <span class="debt">Tổng nợ <b class="debt">@Money(sumOutstanding)</b></span>
+            <span class="debt">Quá hạn <b class="debt">@Money(sumOverdue)</b></span>
+        </p>
     </div>
 </section>
 
-<section class="kpi-grid">
-    <div class="kpi-card">
-        <div class="kpi-label">Tổng còn nợ</div>
-        <div class="kpi-value" style="font-size:1.3rem;color:var(--admin-danger);">@Money(sumOutstanding)</div>
-    </div>
-    <div class="kpi-card">
-        <div class="kpi-label">Quá hạn</div>
-        <div class="kpi-value" style="font-size:1.3rem;color:var(--admin-danger);">@Money(sumOverdue)</div>
-    </div>
-    <div class="kpi-card">
-        <div class="kpi-label">Số hoá đơn</div>
-        <div class="kpi-value" style="font-size:1.3rem;">@invoiceCount</div>
-    </div>
-</section>
+<partial name="_BillingTabs" />
 
 <form method="get" class="filter-bar">
-    <input type="search" name="q" value="@q" placeholder="Số hoá đơn, hợp đồng, tên khách..."
+    <input type="search" name="q" value="@q" placeholder="Số hoá đơn hoặc mã căn…"
        data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="payments" />
     <select name="status">
         <option value="">— Trạng thái —</option>
@@ -72,10 +53,10 @@
             <thead>
                 <tr>
                     <th>Hoá đơn</th>
-                    <th>Khách / Căn</th>
-                    <th class="num">Tiền nhà</th>
-                    <th class="num">Tiện ích</th>
-                    <th class="num">Khác</th>
+                    <th>Căn</th>
+                    <th class="num">Phí quản lý</th>
+                    <th class="num">Nước, gửi xe…</th>
+                    <th class="num">Phát sinh</th>
                     <th class="num">Tổng</th>
                     <th class="num">Đã trả</th>
                     <th class="num">Còn lại</th>
@@ -106,15 +87,14 @@
                             <span class="row-title">@r.InvoiceNumber</span>
                             <div class="row-meta">
                                 @r.Kind.Vi()
-                                @if (r.BillingMonth > 0) { <text> · Kỳ @(r.BillingMonth / 100)/@((r.BillingMonth % 100).ToString("00"))</text> }
-                                · @r.LeaseNumber
+                                @if (r.BillingMonth > 0) { <text> · Kỳ @(r.BillingMonth % 100)/@(r.BillingMonth / 100)</text> }
                             </div>
                         </td>
                         <td>
-                            <div>@r.TenantName</div>
-                            <div class="row-meta">@r.UnitTitle</div>
+                            <div class="row-title">@r.UnitCode</div>
+                            <div class="row-meta">@r.BuildingName</div>
                         </td>
-                        <td class="num">@(r.RentAmount > 0 ? Money(r.RentAmount) : "—")</td>
+                        <td class="num">@(r.ManagementAmount > 0 ? Money(r.ManagementAmount) : "—")</td>
                         <td class="num">@(r.UtilityAmount > 0 ? Money(r.UtilityAmount) : "—")</td>
                         <td class="num">@(r.OtherAmount > 0 ? Money(r.OtherAmount) : "—")</td>
                         <td class="num">@Money(r.Total)</td>

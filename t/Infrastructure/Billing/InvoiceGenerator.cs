@@ -9,6 +9,9 @@ public record InvoiceResult(bool Success, string Message, int? InvoiceId = null)
 
 public class InvoiceGenerator
 {
+    /// <summary>Số ngày cư dân có để thanh toán kể từ ngày lập hoá đơn.</summary>
+    public const int PaymentTermDays = 7;
+
     private readonly AppDbContext _db;
     private readonly ILogger<InvoiceGenerator> _log;
 
@@ -20,109 +23,62 @@ public class InvoiceGenerator
 
     public static int ToBillingMonth(DateTime d) => d.Year * 100 + d.Month;
 
-    public async Task<InvoiceResult> GenerateMonthlyInvoiceAsync(int leaseId, DateTime forDate, CancellationToken ct = default)
+    /// <summary>
+    /// Hoá đơn phí tháng của một căn, mỗi loại dịch vụ một dòng: phí quản lý (số lượng = diện tích),
+    /// điện/nước (số lượng = lượng dùng theo chỉ số kỳ này) và dịch vụ căn đăng ký (số lượng = số đăng ký).
+    /// Đơn giá lấy từ bảng LoaiDichVu và chốt vào dòng.
+    /// </summary>
+    public async Task<InvoiceResult> GenerateMonthlyInvoiceAsync(int apartmentId, DateTime forDate, CancellationToken ct = default)
     {
-        var lease = await _db.Leases
-            .Include(l => l.Apartment)
-            .Include(l => l.UtilityReadings).ThenInclude(r => r.UtilityType)
-            .Include(l => l.RecurringCharges)
-            .FirstOrDefaultAsync(l => l.Id == leaseId, ct);
-        if (lease == null) return new(false, "Không tìm thấy hợp đồng.");
-        if (lease.Status != LeaseStatus.Active) return new(false, "Hợp đồng không ở trạng thái Active.");
-
         var billingMonth = ToBillingMonth(forDate);
+        var apt = await _db.Apartments
+            .Include(a => a.UtilityReadings.Where(r => r.BillingMonth == billingMonth)).ThenInclude(r => r.UtilityType)
+            .Include(a => a.RecurringCharges)
+            .FirstOrDefaultAsync(a => a.Id == apartmentId, ct);
+        if (apt == null) return new(false, "Không tìm thấy căn hộ.");
+        if (apt.Condition == ApartmentCondition.NotHandedOver) return new(false, $"Căn {apt.UnitCode} chưa bàn giao, chưa thu phí.");
 
-        var existing = await _db.Invoices.AnyAsync(i =>
-            i.LeaseId == leaseId && i.BillingMonth == billingMonth && i.Kind == InvoiceKind.MonthlyRent, ct);
-        if (existing) return new(false, $"Đã có hoá đơn tháng {billingMonth/100}/{billingMonth%100:00}.");
+        // ponytail: kiểm tra-rồi-ghi; hai lần phát hành đồng thời bị chỉ mục UX_HoaDon_PhiThang_MoiKy chặn lần sau.
+        var existing = await _db.Invoices.AnyAsync(UtilityReading.BillingInvoice(apartmentId, billingMonth), ct);
+        if (existing) return new(false, $"Căn {apt.UnitCode} đã có hoá đơn tháng {billingMonth % 100:00}/{billingMonth / 100}.");
 
-        var dueDay = Math.Min(lease.BillingDay + 7, 28);
-        var dueDate = new DateTime(forDate.Year, forDate.Month, dueDay);
+        // Hạn = ngày lập + 7: lập đúng ngày lập phí thì bằng ngày đó + 7; lập muộn (bù kỳ, lập tay)
+        // vẫn đủ 7 ngày, không sinh ra đã quá hạn rồi bị tính phí trễ.
+        var dueDate = forDate.Date.AddDays(PaymentTermDays);
 
-        var items = new List<InvoiceItem>
+        var items = new List<InvoiceItem>();
+        void Add(UtilityType type, decimal qty)
         {
-            new()
-            {
-                Description = $"Tiền thuê {lease.Apartment.UnitCode ?? lease.Apartment.Title} – {forDate:MM/yyyy}",
-                Quantity = 1m, UnitPrice = lease.MonthlyRent, LineTotal = lease.MonthlyRent, SortOrder = 0
-            }
-        };
-
-        // Tự ước chỉ số điện/nước cho kỳ này nếu chưa có (theo mức tiêu thụ kỳ gần nhất),
-        // để hoá đơn luôn đủ chi phí. Admin nhập chỉ số thực sau thì sửa/tính lại.
-        var estimatedReadings = new List<UtilityReading>();
-        var typeIdsWithHistory = lease.UtilityReadings.Select(r => r.UtilityTypeId).Distinct().ToList();
-        foreach (var typeId in typeIdsWithHistory)
-        {
-            if (lease.UtilityReadings.Any(r => r.UtilityTypeId == typeId && r.BillingMonth == billingMonth))
-                continue;
-
-            var last = lease.UtilityReadings
-                .Where(r => r.UtilityTypeId == typeId && r.BillingMonth < billingMonth)
-                .OrderByDescending(r => r.BillingMonth)
-                .FirstOrDefault();
-            if (last == null) continue;
-
-            estimatedReadings.Add(new UtilityReading
-            {
-                LeaseId = lease.Id,
-                UtilityTypeId = typeId,
-                UtilityType = last.UtilityType,
-                BillingMonth = billingMonth,
-                PreviousReading = last.CurrentReading,
-                Consumption = last.Consumption,
-                CurrentReading = last.CurrentReading + last.Consumption,
-                Rate = last.Rate,
-                Amount = Math.Round(last.Consumption * last.Rate, 0),
-                Billed = false,
-                ReadAt = forDate,
-                Note = "Ước theo kỳ trước (chưa chốt chỉ số thực)"
-            });
+            if (qty > 0)
+                items.Add(new InvoiceItem
+                {
+                    UtilityTypeId = type.Id, UtilityType = type, Quantity = qty, UnitPrice = type.DefaultRate,
+                    LineTotal = Math.Round(qty * type.DefaultRate, 0)
+                });
         }
 
-        // Gộp chỉ số chưa xuất sẵn có + chỉ số vừa ước, tránh đếm trùng do EF fixup.
-        var unbilledReadings = lease.UtilityReadings
-            .Where(r => !r.Billed && r.BillingMonth == billingMonth)
-            .Concat(estimatedReadings)
-            .OrderBy(r => r.UtilityTypeId)
-            .ToList();
-        if (estimatedReadings.Count > 0) _db.UtilityReadings.AddRange(estimatedReadings);
-        var sort = 1;
-        foreach (var r in unbilledReadings)
-        {
-            items.Add(new InvoiceItem
-            {
-                Description = $"{r.UtilityType.Name} ({r.UtilityType.Unit}) – {r.Consumption}",
-                Quantity = r.Consumption, UnitPrice = r.Rate, LineTotal = r.Amount, SortOrder = sort++
-            });
-            r.Billed = true;
-        }
+        foreach (var type in await _db.UtilityTypes.Where(t => t.Method == BillingMethod.ByArea).ToListAsync(ct))
+            Add(type, (decimal)apt.Area);
+        foreach (var r in apt.UtilityReadings.OrderBy(r => r.UtilityTypeId))
+            Add(r.UtilityType, r.Consumption);
+        foreach (var c in apt.RecurringCharges.OrderBy(c => c.UtilityTypeId))
+            Add(c.UtilityType, c.Quantity);
 
-        // Phí cố định lặp lại hằng tháng (Internet, phí dịch vụ...) đang áp dụng cho hợp đồng.
-        foreach (var c in lease.RecurringCharges.Where(c => c.IsActive).OrderBy(c => c.SortOrder))
-        {
-            items.Add(new InvoiceItem
-            {
-                Description = c.Description,
-                Quantity = 1m, UnitPrice = c.Amount, LineTotal = c.Amount, SortOrder = sort++
-            });
-        }
+        if (items.Count == 0) return new(false, $"Căn {apt.UnitCode} không có khoản phí nào trong kỳ.");
 
         var subTotal = items.Sum(x => x.LineTotal);
         var invoice = new Invoice
         {
             InvoiceNumber = await BillingNumberGenerator.NextInvoiceNumberAsync(_db, billingMonth, ct),
-            LeaseId = lease.Id,
-            Kind = InvoiceKind.MonthlyRent,
+            ApartmentId = apt.Id,
+            Kind = InvoiceKind.Monthly,
             BillingMonth = billingMonth,
-            IsRecurring = true,
             IssueDate = forDate,
             DueDate = dueDate,
             SubTotal = subTotal,
             Total = subTotal,
             Balance = subTotal,
             Status = InvoiceStatus.Issued,
-            Currency = "VND",
             Items = items
         };
         _db.Invoices.Add(invoice);
@@ -133,96 +89,67 @@ public class InvoiceGenerator
             await _db.SaveChangesAsync(ct);
         }
 
-        _log.LogInformation("Generated invoice {Number} for lease {LeaseId} ({Total} VND)", invoice.InvoiceNumber, lease.Id, subTotal);
+        _log.LogInformation("Generated invoice {Number} for apartment {ApartmentId} ({Total} VND)", invoice.InvoiceNumber, apt.Id, subTotal);
         return new(true, $"Đã tạo hoá đơn {invoice.InvoiceNumber} ({subTotal:N0} đ).", invoice.Id);
     }
 
-    /// <summary>
-    /// Create a Deposit invoice for a Pending lease, if one doesn't already exist.
-    /// Should be called when the lease is created or first activated.
-    /// </summary>
-    public async Task<InvoiceResult> GenerateDepositInvoiceAsync(int leaseId, CancellationToken ct = default)
+    /// <summary>Phát hành phí tháng cho mọi căn đã bàn giao của một toà. Trả về số hoá đơn tạo được.</summary>
+    public async Task<int> GenerateForBuildingAsync(int buildingId, DateTime forDate, CancellationToken ct = default)
     {
-        var lease = await _db.Leases
-            .Include(l => l.Apartment)
-            .FirstOrDefaultAsync(l => l.Id == leaseId, ct);
-        if (lease == null) return new(false, "Không tìm thấy hợp đồng.");
-        if (lease.Deposit <= 0) return new(false, "Hợp đồng không có khoản cọc.");
-
-        var exists = await _db.Invoices.AnyAsync(i =>
-            i.LeaseId == leaseId && i.Kind == InvoiceKind.Deposit && i.Status != InvoiceStatus.Cancelled, ct);
-        if (exists) return new(false, "Đã có hoá đơn đặt cọc.");
-
-        var now = VnTime.Now;
-        var billingMonth = ToBillingMonth(now);
-        var invoice = new Invoice
+        var ids = await _db.Apartments
+            .Where(a => a.BuildingId == buildingId && a.Condition != ApartmentCondition.NotHandedOver)
+            .Select(a => a.Id)
+            .ToListAsync(ct);
+        var generated = 0;
+        foreach (var id in ids)
         {
-            InvoiceNumber = await BillingNumberGenerator.NextInvoiceNumberAsync(_db, billingMonth, ct),
-            LeaseId = lease.Id,
-            Kind = InvoiceKind.Deposit,
-            BillingMonth = billingMonth,
-            IsRecurring = false,
-            IssueDate = now,
-            DueDate = now.AddDays(7),
-            SubTotal = lease.Deposit,
-            Total = lease.Deposit,
-            Balance = lease.Deposit,
-            Status = InvoiceStatus.Issued,
-            Currency = "VND",
-            Items = new List<InvoiceItem>
+            // Một căn lỗi không được chặn cả toà; bỏ entity lỗi khỏi context rồi làm căn tiếp theo.
+            try
             {
-                new() { Description = $"Tiền đặt cọc — {lease.Apartment.UnitCode ?? lease.Apartment.Title}",
-                        Quantity = 1m, UnitPrice = lease.Deposit, LineTotal = lease.Deposit, SortOrder = 0 }
+                if ((await GenerateMonthlyInvoiceAsync(id, forDate, ct)).Success) generated++;
             }
-        };
-        _db.Invoices.Add(invoice);
-        try { await _db.SaveChangesAsync(ct); }
-        catch (DbUpdateException ex) when (BillingNumberGenerator.IsUniqueConstraintError(ex))
-        {
-            invoice.InvoiceNumber = await BillingNumberGenerator.NextInvoiceNumberAsync(_db, billingMonth, ct);
-            await _db.SaveChangesAsync(ct);
+            catch (DbUpdateException ex)
+            {
+                _log.LogError(ex, "Monthly invoice failed for apartment {ApartmentId}", id);
+                _db.ChangeTracker.Clear();
+            }
         }
-
-        _log.LogInformation("Generated Deposit invoice {Number} for lease {LeaseId}", invoice.InvoiceNumber, lease.Id);
-        return new(true, $"Đã tạo hoá đơn đặt cọc {invoice.InvoiceNumber} ({lease.Deposit:N0} đ).", invoice.Id);
+        return generated;
     }
 
-    /// <summary>
-    /// Create an ad-hoc OneOff invoice with arbitrary items (e.g. cleaning fee, damage).
-    /// </summary>
-    public async Task<InvoiceResult> GenerateOneOffInvoiceAsync(int leaseId, string title, IReadOnlyList<(string description, decimal qty, decimal unitPrice)> lines, DateTime dueDate, string? note = null, CancellationToken ct = default)
+    /// <summary>Hoá đơn phát sinh (sửa chữa, khoản khác): mỗi dòng là một loại dịch vụ, cùng loại thì cộng số lượng.</summary>
+    public async Task<InvoiceResult> GenerateOneOffInvoiceAsync(int apartmentId, string title, IReadOnlyList<(int utilityTypeId, decimal qty, decimal unitPrice)> lines, DateTime dueDate, string? note = null, int? maintenanceRequestId = null, CancellationToken ct = default)
     {
-        var lease = await _db.Leases.FirstOrDefaultAsync(l => l.Id == leaseId, ct);
-        if (lease == null) return new(false, "Không tìm thấy hợp đồng.");
+        if (!await _db.Apartments.AnyAsync(a => a.Id == apartmentId, ct)) return new(false, "Không tìm thấy căn hộ.");
+        if (maintenanceRequestId != null)
+        {
+            var existing = await _db.Invoices
+                .Where(i => i.MaintenanceRequestId == maintenanceRequestId && i.Status != InvoiceStatus.Cancelled)
+                .Select(i => i.InvoiceNumber).FirstOrDefaultAsync(ct);
+            if (existing != null) return new(false, $"yêu cầu này đã có hoá đơn sửa chữa {existing}");
+        }
         if (lines == null || lines.Count == 0) return new(false, "Hoá đơn phải có ít nhất một dòng.");
+        var typeIds = lines.Select(l => l.utilityTypeId).Distinct().ToList();
+        if (await _db.UtilityTypes.CountAsync(t => typeIds.Contains(t.Id), ct) != typeIds.Count)
+            return new(false, "Có dòng chọn loại dịch vụ không tồn tại.");
 
         var now = VnTime.Now;
-        var items = new List<InvoiceItem>();
-        var sort = 0;
-        foreach (var (desc, qty, price) in lines)
-        {
-            var lineTotal = Math.Round(qty * price, 0);
-            items.Add(new InvoiceItem
-            {
-                Description = desc, Quantity = qty, UnitPrice = price, LineTotal = lineTotal, SortOrder = sort++
-            });
-        }
+        var items = MergeLines(lines);
         var subTotal = items.Sum(x => x.LineTotal);
         var invoice = new Invoice
         {
             InvoiceNumber = await BillingNumberGenerator.NextOneOffInvoiceNumberAsync(_db, ct),
-            LeaseId = lease.Id,
+            ApartmentId = apartmentId,
             Kind = InvoiceKind.OneOff,
             BillingMonth = ToBillingMonth(now),
-            IsRecurring = false,
             IssueDate = now,
             DueDate = dueDate,
             SubTotal = subTotal,
             Total = subTotal,
             Balance = subTotal,
             Status = InvoiceStatus.Issued,
-            Currency = "VND",
             Note = note,
+            MaintenanceRequestId = maintenanceRequestId,
             Items = items
         };
         _db.Invoices.Add(invoice);
@@ -232,49 +159,57 @@ public class InvoiceGenerator
             invoice.InvoiceNumber = await BillingNumberGenerator.NextOneOffInvoiceNumberAsync(_db, ct);
             await _db.SaveChangesAsync(ct);
         }
-        _log.LogInformation("Generated OneOff invoice {Number} for lease {LeaseId} ({Total} VND, '{Title}')", invoice.InvoiceNumber, lease.Id, subTotal, title);
+        _log.LogInformation("Generated OneOff invoice {Number} for apartment {ApartmentId} ({Total} VND, '{Title}')", invoice.InvoiceNumber, apartmentId, subTotal, title);
         return new(true, $"Đã tạo hoá đơn {invoice.InvoiceNumber} ({subTotal:N0} đ).", invoice.Id);
     }
 
+    /// <summary>
+    /// Gộp các dòng nhập tay thành dòng hoá đơn: mỗi loại dịch vụ một dòng (khoá chính của bảng chi tiết).
+    /// Cùng loại thì cộng số lượng nếu cùng đơn giá; khác đơn giá thì gộp thành số lượng 1 với đơn giá = tổng tiền.
+    /// </summary>
+    public static List<InvoiceItem> MergeLines(IEnumerable<(int utilityTypeId, decimal qty, decimal unitPrice)> lines) =>
+        lines.GroupBy(l => l.utilityTypeId).Select(g =>
+        {
+            var sameRate = g.Select(l => l.unitPrice).Distinct().Count() == 1;
+            var qty = sameRate ? g.Sum(l => l.qty) : 1m;
+            var price = sameRate ? g.First().unitPrice : g.Sum(l => Math.Round(l.qty * l.unitPrice, 0));
+            return new InvoiceItem { UtilityTypeId = g.Key, Quantity = qty, UnitPrice = price, LineTotal = Math.Round(qty * price, 0) };
+        }).ToList();
+
     public async Task<int> GenerateForBillingDayAsync(DateTime asOf, CancellationToken ct = default)
     {
-        var billingDay = asOf.Day;
-        var billingMonth = ToBillingMonth(asOf);
-
-        var leaseIds = await _db.Leases
-            .Where(l => l.Status == LeaseStatus.Active && l.BillingDay == billingDay
-                        && l.StartDate <= asOf && l.EndDate >= asOf
-                        && !l.Invoices.Any(i => i.BillingMonth == billingMonth && i.Kind == InvoiceKind.MonthlyRent))
-            .Select(l => l.Id)
+        // "<=" chứ không "==": máy chủ tắt đúng ngày chốt thì lần chạy sau trong tháng vẫn bù được kỳ đó.
+        // Chạy lại không sinh trùng vì GenerateMonthlyInvoiceAsync bỏ qua căn đã có hoá đơn kỳ này.
+        // ponytail: tắt suốt phần còn lại của tháng thì kỳ đó vẫn lỡ; cần thì bù thêm tháng trước khi sang tháng mới.
+        var buildingIds = await _db.Buildings
+            .Where(b => b.DefaultBillingDay <= asOf.Day && b.Status == BuildingStatus.Active)
+            .Select(b => b.Id)
             .ToListAsync(ct);
 
         var generated = 0;
-        foreach (var id in leaseIds)
-        {
-            var r = await GenerateMonthlyInvoiceAsync(id, asOf, ct);
-            if (r.Success) generated++;
-        }
-        _log.LogInformation("Auto-generated {Count} invoices for billing day {Day}", generated, billingDay);
+        foreach (var id in buildingIds)
+            generated += await GenerateForBuildingAsync(id, asOf, ct);
+        _log.LogInformation("Auto-generated {Count} invoices for billing day {Day}", generated, asOf.Day);
         return generated;
     }
 
     public async Task<int> ApplyLateFeesAsync(DateTime asOf, CancellationToken ct = default)
     {
-        var dueBefore = asOf.AddDays(-1);
         var due = await _db.Invoices
-            .Include(i => i.Lease)
-            .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid)
-                        && i.DueDate < dueBefore
+            .Include(i => i.Apartment).ThenInclude(a => a.Building)
+            .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue)
+                        && i.Balance > 0
+                        && i.DueDate < asOf
                         && i.LateFee == 0)
             .ToListAsync(ct);
 
         var applied = 0;
         foreach (var inv in due)
         {
-            var graceDays = inv.Lease.LateFeeAfterDays;
-            if ((asOf - inv.DueDate).TotalDays < graceDays) continue;
+            var building = inv.Apartment.Building;
+            if ((asOf - inv.DueDate).TotalDays < building.DefaultLateFeeAfterDays) continue;
 
-            var fee = Math.Round(inv.Balance * inv.Lease.LateFeePercent / 100m, 0);
+            var fee = Math.Round(inv.Balance * building.DefaultLateFeePercent / 100m, 0);
             // LateFee lives in its own column, not as an InvoiceItem — otherwise EditItems
             // would double-count it (SubTotal already includes the line + Total adds LateFee again).
             inv.LateFee = fee;
@@ -286,5 +221,18 @@ public class InvoiceGenerator
         if (applied > 0) await _db.SaveChangesAsync(ct);
         _log.LogInformation("Applied late fee to {Count} invoices", applied);
         return applied;
+    }
+
+    /// <summary>Hoá đơn còn nợ đã qua hạn thanh toán chuyển sang Quá hạn.</summary>
+    public async Task<int> MarkOverdueInvoicesAsync(DateTime asOf, CancellationToken ct = default)
+    {
+        var toMark = await _db.Invoices
+            .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid)
+                        && i.Balance > 0
+                        && i.DueDate < asOf)
+            .ToListAsync(ct);
+        foreach (var inv in toMark) inv.Status = InvoiceStatus.Overdue;
+        if (toMark.Count > 0) await _db.SaveChangesAsync(ct);
+        return toMark.Count;
     }
 }

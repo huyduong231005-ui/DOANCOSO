@@ -27,11 +27,8 @@ public class PlannedEndpointsTests : IClassFixture<TestWebApplicationFactory>, I
     }
 
     [Theory]
-    [InlineData("/du-an")]
-    [InlineData("/api/projects")]
-    [InlineData("/api/projects/landmark-riverside-collection")]
-    [InlineData("/api/rentals/search")]
-    [InlineData("/api/auth/email-exists?email=test@example.com")]
+    [InlineData("/")]
+    [InlineData("/Home/Login")]
     public async Task PlannedEndpoint_ShouldNotReturn404(string path)
     {
         var response = await _client.GetAsync(path);
@@ -39,18 +36,13 @@ public class PlannedEndpointsTests : IClassFixture<TestWebApplicationFactory>, I
         Assert.NotEqual(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    [Fact]
-    public async Task DevResetTokenEndpoint_ShouldBeHiddenOutsideDevelopment()
+    // Hai API công khai đã bỏ: dò email có tài khoản và lấy mã đặt lại mật khẩu (kể cả ở Development).
+    [Theory]
+    [InlineData("/api/auth/email-exists?email=test@example.com")]
+    [InlineData("/api/dev/auth/reset-token?email=test@example.com")]
+    public async Task RemovedAuthApis_ShouldBe404_EvenInDevelopment(string path)
     {
-        var response = await _client.GetAsync("/api/dev/auth/reset-token?email=test@example.com");
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task DevResetTokenEndpoint_ShouldExistInDevelopment()
-    {
-        var response = await _devClient.GetAsync("/api/dev/auth/reset-token?email=test@example.com");
-        Assert.NotEqual(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _devClient.GetAsync(path)).StatusCode);
     }
 
     [Fact]
@@ -58,49 +50,8 @@ public class PlannedEndpointsTests : IClassFixture<TestWebApplicationFactory>, I
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        Assert.Contains("InMemory", db.Database.ProviderName ?? string.Empty);
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TEST_PG"))) // chế độ chạy trên PostgreSQL thì bỏ qua
+            Assert.Contains("InMemory", db.Database.ProviderName ?? string.Empty);
         Assert.True(await db.Projects.AnyAsync());
     }
-
-    [Fact]
-    public async Task ApartmentDetail_ShouldRenderJavaScriptCoordinatesWithInvariantCulture()
-    {
-        var originalCulture = CultureInfo.CurrentCulture;
-        var originalUiCulture = CultureInfo.CurrentUICulture;
-
-        try
-        {
-            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("vi-VN");
-            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("vi-VN");
-
-            var response = await _client.GetAsync("/Home/ApartmentDetail/1");
-            var html = await response.Content.ReadAsStringAsync();
-
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Contains("data-latitude=\"10.7942\"", html);
-            Assert.Contains("data-longitude=\"106.7219\"", html);
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = originalCulture;
-            CultureInfo.CurrentUICulture = originalUiCulture;
-        }
-    }
-
-    [Fact]
-    public async Task ApartmentDetail_ShouldRenderMapLibreHooks_WithoutProviderCredentials()
-    {
-        var response = await _client.GetAsync("/Home/ApartmentDetail/1");
-        var html = await response.Content.ReadAsStringAsync();
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.DoesNotContain("data-mapbox-access-token", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("mapbox", html, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("/js/maplibre-loader.js", html, StringComparison.Ordinal);
-        Assert.Contains("/js/apartment-detail-map.js", html, StringComparison.Ordinal);
-        Assert.DoesNotContain("leaflet", html, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("nominatim", html, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("google-maps", html, StringComparison.OrdinalIgnoreCase);
-    }
-
 }

@@ -1,0 +1,344 @@
+{
+ "meta": {
+  "che_do": "ai",
+  "bat_dau": "2026-11-30T21:40:13",
+  "ket_thuc": "2026-11-30T22:41:30",
+  "so_dong_gui": 1567,
+  "so_dong_them_trong_csdl": 1567,
+  "mo_hinh": "qwen3-suco5",
+  "ollama": "0.40.19"
+ },
+ "tong_hop": [
+  [
+   "Cùng loại với nhãn đề xuất",
+   [
+    1313,
+    1559
+   ],
+   [
+    1218,
+    1559
+   ]
+  ],
+  [
+   "Cùng mức ưu tiên",
+   [
+    726,
+    1557
+   ],
+   [
+    556,
+    1559
+   ]
+  ],
+  [
+   "Mức ưu tiên lệch tối đa một bậc",
+   [
+    1517,
+    1557
+   ],
+   [
+    1491,
+    1559
+   ]
+  ],
+  [
+   "Nhãn nguy hiểm, AI cũng báo nguy hiểm",
+   [
+    274,
+    302
+   ],
+   [
+    255,
+    302
+   ]
+  ],
+  [
+   "Nhãn không nguy hiểm, AI cũng không báo",
+   [
+    907,
+    954
+   ],
+   [
+    909,
+    954
+   ]
+  ],
+  [
+   "Không hỏi lại",
+   [
+    1557,
+    1557
+   ],
+   [
+    1550,
+    1559
+   ]
+  ]
+ ],
+ "quy_tac": [
+  [
+   "Mức cuối không thấp hơn mức cư dân chọn (BR-SC-09)",
+   [
+    1559,
+    1559
+   ]
+  ],
+  [
+   "Loại cư dân tự chọn được giữ nguyên (BR-SC-09)",
+   [
+    1559,
+    1559
+   ]
+  ],
+  [
+   "Thợ được giao đúng chuyên môn của loại sự cố (BR-SC-12)",
+   [
+    1559,
+    1559
+   ]
+  ],
+  [
+   "Mô tả bị hỏi lại thì không giao thợ, trừ sự cố khẩn cấp (BR-SC-11)",
+   [
+    1559,
+    1559
+   ]
+  ],
+  [
+   "AI báo nguy hiểm thì mức cuối là Khẩn cấp (BR-SC-09)",
+   [
+    1559,
+    1559
+   ]
+  ],
+  [
+   "Hạn xử lý = lúc báo + thời hạn của mức ưu tiên (BR-SC-07)",
+   [
+    1559,
+    1559
+   ]
+  ],
+  [
+   "Giao thợ thì Đã tiếp nhận và có 2 dòng lịch sử, chưa giao thì Mới gửi và có 1 dòng (BR-SC-13)",
+   [
+    1559,
+    1559
+   ]
+  ],
+  [
+   "Mô tả lưu đúng nguyên văn",
+   [
+    1559,
+    1559
+   ]
+  ]
+ ],
+ "loi": {
+  "sai_loai": 246,
+  "dien_thanh_khac_mang": 30,
+  "tb_thanh_cao": 407,
+  "tb_thanh_thap": 184,
+  "cao_thanh_khan": 100,
+  "sai_muc": 831,
+  "bo_sot": 28,
+  "bo_sot_nap": 17,
+  "gia": 47,
+  "gia_dien": 4,
+  "khong_tra_loi": 2
+ },
+ "so_dong": 1559,
+ "chung_cu": 81,
+ "da_sua": 577,
+ "tong_hop_chung_cu": [
+  [
+   "Cùng loại với nhãn đề xuất",
+   [
+    75,
+    81
+   ]
+  ],
+  [
+   "Cùng mức ưu tiên",
+   [
+    37,
+    81
+   ]
+  ],
+  [
+   "Mức ưu tiên lệch tối đa một bậc",
+   [
+    80,
+    81
+   ]
+  ],
+  [
+   "Nhãn nguy hiểm, AI cũng báo nguy hiểm",
+   [
+    12,
+    15
+   ]
+  ],
+  [
+   "Nhãn không nguy hiểm, AI cũng không báo",
+   [
+    49,
+    49
+   ]
+  ],
+  [
+   "Không hỏi lại",
+   [
+    81,
+    81
+   ]
+  ]
+ ],
+ "tong_hop_gan": [
+  [
+   "Cùng loại với nhãn đề xuất",
+   [
+    298,
+    340
+   ],
+   [
+    290,
+    340
+   ]
+  ],
+  [
+   "Cùng mức ưu tiên",
+   [
+    167,
+    340
+   ],
+   [
+    132,
+    340
+   ]
+  ],
+  [
+   "Mức ưu tiên lệch tối đa một bậc",
+   [
+    333,
+    340
+   ],
+   [
+    335,
+    340
+   ]
+  ],
+  [
+   "Nhãn nguy hiểm, AI cũng báo nguy hiểm",
+   [
+    66,
+    80
+   ],
+   [
+    67,
+    80
+   ]
+  ],
+  [
+   "Nhãn không nguy hiểm, AI cũng không báo",
+   [
+    211,
+    217
+   ],
+   [
+    213,
+    217
+   ]
+  ],
+  [
+   "Không hỏi lại",
+   [
+    340,
+    340
+   ],
+   [
+    340,
+    340
+   ]
+  ]
+ ],
+ "gan": 340,
+ "tong_hop_ra": [
+  [
+   "Cùng loại với nhãn đề xuất",
+   [
+    93,
+    100
+   ],
+   [
+    73,
+    100
+   ]
+  ],
+  [
+   "Cùng mức ưu tiên",
+   [
+    44,
+    100
+   ],
+   [
+    37,
+    100
+   ]
+  ],
+  [
+   "Mức ưu tiên lệch tối đa một bậc",
+   [
+    97,
+    100
+   ],
+   [
+    96,
+    100
+   ]
+  ],
+  [
+   "Nhãn nguy hiểm, AI cũng báo nguy hiểm",
+   [
+    18,
+    18
+   ],
+   [
+    18,
+    18
+   ]
+  ],
+  [
+   "Nhãn không nguy hiểm, AI cũng không báo",
+   [
+    54,
+    61
+   ],
+   [
+    57,
+    61
+   ]
+  ],
+  [
+   "Không hỏi lại",
+   [
+    100,
+    100
+   ],
+   [
+    100,
+    100
+   ]
+  ]
+ ],
+ "ra": 100,
+ "ngay": [
+  "16/05/2019",
+  "26/11/2026"
+ ],
+ "giay": [
+  2.35,
+  3.48,
+  7.8
+ ]
+}

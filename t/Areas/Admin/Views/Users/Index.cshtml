@@ -8,8 +8,10 @@
 }
 
 <section class="page-header">
-    <div><h1>Người dùng</h1><p class="subtitle">@pager.TotalCount tài khoản</p></div>
+    <div><h1>Tài khoản &amp; phân quyền</h1><p class="subtitle">@pager.TotalCount tài khoản</p></div>
 </section>
+
+<partial name="_AccountTabs" />
 
 <form method="get" class="filter-bar">
     <input type="search" name="q" value="@q" placeholder="Email, tên, SĐT..."
@@ -25,18 +27,18 @@
 <div class="card">
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>SĐT</th><th class="num">Hợp đồng</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th></th></tr></thead>
+            <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>SĐT</th><th>Căn đang ở</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="7"><div class="empty-state"><span class="material-symbols-outlined">group</span><h3>Không có người dùng</h3></div></td></tr>
+                <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined">group</span><h3>Không có người dùng</h3></div></td></tr>
             }
             else
             {
                 foreach (var u in Model)
                 {
                     <tr data-href="@Url.Action("Edit", new { id = u.Id })" title="Bấm để sửa">
-                        <td><div class="row-title">@u.FullName @(u.IsHost ? Html.Raw("<span class=\"pill pill-info\" style=\"margin-left:.4rem;\">Chủ căn</span>") : null)</div><div class="row-meta">@u.Email</div></td>
+                        <td><div class="row-title">@u.FullName</div><div class="row-meta">@u.Email</div></td>
                         <td>
                             @if (u.Roles.Any())
                             {
@@ -45,12 +47,13 @@
                             else { <span class="text-muted">—</span> }
                         </td>
                         <td>@(u.Phone ?? "—")</td>
-                        <td class="num">@u.LeasesCount</td>
-                        <td class="text-muted">@(u.LastLoginAt?.ToString("dd/MM/yyyy") ?? "—")</td>
+                        <td>@(u.ApartmentCodes ?? "—")</td>
                         <td>
                             @if (u.LockedOut) { <span class="pill pill-danger">Đã khoá</span> } else { <span class="pill pill-success">Hoạt động</span> }
                         </td>
                         <td class="actions-cell">
+                            @if (ViewBag.CanManage == true)
+                            {
                             <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@u.Id" title="Sửa"><span class="material-symbols-outlined">edit</span></a>
                             <form asp-action="ToggleLock" asp-route-id="@u.Id" method="post" style="display:inline;" data-confirm="@(u.LockedOut ? "Mở khoá" : "Khoá") tài khoản này?" data-confirm-title="@(u.LockedOut ? "Mở khoá tài khoản" : "Khoá tài khoản")" data-confirm-ok="@(u.LockedOut ? "Mở khoá" : "Khoá")">
                                 @Html.AntiForgeryToken()
@@ -58,6 +61,7 @@
                                     <span class="material-symbols-outlined">@(u.LockedOut ? "lock_open" : "lock")</span>
                                 </button>
                             </form>
+                            }
                         </td>
                     </tr>
                 }

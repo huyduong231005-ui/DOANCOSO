@@ -5,26 +5,14 @@ namespace t.Areas.Tenant.Models;
 
 public class TenantDashboardVm
 {
-    public Lease? ActiveLease { get; set; }
+    public Apartment? Apartment { get; set; }
+    public decimal ManagementFeePerM2 { get; set; }
     public int InvoicesUnpaidCount { get; set; }
     public decimal TotalDue { get; set; }
     public DateTime? NextDueDate { get; set; }
     public int OpenMaintenanceCount { get; set; }
     public List<TenantInvoiceRow> RecentInvoices { get; set; } = new();
     public List<TenantMaintenanceRow> RecentMaintenance { get; set; } = new();
-}
-
-public class TenantLeaseHistoryRow
-{
-    public int Id { get; set; }
-    public string LeaseNumber { get; set; } = string.Empty;
-    public string ApartmentTitle { get; set; } = string.Empty;
-    public string? BuildingName { get; set; }
-    public DateTime StartDate { get; set; }
-    public DateTime EndDate { get; set; }
-    public decimal MonthlyRent { get; set; }
-    public LeaseStatus Status { get; set; }
-    public bool IsCoTenant { get; set; }
 }
 
 public class TenantInvoiceRow
@@ -52,11 +40,15 @@ public class TenantMaintenanceRow
 
 public class CreateMaintenanceVm
 {
-    [Required, StringLength(250)] public string Title { get; set; } = string.Empty;
-    [Required] public string Description { get; set; } = string.Empty;
+    [Required, StringLength(200)] public string Title { get; set; } = string.Empty;
+    [Required, StringLength(2000)] public string Description { get; set; } = string.Empty;
     public MaintenanceCategory Category { get; set; } = MaintenanceCategory.Other;
     public MaintenancePriority Priority { get; set; } = MaintenancePriority.Medium;
     public string? PhotoUrls { get; set; }
+
+    /// <summary>Báo sự cố ở khu vực chung của toà mình đang ở (hành lang, thang máy…) thay vì trong căn.</summary>
+    public bool CommonArea { get; set; }
+    [StringLength(200)] public string? Location { get; set; }
 }
 
 public class SubmitPaymentVm
@@ -73,5 +65,4 @@ public class TenantProfileVm
     [Required] public string FullName { get; set; } = string.Empty;
     [EmailAddress] public string Email { get; set; } = string.Empty;
     public string? Phone { get; set; }
-    public string? AvatarUrl { get; set; }
 }

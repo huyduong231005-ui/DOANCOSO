@@ -1,0 +1,1728 @@
+{
+ "Khu": {
+  "columns": [
+   {
+    "name": "KhuId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TenKhu",
+    "type": "varchar(200)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "DiaChi",
+    "type": "varchar(500)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [],
+  "checks": []
+ },
+ "ToaNha": {
+  "columns": [
+   {
+    "name": "ToaNhaId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "MaToaNha",
+    "type": "varchar(40)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "KhuId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "Khu",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TrangThaiToaNha",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayLapPhi",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TiLePhiTre",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoNgayAnHan",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "MaToaNha"
+    ],
+    "where": "(\"DaXoa\" = false)",
+    "name": "IX_ToaNha_MaToaNha"
+   }
+  ],
+  "checks": [
+   {
+    "name": "CK_ToaNha_NgayLapPhi",
+    "def": "CHECK (((\"NgayLapPhi\" >= 1) AND (\"NgayLapPhi\" <= 28)))"
+   },
+   {
+    "name": "CK_ToaNha_PhiTre",
+    "def": "CHECK (((\"SoNgayAnHan\" >= 0) AND ((\"TiLePhiTre\" >= 0) AND (\"TiLePhiTre\" <= 100))))"
+   },
+   {
+    "name": "CK_ToaNha_TrangThai",
+    "def": "CHECK (((\"TrangThaiToaNha\" >= 0) AND (\"TrangThaiToaNha\" <= 2)))"
+   }
+  ]
+ },
+ "CanHo": {
+  "columns": [
+   {
+    "name": "CanHoId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "MaCanHo",
+    "type": "varchar(40)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "DienTich",
+    "type": "numeric(8,2)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoPhongNgu",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TinhTrangCanHo",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "ToaNhaId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "ToaNha",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoTang",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "MaCanHo"
+    ],
+    "where": "(\"DaXoa\" = false)",
+    "name": "IX_CanHo_MaCanHo"
+   }
+  ],
+  "checks": [
+   {
+    "name": "CK_CanHo_SoPhongNgu",
+    "def": "CHECK ((\"SoPhongNgu\" >= 0))"
+   },
+   {
+    "name": "CK_CanHo_SoTang",
+    "def": "CHECK ((\"SoTang\" >= 1))"
+   },
+   {
+    "name": "CK_CanHo_TinhTrangCanHo",
+    "def": "CHECK ((\"TinhTrangCanHo\" = ANY (ARRAY[0, 1, 3])))"
+   },
+   {
+    "name": "CK_CanHo_DienTich",
+    "def": "CHECK (((\"DienTich\")::double precision > (0)::double precision))"
+   }
+  ]
+ },
+ "CuTru": {
+  "columns": [
+   {
+    "name": "CuTruId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "CanHoId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "CanHo",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "VaiTroTrongHo",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "LaDaiDien",
+    "type": "boolean",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayVaoO",
+    "type": "date",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayChuyenDi",
+    "type": "date",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NguoiDungId",
+    "type": "varchar(36)",
+    "null": false,
+    "pk": false,
+    "fk": "NguoiDung",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayXacNhan",
+    "type": "timestamp",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "CanHoId"
+    ],
+    "where": "(\"LaDaiDien\" AND (\"NgayChuyenDi\" IS NULL) AND (\"DaXoa\" = false))",
+    "name": "UX_CuTru_DaiDien"
+   },
+   {
+    "cols": [
+     "CanHoId",
+     "NguoiDungId"
+    ],
+    "where": "((\"NgayChuyenDi\" IS NULL) AND (\"DaXoa\" = false))",
+    "name": "UX_CuTru_DangO"
+   }
+  ],
+  "checks": [
+   {
+    "name": "CK_CuTru_NgayChuyenDi",
+    "def": "CHECK (((\"NgayChuyenDi\" IS NULL) OR (\"NgayChuyenDi\" >= \"NgayVaoO\")))"
+   },
+   {
+    "name": "CK_CuTru_VaiTroTrongHo",
+    "def": "CHECK (((\"VaiTroTrongHo\" >= 0) AND (\"VaiTroTrongHo\" <= 2)))"
+   }
+  ]
+ },
+ "NguoiDung": {
+  "columns": [
+   {
+    "name": "NguoiDungId",
+    "type": "varchar(36)",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "HoTen",
+    "type": "varchar(100)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoDienThoai",
+    "type": "varchar(20)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TenDangNhap",
+    "type": "varchar(256)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "Email",
+    "type": "varchar(256)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "MatKhauBam",
+    "type": "varchar(256)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoGiayTo",
+    "type": "varchar(30)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "NormalizedUserName"
+    ],
+    "where": "",
+    "name": "UserNameIndex"
+   },
+   {
+    "cols": [
+     "NormalizedEmail"
+    ],
+    "where": "(\"NormalizedEmail\" IS NOT NULL)",
+    "name": "EmailIndex"
+   }
+  ],
+  "checks": []
+ },
+ "VaiTro": {
+  "columns": [
+   {
+    "name": "VaiTroId",
+    "type": "varchar(36)",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TenVaiTro",
+    "type": "varchar(256)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "NormalizedName"
+    ],
+    "where": "",
+    "name": "RoleNameIndex"
+   }
+  ],
+  "checks": []
+ },
+ "NguoiDung_VaiTro": {
+  "columns": [
+   {
+    "name": "NguoiDungId",
+    "type": "varchar(36)",
+    "null": false,
+    "pk": true,
+    "fk": "NguoiDung",
+    "on_delete": "CASCADE",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "VaiTroId",
+    "type": "varchar(36)",
+    "null": false,
+    "pk": true,
+    "fk": "VaiTro",
+    "on_delete": "CASCADE",
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [],
+  "checks": []
+ },
+ "Quyen": {
+  "columns": [
+   {
+    "name": "QuyenId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "MaQuyen",
+    "type": "varchar(40)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": true,
+    "generated": false
+   },
+   {
+    "name": "PhanHe",
+    "type": "varchar(60)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TenQuyen",
+    "type": "varchar(200)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "MaQuyen"
+    ],
+    "where": "",
+    "name": "IX_Quyen_MaQuyen"
+   }
+  ],
+  "checks": []
+ },
+ "VaiTro_Quyen": {
+  "columns": [
+   {
+    "name": "VaiTroId",
+    "type": "varchar(36)",
+    "null": false,
+    "pk": true,
+    "fk": "VaiTro",
+    "on_delete": "CASCADE",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "QuyenId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": "Quyen",
+    "on_delete": "CASCADE",
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [],
+  "checks": []
+ },
+ "MucUuTien": {
+  "columns": [
+   {
+    "name": "MucUuTienId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "PhutPhanHoi",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "PhutHoanTat",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TenMucUuTien",
+    "type": "varchar(200)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": true,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "TenMucUuTien"
+    ],
+    "where": "",
+    "name": "IX_MucUuTien_TenMucUuTien"
+   }
+  ],
+  "checks": [
+   {
+    "name": "CK_MucUuTien_Id",
+    "def": "CHECK (((\"MucUuTienId\" >= 0) AND (\"MucUuTienId\" <= 3)))"
+   },
+   {
+    "name": "CK_MucUuTien_ThoiHan",
+    "def": "CHECK (((\"PhutPhanHoi\" > 0) AND (\"PhutHoanTat\" >= \"PhutPhanHoi\")))"
+   }
+  ]
+ },
+ "YeuCauBaoTri": {
+  "columns": [
+   {
+    "name": "YeuCauBaoTriId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoYeuCau",
+    "type": "varchar(40)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": true,
+    "generated": false
+   },
+   {
+    "name": "CanHoId",
+    "type": "integer",
+    "null": true,
+    "pk": false,
+    "fk": "CanHo",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NguoiBaoId",
+    "type": "varchar(36)",
+    "null": false,
+    "pk": false,
+    "fk": "NguoiDung",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TieuDe",
+    "type": "varchar(200)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "MoTa",
+    "type": "varchar(2000)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "LoaiSuCo",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "MucUuTienId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "MucUuTien",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TrangThaiYeuCau",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NguoiPhuTrachId",
+    "type": "varchar(36)",
+    "null": true,
+    "pk": false,
+    "fk": "NguoiDung",
+    "on_delete": "SET NULL",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "KetQuaXuLy",
+    "type": "varchar(2000)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "ChiPhiSuaChua",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TinhPhiCuDan",
+    "type": "boolean",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayBao",
+    "type": "timestamp",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "PhanLoaiAi",
+    "type": "text",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "DiemDanhGia",
+    "type": "integer",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "HanXuLy",
+    "type": "timestamp",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NhanXet",
+    "type": "varchar(1000)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "ToaNhaId",
+    "type": "integer",
+    "null": true,
+    "pk": false,
+    "fk": "ToaNha",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "ViTri",
+    "type": "varchar(200)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "SoYeuCau"
+    ],
+    "where": "",
+    "name": "IX_YeuCauBaoTri_SoYeuCau"
+   }
+  ],
+  "checks": [
+   {
+    "name": "CK_YeuCauBaoTri_ChiPhi",
+    "def": "CHECK ((\"ChiPhiSuaChua\" >= (0)::numeric))"
+   },
+   {
+    "name": "CK_YeuCauBaoTri_DanhGia",
+    "def": "CHECK (((\"DiemDanhGia\" IS NULL) OR ((\"DiemDanhGia\" >= 1) AND (\"DiemDanhGia\" <= 5))))"
+   },
+   {
+    "name": "CK_YeuCauBaoTri_HanXuLy",
+    "def": "CHECK (((\"HanXuLy\" IS NULL) OR (\"HanXuLy\" >= \"NgayBao\")))"
+   },
+   {
+    "name": "CK_YeuCauBaoTri_KetQua",
+    "def": "CHECK (((\"TrangThaiYeuCau\" <> ALL (ARRAY[3, 4])) OR (COALESCE(btrim((\"KetQuaXuLy\")::text), ''::text) <> ''::text)))"
+   },
+   {
+    "name": "CK_YeuCauBaoTri_NoiXayRa",
+    "def": "CHECK ((((\"CanHoId\" IS NOT NULL) AND (\"ToaNhaId\" IS NULL)) OR ((\"CanHoId\" IS NULL) AND (\"ToaNhaId\" IS NOT NULL) AND (\"ViTri\" IS NOT NULL))))"
+   },
+   {
+    "name": "CK_YeuCauBaoTri_TrangThai",
+    "def": "CHECK (((\"TrangThaiYeuCau\" >= 0) AND (\"TrangThaiYeuCau\" <= 7)))"
+   },
+   {
+    "name": "CK_YeuCauBaoTri_LoaiSuCo",
+    "def": "CHECK ((\"LoaiSuCo\" = ANY (ARRAY[0, 1, 2, 3, 4, 5, 6, 99])))"
+   }
+  ]
+ },
+ "AnhYeuCau": {
+  "columns": [
+   {
+    "name": "AnhYeuCauId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "YeuCauBaoTriId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "YeuCauBaoTri",
+    "on_delete": "CASCADE",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "DuongDan",
+    "type": "varchar(500)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "GiaiDoan",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayTai",
+    "type": "timestamp",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [],
+  "checks": [
+   {
+    "name": "CK_AnhYeuCau_GiaiDoan",
+    "def": "CHECK ((\"GiaiDoan\" = ANY (ARRAY[0, 1])))"
+   }
+  ]
+ },
+ "LichSuYeuCau": {
+  "columns": [
+   {
+    "name": "LichSuYeuCauId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "YeuCauBaoTriId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "YeuCauBaoTri",
+    "on_delete": "CASCADE",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TrangThaiMoi",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NguoiThucHienId",
+    "type": "varchar(36)",
+    "null": true,
+    "pk": false,
+    "fk": "NguoiDung",
+    "on_delete": "SET NULL",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "ThoiDiem",
+    "type": "timestamp",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "GhiChu",
+    "type": "varchar(1000)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [],
+  "checks": []
+ },
+ "NhatKyHeThong": {
+  "columns": [
+   {
+    "name": "NhatKyHeThongId",
+    "type": "bigint",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TenBang",
+    "type": "varchar(120)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "KhoaDong",
+    "type": "varchar(120)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "LoaiThaoTac",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NguoiThaoTacId",
+    "type": "varchar(36)",
+    "null": true,
+    "pk": false,
+    "fk": "NguoiDung",
+    "on_delete": "SET NULL",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "ThoiDiem",
+    "type": "timestamp",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "GiaTriCu",
+    "type": "text",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "GiaTriMoi",
+    "type": "text",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "DiaChiIp",
+    "type": "varchar(64)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [],
+  "checks": []
+ },
+ "LoaiDichVu": {
+  "columns": [
+   {
+    "name": "LoaiDichVuId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "MaLoaiDichVu",
+    "type": "varchar(40)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": true,
+    "generated": false
+   },
+   {
+    "name": "TenLoaiDichVu",
+    "type": "varchar(200)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "DonViTinh",
+    "type": "varchar(20)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "DonGia",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "CachTinh",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "MaLoaiDichVu"
+    ],
+    "where": "",
+    "name": "IX_LoaiDichVu_MaLoaiDichVu"
+   }
+  ],
+  "checks": [
+   {
+    "name": "CK_LoaiDichVu_DonGia",
+    "def": "CHECK ((\"DonGia\" >= (0)::numeric))"
+   },
+   {
+    "name": "CK_LoaiDichVu_CachTinh",
+    "def": "CHECK (((\"CachTinh\" >= 0) AND (\"CachTinh\" <= 3)))"
+   }
+  ]
+ },
+ "ChiSoDichVu": {
+  "columns": [
+   {
+    "name": "ChiSoDichVuId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "CanHoId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "CanHo",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "LoaiDichVuId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "LoaiDichVu",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "Ky",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "ChiSoCu",
+    "type": "numeric(18,2)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "ChiSoMoi",
+    "type": "numeric(18,2)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayDoc",
+    "type": "date",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "CanHoId",
+     "LoaiDichVuId",
+     "Ky"
+    ],
+    "where": "(\"DaXoa\" = false)",
+    "name": "IX_ChiSoDichVu_CanHoId_LoaiDichVuId_Ky"
+   }
+  ],
+  "checks": [
+   {
+    "name": "CK_ChiSoDichVu_Ky",
+    "def": "CHECK ((((\"Ky\" % 100) >= 1) AND ((\"Ky\" % 100) <= 12)))"
+   },
+   {
+    "name": "CK_ChiSoDichVu_ChiSo",
+    "def": "CHECK (((\"ChiSoCu\" >= (0)::numeric) AND (\"ChiSoMoi\" >= \"ChiSoCu\")))"
+   }
+  ]
+ },
+ "DangKyDichVu": {
+  "columns": [
+   {
+    "name": "CanHoId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": "CanHo",
+    "on_delete": "CASCADE",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "LoaiDichVuId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": "LoaiDichVu",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoLuong",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [],
+  "checks": [
+   {
+    "name": "CK_DangKyDichVu_SoLuong",
+    "def": "CHECK ((\"SoLuong\" > 0))"
+   }
+  ]
+ },
+ "HoaDon": {
+  "columns": [
+   {
+    "name": "HoaDonId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoHoaDon",
+    "type": "varchar(40)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": true,
+    "generated": false
+   },
+   {
+    "name": "CanHoId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "CanHo",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "LoaiHoaDon",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "Ky",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayLap",
+    "type": "date",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "HanThanhToan",
+    "type": "date",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TienPhi",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "PhiTreHan",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "DaThu",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TrangThaiHoaDon",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "GhiChu",
+    "type": "varchar(1000)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TongTien",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": true
+   },
+   {
+    "name": "ConNo",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": true
+   },
+   {
+    "name": "YeuCauBaoTriId",
+    "type": "integer",
+    "null": true,
+    "pk": false,
+    "fk": "YeuCauBaoTri",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "SoHoaDon"
+    ],
+    "where": "",
+    "name": "IX_HoaDon_SoHoaDon"
+   },
+   {
+    "cols": [
+     "CanHoId",
+     "Ky"
+    ],
+    "where": "((\"LoaiHoaDon\" = 0) AND (\"TrangThaiHoaDon\" <> 5) AND (\"DaXoa\" = false))",
+    "name": "UX_HoaDon_PhiThang_MoiKy"
+   },
+   {
+    "cols": [
+     "YeuCauBaoTriId"
+    ],
+    "where": "((\"YeuCauBaoTriId\" IS NOT NULL) AND (\"TrangThaiHoaDon\" <> 5) AND (\"DaXoa\" = false))",
+    "name": "UX_HoaDon_SuaChua_MoiYeuCau"
+   }
+  ],
+  "checks": [
+   {
+    "name": "CK_HoaDon_DaThu",
+    "def": "CHECK ((\"DaThu\" <= (\"TienPhi\" + \"PhiTreHan\")))"
+   },
+   {
+    "name": "CK_HoaDon_HanThanhToan",
+    "def": "CHECK ((\"HanThanhToan\" >= \"NgayLap\"))"
+   },
+   {
+    "name": "CK_HoaDon_Ky",
+    "def": "CHECK ((((\"Ky\" % 100) >= 1) AND ((\"Ky\" % 100) <= 12)))"
+   },
+   {
+    "name": "CK_HoaDon_SoTien",
+    "def": "CHECK (((\"TienPhi\" >= (0)::numeric) AND (\"PhiTreHan\" >= (0)::numeric) AND (\"DaThu\" >= (0)::numeric)))"
+   },
+   {
+    "name": "CK_HoaDon_TrangThai",
+    "def": "CHECK (((\"TrangThaiHoaDon\" >= 0) AND (\"TrangThaiHoaDon\" <= 6)))"
+   }
+  ]
+ },
+ "ChiTietHoaDon": {
+  "columns": [
+   {
+    "name": "HoaDonId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": "HoaDon",
+    "on_delete": "CASCADE",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "LoaiDichVuId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": "LoaiDichVu",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoLuong",
+    "type": "numeric(18,2)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "DonGia",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "ThanhTien",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": true
+   }
+  ],
+  "unique": [],
+  "checks": [
+   {
+    "name": "CK_ChiTietHoaDon_SoTien",
+    "def": "CHECK (((\"SoLuong\" > (0)::numeric) AND (\"DonGia\" >= (0)::numeric)))"
+   }
+  ]
+ },
+ "ThanhToan": {
+  "columns": [
+   {
+    "name": "ThanhToanId",
+    "type": "integer",
+    "null": false,
+    "pk": true,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoThanhToan",
+    "type": "varchar(40)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": true,
+    "generated": false
+   },
+   {
+    "name": "HoaDonId",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": "HoaDon",
+    "on_delete": "RESTRICT",
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoTien",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "PhuongThuc",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "TrangThaiThanhToan",
+    "type": "integer",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "MaGiaoDich",
+    "type": "varchar(120)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayThanhToan",
+    "type": "timestamp",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "NgayHoanTien",
+    "type": "timestamp",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "SoTienHoanTra",
+    "type": "numeric(18,0)",
+    "null": false,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   },
+   {
+    "name": "GhiChu",
+    "type": "varchar(1000)",
+    "null": true,
+    "pk": false,
+    "fk": null,
+    "on_delete": null,
+    "unique": false,
+    "generated": false
+   }
+  ],
+  "unique": [
+   {
+    "cols": [
+     "SoThanhToan"
+    ],
+    "where": "",
+    "name": "IX_ThanhToan_SoThanhToan"
+   }
+  ],
+  "checks": [
+   {
+    "name": "CK_ThanhToan_HoanTra",
+    "def": "CHECK (((\"SoTienHoanTra\" >= (0)::numeric) AND (\"SoTienHoanTra\" <= \"SoTien\")))"
+   },
+   {
+    "name": "CK_ThanhToan_PhuongThuc",
+    "def": "CHECK (((\"PhuongThuc\" >= 0) AND (\"PhuongThuc\" <= 4)))"
+   },
+   {
+    "name": "CK_ThanhToan_SoTien",
+    "def": "CHECK ((\"SoTien\" > (0)::numeric))"
+   },
+   {
+    "name": "CK_ThanhToan_TrangThai",
+    "def": "CHECK (((\"TrangThaiThanhToan\" >= 0) AND (\"TrangThaiThanhToan\" <= 5)))"
+   }
+  ]
+ }
+}

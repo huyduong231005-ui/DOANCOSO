@@ -9,12 +9,14 @@ public enum Hazard
     Gas,
     Trapped,
     Fire,
-    Electric
+    Electric,
+    Injury
 }
 
 /// <summary>
-/// Luật từ khoá cho sự cố nguy hiểm: lưới đỡ khi mô hình AI tắt hoặc lỗi. Riêng rò gas và người mắc kẹt luôn theo luật,
-/// vì không loại sự cố nào có thợ phù hợp cho hai việc này. Luật chỉ nâng mức, không hạ.
+/// Luật từ khoá cho sự cố nguy hiểm, chạy sau mô hình AI: mô tả có dấu hiệu nguy hiểm thì luôn lên Khẩn cấp, kể cả khi
+/// mô hình bỏ sót hoặc đang tắt. Rò gas và người mắc kẹt còn giữ loại cư dân chọn, vì không thợ nào hợp với hai việc này.
+/// Luật chỉ nâng mức, không hạ. Danh sách cụm từ được đo cùng mô hình bằng ml/do_luat.py: sửa ở đây thì sửa cả ở đó.
 /// </summary>
 public static class HazardRules
 {
@@ -23,8 +25,12 @@ public static class HazardRules
     {
         (Hazard.Gas, new[] { "mui-gas", "hoi-gas", "khi-gas", "ro-gas", "xi-gas", "ro-ri-gas", "gas-ro", "gas-xi", "gas-bi-ro", "gas-bi-xi" }),
         (Hazard.Trapped, new[] { "mac-ket", "bi-nhot", "nhot-trong", "ket-trong-thang", "co-nguoi-ben-trong", "trong-thang-co" }),
-        (Hazard.Fire, new[] { "boc-chay", "phat-chay", "hoa-hoan", "chay-no", "boc-khoi", "khoi-boc", "khoi-den" }),
-        (Hazard.Electric, new[] { "chap-dien", "ro-dien", "giat-dien", "dien-giat", "toe-lua", "tia-lua", "xet-lua", "mui-khet" }),
+        (Hazard.Fire, new[] { "boc-chay", "phat-chay", "hoa-hoan", "chay-no", "boc-khoi", "khoi-boc", "khoi-den", "xi-khoi", "chay-xem",
+            "chay-den", "chay-nhua", "mui-nhua-chay", "tieng-no" }),
+        (Hazard.Electric, new[] { "chap-dien", "ro-dien", "giat-dien", "dien-giat", "toe-lua", "tia-lua", "xet-lua", "khet", "bi-giat",
+            "te-tay", "ho-dien", "ho-loi" }),
+        (Hazard.Injury, new[] { "sap-roi", "sap-do", "sap-sap", "nguy-co-roi", "nguy-co-do", "nguy-co-sap", "vong-xuong", "manh-kinh",
+            "kinh-vo", "vo-kinh", "mat-nap", "ong-vo-ve", "con-ran", "ran-doc" }),
     };
 
     // "không còn mùi gas", "hết rò điện": nói đã hết thì không tính. Chỉ xét ngay trước cụm từ.
@@ -43,9 +49,9 @@ public static class HazardRules
 
     /// <summary>Gộp luật với kết quả sau bước AI. <paramref name="tenantCategory"/> là loại cư dân tự chọn.</summary>
     public static (MaintenanceCategory Category, MaintenancePriority Priority) Apply(MaintenanceCategory category,
-        MaintenancePriority priority, MaintenanceCategory tenantCategory, Hazard hazard, bool aiAnswered)
+        MaintenancePriority priority, MaintenanceCategory tenantCategory, Hazard hazard)
     {
-        if (hazard == Hazard.None || (aiAnswered && !NeedsManager(hazard))) return (category, priority);
+        if (hazard == Hazard.None) return (category, priority);
         // Cư dân không chọn loại thì gas, mắc kẹt để loại Khác: loại AI đoán sẽ chỉ sang thợ điện hoặc thợ nước.
         return (NeedsManager(hazard) ? tenantCategory : category, MaintenancePriority.Urgent);
     }
@@ -68,6 +74,7 @@ public static class HazardRules
         Hazard.Trapped => "Giữ bình tĩnh, bấm chuông hoặc điện thoại trong thang máy, không tự cạy cửa. Có người bị thương hoặc khó thở thì gọi 115, cần cứu hộ thì gọi 114.",
         Hazard.Fire => "Đưa mọi người ra khỏi khu vực có khói, không dùng thang máy và gọi 114 ngay.",
         Hazard.Electric => "Ngắt cầu dao nếu với tới an toàn, không chạm vào thiết bị hay chỗ ướt. Có cháy thì gọi 114, có người bị điện giật thì gọi 115.",
+        Hazard.Injury => "Không đứng hoặc cho trẻ em lại gần chỗ nguy hiểm, không tự xử lý. Có người bị thương thì gọi 115.",
         _ => r.Category == MaintenanceCategory.Plumbing
             ? "Khoá van nước, ngắt điện khu vực bị ướt nếu với tới an toàn. Có nguy hiểm cho người thì gọi 114 hoặc 115."
             : "Tránh xa khu vực nguy hiểm và báo người xung quanh. Cháy hoặc cần cứu hộ gọi 114, cấp cứu gọi 115.",

@@ -2,82 +2,66 @@ using t.Models.Entities.Common;
 
 namespace t.Models.Entities;
 
-public enum ListingStatus { Draft, Active, Expired, Hidden }
-
-public enum FurnishingLevel { None = 0, Basic = 1, FullyFurnished = 2 }
-
-public enum ParkingType { None = 0, Motorbike = 1, Car = 2 }
-
-public enum HouseDirection
+// Tình trạng của căn do Ban quản lý đặt (cột TinhTrangCanHo).
+public enum ApartmentCondition
 {
-    East = 0,
-    West = 1,
-    South = 2,
-    North = 3,
-    NorthEast = 4,
-    SouthEast = 5,
-    NorthWest = 6,
-    SouthWest = 7
+    HandedOver = 0,
+    NotHandedOver = 1,
+    UnderMaintenance = 3
 }
 
+// Trạng thái hiển thị, không lưu: "Đang ở" / "Để trống" suy ra từ CuTru (căn có người chưa chuyển đi),
+// để một thông tin chỉ nằm ở một bảng.
 public enum ApartmentOccupancy
 {
-    Available = 0,
-    Reserved = 1,
+    Vacant = 0,
+    NotHandedOver = 1,
     Occupied = 2,
     UnderMaintenance = 3
 }
 
+/// <summary>
+/// Một căn hộ thuộc một toà, nằm ở một tầng (SoTang). Tầng không có thông tin riêng nên không thành bảng.
+/// Mã căn (vd: A-12.05) bắt đầu bằng mã toà nên duy nhất toàn hệ thống.
+/// </summary>
 public class Apartment : BaseEntity
 {
-    public string Title { get; set; } = string.Empty;
-    public string Slug { get; set; } = string.Empty;
-    public string? UnitCode { get; set; }
-    public string? Description { get; set; }
-    public string? DescriptionExtra { get; set; }
-    public decimal Price { get; set; }
-    public decimal? DefaultDeposit { get; set; }
-    public string? FeeNote { get; set; }
-    public double Area { get; set; }
+    public string UnitCode { get; set; } = string.Empty;
+    public decimal Area { get; set; }
     public int Bedrooms { get; set; }
-    public int Bathrooms { get; set; }
-    public string Address { get; set; } = string.Empty;
-    public double? Latitude { get; set; }
-    public double? Longitude { get; set; }
-    public FurnishingLevel FurnishingLevel { get; set; }
-    public bool AllowsPets { get; set; }
-    public ParkingType ParkingType { get; set; }
-    public DateOnly AvailableFrom { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
-    public int MinLeaseMonths { get; set; } = 1;
-    public int MaxLeaseMonths { get; set; } = 12;
-    public HouseDirection? HouseDirection { get; set; }
-    public int? FloorNumber { get; set; }
-    public ListingStatus Status { get; set; } = ListingStatus.Draft;
-    public ApartmentOccupancy Occupancy { get; set; } = ApartmentOccupancy.Available;
-    public bool IsFeatured { get; set; }
-    public int ViewCount { get; set; }
+    public ApartmentCondition Condition { get; set; } = ApartmentCondition.HandedOver;
 
-    // Moderation
-    public string? ModerationNote { get; set; }
-    public DateTime? ApprovedAt { get; set; }
-    public string? ApprovedBy { get; set; }
+    public int BuildingId { get; set; }
+    public Building Building { get; set; } = null!;
+    public int FloorNumber { get; set; }
 
-    public string HostId { get; set; } = string.Empty;
-    public int RegionId { get; set; }
-    public int CategoryId { get; set; }
-    public int? ProjectId { get; set; }
-    public int? BuildingId { get; set; }
-    public int? FloorId { get; set; }
+    public ICollection<ApartmentResident> Residents { get; set; } = new List<ApartmentResident>();
+    public ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
+    public ICollection<UtilityReading> UtilityReadings { get; set; } = new List<UtilityReading>();
 
-    public AppUser Host { get; set; } = null!;
-    public Region Region { get; set; } = null!;
-    public Category Category { get; set; } = null!;
-    public Project? Project { get; set; }
-    public Building? Building { get; set; }
-    public Floor? Floor { get; set; }
-    public ICollection<ApartmentImage> Images { get; set; } = new List<ApartmentImage>();
-    public ICollection<ApartmentAmenity> ApartmentAmenities { get; set; } = new List<ApartmentAmenity>();
-    public ICollection<Review> Reviews { get; set; } = new List<Review>();
-    public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
-    public ICollection<Lease> Leases { get; set; } = new List<Lease>();
+    /// <summary>Dùng khi đã nạp Residents.</summary>
+    public ApartmentOccupancy Occupancy => OccupancyOf(Condition, Residents.Any(r => r.MoveOutDate == null));
+
+    public static ApartmentOccupancy OccupancyOf(ApartmentCondition c, bool hasResident) => c switch
+    {
+        ApartmentCondition.NotHandedOver => ApartmentOccupancy.NotHandedOver,
+        ApartmentCondition.UnderMaintenance => ApartmentOccupancy.UnderMaintenance,
+        _ => hasResident ? ApartmentOccupancy.Occupied : ApartmentOccupancy.Vacant
+    };
+
+    // Dạng biểu thức để EF dịch sang SQL (đếm, lọc).
+    public static readonly System.Linq.Expressions.Expression<Func<Apartment, bool>> IsOccupied =
+        a => a.Condition == ApartmentCondition.HandedOver && a.Residents.Any(r => r.MoveOutDate == null);
+
+    public static readonly System.Linq.Expressions.Expression<Func<Apartment, bool>> IsVacant =
+        a => a.Condition == ApartmentCondition.HandedOver && !a.Residents.Any(r => r.MoveOutDate == null);
+    public ICollection<RecurringCharge> RecurringCharges { get; set; } = new List<RecurringCharge>();
+    public ICollection<MaintenanceRequest> MaintenanceRequests { get; set; } = new List<MaintenanceRequest>();
+
+    /// <summary>Người đại diện căn để gửi thông báo phí (cần Include Residents).</summary>
+    public ApartmentResident? PrimaryResident => Residents
+        .Where(r => r.MoveOutDate == null)
+        .OrderByDescending(r => r.IsPrimary)
+        .ThenBy(r => r.Role)
+        .FirstOrDefault();
 }

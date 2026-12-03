@@ -6,10 +6,12 @@ namespace t.Models.Entities;
 public class AppUser : IdentityUser, IAuditable, ISoftDeletable
 {
     public string FullName { get; set; } = string.Empty;
-    public string? AvatarUrl { get; set; }
-    public string? Phone { get; set; }
-    public bool IsHost { get; set; }
-    public string? HostTitle { get; set; }
+    // Số điện thoại dùng PhoneNumber của Identity (cột SoDienThoai), không có cột thứ hai.
+    /// <summary>Số giấy tờ tuỳ thân khai báo cư trú (thông tin của người, nên nằm ở NguoiDung).</summary>
+    public string? IdNumber { get; set; }
+
+    /// <summary>Tài khoản do Ban quản lý tạo sẵn khi thêm cư dân, chưa đặt mật khẩu qua thư mời.</summary>
+    public bool IsActivated => PasswordHash != null;
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public string? CreatedBy { get; set; }
@@ -20,13 +22,6 @@ public class AppUser : IdentityUser, IAuditable, ISoftDeletable
     public DateTime? DeletedAt { get; set; }
     public string? DeletedBy { get; set; }
 
-    public DateTime? LastLoginAt { get; set; }
 
-    public ICollection<Apartment> Apartments { get; set; } = new List<Apartment>();
-    public ICollection<Review> Reviews { get; set; } = new List<Review>();
-    public ICollection<Favorite> Favorites { get; set; } = new List<Favorite>();
-    public ICollection<Lease> Leases { get; set; } = new List<Lease>();
-    public ICollection<LeaseTenant> CoTenancies { get; set; } = new List<LeaseTenant>();
-    public ICollection<Building> ManagedBuildings { get; set; } = new List<Building>();
-    public RentalPreferenceProfile? RentalPreferenceProfile { get; set; }
+    public ICollection<ApartmentResident> Residencies { get; set; } = new List<ApartmentResident>();
 }

@@ -8,12 +8,10 @@
 }
 
 <section class="page-header">
-    <div><h1>Công nợ phân tuổi</h1><p class="subtitle">@Model.Count hoá đơn còn dư · tổng @Money(grand) đ</p></div>
-    <div class="actions">
-        <a class="btn btn-ghost" asp-action="Occupancy">Lấp đầy</a>
-        <a class="btn btn-ghost" asp-action="RevenueForecast">Dự báo</a>
-    </div>
+    <div><h1>Công nợ phân tuổi</h1><p class="subtitle">@Model.Count hoá đơn còn nợ · tổng @Money(grand) đ</p></div>
 </section>
+
+<partial name="_ReportTabs" />
 
 <section class="kpi-grid">
     @for (int i = 0; i < labels.Length; i++)
@@ -21,7 +19,7 @@
         var color = i == 0 ? "var(--admin-info)" : i == 1 ? "var(--admin-warning)" : i == 2 ? "var(--admin-accent)" : "var(--admin-danger)";
         <div class="kpi-card">
             <div class="kpi-label">@labels[i]</div>
-            <div class="kpi-value" style="color:@color;">@Money(totals[i])</div>
+            <div class="kpi-value" style="color:@color;font-size:clamp(1.15rem, 1.9vw, 1.9rem);white-space:nowrap;">@Money(totals[i])</div>
         </div>
     }
 </section>
@@ -30,7 +28,7 @@
     <div class="card-header"><h2>Chi tiết hoá đơn nợ</h2></div>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Hoá đơn</th><th>Hợp đồng</th><th>Khách</th><th>Toà</th><th>Đến hạn</th><th class="num">Trễ (ngày)</th><th class="num">Số dư</th><th>Tuổi nợ</th></tr></thead>
+            <thead><tr><th>Hoá đơn</th><th>Căn</th><th>Đại diện</th><th>Toà</th><th>Đến hạn</th><th class="num">Trễ (ngày)</th><th class="num">Còn nợ</th><th>Tuổi nợ</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
@@ -43,8 +41,8 @@
                     var pillCls = r.DaysLate <= 0 ? "pill pill-info" : r.DaysLate <= 30 ? "pill pill-warning" : r.DaysLate <= 60 ? "pill pill-accent" : "pill pill-danger";
                     <tr>
                         <td><a class="row-title" asp-controller="Invoices" asp-action="Details" asp-route-id="@r.InvoiceId">@r.InvoiceNumber</a></td>
-                        <td>@r.LeaseNumber</td>
-                        <td>@r.TenantName</td>
+                        <td><a class="row-title" asp-controller="Apartments" asp-action="Details" asp-route-id="@r.ApartmentId">@r.UnitCode</a></td>
+                        <td>@(r.RepresentativeName ?? "—")</td>
                         <td>@(r.BuildingName ?? "—")</td>
                         <td>@r.DueDate.ToString("dd/MM/yyyy")</td>
                         <td class="num">@(r.DaysLate > 0 ? r.DaysLate.ToString() : "—")</td>

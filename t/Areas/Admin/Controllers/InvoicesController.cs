@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using t.Areas.Admin.Models;
@@ -11,6 +10,7 @@ using t.Models.Entities;
 
 namespace t.Areas.Admin.Controllers;
 
+[t.Infrastructure.Security.Permission("invoices.view", "invoices.issue")]
 public class InvoicesController : AdminBaseController
 {
     private readonly InvoicePdfGenerator _pdfGen;
@@ -24,8 +24,8 @@ public class InvoicesController : AdminBaseController
     public async Task<IActionResult> Pdf(int id)
     {
         var inv = await Db.Invoices
-            .Include(i => i.Lease).ThenInclude(l => l.PrimaryTenant)
-            .Include(i => i.Lease).ThenInclude(l => l.Apartment)
+            .Include(i => i.Apartment).ThenInclude(a => a.Building).ThenInclude(b => b.Project)
+            .Include(i => i.Apartment).ThenInclude(a => a.Residents)
             .Include(i => i.Items)
             .Include(i => i.Payments)
             .AsSplitQuery()
@@ -35,19 +35,17 @@ public class InvoicesController : AdminBaseController
         return File(bytes, "application/pdf", $"{inv.InvoiceNumber}.pdf");
     }
 
-    public async Task<IActionResult> Index(string? q, InvoiceStatus? status, InvoiceKind? kind, int? month, int page = 1)
+    public async Task<IActionResult> Index(string? q, InvoiceStatus? status, InvoiceKind? kind, int? month, int? buildingId, int page = 1)
     {
         SetActiveNav("invoices");
         SetBreadcrumb(("Hoá đơn", null));
 
         const int pageSize = 20;
-        var query = Db.Invoices.Include(i => i.Lease).ThenInclude(l => l.PrimaryTenant)
-                                .Include(i => i.Lease).ThenInclude(l => l.Apartment).AsQueryable();
+        var query = Db.Invoices.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(i => i.InvoiceNumber.Contains(q) ||
-                                     i.Lease.LeaseNumber.Contains(q) ||
-                                     i.Lease.PrimaryTenant.FullName.Contains(q));
+            query = query.Where(i => i.InvoiceNumber.Contains(q) || i.Apartment.UnitCode.Contains(q));
+        if (buildingId.HasValue) query = query.Where(i => i.Apartment.BuildingId == buildingId.Value);
         if (status.HasValue) query = query.Where(i => i.Status == status.Value);
         if (kind.HasValue) query = query.Where(i => i.Kind == kind.Value);
         if (month.HasValue) query = query.Where(i => i.BillingMonth == month.Value);
@@ -59,9 +57,9 @@ public class InvoicesController : AdminBaseController
             .Select(i => new InvoiceListVm
             {
                 Id = i.Id, InvoiceNumber = i.InvoiceNumber,
-                LeaseNumber = i.Lease.LeaseNumber,
-                TenantName = i.Lease.PrimaryTenant.FullName,
-                UnitTitle = i.Lease.Apartment.Title,
+                ApartmentId = i.ApartmentId,
+                UnitCode = i.Apartment.UnitCode,
+                BuildingName = "Toà " + i.Apartment.Building.Code,
                 Kind = i.Kind, BillingMonth = i.BillingMonth,
                 IssueDate = i.IssueDate, DueDate = i.DueDate,
                 Total = i.Total, AmountPaid = i.AmountPaid, Balance = i.Balance,
@@ -81,11 +79,12 @@ public class InvoicesController : AdminBaseController
         ViewBag.SumPaid = kpis?.Paid ?? 0m;
         ViewBag.SumBalance = kpis?.Balance ?? 0m;
 
-        ViewBag.Q = q; ViewBag.Status = status; ViewBag.Kind = kind; ViewBag.Month = month;
+        ViewBag.Q = q; ViewBag.Status = status; ViewBag.Kind = kind; ViewBag.Month = month; ViewBag.BuildingId = buildingId;
+        ViewBag.Buildings = await Db.Buildings.OrderBy(b => b.Code).ToListAsync();
         ViewBag.Pager = new PageInfo
         {
             Page = page, PageSize = pageSize, TotalCount = total,
-            Url = pp => Url.Action(nameof(Index), new { q, status, kind, month, page = pp }) ?? "#"
+            Url = pp => Url.Action(nameof(Index), new { q, status, kind, month, buildingId, page = pp }) ?? "#"
         };
         return View(rows);
     }
@@ -95,17 +94,14 @@ public class InvoicesController : AdminBaseController
         if (string.IsNullOrWhiteSpace(q)) return Json(Array.Empty<object>());
         q = q.Trim();
         var raw = await Db.Invoices
-            .Include(i => i.Lease).ThenInclude(l => l.PrimaryTenant)
-            .Where(i => i.InvoiceNumber.Contains(q) ||
-                        i.Lease.LeaseNumber.Contains(q) ||
-                        i.Lease.PrimaryTenant.FullName.Contains(q))
+            .Where(i => i.InvoiceNumber.Contains(q) || i.Apartment.UnitCode.Contains(q))
             .OrderByDescending(i => i.IssueDate)
             .Take(limit)
-            .Select(i => new { i.Id, i.InvoiceNumber, TenantName = i.Lease.PrimaryTenant.FullName, i.Total, i.Balance, i.Status })
+            .Select(i => new { i.Id, i.InvoiceNumber, i.Apartment.UnitCode, i.Total, i.Balance, i.Status })
             .ToListAsync();
         return Json(raw.Select(i => new
         {
-            title = i.InvoiceNumber + " · " + i.TenantName,
+            title = i.InvoiceNumber + " · " + i.UnitCode,
             subtitle = "Tổng " + i.Total.ToString("N0") + " · Còn " + i.Balance.ToString("N0") + " · " + i.Status.Vi(),
             url = Url.Action(nameof(Details), new { id = i.Id }) ?? "#",
             icon = "receipt_long"
@@ -116,8 +112,8 @@ public class InvoicesController : AdminBaseController
     {
         SetActiveNav("invoices");
         var inv = await Db.Invoices
-            .Include(i => i.Lease).ThenInclude(l => l.PrimaryTenant)
-            .Include(i => i.Lease).ThenInclude(l => l.Apartment).ThenInclude(a => a.Building)
+            .Include(i => i.Apartment).ThenInclude(a => a.Building).ThenInclude(b => b.Project)
+            .Include(i => i.Apartment).ThenInclude(a => a.Residents)
             .Include(i => i.Items)
             .Include(i => i.Payments)
             .AsSplitQuery()
@@ -155,7 +151,8 @@ public class InvoicesController : AdminBaseController
             TempData["Danger"] = $"Không thể huỷ hoá đơn ở trạng thái {inv.Status.Vi()}.";
             return RedirectToAction(nameof(Details), new { id });
         }
-        if (inv.Payments.Any(p => p.Status == PaymentStatus.Succeeded && p.RefundedAmount < p.Amount))
+        if (inv.Payments.Any(p => p.Status is (PaymentStatus.Succeeded or PaymentStatus.PartiallyRefunded)
+                                  && p.RefundedAmount < p.Amount))
         {
             TempData["Danger"] = "Hoá đơn đã có thanh toán thành công — vui lòng hoàn tiền trước khi huỷ.";
             return RedirectToAction(nameof(Details), new { id });
@@ -209,13 +206,11 @@ public class InvoicesController : AdminBaseController
             Status = PaymentStatus.Succeeded,
             TransactionRef = input.TransactionRef,
             Note = input.Note,
-            PaidAt = DateTime.UtcNow,
-            Currency = inv.Currency
+            PaidAt = DateTime.UtcNow
         };
         Db.Payments.Add(payment);
 
         ApplyPaymentSuccess(inv, input.Amount);
-        await DepositLedger.OnPaymentAppliedAsync(Db, inv, input.Amount, User.FindFirstValue(ClaimTypes.NameIdentifier));
 
         try { await Db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (BillingNumberGenerator.IsUniqueConstraintError(ex))
@@ -254,7 +249,6 @@ public class InvoicesController : AdminBaseController
         payment.Status = PaymentStatus.Succeeded;
         payment.PaidAt = DateTime.UtcNow;
         ApplyPaymentSuccess(inv, payment.Amount);
-        await DepositLedger.OnPaymentAppliedAsync(Db, inv, payment.Amount, User.FindFirstValue(ClaimTypes.NameIdentifier));
 
         await Db.SaveChangesAsync();
         TempData["Success"] = $"Đã duyệt thanh toán {payment.PaymentNumber}.";
@@ -288,14 +282,13 @@ public class InvoicesController : AdminBaseController
         SetBreadcrumb(("Hoá đơn", Url.Action(nameof(Index))), ("Chờ duyệt", null));
 
         var rows = await Db.Payments
-            .Include(p => p.Invoice).ThenInclude(i => i.Lease).ThenInclude(l => l.PrimaryTenant)
             .Where(p => p.Status == PaymentStatus.Pending)
             .OrderBy(p => p.CreatedAt)
             .Select(p => new PaymentListVm
             {
                 Id = p.Id, PaymentNumber = p.PaymentNumber,
                 InvoiceNumber = p.Invoice.InvoiceNumber,
-                TenantName = p.Invoice.Lease.PrimaryTenant.FullName,
+                UnitCode = p.Invoice.Apartment.UnitCode,
                 Amount = p.Amount, Method = p.Method, Status = p.Status,
                 PaidAt = p.CreatedAt,
                 TransactionRef = p.TransactionRef
@@ -305,14 +298,14 @@ public class InvoicesController : AdminBaseController
     }
 
     // ── OneOff invoice ──
-    public async Task<IActionResult> CreateOneOff(int? leaseId)
+    public async Task<IActionResult> CreateOneOff(int? apartmentId)
     {
         SetActiveNav("invoices");
         SetBreadcrumb(("Hoá đơn", Url.Action(nameof(Index))), ("Tạo bổ sung", null));
 
         var vm = new OneOffInvoiceVm
         {
-            LeaseId = leaseId ?? 0,
+            ApartmentId = apartmentId ?? 0,
             DueDate = VnTime.Today.AddDays(7),
             Lines = new List<OneOffInvoiceLine> { new(), new(), new() }
         };
@@ -323,19 +316,19 @@ public class InvoicesController : AdminBaseController
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> CreateOneOff(OneOffInvoiceVm input)
     {
-        if (input.LeaseId <= 0) ModelState.AddModelError(nameof(input.LeaseId), "Chọn hợp đồng.");
-        var lines = (input.Lines ?? new())
-            .Where(l => !string.IsNullOrWhiteSpace(l.Description) && l.Quantity > 0 && l.UnitPrice > 0)
-            .Select(l => (l.Description!.Trim(), l.Quantity, l.UnitPrice))
-            .ToList();
-        if (lines.Count == 0) ModelState.AddModelError("", "Cần ít nhất một dòng có mô tả và số tiền.");
+        if (input.ApartmentId <= 0) ModelState.AddModelError(nameof(input.ApartmentId), "Chọn căn hộ.");
+        var lines = ValidLines(input.Lines).Where(l => l.unitPrice > 0).ToList();
+        if (lines.Count == 0) ModelState.AddModelError("", "Cần ít nhất một dòng có loại dịch vụ và số tiền.");
+        if (input.DueDate == default) input.DueDate = VnTime.Today.AddDays(InvoiceGenerator.PaymentTermDays);
+        else if (input.DueDate.Date < VnTime.Today)
+            ModelState.AddModelError(nameof(input.DueDate), "Hạn thanh toán không được trước hôm nay.");
         if (!ModelState.IsValid)
         {
             await PopulateOneOffLookupsAsync(input);
             return View(input);
         }
 
-        var result = await _invoiceGen.GenerateOneOffInvoiceAsync(input.LeaseId, input.Title ?? "Hoá đơn bổ sung", lines, input.DueDate, input.Note);
+        var result = await _invoiceGen.GenerateOneOffInvoiceAsync(input.ApartmentId, input.Title ?? "Hoá đơn bổ sung", lines, input.DueDate, input.Note);
         if (!result.Success)
         {
             TempData["Danger"] = result.Message;
@@ -363,14 +356,11 @@ public class InvoicesController : AdminBaseController
         {
             InvoiceId = inv.Id,
             InvoiceNumber = inv.InvoiceNumber,
-            Discount = inv.Discount,
-            Tax = inv.Tax,
             Note = inv.Note,
-            Lines = inv.Items.OrderBy(x => x.SortOrder)
-                .Select(x => new OneOffInvoiceLine
-                {
-                    Id = x.Id, Description = x.Description, Quantity = x.Quantity, UnitPrice = x.UnitPrice
-                }).ToList()
+            Lines = inv.Items.OrderBy(x => x.UtilityType?.Method).ThenBy(x => x.UtilityTypeId)
+                .Select(x => new OneOffInvoiceLine { UtilityTypeId = x.UtilityTypeId, Quantity = x.Quantity, UnitPrice = x.UnitPrice })
+                .ToList(),
+            Services = await ServicesAsync()
         };
         return View(vm);
     }
@@ -385,41 +375,37 @@ public class InvoicesController : AdminBaseController
             TempData["Danger"] = $"Không thể sửa hoá đơn ở trạng thái {inv.Status.Vi()}.";
             return RedirectToAction(nameof(Details), new { id = inv.Id });
         }
+        var serviceIds = (await ServicesAsync()).Select(t => t.Id).ToHashSet();
+        var merged = InvoiceGenerator.MergeLines(ValidLines(input.Lines).Where(l => serviceIds.Contains(l.utilityTypeId)));
 
-        var keepIds = input.Lines.Where(l => l.Id > 0).Select(l => l.Id).ToHashSet();
-        foreach (var existing in inv.Items.Where(x => !keepIds.Contains(x.Id)).ToList())
-            Db.InvoiceItems.Remove(existing);
-
-        var sort = 0;
-        foreach (var line in input.Lines.Where(l => !string.IsNullOrWhiteSpace(l.Description) && l.Quantity > 0))
+        // Mỗi loại dịch vụ một dòng: loại không còn trong danh sách thì xoá, loại có rồi thì sửa, loại mới thì thêm.
+        foreach (var existing in inv.Items.Where(x => merged.All(m => m.UtilityTypeId != x.UtilityTypeId)).ToList())
         {
-            var lineTotal = Math.Round(line.Quantity * line.UnitPrice, 0);
-            if (line.Id > 0)
-            {
-                var item = inv.Items.FirstOrDefault(x => x.Id == line.Id);
-                if (item != null)
-                {
-                    item.Description = line.Description!;
-                    item.Quantity = line.Quantity;
-                    item.UnitPrice = line.UnitPrice;
-                    item.LineTotal = lineTotal;
-                    item.SortOrder = sort++;
-                }
-            }
+            // Rút khỏi cả danh sách trong bộ nhớ: RecomputeTotals cộng inv.Items.
+            inv.Items.Remove(existing);
+            Db.InvoiceItems.Remove(existing);
+        }
+        foreach (var line in merged)
+        {
+            var item = inv.Items.FirstOrDefault(x => x.UtilityTypeId == line.UtilityTypeId);
+            if (item == null) inv.Items.Add(line);
             else
             {
-                inv.Items.Add(new InvoiceItem
-                {
-                    Description = line.Description!, Quantity = line.Quantity,
-                    UnitPrice = line.UnitPrice, LineTotal = lineTotal, SortOrder = sort++
-                });
+                item.Quantity = line.Quantity;
+                item.UnitPrice = line.UnitPrice;
+                item.LineTotal = line.LineTotal;
             }
         }
 
-        inv.Discount = Math.Max(0, input.Discount);
-        inv.Tax = Math.Max(0, input.Tax);
         inv.Note = input.Note;
         RecomputeTotals(inv);
+        if (inv.Total < inv.AmountPaid)
+        {
+            // Không lưu: số đã thu lớn hơn tổng mới thì phần thừa sẽ mất dấu. Hoàn phần chênh trước rồi sửa.
+            TempData["Danger"] = $"Tổng mới ({inv.Total:N0}) nhỏ hơn số đã thu ({inv.AmountPaid:N0}). " +
+                                 "Hoàn phần chênh lệch cho cư dân trước khi giảm hoá đơn.";
+            return RedirectToAction(nameof(Details), new { id = inv.Id });
+        }
 
         await Db.SaveChangesAsync();
         TempData["Success"] = "Đã cập nhật dòng và tính lại tổng.";
@@ -449,7 +435,9 @@ public class InvoicesController : AdminBaseController
     {
         inv.AmountPaid += amount;
         inv.Balance = Math.Max(0, inv.Total - inv.AmountPaid);
+        // Trả một phần cho hoá đơn đã qua hạn thì vẫn là Quá hạn (không tạm "hết quá hạn" tới lần chạy tiến trình sau).
         inv.Status = inv.Balance == 0 ? InvoiceStatus.Paid
+                    : inv.DueDate.Date < VnTime.Today ? InvoiceStatus.Overdue
                     : inv.AmountPaid > 0 ? InvoiceStatus.PartiallyPaid
                     : inv.Status;
     }
@@ -457,25 +445,27 @@ public class InvoicesController : AdminBaseController
     private static void RecomputeTotals(Invoice inv)
     {
         inv.SubTotal = inv.Items.Sum(x => x.LineTotal);
-        inv.Total = Math.Max(0, inv.SubTotal - inv.Discount + inv.Tax + inv.LateFee);
+        inv.Total = inv.SubTotal + inv.LateFee; // CSDL tự tính lại khi lưu; gán ở đây để kiểm tra ngay
         inv.Balance = Math.Max(0, inv.Total - inv.AmountPaid);
         if (inv.Balance == 0 && inv.AmountPaid > 0) inv.Status = InvoiceStatus.Paid;
         else if (inv.AmountPaid > 0) inv.Status = InvoiceStatus.PartiallyPaid;
         else if (inv.Status == InvoiceStatus.Paid) inv.Status = InvoiceStatus.Issued;
     }
 
+    private static IEnumerable<(int utilityTypeId, decimal qty, decimal unitPrice)> ValidLines(IEnumerable<OneOffInvoiceLine>? lines) =>
+        (lines ?? Enumerable.Empty<OneOffInvoiceLine>())
+            .Where(l => l.UtilityTypeId > 0 && l.Quantity > 0 && l.UnitPrice >= 0)
+            .Select(l => (l.UtilityTypeId, l.Quantity, l.UnitPrice));
+
+    private Task<List<UtilityType>> ServicesAsync() => Db.UtilityTypes.OrderBy(t => t.Method).ThenBy(t => t.Name).ToListAsync();
+
     private async Task PopulateOneOffLookupsAsync(OneOffInvoiceVm vm)
     {
-        vm.Leases = await Db.Leases
-            .Include(l => l.PrimaryTenant)
-            .Include(l => l.Apartment)
-            .Where(l => l.Status == LeaseStatus.Active || l.Status == LeaseStatus.Pending || l.Status == LeaseStatus.Renewing)
-            .OrderBy(l => l.LeaseNumber)
-            .Select(l => new LeaseOption
-            {
-                Id = l.Id,
-                Label = l.LeaseNumber + " · " + l.PrimaryTenant.FullName + " · " + l.Apartment.Title
-            })
+        vm.Services = await ServicesAsync();
+        vm.Apartments = await Db.Apartments
+            .Where(a => a.Condition != ApartmentCondition.NotHandedOver || a.Id == vm.ApartmentId)
+            .OrderBy(a => a.Building.Code).ThenBy(a => a.UnitCode)
+            .Select(a => new ApartmentOption { Id = a.Id, Label = a.UnitCode + " · " + "Toà " + a.Building.Code })
             .ToListAsync();
     }
 }

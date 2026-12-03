@@ -22,20 +22,11 @@ public class AppDbContext : IdentityDbContext<AppUser>
     }
 
     public DbSet<Apartment> Apartments => Set<Apartment>();
-    public DbSet<ApartmentImage> ApartmentImages => Set<ApartmentImage>();
-    public DbSet<Amenity> Amenities => Set<Amenity>();
-    public DbSet<ApartmentAmenity> ApartmentAmenities => Set<ApartmentAmenity>();
-    public DbSet<Region> Regions => Set<Region>();
-    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<ApartmentResident> ApartmentResidents => Set<ApartmentResident>();
     public DbSet<Project> Projects => Set<Project>();
-    public DbSet<ProjectImage> ProjectImages => Set<ProjectImage>();
-    public DbSet<Review> Reviews => Set<Review>();
-    public DbSet<Favorite> Favorites => Set<Favorite>();
 
     public DbSet<Building> Buildings => Set<Building>();
-    public DbSet<Floor> Floors => Set<Floor>();
-    public DbSet<Lease> Leases => Set<Lease>();
-    public DbSet<LeaseTenant> LeaseTenants => Set<LeaseTenant>();
+    // Tầng không thành bảng: mỗi căn ghi toà (ToaNhaId) và số tầng (SoTang).
     public DbSet<UtilityType> UtilityTypes => Set<UtilityType>();
     public DbSet<UtilityReading> UtilityReadings => Set<UtilityReading>();
 
@@ -45,17 +36,14 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<RecurringCharge> RecurringCharges => Set<RecurringCharge>();
 
     public DbSet<MaintenanceRequest> MaintenanceRequests => Set<MaintenanceRequest>();
-    public DbSet<LeaseInspection> LeaseInspections => Set<LeaseInspection>();
-    public DbSet<DepositTransaction> DepositTransactions => Set<DepositTransaction>();
+    public DbSet<MaintenancePhoto> MaintenancePhotos => Set<MaintenancePhoto>();
+    public DbSet<MaintenanceStatusChange> MaintenanceStatusChanges => Set<MaintenanceStatusChange>();
+    public DbSet<SlaPolicy> SlaPolicies => Set<SlaPolicy>();
 
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
-    public DbSet<ViewingAppointment> ViewingAppointments => Set<ViewingAppointment>();
-    public DbSet<RentalPreferenceProfile> RentalPreferenceProfiles => Set<RentalPreferenceProfile>();
-    public DbSet<RentalPreferenceCategory> RentalPreferenceCategories => Set<RentalPreferenceCategory>();
-    public DbSet<RentalPreferenceAmenity> RentalPreferenceAmenities => Set<RentalPreferenceAmenity>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -65,16 +53,20 @@ public class AppDbContext : IdentityDbContext<AppUser>
         b.Entity<AppUser>(e =>
         {
             e.ToTable("NguoiDung");
+            e.Property(x => x.Id).HasColumnName("NguoiDungId");
             e.HasIndex(u => u.IsDeleted);
-            e.HasIndex(u => u.Phone);
+            // Một người một tài khoản: email (nếu có) không trùng.
+            e.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique().HasFilter("\"NormalizedEmail\" IS NOT NULL");
+            e.HasIndex(u => u.PhoneNumber);
 
             // Custom columns
             e.Property(x => x.FullName).HasColumnName("HoTen");
-            e.Property(x => x.AvatarUrl).HasColumnName("UrlAvatar");
-            e.Property(x => x.Phone).HasColumnName("SoDienThoai");
-            e.Property(x => x.IsHost).HasColumnName("LaChuNha");
-            e.Property(x => x.HostTitle).HasColumnName("DanhXungChuNha");
-            e.Property(x => x.LastLoginAt).HasColumnName("NgayDangNhapCuoi");
+            e.Property(x => x.IdNumber).HasColumnName("SoGiayTo").HasMaxLength(30);
+            e.Property(x => x.UserName).HasColumnName("TenDangNhap");
+            e.Property(x => x.PasswordHash).HasColumnName("MatKhauBam");
+            e.Ignore(x => x.IsActivated);
+            // Một cột số điện thoại duy nhất: dùng PhoneNumber của Identity, đặt tên SoDienThoai.
+            e.Property(x => x.PhoneNumber).HasColumnName("SoDienThoai");
 
             // Audit / soft-delete columns (AppUser triển khai IAuditable + ISoftDeletable)
             e.Property(x => x.CreatedAt).HasColumnName("NgayTao");
@@ -89,6 +81,8 @@ public class AppDbContext : IdentityDbContext<AppUser>
         b.Entity<IdentityRole>(e =>
         {
             e.ToTable("VaiTro");
+            e.Property(x => x.Id).HasColumnName("VaiTroId");
+            e.Property(x => x.Name).HasColumnName("TenVaiTro");
         });
 
         b.Entity<IdentityUserRole<string>>(e =>
@@ -122,589 +116,243 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.Property(x => x.UserId).HasColumnName("NguoiDungId");
         });
 
-        // ================== Region ==================
-        b.Entity<Region>(e =>
-        {
-            e.ToTable("KhuVuc");
-            MapBaseEntityColumns(e);
-
-            e.Property(r => r.Name).HasColumnName("Ten").HasMaxLength(120).IsRequired();
-            e.Property(r => r.Slug).HasColumnName("Slug").HasMaxLength(160).IsRequired();
-            e.Property(r => r.ImageUrl).HasColumnName("UrlAnh");
-
-            e.HasIndex(r => r.Slug).IsUnique();
-        });
-
-        // ================== Category ==================
-        b.Entity<Category>(e =>
-        {
-            e.ToTable("DanhMuc");
-            MapBaseEntityColumns(e);
-
-            e.Property(c => c.Name).HasColumnName("Ten").HasMaxLength(120).IsRequired();
-            e.Property(c => c.Slug).HasColumnName("Slug").HasMaxLength(160).IsRequired();
-            e.Property(c => c.Icon).HasColumnName("Icon");
-
-            e.HasIndex(c => c.Slug).IsUnique();
-        });
-
-        // ================== Amenity ==================
-        b.Entity<Amenity>(e =>
-        {
-            e.ToTable("TienIch");
-            MapBaseEntityColumns(e);
-
-            e.Property(a => a.Name).HasColumnName("Ten").HasMaxLength(120).IsRequired();
-            e.Property(a => a.Slug).HasColumnName("Slug").HasMaxLength(160).IsRequired();
-            e.Property(a => a.Icon).HasColumnName("Icon");
-
-            e.HasIndex(a => a.Slug).IsUnique();
-        });
-
         // ================== Apartment ==================
         b.Entity<Apartment>(e =>
         {
-            e.ToTable("CanHo");
-            MapBaseEntityColumns(e);
+            e.ToTable("CanHo", t =>
+            {
+                t.HasCheckConstraint("CK_CanHo_DienTich", "\"DienTich\" > 0");
+                t.HasCheckConstraint("CK_CanHo_SoPhongNgu", "\"SoPhongNgu\" >= 0");
+                t.HasCheckConstraint("CK_CanHo_SoTang", "\"SoTang\" >= 1");
+                t.HasCheckConstraint("CK_CanHo_TinhTrangCanHo", "\"TinhTrangCanHo\" IN (0, 1, 3)");
+            });
+            MapBaseEntityColumns(e, "CanHoId");
 
-            e.Property(a => a.Title).HasColumnName("TieuDe").HasMaxLength(250).IsRequired();
-            e.Property(a => a.Slug).HasColumnName("Slug").HasMaxLength(280).IsRequired();
-            e.Property(a => a.UnitCode).HasColumnName("MaCanHo").HasMaxLength(40);
-            e.Property(a => a.Description).HasColumnName("MoTa");
-            e.Property(a => a.DescriptionExtra).HasColumnName("MoTaThem");
-            e.Property(a => a.Price).HasColumnName("Gia").HasColumnType("decimal(18,0)");
-            e.Property(a => a.DefaultDeposit).HasColumnName("TienDatCocMacDinh").HasColumnType("decimal(18,0)");
-            e.Property(a => a.FeeNote).HasColumnName("GhiChuPhi");
+            e.Property(a => a.UnitCode).HasColumnName("MaCanHo").HasMaxLength(40).IsRequired();
             e.Property(a => a.Area).HasColumnName("DienTich");
             e.Property(a => a.Bedrooms).HasColumnName("SoPhongNgu");
-            e.Property(a => a.Bathrooms).HasColumnName("SoPhongTam");
-            e.Property(a => a.Address).HasColumnName("DiaChi").HasMaxLength(500);
-            e.Property(a => a.Latitude).HasColumnName("ViDo");
-            e.Property(a => a.Longitude).HasColumnName("KinhDo");
-            e.Property(a => a.FurnishingLevel).HasColumnName("MucNoiThat").HasDefaultValue(FurnishingLevel.None);
-            e.Property(a => a.AllowsPets).HasColumnName("ChoPhepThuCung").HasDefaultValue(false);
-            e.Property(a => a.ParkingType).HasColumnName("LoaiChoDauXe").HasDefaultValue(ParkingType.None);
-            e.Property(a => a.AvailableFrom).HasColumnName("NgayCoTheVaoO").HasDefaultValueSql("CURRENT_DATE");
-            e.Property(a => a.MinLeaseMonths).HasColumnName("SoThangThueToiThieu").HasDefaultValue(1);
-            e.Property(a => a.MaxLeaseMonths).HasColumnName("SoThangThueToiDa").HasDefaultValue(12);
-            e.Property(a => a.HouseDirection).HasColumnName("HuongNha");
-            e.Property(a => a.FloorNumber).HasColumnName("SoTang");
-            e.Property(a => a.Status).HasColumnName("TrangThai");
-            e.Property(a => a.Occupancy).HasColumnName("TinhTrangThue");
-            e.Property(a => a.IsFeatured).HasColumnName("NoiBat");
-            e.Property(a => a.ViewCount).HasColumnName("LuotXem");
-            e.Property(a => a.ModerationNote).HasColumnName("GhiChuKiemDuyet");
-            e.Property(a => a.ApprovedAt).HasColumnName("NgayDuyet");
-            e.Property(a => a.ApprovedBy).HasColumnName("NguoiDuyet");
-            e.Property(a => a.HostId).HasColumnName("ChuNhaId");
-            e.Property(a => a.RegionId).HasColumnName("KhuVucId");
-            e.Property(a => a.CategoryId).HasColumnName("DanhMucId");
-            e.Property(a => a.ProjectId).HasColumnName("DuAnId");
+            e.Property(a => a.Condition).HasColumnName("TinhTrangCanHo");
             e.Property(a => a.BuildingId).HasColumnName("ToaNhaId");
-            e.Property(a => a.FloorId).HasColumnName("TangId");
+            e.Property(a => a.FloorNumber).HasColumnName("SoTang");
 
-            e.HasIndex(a => a.Slug).IsUnique();
-            e.HasIndex(a => a.Status);
-            e.HasIndex(a => a.Occupancy);
-            e.HasIndex(a => a.Price);
-            e.HasIndex(a => a.RegionId);
-            e.HasIndex(a => a.CategoryId);
-            e.HasIndex(a => a.ProjectId);
-            e.HasIndex(a => a.BuildingId);
-            e.HasIndex(a => a.FloorId);
-            e.HasIndex(a => a.HostId);
-            e.HasIndex(a => a.IsFeatured);
-            e.HasIndex(a => a.FurnishingLevel);
-            e.HasIndex(a => a.ParkingType);
-            e.HasIndex(a => a.AvailableFrom);
-            e.HasIndex(a => new { a.BuildingId, a.UnitCode })
-             .IsUnique()
-             .HasFilter("\"ToaNhaId\" IS NOT NULL AND \"MaCanHo\" IS NOT NULL");
+            e.HasIndex(a => a.Condition);
+            e.HasIndex(a => new { a.BuildingId, a.FloorNumber });
+            // Mã căn bắt đầu bằng mã toà (duy nhất) nên duy nhất toàn hệ thống.
+            e.HasIndex(a => a.UnitCode).IsUnique().HasFilter("\"DaXoa\" = false");
 
-            e.HasOne(a => a.Host)
-             .WithMany(u => u.Apartments)
-             .HasForeignKey(a => a.HostId)
-             .OnDelete(DeleteBehavior.Restrict);
-
-            e.HasOne(a => a.Region)
-             .WithMany(r => r.Apartments)
-             .HasForeignKey(a => a.RegionId)
-             .OnDelete(DeleteBehavior.Restrict);
-
-            e.HasOne(a => a.Category)
-             .WithMany(c => c.Apartments)
-             .HasForeignKey(a => a.CategoryId)
-             .OnDelete(DeleteBehavior.Restrict);
-
-            e.HasOne(a => a.Project)
-             .WithMany(p => p.Apartments)
-             .HasForeignKey(a => a.ProjectId)
-             .OnDelete(DeleteBehavior.NoAction);
-
+            // Toà luôn được nạp kèm căn.
+            e.Navigation(a => a.Building).AutoInclude();
             e.HasOne(a => a.Building)
              .WithMany(b2 => b2.Apartments)
              .HasForeignKey(a => a.BuildingId)
-             .OnDelete(DeleteBehavior.SetNull);
-
-            e.HasOne(a => a.Floor)
-             .WithMany(f => f.Apartments)
-             .HasForeignKey(a => a.FloorId)
-             .OnDelete(DeleteBehavior.NoAction);
-        });
-
-        // ================== RentalPreferenceProfile ==================
-        b.Entity<RentalPreferenceProfile>(e =>
-        {
-            e.ToTable("HoSoNhuCauThue");
-            MapBaseEntityColumns(e);
-
-            e.Property(x => x.UserId).HasColumnName("NguoiDungId");
-            e.Property(x => x.RegionId).HasColumnName("KhuVucId");
-            e.Property(x => x.MinPrice).HasColumnName("GiaToiThieu").HasColumnType("decimal(18,0)");
-            e.Property(x => x.MaxPrice).HasColumnName("GiaToiDa").HasColumnType("decimal(18,0)");
-            e.Property(x => x.MinArea).HasColumnName("DienTichToiThieu");
-            e.Property(x => x.MaxArea).HasColumnName("DienTichToiDa");
-            e.Property(x => x.MinBedrooms).HasColumnName("SoPhongNguToiThieu");
-            e.Property(x => x.PreferredAddress).HasColumnName("DiaChiUuTien").HasMaxLength(500);
-            e.Property(x => x.PreferredLatitude).HasColumnName("ViDoUuTien");
-            e.Property(x => x.PreferredLongitude).HasColumnName("KinhDoUuTien");
-            e.Property(x => x.MaxDistanceKm).HasColumnName("BanKinhToiDaKm");
-            e.Property(x => x.FurnishingLevel).HasColumnName("MucNoiThat");
-            e.Property(x => x.AllowsPets).HasColumnName("CanChoPhepThuCung");
-            e.Property(x => x.ParkingType).HasColumnName("LoaiChoDauXe");
-            e.Property(x => x.MoveInDate).HasColumnName("NgayDuKienVaoO");
-            e.Property(x => x.MinFloor).HasColumnName("TangToiThieu");
-            e.Property(x => x.MaxFloor).HasColumnName("TangToiDa");
-            e.Property(x => x.HouseDirection).HasColumnName("HuongNha");
-            e.Property(x => x.MinLeaseMonths).HasColumnName("SoThangThueToiThieu");
-            e.Property(x => x.MaxLeaseMonths).HasColumnName("SoThangThueToiDa");
-            e.Property(x => x.RequireRegion).HasColumnName("BatBuocKhuVuc");
-            e.Property(x => x.RequirePriceRange).HasColumnName("BatBuocKhoangGia");
-            e.Property(x => x.RequireAreaRange).HasColumnName("BatBuocDienTich");
-            e.Property(x => x.RequireBedrooms).HasColumnName("BatBuocPhongNgu");
-            e.Property(x => x.RequireCategoryMatch).HasColumnName("BatBuocLoaiHinh");
-            e.Property(x => x.RequireMaxDistance).HasColumnName("BatBuocKhoangCach");
-            e.Property(x => x.RequireFurnishing).HasColumnName("BatBuocNoiThat");
-            e.Property(x => x.RequirePets).HasColumnName("BatBuocThuCung");
-            e.Property(x => x.RequireParking).HasColumnName("BatBuocDauXe");
-            e.Property(x => x.RequireMoveInDate).HasColumnName("BatBuocNgayVaoO");
-            e.Property(x => x.RequireFloorRange).HasColumnName("BatBuocKhoangTang");
-            e.Property(x => x.RequireDirection).HasColumnName("BatBuocHuongNha");
-            e.Property(x => x.RequireLeaseRange).HasColumnName("BatBuocThoiHanThue");
-
-            e.HasIndex(x => x.UserId).IsUnique();
-            e.HasIndex(x => x.RegionId);
-
-            e.HasOne(x => x.User)
-             .WithOne(x => x.RentalPreferenceProfile)
-             .HasForeignKey<RentalPreferenceProfile>(x => x.UserId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            e.HasOne(x => x.Region)
-             .WithMany()
-             .HasForeignKey(x => x.RegionId)
              .OnDelete(DeleteBehavior.Restrict);
         });
 
-        // ================== RentalPreferenceCategory ==================
-        b.Entity<RentalPreferenceCategory>(e =>
+        // ================== ApartmentResident (bảng CuTru: người dùng cư trú tại căn) ==================
+        b.Entity<ApartmentResident>(e =>
         {
-            e.ToTable("HoSoNhuCauThue_DanhMuc");
-            e.HasKey(x => new { x.ProfileId, x.CategoryId });
-            e.Property(x => x.ProfileId).HasColumnName("HoSoNhuCauThueId");
-            e.Property(x => x.CategoryId).HasColumnName("DanhMucId");
-            e.Property(x => x.CreatedAt).HasColumnName("NgayTao");
-            e.Property(x => x.CreatedBy).HasColumnName("NguoiTao");
-            e.Property(x => x.UpdatedAt).HasColumnName("NgayCapNhat");
-            e.Property(x => x.UpdatedBy).HasColumnName("NguoiCapNhat");
-            e.HasIndex(x => x.CategoryId);
-            e.HasOne(x => x.Profile).WithMany(x => x.Categories)
-             .HasForeignKey(x => x.ProfileId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne(x => x.Category).WithMany()
-             .HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
-        });
+            e.ToTable("CuTru", t =>
+            {
+                t.HasCheckConstraint("CK_CuTru_NgayChuyenDi", "\"NgayChuyenDi\" IS NULL OR \"NgayChuyenDi\" >= \"NgayVaoO\"");
+                t.HasCheckConstraint("CK_CuTru_VaiTroTrongHo", "\"VaiTroTrongHo\" BETWEEN 0 AND 2");
+            });
+            MapBaseEntityColumns(e, "CuTruId");
 
-        // ================== RentalPreferenceAmenity ==================
-        b.Entity<RentalPreferenceAmenity>(e =>
-        {
-            e.ToTable("HoSoNhuCauThue_TienIch");
-            e.HasKey(x => new { x.ProfileId, x.AmenityId });
-            e.Property(x => x.ProfileId).HasColumnName("HoSoNhuCauThueId");
-            e.Property(x => x.AmenityId).HasColumnName("TienIchId");
-            e.Property(x => x.IsRequired).HasColumnName("BatBuoc");
-            e.Property(x => x.CreatedAt).HasColumnName("NgayTao");
-            e.Property(x => x.CreatedBy).HasColumnName("NguoiTao");
-            e.Property(x => x.UpdatedAt).HasColumnName("NgayCapNhat");
-            e.Property(x => x.UpdatedBy).HasColumnName("NguoiCapNhat");
-            e.HasIndex(x => x.AmenityId);
-            e.HasOne(x => x.Profile).WithMany(x => x.Amenities)
-             .HasForeignKey(x => x.ProfileId).OnDelete(DeleteBehavior.Cascade);
-            e.HasOne(x => x.Amenity).WithMany()
-             .HasForeignKey(x => x.AmenityId).OnDelete(DeleteBehavior.Restrict);
-        });
+            e.Property(x => x.ApartmentId).HasColumnName("CanHoId");
+            e.Property(x => x.UserId).HasColumnName("NguoiDungId").IsRequired();
+            e.Property(x => x.Role).HasColumnName("VaiTroTrongHo");
+            e.Property(x => x.IsPrimary).HasColumnName("LaDaiDien");
+            e.Property(x => x.MoveInDate).HasColumnName("NgayVaoO");
+            e.Property(x => x.MoveOutDate).HasColumnName("NgayChuyenDi");
+            e.Property(x => x.ConfirmedAt).HasColumnName("NgayXacNhan");
+            e.Ignore(x => x.IsActive);
+            // Họ tên, liên hệ của người cư trú nằm ở NguoiDung: luôn nạp kèm.
+            e.Navigation(x => x.User).AutoInclude();
 
-        // ================== ApartmentImage ==================
-        b.Entity<ApartmentImage>(e =>
-        {
-            e.ToTable("AnhCanHo");
-            MapBaseEntityColumns(e);
+            e.HasIndex(x => x.ApartmentId);
+            e.HasIndex(x => x.UserId);
+            // Một người không cư trú cùng một căn hai lần cùng lúc; mỗi căn một người đại diện đang ở.
+            e.HasIndex(x => new { x.ApartmentId, x.UserId }).IsUnique()
+             .HasDatabaseName("UX_CuTru_DangO").HasFilter("\"NgayChuyenDi\" IS NULL AND \"DaXoa\" = false");
+            e.HasIndex(x => x.ApartmentId).IsUnique()
+             .HasDatabaseName("UX_CuTru_DaiDien").HasFilter("\"LaDaiDien\" AND \"NgayChuyenDi\" IS NULL AND \"DaXoa\" = false");
 
-            e.Property(i => i.Url).HasColumnName("Url").HasMaxLength(500).IsRequired();
-            e.Property(i => i.Caption).HasColumnName("ChuThich");
-            e.Property(i => i.IsCover).HasColumnName("AnhBia");
-            e.Property(i => i.SortOrder).HasColumnName("ThuTu");
-            e.Property(i => i.ApartmentId).HasColumnName("CanHoId");
-
-            e.HasIndex(i => i.ApartmentId);
-
-            e.HasOne(i => i.Apartment)
-             .WithMany(a => a.Images)
-             .HasForeignKey(i => i.ApartmentId)
-             .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        // ================== ApartmentAmenity (junction) ==================
-        b.Entity<ApartmentAmenity>(e =>
-        {
-            e.ToTable("CanHo_TienIch");
-            e.HasKey(aa => new { aa.ApartmentId, aa.AmenityId });
-
-            e.Property(aa => aa.ApartmentId).HasColumnName("CanHoId");
-            e.Property(aa => aa.AmenityId).HasColumnName("TienIchId");
-            e.Property(aa => aa.CreatedAt).HasColumnName("NgayTao");
-            e.Property(aa => aa.CreatedBy).HasColumnName("NguoiTao");
-            e.Property(aa => aa.UpdatedAt).HasColumnName("NgayCapNhat");
-            e.Property(aa => aa.UpdatedBy).HasColumnName("NguoiCapNhat");
-
-            e.HasOne(aa => aa.Apartment)
-             .WithMany(a => a.ApartmentAmenities)
-             .HasForeignKey(aa => aa.ApartmentId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            e.HasOne(aa => aa.Amenity)
-             .WithMany(a => a.ApartmentAmenities)
-             .HasForeignKey(aa => aa.AmenityId)
-             .OnDelete(DeleteBehavior.Cascade);
+            // Liên kết thường, không hợp thành: căn còn người cư trú thì không xoá được, xoá căn không xoá người.
+            e.HasOne(x => x.Apartment).WithMany(a => a.Residents)
+             .HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.User).WithMany(u => u.Residencies)
+             .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
         });
 
         // ================== Project ==================
         b.Entity<Project>(e =>
         {
-            e.ToTable("DuAn");
-            MapBaseEntityColumns(e);
+            e.ToTable("Khu");
+            MapBaseEntityColumns(e, "KhuId");
 
-            e.Property(p => p.Name).HasColumnName("Ten").HasMaxLength(200).IsRequired();
-            e.Property(p => p.Slug).HasColumnName("Slug").HasMaxLength(220).IsRequired();
-            e.Property(p => p.RegionId).HasColumnName("KhuVucId");
+            e.Property(p => p.Name).HasColumnName("TenKhu").HasMaxLength(200).IsRequired();
             e.Property(p => p.Address).HasColumnName("DiaChi");
-            e.Property(p => p.ThumbnailUrl).HasColumnName("UrlAnhDaiDien");
-            e.Property(p => p.PriceFrom).HasColumnName("GiaTu").HasColumnType("decimal(18,0)");
-            e.Property(p => p.Status).HasColumnName("TrangThai");
-            e.Property(p => p.ShortDescription).HasColumnName("MoTaNgan");
-            e.Property(p => p.FullDescription).HasColumnName("MoTaDayDu");
 
-            e.HasIndex(p => p.Slug).IsUnique();
-            e.HasIndex(p => p.RegionId);
-            e.HasIndex(p => p.Status);
 
-            e.HasOne(p => p.Region)
-             .WithMany(r => r.Projects)
-             .HasForeignKey(p => p.RegionId)
-             .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        // ================== ProjectImage ==================
-        b.Entity<ProjectImage>(e =>
-        {
-            e.ToTable("AnhDuAn");
-            MapBaseEntityColumns(e);
-
-            e.Property(i => i.ProjectId).HasColumnName("DuAnId");
-            e.Property(i => i.Url).HasColumnName("Url").HasMaxLength(500).IsRequired();
-            e.Property(i => i.Caption).HasColumnName("ChuThich");
-            e.Property(i => i.SortOrder).HasColumnName("ThuTu");
-            e.Property(i => i.IsCover).HasColumnName("AnhBia");
-
-            e.HasIndex(i => i.ProjectId);
-
-            e.HasOne(i => i.Project)
-             .WithMany(p => p.Images)
-             .HasForeignKey(i => i.ProjectId)
-             .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        // ================== Review ==================
-        b.Entity<Review>(e =>
-        {
-            e.ToTable("DanhGia");
-            MapBaseEntityColumns(e);
-
-            e.Property(r => r.Rating).HasColumnName("DiemSao");
-            e.Property(r => r.Content).HasColumnName("NoiDung").HasMaxLength(2000).IsRequired();
-            e.Property(r => r.RenterNote).HasColumnName("GhiChuNguoiThue");
-            e.Property(r => r.Status).HasColumnName("TrangThai");
-            e.Property(r => r.ApprovedAt).HasColumnName("NgayDuyet");
-            e.Property(r => r.ApprovedBy).HasColumnName("NguoiDuyet");
-            e.Property(r => r.ApartmentId).HasColumnName("CanHoId");
-            e.Property(r => r.UserId).HasColumnName("NguoiDungId");
-
-            e.HasIndex(r => r.ApartmentId);
-            e.HasIndex(r => r.UserId);
-            e.HasIndex(r => r.Status);
-
-            e.HasOne(r => r.Apartment)
-             .WithMany(a => a.Reviews)
-             .HasForeignKey(r => r.ApartmentId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            e.HasOne(r => r.User)
-             .WithMany(u => u.Reviews)
-             .HasForeignKey(r => r.UserId)
-             .OnDelete(DeleteBehavior.Restrict);
-        });
-
-        // ================== Favorite ==================
-        b.Entity<Favorite>(e =>
-        {
-            e.ToTable("YeuThich");
-            MapBaseEntityColumns(e);
-
-            e.Property(f => f.UserId).HasColumnName("NguoiDungId");
-            e.Property(f => f.ApartmentId).HasColumnName("CanHoId");
-
-            e.HasIndex(f => new { f.UserId, f.ApartmentId }).IsUnique();
-
-            e.HasOne(f => f.Apartment)
-             .WithMany(a => a.Favorites)
-             .HasForeignKey(f => f.ApartmentId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            e.HasOne(f => f.User)
-             .WithMany(u => u.Favorites)
-             .HasForeignKey(f => f.UserId)
-             .OnDelete(DeleteBehavior.Restrict);
         });
 
         // ================== Building ==================
         b.Entity<Building>(e =>
         {
-            e.ToTable("ToaNha");
-            MapBaseEntityColumns(e);
+            e.ToTable("ToaNha", t =>
+            {
+                t.HasCheckConstraint("CK_ToaNha_NgayLapPhi", "\"NgayLapPhi\" BETWEEN 1 AND 28");
+                t.HasCheckConstraint("CK_ToaNha_PhiTre", "\"SoNgayAnHan\" >= 0 AND \"TiLePhiTre\" BETWEEN 0 AND 100");
+                t.HasCheckConstraint("CK_ToaNha_TrangThai", "\"TrangThaiToaNha\" BETWEEN 0 AND 2");
+            });
+            MapBaseEntityColumns(e, "ToaNhaId");
 
-            e.Property(x => x.Name).HasColumnName("Ten").HasMaxLength(200).IsRequired();
-            e.Property(x => x.Slug).HasColumnName("Slug").HasMaxLength(220).IsRequired();
-            e.Property(x => x.Code).HasColumnName("Ma").HasMaxLength(40);
-            e.Property(x => x.ProjectId).HasColumnName("DuAnId");
-            e.Property(x => x.RegionId).HasColumnName("KhuVucId");
-            e.Property(x => x.Address).HasColumnName("DiaChi").HasMaxLength(500);
-            e.Property(x => x.FloorCount).HasColumnName("SoLuongTang");
-            e.Property(x => x.ThumbnailUrl).HasColumnName("UrlAnhDaiDien");
-            e.Property(x => x.Description).HasColumnName("MoTa");
-            e.Property(x => x.ManagerId).HasColumnName("QuanLyId");
-            e.Property(x => x.Status).HasColumnName("TrangThai");
-            e.Property(x => x.DefaultBillingDay).HasColumnName("NgayChotKyMacDinh").HasDefaultValue(1);
-            e.Property(x => x.DefaultLateFeeAfterDays).HasColumnName("SoNgayTreHanMacDinh").HasDefaultValue(7);
-            e.Property(x => x.DefaultLateFeePercent).HasColumnName("PhanTramPhiTreMacDinh").HasDefaultValue(5);
+            e.Property(x => x.Code).HasColumnName("MaToaNha").HasMaxLength(40);
+            e.Property(x => x.ProjectId).HasColumnName("KhuId");
+            e.Property(x => x.Status).HasColumnName("TrangThaiToaNha");
+            e.Property(x => x.DefaultBillingDay).HasColumnName("NgayLapPhi").HasDefaultValue(1);
+            e.Property(x => x.DefaultLateFeeAfterDays).HasColumnName("SoNgayAnHan").HasDefaultValue(7);
+            e.Property(x => x.DefaultLateFeePercent).HasColumnName("TiLePhiTre").HasDefaultValue(5);
 
-            e.HasIndex(x => x.Slug).IsUnique();
-            e.HasIndex(x => x.RegionId);
+            e.HasIndex(x => x.Code).IsUnique().HasFilter("\"DaXoa\" = false");
             e.HasIndex(x => x.ProjectId);
             e.HasIndex(x => x.Status);
 
-            e.HasOne(x => x.Region).WithMany().HasForeignKey(x => x.RegionId).OnDelete(DeleteBehavior.Restrict);
-            e.HasOne(x => x.Project).WithMany().HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.SetNull);
-            e.HasOne(x => x.Manager).WithMany(u => u.ManagedBuildings).HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.SetNull);
-        });
-
-        // ================== Floor ==================
-        b.Entity<Floor>(e =>
-        {
-            e.ToTable("Tang");
-            MapBaseEntityColumns(e);
-
-            e.Property(x => x.BuildingId).HasColumnName("ToaNhaId");
-            e.Property(x => x.Number).HasColumnName("SoTang");
-            e.Property(x => x.Label).HasColumnName("NhanTang").HasMaxLength(50);
-
-            e.HasIndex(x => new { x.BuildingId, x.Number }).IsUnique();
-
-            e.HasOne(x => x.Building).WithMany(b2 => b2.Floors)
-             .HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Cascade);
-        });
-
-        // ================== Lease ==================
-        b.Entity<Lease>(e =>
-        {
-            e.ToTable("HopDongThue");
-            MapBaseEntityColumns(e);
-
-            e.Property(x => x.LeaseNumber).HasColumnName("SoHopDong").HasMaxLength(40).IsRequired();
-            e.Property(x => x.ApartmentId).HasColumnName("CanHoId");
-            e.Property(x => x.PrimaryTenantId).HasColumnName("NguoiThueChinhId");
-            e.Property(x => x.StartDate).HasColumnName("NgayBatDau");
-            e.Property(x => x.EndDate).HasColumnName("NgayKetThuc");
-            e.Property(x => x.MonthlyRent).HasColumnName("TienThueThang").HasColumnType("decimal(18,0)");
-            e.Property(x => x.Deposit).HasColumnName("TienDatCoc").HasColumnType("decimal(18,0)");
-            e.Property(x => x.DepositHeld).HasColumnName("TienDatCocDangGiu").HasColumnType("decimal(18,0)");
-            e.Property(x => x.DepositRefunded).HasColumnName("TienDatCocDaHoanTra").HasColumnType("decimal(18,0)");
-            e.Property(x => x.BillingDay).HasColumnName("NgayChotKy");
-            e.Property(x => x.LateFeePercent).HasColumnName("PhanTramPhiTre");
-            e.Property(x => x.LateFeeAfterDays).HasColumnName("SoNgayTreHan");
-            e.Property(x => x.Status).HasColumnName("TrangThai");
-            e.Property(x => x.ActivatedAt).HasColumnName("NgayKichHoat");
-            e.Property(x => x.TerminatedAt).HasColumnName("NgayChamDut");
-            e.Property(x => x.TerminationReason).HasColumnName("LyDoChamDut");
-            e.Property(x => x.ContractUrl).HasColumnName("UrlHopDong");
-            e.Property(x => x.Notes).HasColumnName("GhiChu").HasMaxLength(2000);
-
-            e.HasIndex(x => x.LeaseNumber).IsUnique();
-            e.HasIndex(x => x.ApartmentId);
-            e.HasIndex(x => x.PrimaryTenantId);
-            e.HasIndex(x => x.Status);
-            e.HasIndex(x => new { x.StartDate, x.EndDate });
-
-            e.HasOne(x => x.Apartment).WithMany(a => a.Leases)
-             .HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.Restrict);
-
-            e.HasOne(x => x.PrimaryTenant).WithMany(u => u.Leases)
-             .HasForeignKey(x => x.PrimaryTenantId).OnDelete(DeleteBehavior.Restrict);
-        });
-
-        // ================== LeaseTenant (junction) ==================
-        b.Entity<LeaseTenant>(e =>
-        {
-            e.ToTable("HopDong_NguoiThue");
-            e.HasKey(x => new { x.LeaseId, x.TenantId });
-
-            e.Property(x => x.LeaseId).HasColumnName("HopDongId");
-            e.Property(x => x.TenantId).HasColumnName("NguoiThueId");
-            e.Property(x => x.Relationship).HasColumnName("MoiQuanHe").HasMaxLength(60);
-            e.Property(x => x.CreatedAt).HasColumnName("NgayTao");
-            e.Property(x => x.CreatedBy).HasColumnName("NguoiTao");
-            e.Property(x => x.UpdatedAt).HasColumnName("NgayCapNhat");
-            e.Property(x => x.UpdatedBy).HasColumnName("NguoiCapNhat");
-
-            e.HasOne(x => x.Lease).WithMany(l => l.AdditionalTenants)
-             .HasForeignKey(x => x.LeaseId).OnDelete(DeleteBehavior.Cascade);
-
-            e.HasOne(x => x.Tenant).WithMany(u => u.CoTenancies)
-             .HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Project).WithMany(p => p.Buildings).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         });
 
         // ================== MaintenanceRequest ==================
         b.Entity<MaintenanceRequest>(e =>
         {
-            e.ToTable("YeuCauBaoTri");
-            MapBaseEntityColumns(e);
+            e.Property(x => x.Xmin).IsRowVersion(); // Npgsql: uint + IsRowVersion → cột hệ thống xmin
+            e.ToTable("YeuCauBaoTri", t =>
+            {
+                // BR: sự cố ở đúng một nơi, trong căn hoặc khu vực chung (có toà và mô tả vị trí).
+                t.HasCheckConstraint("CK_YeuCauBaoTri_NoiXayRa",
+                    "(\"CanHoId\" IS NOT NULL AND \"ToaNhaId\" IS NULL) OR " +
+                    "(\"CanHoId\" IS NULL AND \"ToaNhaId\" IS NOT NULL AND \"ViTri\" IS NOT NULL)");
+                t.HasCheckConstraint("CK_YeuCauBaoTri_ChiPhi", "\"ChiPhiSuaChua\" >= 0");
+                t.HasCheckConstraint("CK_YeuCauBaoTri_DanhGia", "\"DiemDanhGia\" IS NULL OR \"DiemDanhGia\" BETWEEN 1 AND 5");
+                t.HasCheckConstraint("CK_YeuCauBaoTri_HanXuLy", "\"HanXuLy\" IS NULL OR \"HanXuLy\" >= \"NgayBao\"");
+                // Miền giá trị của enum MaintenanceStatus / MaintenanceCategory (thêm giá trị mới thì sửa cả hai nơi).
+                t.HasCheckConstraint("CK_YeuCauBaoTri_TrangThai", "\"TrangThaiYeuCau\" BETWEEN 0 AND 7");
+                t.HasCheckConstraint("CK_YeuCauBaoTri_LoaiSuCo", "\"LoaiSuCo\" IN (0, 1, 2, 3, 4, 5, 6, 99)");
+                // Đã xử lý (3) hoặc đã đóng (4) phải có kết quả xử lý.
+                t.HasCheckConstraint("CK_YeuCauBaoTri_KetQua", "\"TrangThaiYeuCau\" NOT IN (3, 4) OR coalesce(btrim(\"KetQuaXuLy\"), '') <> ''");
+            });
+            MapBaseEntityColumns(e, "YeuCauBaoTriId");
 
             e.Property(x => x.RequestNumber).HasColumnName("SoYeuCau").HasMaxLength(40).IsRequired();
             e.Property(x => x.ApartmentId).HasColumnName("CanHoId");
-            e.Property(x => x.LeaseId).HasColumnName("HopDongId");
-            e.Property(x => x.ReporterId).HasColumnName("NguoiBaoCaoId");
+            e.Property(x => x.CommonBuildingId).HasColumnName("ToaNhaId");
+            e.Property(x => x.Location).HasColumnName("ViTri").HasMaxLength(200);
+            e.Property(x => x.ReporterId).HasColumnName("NguoiBaoId").IsRequired(); // mỗi yêu cầu có đúng một người báo
             e.Property(x => x.Title).HasColumnName("TieuDe").HasMaxLength(250).IsRequired();
             e.Property(x => x.Description).HasColumnName("MoTa").HasMaxLength(4000);
-            e.Property(x => x.Category).HasColumnName("LoaiBaoTri");
-            e.Property(x => x.Priority).HasColumnName("MucDoUuTien");
-            e.Property(x => x.Status).HasColumnName("TrangThai");
+            e.Property(x => x.Category).HasColumnName("LoaiSuCo");
+            e.Property(x => x.Priority).HasColumnName("MucUuTienId");
+            e.Property(x => x.Status).HasColumnName("TrangThaiYeuCau");
             e.Property(x => x.AssignedToId).HasColumnName("NguoiPhuTrachId");
-            e.Property(x => x.ResolutionNote).HasColumnName("GhiChuXuLy").HasMaxLength(2000);
-            e.Property(x => x.PhotoUrls).HasColumnName("DanhSachAnh").HasMaxLength(2000);
-            e.Property(x => x.EstimatedCost).HasColumnName("ChiPhiUocTinh").HasColumnType("decimal(18,0)");
-            e.Property(x => x.ActualCost).HasColumnName("ChiPhiThucTe").HasColumnType("decimal(18,0)");
-            e.Property(x => x.ChargeToTenant).HasColumnName("TinhPhiKhachThue");
-            e.Property(x => x.ReportedAt).HasColumnName("NgayBaoCao");
-            e.Property(x => x.AcknowledgedAt).HasColumnName("NgayTiepNhan");
-            e.Property(x => x.ResolvedAt).HasColumnName("NgayGiaiQuyet");
-            e.Property(x => x.ClosedAt).HasColumnName("NgayDongLai");
+            e.Property(x => x.ResolutionNote).HasColumnName("KetQuaXuLy").HasMaxLength(2000);
+            e.Property(x => x.AiTriageJson).HasColumnName("PhanLoaiAi");
+            e.Property(x => x.ActualCost).HasColumnName("ChiPhiSuaChua").HasColumnType("decimal(18,0)");
+            e.Property(x => x.ChargeToTenant).HasColumnName("TinhPhiCuDan");
+            e.Property(x => x.ReportedAt).HasColumnName("NgayBao");
+            e.Ignore(x => x.AcknowledgedAt);   // mốc thời gian suy ra từ LichSuYeuCau
+            e.Ignore(x => x.ResolvedAt);
+            e.Ignore(x => x.ClosedAt);
+            e.Property(x => x.DueAt).HasColumnName("HanXuLy");
+            e.Property(x => x.Rating).HasColumnName("DiemDanhGia");
+            e.Property(x => x.RatingComment).HasColumnName("NhanXet").HasMaxLength(1000);
 
             e.HasIndex(x => x.RequestNumber).IsUnique();
             e.HasIndex(x => x.ApartmentId);
-            e.HasIndex(x => x.LeaseId);
             e.HasIndex(x => x.Status);
             e.HasIndex(x => x.Priority);
             e.HasIndex(x => x.AssignedToId);
+            e.HasIndex(x => x.CommonBuildingId);
+            e.HasIndex(x => x.DueAt);
+            e.HasIndex(x => x.ReportedAt);   // mọi báo cáo KPI lọc theo kỳ báo
 
-            e.HasOne(x => x.Apartment).WithMany()
+            e.HasOne(x => x.Apartment).WithMany(a => a.MaintenanceRequests)
              .HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.Restrict);
 
-            e.HasOne(x => x.Lease).WithMany(l => l.MaintenanceRequests)
-             .HasForeignKey(x => x.LeaseId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(x => x.CommonBuilding).WithMany()
+             .HasForeignKey(x => x.CommonBuildingId).OnDelete(DeleteBehavior.Restrict);
+
+            // Mức ưu tiên phải là một mức có trong bảng MucUuTien (không xoá được mức đang được dùng).
+            e.HasOne<SlaPolicy>().WithMany()
+             .HasForeignKey(x => x.Priority).OnDelete(DeleteBehavior.Restrict);
 
             e.HasOne(x => x.Reporter).WithMany()
-             .HasForeignKey(x => x.ReporterId).OnDelete(DeleteBehavior.NoAction);
+             .HasForeignKey(x => x.ReporterId).OnDelete(DeleteBehavior.Restrict);
 
             e.HasOne(x => x.AssignedTo).WithMany()
-             .HasForeignKey(x => x.AssignedToId).OnDelete(DeleteBehavior.NoAction);
+             .HasForeignKey(x => x.AssignedToId).OnDelete(DeleteBehavior.SetNull);
         });
 
-        // ================== LeaseInspection ==================
-        b.Entity<LeaseInspection>(e =>
+        // ================== MaintenancePhoto / StatusChange / SlaPolicy ==================
+        b.Entity<MaintenancePhoto>(e =>
         {
-            e.ToTable("KiemKeCanHo");
-            MapBaseEntityColumns(e);
-
-            e.Property(x => x.LeaseId).HasColumnName("HopDongId");
-            e.Property(x => x.Type).HasColumnName("Loai");
-            e.Property(x => x.InspectedAt).HasColumnName("NgayKiemKe");
-            e.Property(x => x.InspectorId).HasColumnName("NguoiKiemTraId");
-            e.Property(x => x.OverallCondition).HasColumnName("TinhTrangChung");
-            e.Property(x => x.Summary).HasColumnName("TomTat").HasMaxLength(2000);
-            e.Property(x => x.DamageNotes).HasColumnName("GhiChuHuHong").HasMaxLength(2000);
-            e.Property(x => x.PhotoUrls).HasColumnName("DanhSachAnh").HasMaxLength(2000);
-            e.Property(x => x.DepositDeduction).HasColumnName("KhauTruDatCoc").HasColumnType("decimal(18,0)");
-            e.Property(x => x.TenantSigned).HasColumnName("KhachThueDaKy");
-
-            e.HasIndex(x => x.LeaseId);
-            e.HasIndex(x => new { x.LeaseId, x.Type });
-
-            e.HasOne(x => x.Lease).WithMany(l => l.Inspections)
-             .HasForeignKey(x => x.LeaseId).OnDelete(DeleteBehavior.Cascade);
-
-            e.HasOne(x => x.Inspector).WithMany()
-             .HasForeignKey(x => x.InspectorId).OnDelete(DeleteBehavior.NoAction);
+            e.ToTable("AnhYeuCau", t => t.HasCheckConstraint("CK_AnhYeuCau_GiaiDoan", "\"GiaiDoan\" IN (0, 1)"));
+            e.HasQueryFilter(x => !x.MaintenanceRequest.IsDeleted); // khớp bộ lọc xoá mềm của yêu cầu cha
+            e.Property(x => x.Id).HasColumnName("AnhYeuCauId");
+            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauBaoTriId");
+            e.Property(x => x.Url).HasColumnName("DuongDan").HasMaxLength(500).IsRequired();
+            e.Property(x => x.Stage).HasColumnName("GiaiDoan");
+            e.Property(x => x.UploadedAt).HasColumnName("NgayTai");
+            e.HasIndex(x => x.MaintenanceRequestId);
+            e.HasOne(x => x.MaintenanceRequest).WithMany(r => r.Photos)
+             .HasForeignKey(x => x.MaintenanceRequestId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        // ================== DepositTransaction ==================
-        b.Entity<DepositTransaction>(e =>
+        b.Entity<MaintenanceStatusChange>(e =>
         {
-            e.ToTable("GiaoDichDatCoc");
-            MapBaseEntityColumns(e);
+            e.ToTable("LichSuYeuCau");
+            e.HasQueryFilter(x => !x.MaintenanceRequest.IsDeleted);
+            e.Property(x => x.Id).HasColumnName("LichSuYeuCauId");
+            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauBaoTriId");
+            e.Property(x => x.ToStatus).HasColumnName("TrangThaiMoi");
+            e.Property(x => x.ChangedById).HasColumnName("NguoiThucHienId");
+            e.Property(x => x.ChangedAt).HasColumnName("ThoiDiem");
+            e.Property(x => x.Note).HasColumnName("GhiChu").HasMaxLength(1000);
+            e.HasIndex(x => new { x.MaintenanceRequestId, x.ChangedAt });
+            e.HasOne(x => x.MaintenanceRequest).WithMany(r => r.History)
+             .HasForeignKey(x => x.MaintenanceRequestId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.ChangedBy).WithMany().HasForeignKey(x => x.ChangedById).OnDelete(DeleteBehavior.SetNull);
+        });
 
-            e.Property(x => x.LeaseId).HasColumnName("HopDongId");
-            e.Property(x => x.Type).HasColumnName("Loai");
-            e.Property(x => x.Amount).HasColumnName("SoTien").HasColumnType("decimal(18,0)");
-            e.Property(x => x.Reason).HasColumnName("LyDo").HasMaxLength(500);
-            e.Property(x => x.RelatedInspectionId).HasColumnName("KiemKeLienQuanId");
-            e.Property(x => x.RelatedRequestId).HasColumnName("YeuCauLienQuanId");
-            e.Property(x => x.RecordedAt).HasColumnName("NgayGhiNhan");
-            e.Property(x => x.RecordedBy).HasColumnName("NguoiGhiNhan");
-
-            e.HasIndex(x => x.LeaseId);
-            e.HasIndex(x => x.Type);
-            e.HasIndex(x => x.RecordedAt);
-
-            e.HasOne(x => x.Lease).WithMany(l => l.DepositTransactions)
-             .HasForeignKey(x => x.LeaseId).OnDelete(DeleteBehavior.Cascade);
-
-            e.HasOne(x => x.RelatedInspection).WithMany()
-             .HasForeignKey(x => x.RelatedInspectionId).OnDelete(DeleteBehavior.NoAction);
-
-            e.HasOne(x => x.RelatedRequest).WithMany()
-             .HasForeignKey(x => x.RelatedRequestId).OnDelete(DeleteBehavior.NoAction);
+        b.Entity<SlaPolicy>(e =>
+        {
+            e.ToTable("MucUuTien", t =>
+            {
+                t.HasCheckConstraint("CK_MucUuTien_ThoiHan", "\"PhutPhanHoi\" > 0 AND \"PhutHoanTat\" >= \"PhutPhanHoi\"");
+                t.HasCheckConstraint("CK_MucUuTien_Id", "\"MucUuTienId\" BETWEEN 0 AND 3");
+            });
+            e.HasKey(x => x.Priority);
+            e.Property(x => x.Priority).HasColumnName("MucUuTienId").ValueGeneratedNever();
+            e.Property(x => x.Name).HasColumnName("TenMucUuTien").HasMaxLength(50).IsRequired();
+            e.Property(x => x.ResponseMinutes).HasColumnName("PhutPhanHoi");
+            e.Property(x => x.ResolveMinutes).HasColumnName("PhutHoanTat");
+            e.HasIndex(x => x.Name).IsUnique();
+            e.HasData(SlaPolicy.Defaults);
         });
 
         // ================== UtilityType ==================
         b.Entity<UtilityType>(e =>
         {
-            e.ToTable("LoaiDichVu");
-            MapBaseEntityColumns(e);
+            e.ToTable("LoaiDichVu", t =>
+            {
+                t.HasCheckConstraint("CK_LoaiDichVu_DonGia", "\"DonGia\" >= 0");
+                t.HasCheckConstraint("CK_LoaiDichVu_CachTinh", "\"CachTinh\" BETWEEN 0 AND 3");
+            });
+            MapBaseEntityColumns(e, "LoaiDichVuId");
 
-            e.Property(x => x.Code).HasColumnName("Ma").HasMaxLength(40).IsRequired();
-            e.Property(x => x.Name).HasColumnName("Ten").HasMaxLength(120).IsRequired();
+            e.Property(x => x.Code).HasColumnName("MaLoaiDichVu").HasMaxLength(40).IsRequired();
+            e.Property(x => x.Name).HasColumnName("TenLoaiDichVu").HasMaxLength(120).IsRequired();
             e.Property(x => x.Unit).HasColumnName("DonViTinh").HasMaxLength(20);
-            e.Property(x => x.BillingMode).HasColumnName("CheDoTinhPhi");
-            e.Property(x => x.DefaultRate).HasColumnName("DonGiaMacDinh").HasColumnType("decimal(18,2)");
-            e.Property(x => x.Icon).HasColumnName("Icon");
+            e.Property(x => x.DefaultRate).HasColumnName("DonGia").HasColumnType("decimal(18,2)");
+            e.Property(x => x.Method).HasColumnName("CachTinh");
 
             e.HasIndex(x => x.Code).IsUnique();
         });
@@ -712,26 +360,28 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // ================== UtilityReading ==================
         b.Entity<UtilityReading>(e =>
         {
-            e.ToTable("ChiSoDichVu");
-            MapBaseEntityColumns(e);
+            e.ToTable("ChiSoDichVu", t =>
+            {
+                t.HasCheckConstraint("CK_ChiSoDichVu_ChiSo", "\"ChiSoCu\" >= 0 AND \"ChiSoMoi\" >= \"ChiSoCu\"");
+                t.HasCheckConstraint("CK_ChiSoDichVu_Ky", "\"Ky\" % 100 BETWEEN 1 AND 12");
+            });
+            MapBaseEntityColumns(e, "ChiSoDichVuId");
 
-            e.Property(x => x.LeaseId).HasColumnName("HopDongId");
+            e.Property(x => x.ApartmentId).HasColumnName("CanHoId");
             e.Property(x => x.UtilityTypeId).HasColumnName("LoaiDichVuId");
-            e.Property(x => x.BillingMonth).HasColumnName("ThangTinhPhi");
+            e.Property(x => x.BillingMonth).HasColumnName("Ky");
             e.Property(x => x.PreviousReading).HasColumnName("ChiSoCu").HasColumnType("decimal(18,2)");
             e.Property(x => x.CurrentReading).HasColumnName("ChiSoMoi").HasColumnType("decimal(18,2)");
-            e.Property(x => x.Consumption).HasColumnName("TieuThu").HasColumnType("decimal(18,2)");
-            e.Property(x => x.Rate).HasColumnName("DonGia").HasColumnType("decimal(18,2)");
-            e.Property(x => x.Amount).HasColumnName("ThanhTien").HasColumnType("decimal(18,0)");
-            e.Property(x => x.Billed).HasColumnName("DaXuatHoaDon");
-            e.Property(x => x.ReadAt).HasColumnName("NgayDocChiSo");
-            e.Property(x => x.Note).HasColumnName("GhiChu");
+            e.Ignore(x => x.Consumption);   // = ChiSoMoi − ChiSoCu
+            e.Property(x => x.ReadAt).HasColumnName("NgayDoc");
+            e.Ignore(x => x.Billed);
 
-            e.HasIndex(x => new { x.LeaseId, x.UtilityTypeId, x.BillingMonth }).IsUnique();
+            e.HasIndex(x => new { x.ApartmentId, x.UtilityTypeId, x.BillingMonth }).IsUnique().HasFilter("\"DaXoa\" = false");
             e.HasIndex(x => x.BillingMonth);
 
-            e.HasOne(x => x.Lease).WithMany(l => l.UtilityReadings)
-             .HasForeignKey(x => x.LeaseId).OnDelete(DeleteBehavior.Cascade);
+            // Chỉ số là dữ liệu của căn nhưng không phải bộ phận của căn: căn còn chỉ số thì không xoá được.
+            e.HasOne(x => x.Apartment).WithMany(a => a.UtilityReadings)
+             .HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.Restrict);
 
             e.HasOne(x => x.UtilityType).WithMany(t => t.Readings)
              .HasForeignKey(x => x.UtilityTypeId).OnDelete(DeleteBehavior.Restrict);
@@ -740,94 +390,121 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // ================== Invoice ==================
         b.Entity<Invoice>(e =>
         {
-            e.ToTable("HoaDon");
-            MapBaseEntityColumns(e);
+            e.ToTable("HoaDon", t =>
+            {
+                t.HasCheckConstraint("CK_HoaDon_SoTien", "\"TienPhi\" >= 0 AND \"PhiTreHan\" >= 0 AND \"DaThu\" >= 0");
+                t.HasCheckConstraint("CK_HoaDon_DaThu", "\"DaThu\" <= \"TienPhi\" + \"PhiTreHan\"");
+                t.HasCheckConstraint("CK_HoaDon_HanThanhToan", "\"HanThanhToan\" >= \"NgayLap\"");
+                t.HasCheckConstraint("CK_HoaDon_Ky", "\"Ky\" % 100 BETWEEN 1 AND 12");
+                t.HasCheckConstraint("CK_HoaDon_TrangThai", "\"TrangThaiHoaDon\" BETWEEN 0 AND 6");
+            });
+            MapBaseEntityColumns(e, "HoaDonId");
 
             e.Property(x => x.InvoiceNumber).HasColumnName("SoHoaDon").HasMaxLength(40).IsRequired();
-            e.Property(x => x.LeaseId).HasColumnName("HopDongId");
+            e.Property(x => x.ApartmentId).HasColumnName("CanHoId");
             e.Property(x => x.Kind).HasColumnName("LoaiHoaDon");
-            e.Property(x => x.BillingMonth).HasColumnName("ThangTinhPhi");
-            e.Property(x => x.IsRecurring).HasColumnName("DinhKy");
-            e.Property(x => x.IssueDate).HasColumnName("NgayPhatHanh");
-            e.Property(x => x.DueDate).HasColumnName("NgayDenHan");
-            e.Property(x => x.SubTotal).HasColumnName("TamTinh").HasColumnType("decimal(18,0)");
-            e.Property(x => x.Discount).HasColumnName("GiamGia").HasColumnType("decimal(18,0)");
-            e.Property(x => x.Tax).HasColumnName("Thue").HasColumnType("decimal(18,0)");
+            e.Property(x => x.BillingMonth).HasColumnName("Ky");
+            e.Property(x => x.IssueDate).HasColumnName("NgayLap");
+            e.Property(x => x.DueDate).HasColumnName("HanThanhToan");
+            e.Property(x => x.SubTotal).HasColumnName("TienPhi").HasColumnType("decimal(18,0)");
             e.Property(x => x.LateFee).HasColumnName("PhiTreHan").HasColumnType("decimal(18,0)");
-            e.Property(x => x.Total).HasColumnName("TongTien").HasColumnType("decimal(18,0)");
-            e.Property(x => x.AmountPaid).HasColumnName("DaThanhToan").HasColumnType("decimal(18,0)");
-            e.Property(x => x.Balance).HasColumnName("ConLai").HasColumnType("decimal(18,0)");
-            e.Property(x => x.Status).HasColumnName("TrangThai");
-            e.Property(x => x.Currency).HasColumnName("DonViTienTe").HasMaxLength(8).IsRequired();
+            // Tổng tiền và còn nợ do CSDL tự tính, không ghi tay nên không lệch với các khoản.
+            e.Property(x => x.Total).HasColumnName("TongTien").HasColumnType("decimal(18,0)")
+             .HasComputedColumnSql("\"TienPhi\" + \"PhiTreHan\"", stored: true);
+            e.Property(x => x.AmountPaid).HasColumnName("DaThu").HasColumnType("decimal(18,0)");
+            e.Property(x => x.Balance).HasColumnName("ConNo").HasColumnType("decimal(18,0)")
+             .HasComputedColumnSql("\"TienPhi\" + \"PhiTreHan\" - \"DaThu\"", stored: true);
+            e.Property(x => x.Status).HasColumnName("TrangThaiHoaDon");
             e.Property(x => x.Note).HasColumnName("GhiChu");
+            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauBaoTriId");
 
             e.HasIndex(x => x.InvoiceNumber).IsUnique();
-            e.HasIndex(x => x.LeaseId);
             e.HasIndex(x => x.Status);
             e.HasIndex(x => x.DueDate);
-            e.HasIndex(x => new { x.LeaseId, x.BillingMonth, x.Kind });
+            e.HasIndex(x => new { x.ApartmentId, x.BillingMonth, x.Kind });
+            // BR: mỗi căn chỉ một hoá đơn phí tháng còn hiệu lực cho mỗi kỳ (huỷ thì được lập lại).
+            e.HasIndex(x => new { x.ApartmentId, x.BillingMonth })
+             .HasDatabaseName("UX_HoaDon_PhiThang_MoiKy").IsUnique()
+             .HasFilter("\"LoaiHoaDon\" = 0 AND \"TrangThaiHoaDon\" <> 5 AND \"DaXoa\" = false");
+            // Mỗi yêu cầu sự cố chỉ một hoá đơn phí sửa chữa còn hiệu lực: mở lại rồi hoàn tất lần nữa không thu hai lần.
+            e.HasIndex(x => x.MaintenanceRequestId)
+             .HasDatabaseName("UX_HoaDon_SuaChua_MoiYeuCau").IsUnique()
+             .HasFilter("\"YeuCauBaoTriId\" IS NOT NULL AND \"TrangThaiHoaDon\" <> 5 AND \"DaXoa\" = false");
+            e.HasOne(x => x.MaintenanceRequest).WithMany()
+             .HasForeignKey(x => x.MaintenanceRequestId)
+             .OnDelete(DeleteBehavior.Restrict);
 
-            e.HasOne(x => x.Lease)
-             .WithMany(l => l.Invoices)
-             .HasForeignKey(x => x.LeaseId)
+            e.HasOne(x => x.Apartment)
+             .WithMany(a => a.Invoices)
+             .HasForeignKey(x => x.ApartmentId)
              .OnDelete(DeleteBehavior.Restrict);
         });
 
         // ================== InvoiceItem ==================
+        // Bảng chi tiết chuẩn: mỗi dòng là một loại dịch vụ trên một hoá đơn.
         b.Entity<InvoiceItem>(e =>
         {
-            e.ToTable("ChiTietHoaDon");
-            MapBaseEntityColumns(e);
+            e.ToTable("ChiTietHoaDon", t =>
+                t.HasCheckConstraint("CK_ChiTietHoaDon_SoTien", "\"SoLuong\" > 0 AND \"DonGia\" >= 0"));
+            e.HasKey(x => new { x.InvoiceId, x.UtilityTypeId });
 
             e.Property(x => x.InvoiceId).HasColumnName("HoaDonId");
-            e.Property(x => x.Description).HasColumnName("MoTa").HasMaxLength(500).IsRequired();
+            e.Property(x => x.UtilityTypeId).HasColumnName("LoaiDichVuId");
             e.Property(x => x.Quantity).HasColumnName("SoLuong").HasColumnType("decimal(18,2)");
             e.Property(x => x.UnitPrice).HasColumnName("DonGia").HasColumnType("decimal(18,0)");
-            e.Property(x => x.LineTotal).HasColumnName("ThanhTien").HasColumnType("decimal(18,0)");
-            e.Property(x => x.SortOrder).HasColumnName("ThuTu");
-
-            e.HasIndex(x => x.InvoiceId);
+            e.Property(x => x.LineTotal).HasColumnName("ThanhTien").HasColumnType("decimal(18,0)")
+             .HasComputedColumnSql("round(\"SoLuong\" * \"DonGia\")", stored: true);
+            e.Ignore(x => x.Description);
 
             e.HasOne(x => x.Invoice)
              .WithMany(i => i.Items)
              .HasForeignKey(x => x.InvoiceId)
              .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.UtilityType).WithMany()
+             .HasForeignKey(x => x.UtilityTypeId).OnDelete(DeleteBehavior.Restrict);
+            e.Navigation(x => x.UtilityType).AutoInclude();
+            e.HasQueryFilter(x => !x.Invoice.IsDeleted); // khớp bộ lọc xoá mềm của hoá đơn cha
         });
 
         // ================== RecurringCharge ==================
+        // Đăng ký dịch vụ cố định của căn: khoá chính CanHoId + LoaiDichVuId, chỉ lưu số lượng.
         b.Entity<RecurringCharge>(e =>
         {
-            e.ToTable("PhiDinhKy");
-            MapBaseEntityColumns(e);
+            e.ToTable("DangKyDichVu", t => t.HasCheckConstraint("CK_DangKyDichVu_SoLuong", "\"SoLuong\" > 0"));
+            e.HasKey(x => new { x.ApartmentId, x.UtilityTypeId });
 
-            e.Property(x => x.LeaseId).HasColumnName("HopDongId");
-            e.Property(x => x.Description).HasColumnName("MoTa").HasMaxLength(250).IsRequired();
-            e.Property(x => x.Amount).HasColumnName("SoTien").HasColumnType("decimal(18,0)");
-            e.Property(x => x.SortOrder).HasColumnName("ThuTu");
-            e.Property(x => x.IsActive).HasColumnName("DangApDung");
+            e.Property(x => x.ApartmentId).HasColumnName("CanHoId");
+            e.Property(x => x.UtilityTypeId).HasColumnName("LoaiDichVuId");
+            e.Property(x => x.Quantity).HasColumnName("SoLuong");
 
-            e.HasIndex(x => x.LeaseId);
-
-            e.HasOne(x => x.Lease)
-             .WithMany(l => l.RecurringCharges)
-             .HasForeignKey(x => x.LeaseId)
+            e.HasOne(x => x.Apartment)
+             .WithMany(a => a.RecurringCharges)
+             .HasForeignKey(x => x.ApartmentId)
              .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.UtilityType).WithMany()
+             .HasForeignKey(x => x.UtilityTypeId).OnDelete(DeleteBehavior.Restrict);
+            e.Navigation(x => x.UtilityType).AutoInclude();
+            e.HasQueryFilter(x => !x.Apartment.IsDeleted);
         });
 
         // ================== Payment ==================
         b.Entity<Payment>(e =>
         {
-            e.ToTable("ThanhToan");
-            MapBaseEntityColumns(e);
+            e.ToTable("ThanhToan", t =>
+            {
+                t.HasCheckConstraint("CK_ThanhToan_SoTien", "\"SoTien\" > 0");
+                t.HasCheckConstraint("CK_ThanhToan_HoanTra", "\"SoTienHoanTra\" >= 0 AND \"SoTienHoanTra\" <= \"SoTien\"");
+                t.HasCheckConstraint("CK_ThanhToan_PhuongThuc", "\"PhuongThuc\" BETWEEN 0 AND 4");
+                t.HasCheckConstraint("CK_ThanhToan_TrangThai", "\"TrangThaiThanhToan\" BETWEEN 0 AND 5");
+            });
+            MapBaseEntityColumns(e, "ThanhToanId");
 
             e.Property(x => x.PaymentNumber).HasColumnName("SoThanhToan").HasMaxLength(40).IsRequired();
             e.Property(x => x.InvoiceId).HasColumnName("HoaDonId");
             e.Property(x => x.Amount).HasColumnName("SoTien").HasColumnType("decimal(18,0)");
-            e.Property(x => x.Currency).HasColumnName("DonViTienTe").HasMaxLength(8).IsRequired();
             e.Property(x => x.Method).HasColumnName("PhuongThuc");
-            e.Property(x => x.Status).HasColumnName("TrangThai");
+            e.Property(x => x.Status).HasColumnName("TrangThaiThanhToan");
             e.Property(x => x.TransactionRef).HasColumnName("MaGiaoDich").HasMaxLength(120);
-            e.Property(x => x.Provider).HasColumnName("NhaCungCap").HasMaxLength(80);
             e.Property(x => x.PaidAt).HasColumnName("NgayThanhToan");
             e.Property(x => x.RefundedAt).HasColumnName("NgayHoanTien");
             e.Property(x => x.RefundedAmount).HasColumnName("SoTienHoanTra").HasColumnType("decimal(18,0)");
@@ -848,12 +525,11 @@ public class AppDbContext : IdentityDbContext<AppUser>
         b.Entity<Permission>(e =>
         {
             e.ToTable("Quyen");
-            MapBaseEntityColumns(e);
+            MapBaseEntityColumns(e, "QuyenId");
 
-            e.Property(x => x.Code).HasColumnName("Ma").HasMaxLength(100).IsRequired();
-            e.Property(x => x.Module).HasColumnName("Module").HasMaxLength(60).IsRequired();
-            e.Property(x => x.DisplayName).HasColumnName("TenHienThi").HasMaxLength(200).IsRequired();
-            e.Property(x => x.Description).HasColumnName("MoTa");
+            e.Property(x => x.Code).HasColumnName("MaQuyen").HasMaxLength(100).IsRequired();
+            e.Property(x => x.Module).HasColumnName("PhanHe").HasMaxLength(60).IsRequired();
+            e.Property(x => x.DisplayName).HasColumnName("TenQuyen").HasMaxLength(200).IsRequired();
 
             e.HasIndex(x => x.Code).IsUnique();
             e.HasIndex(x => x.Module);
@@ -891,57 +567,20 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.ToTable("NhatKyHeThong");
 
             e.Property(x => x.EntityName).HasColumnName("TenBang").HasMaxLength(120).IsRequired();
-            e.Property(x => x.EntityKey).HasColumnName("KhoaBang").HasMaxLength(120);
-            e.Property(x => x.Action).HasColumnName("HanhDong");
-            e.Property(x => x.UserId).HasColumnName("NguoiDungId").HasMaxLength(450);
-            e.Property(x => x.UserName).HasColumnName("TenNguoiDung").HasMaxLength(256);
-            e.Property(x => x.Timestamp).HasColumnName("ThoiGian");
+            e.Property(x => x.EntityKey).HasColumnName("KhoaDong").HasMaxLength(120);
+            e.Property(x => x.Action).HasColumnName("LoaiThaoTac");
+            e.Property(x => x.Id).HasColumnName("NhatKyHeThongId");
+            e.Property(x => x.UserId).HasColumnName("NguoiThaoTacId").HasMaxLength(36);
+            e.Property(x => x.Timestamp).HasColumnName("ThoiDiem");
             e.Property(x => x.OldValues).HasColumnName("GiaTriCu");
             e.Property(x => x.NewValues).HasColumnName("GiaTriMoi");
-            e.Property(x => x.ChangedColumns).HasColumnName("CotThayDoi");
             e.Property(x => x.IpAddress).HasColumnName("DiaChiIp").HasMaxLength(64);
-            e.Property(x => x.UserAgent).HasColumnName("UserAgent").HasMaxLength(512);
 
             e.HasIndex(x => new { x.EntityName, x.EntityKey });
             e.HasIndex(x => x.UserId);
+            // Người thao tác là một tài khoản có thật (null = hệ thống); xoá tài khoản không làm mất nhật ký.
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
             e.HasIndex(x => x.Timestamp);
-        });
-
-        // ================== ViewingAppointment ==================
-        b.Entity<ViewingAppointment>(e =>
-        {
-            e.ToTable("LichXemNha");
-            MapBaseEntityColumns(e);
-
-            e.Property(x => x.ApartmentId).HasColumnName("CanHoId");
-            e.Property(x => x.UserId).HasColumnName("NguoiDungId");
-            e.Property(x => x.ContactName).HasColumnName("TenLienHe").HasMaxLength(100).IsRequired();
-            e.Property(x => x.ContactPhone).HasColumnName("SoDienThoaiLienHe").HasMaxLength(30).IsRequired();
-            e.Property(x => x.ContactEmail).HasColumnName("EmailLienHe").HasMaxLength(200);
-            e.Property(x => x.ScheduledDate).HasColumnName("NgayHen");
-            e.Property(x => x.SlotHour).HasColumnName("GioHen");
-            e.Property(x => x.Note).HasColumnName("GhiChu").HasMaxLength(1000);
-            e.Property(x => x.Status).HasColumnName("TrangThai");
-            e.Property(x => x.ConfirmedAt).HasColumnName("NgayXacNhan");
-            e.Property(x => x.ConfirmedBy).HasColumnName("NguoiXacNhan");
-            e.Property(x => x.CancelledAt).HasColumnName("NgayHuy");
-            e.Property(x => x.CancelledBy).HasColumnName("NguoiHuy");
-            e.Property(x => x.CancellationReason).HasColumnName("LyDoHuy").HasMaxLength(500);
-
-            e.HasIndex(x => x.ApartmentId);
-            e.HasIndex(x => x.UserId);
-            e.HasIndex(x => x.ScheduledDate);
-            e.HasIndex(x => x.Status);
-
-            e.HasOne(x => x.Apartment)
-             .WithMany()
-             .HasForeignKey(x => x.ApartmentId)
-             .OnDelete(DeleteBehavior.Cascade);
-
-            e.HasOne(x => x.User)
-             .WithMany()
-             .HasForeignKey(x => x.UserId)
-             .OnDelete(DeleteBehavior.NoAction);
         });
 
         // Soft delete global query filter
@@ -950,12 +589,68 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
         // Audit columns max length
         ApplyAuditColumnConstraints(b);
+        ApplyStandardTypes(b);
     }
 
-    // Map các cột audit/soft-delete/Id/RowVersion chuẩn của BaseEntity sang tên tiếng Việt
-    private static void MapBaseEntityColumns<T>(EntityTypeBuilder<T> e) where T : BaseEntity
+    /// <summary>
+    /// Kiểu dữ liệu thống nhất theo loại thuộc tính (một nơi duy nhất):
+    /// Id người dùng, vai trò là GUID 36 ký tự; tiền là numeric(18,0) đồng; diện tích numeric(8,2);
+    /// tên, tiêu đề varchar(200); mã varchar(40); mô tả varchar(2000); ghi chú varchar(1000);
+    /// đường dẫn ảnh, địa chỉ varchar(500); họ tên varchar(100); điện thoại varchar(20);
+    /// cột "Ngày..." chỉ mang ngày là date. Cột JSON (kết quả AI, giá trị nhật ký) giữ text để một chuỗi hỏng
+    /// không làm hỏng thao tác lưu.
+    /// </summary>
+    private static void ApplyStandardTypes(ModelBuilder b)
     {
-        e.Property(x => x.Id).HasColumnName("Id");
+        const int Guid = 36;
+        b.Entity<AppUser>().Property(x => x.Id).HasMaxLength(Guid);
+        b.Entity<IdentityRole>().Property(x => x.Id).HasMaxLength(Guid);
+        foreach (var fk in b.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys())
+                     .Where(fk => fk.PrincipalEntityType.ClrType == typeof(AppUser)
+                                  || fk.PrincipalEntityType.ClrType == typeof(IdentityRole)).ToList())
+            foreach (var p in fk.Properties)
+                p.SetMaxLength(Guid);
+        b.Entity<AuditLog>().Property(x => x.UserId).HasMaxLength(Guid);
+
+        b.Entity<Apartment>().Property(x => x.Area).HasColumnType("numeric(8,2)");
+        b.Entity<UtilityType>().Property(x => x.DefaultRate).HasColumnType("numeric(18,0)");
+
+        b.Entity<AppUser>(e =>
+        {
+            e.Property(x => x.FullName).HasMaxLength(100);
+            e.Property(x => x.PhoneNumber).HasMaxLength(20);
+            e.Property(x => x.PasswordHash).HasMaxLength(256);
+        });
+        b.Entity<Project>().Property(x => x.Address).HasMaxLength(500);
+        b.Entity<Permission>().Property(x => x.Code).HasMaxLength(40);
+        b.Entity<SlaPolicy>().Property(x => x.Name).HasMaxLength(200);
+        b.Entity<MaintenanceRequest>(e =>
+        {
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Description).HasMaxLength(2000);
+        });
+        b.Entity<UtilityType>().Property(x => x.Name).HasMaxLength(200);
+        b.Entity<Invoice>().Property(x => x.Note).HasMaxLength(1000);
+        b.Entity<Payment>().Property(x => x.Note).HasMaxLength(1000);
+
+        b.Entity<ApartmentResident>(e =>
+        {
+            e.Property(x => x.MoveInDate).HasColumnType("date");
+            e.Property(x => x.MoveOutDate).HasColumnType("date");
+        });
+        b.Entity<Invoice>(e =>
+        {
+            e.Property(x => x.IssueDate).HasColumnType("date");
+            e.Property(x => x.DueDate).HasColumnType("date");
+        });
+        b.Entity<UtilityReading>().Property(x => x.ReadAt).HasColumnType("date");
+    }
+
+    // Map các cột audit/soft-delete/Id chuẩn của BaseEntity sang tên tiếng Việt
+    private static void MapBaseEntityColumns<T>(EntityTypeBuilder<T> e, string idColumn) where T : BaseEntity
+    {
+        // Khoá chính đặt tên theo bảng (KhuVucId, CanHoId…) để không có hai bảng cùng một tên cột khoá.
+        e.Property(x => x.Id).HasColumnName(idColumn);
         e.Property(x => x.CreatedAt).HasColumnName("NgayTao");
         e.Property(x => x.CreatedBy).HasColumnName("NguoiTao");
         e.Property(x => x.UpdatedAt).HasColumnName("NgayCapNhat");
@@ -963,7 +658,6 @@ public class AppDbContext : IdentityDbContext<AppUser>
         e.Property(x => x.IsDeleted).HasColumnName("DaXoa");
         e.Property(x => x.DeletedAt).HasColumnName("NgayXoa");
         e.Property(x => x.DeletedBy).HasColumnName("NguoiXoa");
-        e.Property(x => x.RowVersion).HasColumnName("PhienBan");
     }
 
     private static void ApplySoftDeleteFilter(ModelBuilder b)
@@ -983,14 +677,6 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
     private static void ApplyRelationshipSoftDeleteFilters(ModelBuilder b)
     {
-        b.Entity<ApartmentAmenity>()
-            .HasQueryFilter(x => !x.Apartment.IsDeleted && !x.Amenity.IsDeleted);
-        b.Entity<RentalPreferenceAmenity>()
-            .HasQueryFilter(x => !x.Profile.IsDeleted && !x.Amenity.IsDeleted);
-        b.Entity<RentalPreferenceCategory>()
-            .HasQueryFilter(x => !x.Profile.IsDeleted && !x.Category.IsDeleted);
-        b.Entity<LeaseTenant>()
-            .HasQueryFilter(x => !x.Lease.IsDeleted && !x.Tenant.IsDeleted);
         b.Entity<RolePermission>()
             .HasQueryFilter(x => !x.Permission.IsDeleted);
     }
@@ -1001,12 +687,12 @@ public class AppDbContext : IdentityDbContext<AppUser>
         {
             if (typeof(IAuditable).IsAssignableFrom(et.ClrType))
             {
-                b.Entity(et.ClrType).Property(nameof(IAuditable.CreatedBy)).HasMaxLength(450);
-                b.Entity(et.ClrType).Property(nameof(IAuditable.UpdatedBy)).HasMaxLength(450);
+                b.Entity(et.ClrType).Property(nameof(IAuditable.CreatedBy)).HasMaxLength(36);
+                b.Entity(et.ClrType).Property(nameof(IAuditable.UpdatedBy)).HasMaxLength(36);
             }
             if (typeof(ISoftDeletable).IsAssignableFrom(et.ClrType))
             {
-                b.Entity(et.ClrType).Property(nameof(ISoftDeletable.DeletedBy)).HasMaxLength(450);
+                b.Entity(et.ClrType).Property(nameof(ISoftDeletable.DeletedBy)).HasMaxLength(36);
             }
         }
     }
@@ -1029,9 +715,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
     {
         var now = DateTime.UtcNow;
         var userId = _currentUser?.UserId;
-        var userName = _currentUser?.UserName;
         var ip = _currentUser?.IpAddress;
-        var ua = _currentUser?.UserAgent;
 
         var logs = new List<AuditLog>();
 
@@ -1065,16 +749,20 @@ public class AppDbContext : IdentityDbContext<AppUser>
                 sd.DeletedBy = userId;
             }
 
-            var log = BuildAuditLog(entry, userId, userName, ip, ua, now);
+            var log = BuildAuditLog(entry, userId, ip, now);
             if (log != null) logs.Add(log);
         }
 
         return logs;
     }
 
+    private static readonly HashSet<string> SecretColumns = new()
+    {
+        nameof(AppUser.PasswordHash), nameof(AppUser.SecurityStamp), nameof(AppUser.ConcurrencyStamp)
+    };
+
     private static AuditLog? BuildAuditLog(
-        EntityEntry entry, string? userId, string? userName,
-        string? ip, string? ua, DateTime now)
+        EntityEntry entry, string? userId, string? ip, DateTime now)
     {
         if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
             return null;
@@ -1082,8 +770,8 @@ public class AppDbContext : IdentityDbContext<AppUser>
         var entityName = entry.Entity.GetType().Name;
         if (entityName == nameof(AuditLog)) return null;
 
-        var keyProp = entry.Properties.FirstOrDefault(p => p.Metadata.IsPrimaryKey());
-        var keyValue = keyProp?.CurrentValue?.ToString();
+        // Khoá ghép (dòng hoá đơn, đăng ký dịch vụ) ghi đủ các phần, cách nhau bởi dấu phẩy.
+        var keyValue = string.Join(",", entry.Properties.Where(p => p.Metadata.IsPrimaryKey()).Select(p => p.CurrentValue));
 
         var oldValues = new Dictionary<string, object?>();
         var newValues = new Dictionary<string, object?>();
@@ -1092,17 +780,20 @@ public class AppDbContext : IdentityDbContext<AppUser>
         foreach (var p in entry.Properties)
         {
             var name = p.Metadata.Name;
+            // Giá trị bí mật chỉ ghi là có đổi, không ghi nội dung (nhật ký xem được trên giao diện).
+            object? Mask(object? v) => SecretColumns.Contains(name) && v != null ? "(ẩn)" : v;
             switch (entry.State)
             {
                 case EntityState.Added:
-                    newValues[name] = p.CurrentValue;
+                    newValues[name] = Mask(p.CurrentValue);
                     break;
                 case EntityState.Deleted:
-                    oldValues[name] = p.OriginalValue;
+                    oldValues[name] = Mask(p.OriginalValue);
                     break;
-                case EntityState.Modified when p.IsModified:
-                    oldValues[name] = p.OriginalValue;
-                    newValues[name] = p.CurrentValue;
+                // UserManager.UpdateAsync đánh dấu mọi cột là sửa; chỉ ghi cột thật sự đổi giá trị.
+                case EntityState.Modified when p.IsModified && !Equals(p.OriginalValue, p.CurrentValue):
+                    oldValues[name] = Mask(p.OriginalValue);
+                    newValues[name] = Mask(p.CurrentValue);
                     changedColumns.Add(name);
                     break;
             }
@@ -1124,13 +815,10 @@ public class AppDbContext : IdentityDbContext<AppUser>
             EntityKey = keyValue,
             Action = action,
             UserId = userId,
-            UserName = userName,
             IpAddress = ip,
-            UserAgent = ua,
             Timestamp = now,
             OldValues = oldValues.Count > 0 ? JsonSerializer.Serialize(oldValues) : null,
-            NewValues = newValues.Count > 0 ? JsonSerializer.Serialize(newValues) : null,
-            ChangedColumns = changedColumns.Count > 0 ? string.Join(",", changedColumns) : null
+            NewValues = newValues.Count > 0 ? JsonSerializer.Serialize(newValues) : null
         };
     }
 }

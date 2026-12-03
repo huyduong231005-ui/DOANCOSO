@@ -25,7 +25,7 @@
 <section class="page-header">
     <div>
         <h1>@Model.InvoiceNumber</h1>
-        <p class="subtitle">Hợp đồng @Model.Lease.LeaseNumber · @Model.Lease.PrimaryTenant.FullName</p>
+        <p class="subtitle">Căn @Model.Apartment.UnitCode · @Model.Apartment.Building.Name · @(Model.Apartment.PrimaryResident?.User.FullName ?? "chưa có người đại diện")</p>
     </div>
     <div class="actions">
         <span class="@Pill(Model.Status)">@Model.Status.Vi()</span>
@@ -53,15 +53,14 @@
                 <table class="data-table">
                     <thead><tr><th>Mô tả</th><th class="num">Số lượng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead>
                     <tbody>
-                    @foreach (var item in Model.Items.OrderBy(x => x.SortOrder))
+                    @foreach (var item in Model.Items.OrderBy(x => x.UtilityType?.Method).ThenBy(x => x.UtilityTypeId))
                     {
-                        <tr><td>@item.Description</td><td class="num">@item.Quantity</td><td class="num">@Money(item.UnitPrice)</td><td class="num">@Money(item.LineTotal)</td></tr>
+                        <tr><td>@item.Description</td><td class="num">@item.Quantity.ToString("0.##")</td><td class="num">@Money(item.UnitPrice)</td><td class="num">@Money(item.LineTotal)</td></tr>
                     }
                     </tbody>
                     <tfoot>
-                        <tr><td colspan="3" class="num">Tạm tính</td><td class="num">@Money(Model.SubTotal)</td></tr>
-                        <tr><td colspan="3" class="num">Giảm giá</td><td class="num">@Money(Model.Discount)</td></tr>
-                        <tr><td colspan="3" class="num">Thuế</td><td class="num">@Money(Model.Tax)</td></tr>
+                        <tr><td colspan="3" class="num">Tiền phí</td><td class="num">@Money(Model.SubTotal)</td></tr>
+                        @if (Model.LateFee > 0) { <tr><td colspan="3" class="num">Phí trễ hạn</td><td class="num">@Money(Model.LateFee)</td></tr> }
                         <tr><td colspan="3" class="num"><strong>Tổng cộng</strong></td><td class="num"><strong>@Money(Model.Total)</strong></td></tr>
                         <tr><td colspan="3" class="num">Đã thanh toán</td><td class="num">@Money(Model.AmountPaid)</td></tr>
                         <tr><td colspan="3" class="num"><strong>Còn lại</strong></td><td class="num"><strong>@Money(Model.Balance)</strong></td></tr>
@@ -146,14 +145,12 @@
             <div class="card-header"><h2>Thông tin</h2></div>
             <div class="card-body">
                 <dl class="dl-pairs">
-                    <dt>Hợp đồng</dt><dd><a asp-controller="Leases" asp-action="Details" asp-route-id="@Model.LeaseId">@Model.Lease.LeaseNumber</a></dd>
-                    <dt>Khách thuê</dt><dd>@Model.Lease.PrimaryTenant.FullName</dd>
-                    <dt>Căn hộ</dt><dd>@Model.Lease.Apartment.Title @(Model.Lease.Apartment.Building != null ? "· " + Model.Lease.Apartment.Building.Name : "")</dd>
+                    <dt>Căn hộ</dt><dd><a asp-controller="Apartments" asp-action="Details" asp-route-id="@Model.ApartmentId">@Model.Apartment.UnitCode</a> · @Model.Apartment.Building.Name</dd>
+                    <dt>Đại diện</dt><dd>@(Model.Apartment.PrimaryResident?.User.FullName ?? "—")</dd>
                     <dt>Loại</dt><dd>@Model.Kind.Vi()</dd>
-                    @if (Model.BillingMonth > 0) { <dt>Kỳ</dt><dd>@(Model.BillingMonth/100)/@((Model.BillingMonth%100).ToString("00"))</dd> }
+                    @if (Model.BillingMonth > 0) { <dt>Kỳ</dt><dd>@(Model.BillingMonth%100)/@(Model.BillingMonth/100)</dd> }
                     <dt>Phát hành</dt><dd>@Model.IssueDate.ToString("dd/MM/yyyy")</dd>
                     <dt>Đến hạn</dt><dd>@Model.DueDate.ToString("dd/MM/yyyy")</dd>
-                    <dt>Tiền tệ</dt><dd>@Model.Currency</dd>
                 </dl>
             </div>
         </div>

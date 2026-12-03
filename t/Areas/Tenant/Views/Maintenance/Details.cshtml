@@ -1,16 +1,19 @@
 @model t.Models.Entities.MaintenanceRequest
 @using t.Models.Entities
+@using t.Infrastructure.Maintenance
 @{
     ViewData["Title"] = Model.RequestNumber;
+    var next = (IReadOnlyList<MaintenanceStatus>)ViewBag.NextStatuses;
+    string Local(DateTime d) => d.ToLocalTime().ToString("HH:mm dd/MM/yyyy");
+    var building = Model.Apartment?.Building ?? Model.CommonBuilding;
     string Pill(MaintenanceStatus s) => s switch
     {
         MaintenanceStatus.Open => "pill pill-warning",
         MaintenanceStatus.Acknowledged => "pill pill-info",
         MaintenanceStatus.InProgress => "pill pill-accent",
         MaintenanceStatus.Resolved => "pill pill-success",
-        MaintenanceStatus.Closed => "pill pill-neutral",
         MaintenanceStatus.Rejected => "pill pill-danger",
-        _ => "pill"
+        _ => "pill pill-neutral"
     };
     string PrioPill(MaintenancePriority p) => p switch
     {
@@ -19,10 +22,28 @@
         MaintenancePriority.Medium => "pill pill-info",
         _ => "pill pill-neutral"
     };
+    // Cư dân không thấy tên người thao tác nội bộ, chỉ thấy bước tiến độ.
+    // Dòng cảnh báo quá hạn là việc nội bộ của Ban quản lý, không phải một bước tiến độ.
+    var steps = MaintenanceStatusChange.WithFrom(Model.History).Where(x => x.Item1.Note != MaintenanceOverdueAlertService.AlertNote).ToList();
+    var question = (string?)ViewBag.PendingQuestion;
+    var resolvedAt = Model.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved).Max(h => (DateTime?)h.ChangedAt);
+    string StepText(MaintenanceStatusChange h, MaintenanceStatus? from) => from == null ? "Đã gửi yêu cầu"
+        : from == h.ToStatus ? (h.Note == MaintenanceWorkflow.AddInfoNote ? "Bạn đã bổ sung thông tin" : "Đã phân công kỹ thuật viên")
+        : h.ToStatus switch
+        {
+            MaintenanceStatus.Acknowledged => "Ban quản lý đã tiếp nhận",
+            MaintenanceStatus.InProgress => from == MaintenanceStatus.Resolved ? "Mở lại: chưa khắc phục" : "Kỹ thuật viên đang xử lý",
+            MaintenanceStatus.OnHold => "Tạm dừng",
+            MaintenanceStatus.Resolved => "Đã sửa xong, chờ bạn xác nhận",
+            MaintenanceStatus.Closed => "Đã đóng",
+            MaintenanceStatus.Rejected => "Ban quản lý từ chối",
+            MaintenanceStatus.Cancelled => "Đã huỷ",
+            _ => h.ToStatus.Vi()
+        };
 }
 
 <section class="page-header">
-    <div><h1>@Model.RequestNumber</h1><p class="subtitle">@Model.Title</p></div>
+    <div><h1>@Model.RequestNumber</h1><p class="subtitle">@Model.Title · @Model.PlaceLabel</p></div>
     <div class="actions">
         <span class="@PrioPill(Model.Priority)">@Model.Priority.Vi()</span>
         <span class="@Pill(Model.Status)">@Model.Status.Vi()</span>
@@ -30,19 +51,69 @@
     </div>
 </section>
 
-<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:1.2rem;">
+@if (Model.Priority == MaintenancePriority.Urgent && MaintenanceRequest.ActiveStatuses.Contains(Model.Status))
+{
+    <div class="card" role="alert" style="border-left:4px solid var(--admin-danger);">
+        <div class="card-header"><h2>Việc nên làm ngay trong lúc chờ</h2></div>
+        <div class="card-body">@HazardRules.Advice(Model)</div>
+    </div>
+}
+
+@if (question != null)
+{
+    <div class="card">
+        <div class="card-header"><h2>Ban quản lý cần thêm thông tin</h2></div>
+        <div class="card-body vstack">
+            <p>@question</p>
+            <form asp-action="AddInfo" asp-route-id="@Model.Id" method="post" class="form-field">
+                @Html.AntiForgeryToken()
+                <textarea name="info" rows="2" required maxlength="1000" aria-label="Thông tin bổ sung" placeholder="Hỏng cái gì, ở đâu, từ lúc nào"></textarea>
+                <button type="submit" class="btn btn-accent" style="align-self:flex-start;"><span class="material-symbols-outlined">send</span>Gửi bổ sung</button>
+            </form>
+        </div>
+    </div>
+}
+
+@if (next.Contains(MaintenanceStatus.Closed))
+{
+    <div class="card">
+        <div class="card-header"><h2>Sự cố đã được xử lý xong chưa?</h2></div>
+        <div class="card-body vstack">
+            @if (resolvedAt != null) { <p class="text-muted">Nếu không phản hồi trước @Local(resolvedAt.Value.AddDays(MaintenanceWorkflow.ConfirmDays)), yêu cầu sẽ tự đóng.</p> }
+            <form asp-action="ChangeStatus" method="post" class="hstack" style="flex-wrap:wrap;gap:.5rem;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="status" value="@((int)MaintenanceStatus.Closed)" />
+                <label>Đánh giá
+                    <select name="rating">
+                        @for (var i = 5; i >= 1; i--) { <option value="@i">@i sao</option> }
+                    </select>
+                </label>
+                <input name="note" maxlength="500" placeholder="Nhận xét (không bắt buộc)" style="flex:1;min-width:200px;" />
+                <button type="submit" class="btn btn-accent"><span class="material-symbols-outlined">check</span>Xác nhận đã xong</button>
+            </form>
+            <form asp-action="ChangeStatus" method="post" class="hstack" style="flex-wrap:wrap;gap:.5rem;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="status" value="@((int)MaintenanceStatus.InProgress)" />
+                <input name="note" required maxlength="500" placeholder="Còn lỗi gì?" style="flex:1;min-width:200px;" />
+                <button type="submit" class="btn btn-ghost"><span class="material-symbols-outlined">replay</span>Chưa khắc phục</button>
+            </form>
+        </div>
+    </div>
+}
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:1.2rem;">
     <div class="vstack">
         <div class="card">
             <div class="card-header"><h2>Mô tả</h2></div>
             <div class="card-body">
                 <p style="white-space:pre-wrap;">@Model.Description</p>
-                @if (!string.IsNullOrEmpty(Model.PhotoUrls))
+                @foreach (var group in Model.Photos.GroupBy(p => p.Stage).OrderBy(g => g.Key))
                 {
+                    <div class="text-muted" style="font-size:13px;">@(group.Key == MaintenancePhotoStage.Report ? "Ảnh hiện trạng" : "Ảnh sau khi sửa")</div>
                     <div class="hstack mt-2" style="flex-wrap:wrap;">
-                        @foreach (var url in Model.PhotoUrls.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                        {
-                            <img src="@url" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--admin-line);" />
-                        }
+                        @foreach (var p in group) { <img src="@p.Url" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--admin-line);" /> }
                     </div>
                 }
             </div>
@@ -52,22 +123,36 @@
         {
             <div class="card">
                 <div class="card-header"><h2>Phản hồi từ ban quản lý</h2></div>
-                <div class="card-body">
-                    <p style="white-space:pre-wrap;">@Model.ResolutionNote</p>
-                </div>
+                <div class="card-body"><p style="white-space:pre-wrap;">@Model.ResolutionNote</p></div>
             </div>
         }
 
         <div class="card">
             <div class="card-header"><h2>Tiến độ</h2></div>
             <div class="card-body vstack">
-                <div class="hstack"><span class="material-symbols-outlined" style="color:var(--admin-muted);">add_circle</span><div><strong>Đã gửi</strong><div class="text-muted">@Model.ReportedAt.ToString("HH:mm dd/MM/yyyy")</div></div></div>
-                @if (Model.AcknowledgedAt.HasValue) { <div class="hstack"><span class="material-symbols-outlined" style="color:var(--admin-info);">visibility</span><div><strong>Đã tiếp nhận</strong><div class="text-muted">@Model.AcknowledgedAt.Value.ToString("HH:mm dd/MM/yyyy")</div></div></div> }
-                @if (Model.AssignedTo != null) { <div class="hstack"><span class="material-symbols-outlined" style="color:var(--admin-accent);">person</span><div><strong>Phân công</strong><div class="text-muted">@Model.AssignedTo.FullName</div></div></div> }
-                @if (Model.ResolvedAt.HasValue) { <div class="hstack"><span class="material-symbols-outlined" style="color:var(--admin-success);">task_alt</span><div><strong>Đã hoàn tất</strong><div class="text-muted">@Model.ResolvedAt.Value.ToString("HH:mm dd/MM/yyyy")</div></div></div> }
-                @if (Model.ClosedAt.HasValue && Model.Status == MaintenanceStatus.Closed) { <div class="hstack"><span class="material-symbols-outlined">check</span><div><strong>Đã đóng</strong><div class="text-muted">@Model.ClosedAt.Value.ToString("HH:mm dd/MM/yyyy")</div></div></div> }
+                @foreach (var (h, from) in steps)
+                {
+                    <div class="hstack">
+                        <span class="material-symbols-outlined" style="color:var(--admin-muted);">radio_button_checked</span>
+                        <div>
+                            <strong>@StepText(h, from)</strong>
+                            <div class="text-muted">@Local(h.ChangedAt)@(h.Note != null && from != null && from != h.ToStatus ? " · " + h.Note : "")</div>
+                        </div>
+                    </div>
+                }
             </div>
         </div>
+
+        @if (next.Contains(MaintenanceStatus.Cancelled))
+        {
+            <form asp-action="ChangeStatus" method="post" onsubmit="return confirm('Huỷ yêu cầu @Model.RequestNumber?')">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="status" value="@((int)MaintenanceStatus.Cancelled)" />
+                <input type="hidden" name="note" value="Cư dân tự huỷ" />
+                <button type="submit" class="btn btn-ghost btn-sm"><span class="material-symbols-outlined">block</span>Huỷ yêu cầu (chỉ khi kỹ thuật chưa bắt đầu)</button>
+            </form>
+        }
     </div>
 
     <div class="card">
@@ -76,9 +161,11 @@
             <dl class="dl-pairs">
                 <dt>Loại</dt><dd>@Model.Category.Vi()</dd>
                 <dt>Mức độ</dt><dd>@Model.Priority.Vi()</dd>
-                <dt>Căn hộ</dt><dd>@Model.Apartment.Title</dd>
-                @if (Model.Apartment.Building != null) { <dt>Toà</dt><dd>@Model.Apartment.Building.Name</dd> }
+                <dt>Nơi xảy ra</dt><dd>@Model.PlaceLabel</dd>
+                @if (building != null) { <dt>Toà</dt><dd>@building.Name</dd> }
                 <dt>Phụ trách</dt><dd>@(Model.AssignedTo?.FullName ?? "Chưa phân công")</dd>
+                @if (Model.DueAt.HasValue && MaintenanceRequest.ActiveStatuses.Contains(Model.Status)) { <dt>Dự kiến xong trước</dt><dd>@Local(Model.DueAt.Value)</dd> }
+                @if (Model.Rating != null) { <dt>Bạn đánh giá</dt><dd>@Model.Rating/5</dd> }
             </dl>
         </div>
     </div>

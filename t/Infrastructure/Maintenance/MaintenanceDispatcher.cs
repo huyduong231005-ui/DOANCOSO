@@ -12,6 +12,7 @@ namespace t.Infrastructure.Maintenance;
 /// Sau khi yêu cầu sự cố được lưu: chọn thợ theo loại sự cố, gán, rồi gửi cho mỗi vai trò đúng loại thư của mình.
 /// <list type="bullet">
 /// <item>Thợ: thư giao việc khi được giao.</item>
+/// <item>Cư dân: thư khi cần họ trả lời (mô tả mơ hồ) hoặc khi có kết quả (đã xử lý, từ chối).</item>
 /// <item>Quản lý: thư khi cần ra tay (không có thợ phù hợp, mô tả mơ hồ) hoặc cần theo dõi (khẩn cấp).</item>
 /// <item>Quản trị viên: thư về hệ thống (mô hình AI không phản hồi), và nhận thay khi chưa có quản lý nào.</item>
 /// </list>
@@ -19,8 +20,8 @@ namespace t.Infrastructure.Maintenance;
 /// </summary>
 public class MaintenanceDispatcher
 {
-    private static readonly MaintenanceStatus[] ActiveStatuses =
-        { MaintenanceStatus.Open, MaintenanceStatus.Acknowledged, MaintenanceStatus.InProgress };
+    /// <summary>Ghi chú lịch sử khi hệ thống tự giao việc; báo cáo KPI dùng chuỗi này để nhận ra việc do AI giao.</summary>
+    public const string AutoAssignNote = "Hệ thống điều phối theo loại sự cố";
 
     // ponytail: mô hình chỉ có một loại "structural" nên tách thợ mộc / nhôm kính bằng từ khóa.
     // Sai khi mô tả không dấu dùng "kinh" theo nghĩa khác ("kinh khung"); muốn chắc thì thêm
@@ -35,12 +36,14 @@ public class MaintenanceDispatcher
     private readonly AppDbContext _db;
     private readonly IEmailSender _email;
     private readonly ILogger<MaintenanceDispatcher> _log;
+    private readonly MaintenanceWorkflow _workflow;
 
     public MaintenanceDispatcher(AppDbContext db, IEmailSender email, ILogger<MaintenanceDispatcher> log)
     {
         _db = db;
         _email = email;
         _log = log;
+        _workflow = new MaintenanceWorkflow(db);
     }
 
     /// <summary>Role của thợ xử lý loại sự cố này. Null = không có thợ chuyên trách, quản lý xử lý.</summary>
@@ -65,7 +68,7 @@ public class MaintenanceDispatcher
         MaintenanceCategory.Other => triage?.Handler switch
         {
             "security" => "Bảo vệ",
-            "building_engineering" => "Kỹ thuật tòa nhà",
+            "building_engineering" => "Kỹ thuật toà nhà",
             "accounting" => "Kế toán",
             "cleaning_team" => "Đội vệ sinh",
             "pest_control" => "Đơn vị diệt côn trùng",
@@ -83,17 +86,25 @@ public class MaintenanceDispatcher
         try
         {
             // Mô tả mơ hồ thì loại do mô hình đoán không đáng tin: để quản lý hỏi lại trước khi giao thợ.
-            var isVague = triage?.FollowUpQuestion != null;
-            var role = isVague ? null : RoleFor(req.Category, req.Description);
+            // Riêng gas, người mắc kẹt: không hỏi lại, không giao thợ, quản lý phải điều người ngay.
+            var hazard = HazardRules.Detect(req.Description);
+            var isVague = triage?.FollowUpQuestion != null && !HazardRules.NeedsManager(hazard);
+            var role = isVague || HazardRules.NeedsManager(hazard) ? null : RoleFor(req.Category, req.Description);
             var assignee = role == null ? null : await LeastBusyAsync(role, ct);
             if (assignee != null)
             {
-                req.AssignedToId = assignee.Id;
-                await _db.SaveChangesAsync(ct);
+                // Giao qua workflow để có mốc tiếp nhận và dòng lịch sử "hệ thống điều phối" (đo được tỉ lệ việc tự giao được giữ nguyên).
+                var error = await _workflow.AssignAsync(req, assignee, WorkflowActor.System, null, AutoAssignNote, ct);
+                if (error != null)
+                {
+                    _log.LogWarning("Auto-assign skipped for {RequestNumber}: {Error}", req.RequestNumber, error);
+                    assignee = null;
+                }
             }
 
             // Đọc DB xong hết rồi mới gửi: DbContext không dùng song song được.
             await _db.Entry(req).Reference(r => r.Apartment).LoadAsync(ct);
+            await _db.Entry(req).Reference(r => r.CommonBuilding).LoadAsync(ct);
             await _db.Entry(req).Reference(r => r.Reporter).LoadAsync(ct);
             var admins = await UsersInRoleAsync(SeedData.RoleAdmin, ct);
             var managers = await UsersInRoleAsync(SeedData.RoleManager, ct);
@@ -109,7 +120,13 @@ public class MaintenanceDispatcher
                 sends.Add(SendSafeAsync(new[] { assignee }, $"[Luxe Haven] {tag}Giao việc {label}",
                     "<p>Anh/chị được giao xử lý sự cố sau.</p>" + details, req.RequestNumber, ct));
 
-            var managerMail = ManagerMail(assignee, isVague, isUrgent, triage, SuggestedHandler(req.Category, triage));
+            if (isVague && req.Reporter != null)
+                sends.Add(SendSafeAsync(new[] { req.Reporter }, $"[Luxe Haven] Cần bổ sung thông tin {label}",
+                    $"<p>Ban quản lý cần thêm thông tin để xử lý: <em>{E(triage!.FollowUpQuestion)}</em></p>" +
+                    "<p>Vui lòng mở yêu cầu trên cổng cư dân và trả lời.</p>", req.RequestNumber, ct));
+
+            var managerMail = ManagerMail(assignee, isVague, isUrgent, triage,
+                HazardRules.Handler(hazard) ?? SuggestedHandler(req.Category, triage));
             if (managerMail != null)
                 sends.Add(SendSafeAsync(managers, $"[Luxe Haven] {tag}{managerMail.Value.Subject} {label}",
                     managerMail.Value.Lead + details, req.RequestNumber, ct));
@@ -130,6 +147,53 @@ public class MaintenanceDispatcher
         catch (Exception ex)
         {
             _log.LogError(ex, "Maintenance dispatch failed for {RequestNumber}", req.RequestNumber);
+        }
+    }
+
+    /// <summary>Thư giao việc khi quản lý giao (hoặc giao lại) bằng tay: thợ nhận cùng thư như khi hệ thống tự giao.</summary>
+    public async Task NotifyAssigneeAsync(MaintenanceRequest req, AppUser assignee, CancellationToken ct = default)
+    {
+        try
+        {
+            await _db.Entry(req).Reference(r => r.Apartment).LoadAsync(ct);
+            await _db.Entry(req).Reference(r => r.CommonBuilding).LoadAsync(ct);
+            await _db.Entry(req).Reference(r => r.Reporter).LoadAsync(ct);
+            var tag = req.Priority == MaintenancePriority.Urgent ? "KHẨN CẤP - " : "";
+            await SendSafeAsync(new[] { assignee }, $"[Luxe Haven] {tag}Giao việc {req.RequestNumber}: {req.Title.ReplaceLineEndings(" ")}",
+                "<p>Anh/chị được giao xử lý sự cố sau.</p>" + BuildDetails(req, null), req.RequestNumber, ct);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "Assign mail failed for {RequestNumber}", req.RequestNumber);
+        }
+    }
+
+    /// <summary>
+    /// Thư báo kết quả cho người báo: đã xử lý (cần xác nhận) hoặc bị từ chối. Trạng thái khác không gửi,
+    /// nên gọi được sau mọi lần chuyển trạng thái.
+    /// </summary>
+    public async Task NotifyReporterAsync(MaintenanceRequest req, CancellationToken ct = default)
+    {
+        var mail = req.Status switch
+        {
+            MaintenanceStatus.Resolved => ((string, string)?)("Đã xử lý",
+                $"<p>Sự cố đã được xử lý. Vui lòng xác nhận hoặc báo chưa khắc phục trên cổng cư dân trong " +
+                $"{MaintenanceWorkflow.ConfirmDays} ngày; quá hạn này yêu cầu tự đóng.</p>"),
+            MaintenanceStatus.Rejected => ("Từ chối", "<p>Ban quản lý không tiếp nhận yêu cầu này.</p>"),
+            _ => null,
+        };
+        if (mail == null) return;
+        try
+        {
+            await _db.Entry(req).Reference(r => r.Reporter).LoadAsync(ct);
+            if (req.Reporter == null) return;
+            await SendSafeAsync(new[] { req.Reporter },
+                $"[Luxe Haven] {mail.Value.Item1} {req.RequestNumber}: {req.Title.ReplaceLineEndings(" ")}",
+                mail.Value.Item2 + $"<p style=\"white-space:pre-wrap\">{E(req.ResolutionNote)}</p>", req.RequestNumber, ct);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "Reporter mail failed for {RequestNumber}", req.RequestNumber);
         }
     }
 
@@ -168,7 +232,7 @@ public class MaintenanceDispatcher
         if (staff.Count == 0) return null;
         var ids = staff.Select(s => s.Id).ToList();
         var load = await _db.MaintenanceRequests
-            .Where(m => m.AssignedToId != null && ids.Contains(m.AssignedToId) && ActiveStatuses.Contains(m.Status))
+            .Where(m => m.AssignedToId != null && ids.Contains(m.AssignedToId) && MaintenanceRequest.ActiveStatuses.Contains(m.Status))
             .GroupBy(m => m.AssignedToId!)
             .Select(g => new { Id = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Id, x => x.Count, ct);
@@ -188,13 +252,13 @@ public class MaintenanceDispatcher
     private static string BuildDetails(MaintenanceRequest req, MaintenanceTriage? triage)
     {
         var reporter = req.Reporter;
-        var phone = reporter?.Phone ?? reporter?.PhoneNumber;
-        var danger = triage?.IsDangerous == true
+        var phone = reporter?.PhoneNumber;
+        var danger = triage?.IsDangerous == true || HazardRules.Detect(req.Description) != Hazard.None
             ? "<p><strong>Cảnh báo: sự cố có nguy cơ gây mất an toàn.</strong></p>" : "";
         return $@"
 <p>Yêu cầu <strong>{E(req.RequestNumber)}</strong> · {E(req.Category.Vi())} · Ưu tiên: <strong>{E(req.Priority.Vi())}</strong></p>
 {danger}
-<p>Căn hộ: <strong>{E(req.Apartment?.Title)}</strong><br/>
+<p>Nơi xảy ra: <strong>{E(req.PlaceLabel)}</strong>{(req.CommonBuilding != null ? " · " + E(req.CommonBuilding.Name) : "")}<br/>
 Người báo: {E(reporter?.FullName)} · {E(phone)}</p>
 <p><strong>{E(req.Title)}</strong></p>
 <p style=""white-space:pre-wrap"">{E(req.Description)}</p>

@@ -1,0 +1,784 @@
+{
+"nhan": {
+"239499": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"237903": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"182123": [
+[
+"cleaning",
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"108615": [
+[
+"network",
+"electrical"
+],
+"medium",
+null
+],
+"240789": [
+[
+"electrical"
+],
+"low",
+false
+],
+"239420": [
+[
+"other"
+],
+"medium",
+false
+],
+"234201": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"70667": [
+[
+"cleaning",
+"other"
+],
+"medium",
+null
+],
+"244090": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"186018": [
+[
+"other"
+],
+"high",
+null
+],
+"236652": [
+[
+"electrical"
+],
+"low",
+false
+],
+"67162": [
+[
+"other"
+],
+"high",
+null
+],
+"236367": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"238787": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"241690": [
+[
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"239329": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"231189": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"243107": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"206086": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"68183": [
+[
+"cleaning",
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"122293": [
+[
+"other"
+],
+"low",
+false
+],
+"198660": [
+[
+"network",
+"electrical"
+],
+"medium",
+null
+],
+"244246": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"239031": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"22175": [
+[
+"plumbing",
+"structural",
+"other"
+],
+"medium",
+null
+],
+"244103": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"243061": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"240565": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"242895": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"237893": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"72349": [
+[
+"electrical"
+],
+"high",
+false
+],
+"239789": [
+[
+"cleaning",
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"159330": [
+[
+"other"
+],
+"low",
+null
+],
+"59260": [
+[
+"structural",
+"other"
+],
+"high",
+true
+],
+"245378": [
+[
+"other"
+],
+"medium",
+false
+],
+"101636": [
+[
+"network",
+"electrical"
+],
+"low",
+false
+],
+"240396": [
+[
+"electrical"
+],
+"low",
+false
+],
+"231312": [
+[
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"246483": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"47607": [
+[
+"other",
+"electrical"
+],
+"high",
+true
+],
+"242839": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"232643": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"240501": [
+[
+"cleaning",
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"48431": [
+[
+"other"
+],
+"high",
+null
+],
+"244793": [
+[
+"other"
+],
+"medium",
+false
+],
+"75988": [
+[
+"electrical"
+],
+"high",
+true
+],
+"239951": [
+[
+"network",
+"electrical"
+],
+"high",
+null
+],
+"143847": [
+[
+"plumbing"
+],
+"high",
+false
+],
+"234027": [
+[
+"electrical"
+],
+"low",
+false
+],
+"234157": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"76491": [
+[
+"plumbing",
+"structural",
+"other"
+],
+"high",
+true
+],
+"128792": [
+[
+"electrical"
+],
+"high",
+true
+],
+"205738": [
+[
+"other"
+],
+"high",
+null
+],
+"95478": [
+[
+"cleaning",
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"10124": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"242407": [
+[
+"plumbing",
+"structural",
+"other"
+],
+"medium",
+null
+],
+"187232": [
+[
+"network",
+"electrical"
+],
+"low",
+false
+],
+"123394": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"29893": [
+[
+"electrical"
+],
+"high",
+true
+],
+"241758": [
+[
+"other"
+],
+"low",
+false
+],
+"101198": [
+[
+"plumbing",
+"structural",
+"other"
+],
+"high",
+true
+],
+"231492": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"246312": [
+[
+"other"
+],
+"high",
+true
+],
+"242074": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"245611": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"30900": [
+[
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"245502": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"247119": [
+[
+"electrical"
+],
+"high",
+true
+],
+"26780": [
+[
+"electrical",
+"other"
+],
+"high",
+true
+],
+"240849": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"234743": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"239227": [
+[
+"other"
+],
+"medium",
+false
+],
+"29491": [
+[
+"other",
+"electrical"
+],
+"high",
+true
+],
+"236291": [
+[
+"electrical"
+],
+"low",
+false
+],
+"53218": [
+[
+"plumbing"
+],
+"high",
+false
+],
+"184285": [
+[
+"plumbing",
+"structural",
+"other"
+],
+"high",
+true
+],
+"243095": [
+[
+"other"
+],
+"medium",
+null
+],
+"9797": [
+[
+"plumbing"
+],
+"low",
+false
+],
+"234905": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"243027": [
+[
+"cleaning",
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"245660": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"234360": [
+[
+"cleaning",
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"82015": [
+[
+"other"
+],
+"medium",
+null
+],
+"242558": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"240518": [
+[
+"cleaning",
+"other"
+],
+"high",
+null
+],
+"232716": [
+[
+"electrical"
+],
+"low",
+false
+],
+"244630": [
+[
+"other"
+],
+"low",
+false
+],
+"185507": [
+[
+"plumbing"
+],
+"high",
+false
+],
+"159739": [
+[
+"plumbing",
+"other"
+],
+"medium",
+false
+],
+"240920": [
+[
+"plumbing",
+"structural",
+"other"
+],
+"high",
+true
+],
+"245522": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"244394": [
+[
+"electrical",
+"network"
+],
+"high",
+true
+],
+"240695": [
+[
+"cleaning",
+"other"
+],
+"medium",
+false
+],
+"234675": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"202930": [
+[
+"electrical"
+],
+"high",
+true
+],
+"30889": [
+[
+"other"
+],
+"medium",
+false
+],
+"53221": [
+[
+"plumbing"
+],
+"high",
+false
+],
+"66512": [
+[
+"cleaning",
+"plumbing",
+"structural",
+"other"
+],
+"high",
+true
+],
+"234333": [
+[
+"electrical"
+],
+"medium",
+false
+],
+"84067": [
+[
+"other"
+],
+"high",
+true
+]
+},
+"dem": {
+"Giữ": 100,
+"AI rà": 1409
+},
+"tu_gan": {
+"lần 1: số câu": 48,
+"lần 1 – AI: loại": 37,
+"lần 1 – AI: mức": 19,
+"lần 1 – AI: nguy hiểm": 34,
+"lần 2: số câu": 48,
+"lần 2 – AI: loại": 41,
+"lần 2 – AI: mức": 20,
+"lần 2 – AI: nguy hiểm": 32,
+"hai lần: số câu": 48,
+"hai lần: cùng loại": 42,
+"hai lần: cùng mức": 40,
+"hai lần: cùng nguy hiểm": 44
+}
+}

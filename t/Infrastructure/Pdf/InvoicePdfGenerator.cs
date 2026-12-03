@@ -1,3 +1,4 @@
+using t.Infrastructure.Localization;
 using Microsoft.Extensions.Configuration;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -34,6 +35,8 @@ public class InvoicePdfGenerator
             var memo = $"TT {invoice.InvoiceNumber}";
             // Synchronous fetch for PDF rendering. Short timeout via service.
             qrImage = _qr.FetchQrAsync(invoice.Balance, memo).GetAwaiter().GetResult();
+            // Dịch vụ QR trả trang lỗi thay vì ảnh thì bỏ mã QR, vẫn xuất hoá đơn (PNG bắt đầu 0x89, JPEG 0xFF).
+            if (qrImage is not { Length: > 4 } || (qrImage[0] != 0x89 && qrImage[0] != 0xFF)) qrImage = null;
         }
 
         var doc = Document.Create(c =>
@@ -98,31 +101,30 @@ public class InvoicePdfGenerator
             {
                 row.RelativeItem().Background("#f3f4f7").Padding(10).Column(b =>
                 {
-                    b.Item().Text("Khách thuê").FontColor(Colors.Grey.Medium).FontSize(9);
-                    b.Item().Text(inv.Lease?.PrimaryTenant?.FullName ?? "—").Bold();
-                    b.Item().Text(inv.Lease?.PrimaryTenant?.Email ?? "").FontSize(9);
-                    b.Item().Text(inv.Lease?.PrimaryTenant?.Phone ?? "").FontSize(9);
+                    var payer = inv.Apartment?.PrimaryResident;
+                    b.Item().Text("Đại diện căn hộ").FontColor(Colors.Grey.Medium).FontSize(9);
+                    b.Item().Text(payer?.User.FullName ?? "—").Bold();
+                    b.Item().Text(payer?.User.Email ?? "").FontSize(9);
+                    b.Item().Text(payer?.User.PhoneNumber ?? "").FontSize(9);
                 });
                 row.ConstantItem(15);
                 row.RelativeItem().Background("#f3f4f7").Padding(10).Column(b =>
                 {
-                    b.Item().Text("Căn hộ thuê").FontColor(Colors.Grey.Medium).FontSize(9);
-                    b.Item().Text(inv.Lease?.Apartment?.Title ?? "—").Bold();
-                    b.Item().Text(inv.Lease?.Apartment?.UnitCode ?? "").FontSize(9);
-                    b.Item().Text(inv.Lease?.Apartment?.Address ?? "").FontSize(9);
+                    b.Item().Text("Căn hộ").FontColor(Colors.Grey.Medium).FontSize(9);
+                    b.Item().Text(inv.Apartment?.UnitCode ?? "—").Bold();
+                    b.Item().Text(inv.Apartment?.Building?.Name ?? "").FontSize(9);
+                    b.Item().Text(inv.Apartment?.Building?.Project?.Address ?? "").FontSize(9);
                 });
             });
 
             col.Item().PaddingTop(15).Text(t =>
             {
-                t.Span("Hợp đồng: ").FontColor(Colors.Grey.Medium);
-                t.Span(inv.Lease?.LeaseNumber ?? "").Bold();
-                t.Span("    Loại HĐ: ").FontColor(Colors.Grey.Medium);
-                t.Span(inv.Kind.ToString()).Bold();
+                t.Span("Loại hoá đơn: ").FontColor(Colors.Grey.Medium);
+                t.Span(inv.Kind.Vi()).Bold();
                 if (inv.BillingMonth > 0)
                 {
                     t.Span("    Kỳ: ").FontColor(Colors.Grey.Medium);
-                    t.Span($"{inv.BillingMonth / 100}/{inv.BillingMonth % 100:00}").Bold();
+                    t.Span($"{inv.BillingMonth % 100}/{inv.BillingMonth / 100}").Bold();
                 }
             });
 
@@ -142,7 +144,7 @@ public class InvoicePdfGenerator
                     h.Cell().Element(HeaderCell).AlignRight().Text("Đơn giá");
                     h.Cell().Element(HeaderCell).AlignRight().Text("Thành tiền");
                 });
-                foreach (var it in inv.Items.OrderBy(x => x.SortOrder))
+                foreach (var it in inv.Items.OrderBy(x => x.UtilityType?.Method).ThenBy(x => x.UtilityTypeId))
                 {
                     t.Cell().Element(BodyCell).Text(it.Description);
                     t.Cell().Element(BodyCell).AlignRight().Text(it.Quantity.ToString("0.##"));
@@ -173,21 +175,19 @@ public class InvoicePdfGenerator
 
                 row.RelativeItem().AlignRight().Width(260).Column(t =>
                 {
-                    t.Item().Row(r => { r.RelativeItem().Text("Tạm tính"); r.ConstantItem(110).AlignRight().Text(inv.SubTotal.ToString("N0")); });
-                    if (inv.Discount > 0) t.Item().Row(r => { r.RelativeItem().Text("Giảm giá"); r.ConstantItem(110).AlignRight().Text("-" + inv.Discount.ToString("N0")); });
-                    if (inv.Tax > 0) t.Item().Row(r => { r.RelativeItem().Text("Thuế"); r.ConstantItem(110).AlignRight().Text(inv.Tax.ToString("N0")); });
+                    t.Item().Row(r => { r.RelativeItem().Text("Tiền phí"); r.ConstantItem(110).AlignRight().Text(inv.SubTotal.ToString("N0")); });
                     if (inv.LateFee > 0) t.Item().Row(r => { r.RelativeItem().Text("Phí trễ"); r.ConstantItem(110).AlignRight().Text(inv.LateFee.ToString("N0")); });
                     t.Item().PaddingVertical(4).LineHorizontal(0.5f).LineColor(Colors.Grey.Lighten2);
                     t.Item().Row(r =>
                     {
                         r.RelativeItem().Text("TỔNG CỘNG").Bold();
-                        r.ConstantItem(110).AlignRight().Text(inv.Total.ToString("N0") + " " + inv.Currency).Bold().FontColor("#001e40");
+                        r.ConstantItem(110).AlignRight().Text(inv.Total.ToString("N0") + " đ").Bold().FontColor("#001e40");
                     });
                     t.Item().Row(r => { r.RelativeItem().Text("Đã thanh toán").FontColor(Colors.Grey.Medium); r.ConstantItem(110).AlignRight().Text(inv.AmountPaid.ToString("N0")).FontColor(Colors.Grey.Medium); });
                     t.Item().Row(r =>
                     {
                         r.RelativeItem().Text("Còn lại").Bold();
-                        r.ConstantItem(110).AlignRight().Text(inv.Balance.ToString("N0") + " " + inv.Currency).Bold().FontColor(inv.Balance > 0 ? "#dc2626" : "#16a34a");
+                        r.ConstantItem(110).AlignRight().Text(inv.Balance.ToString("N0") + " đ").Bold().FontColor(inv.Balance > 0 ? "#dc2626" : "#16a34a");
                     });
                 });
             });

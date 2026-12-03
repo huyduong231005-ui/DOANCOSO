@@ -10,11 +10,9 @@
 
 <section class="page-header">
     <div><h1>Tài chính</h1><p class="subtitle">Tổng quan doanh thu và công nợ</p></div>
-    <div class="actions">
-        <a class="btn btn-ghost" asp-action="Arrears"><span class="material-symbols-outlined">trending_down</span>Công nợ chi tiết</a>
-        <a class="btn btn-ghost" asp-action="RevenueForecast"><span class="material-symbols-outlined">timeline</span>Dự báo</a>
-    </div>
 </section>
+
+<partial name="_ReportTabs" />
 
 <section class="kpi-grid">
     <div class="kpi-card">
@@ -29,7 +27,7 @@
     <div class="kpi-card">
         <div class="kpi-label">Đã phát hành tháng này</div>
         <div class="kpi-value">@Money(Model.ThisMonthBilled)</div>
-        <div class="kpi-meta">Tỉ lệ thu: @(Model.ThisMonthBilled == 0 ? "—" : ((double)Model.ThisMonthPaid * 100 / (double)Model.ThisMonthBilled).ToString("0.#") + "%")</div>
+        <div class="kpi-meta">Đã thu @(Model.ThisMonthBilled == 0 ? "—" : ((double)Model.ThisMonthBilledCollected * 100 / (double)Model.ThisMonthBilled).ToString("0.#") + "%") số phát hành tháng này</div>
     </div>
     <div class="kpi-card">
         <div class="kpi-label">Tổng công nợ</div>
@@ -101,7 +99,7 @@
     <div class="card-header"><h2>Top khách nợ</h2></div>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Khách thuê</th><th class="num">Số hoá đơn nợ</th><th class="num">Tổng nợ</th><th></th></tr></thead>
+            <thead><tr><th>Căn</th><th class="num">Số hoá đơn nợ</th><th class="num">Tổng nợ</th><th></th></tr></thead>
             <tbody>
             @if (!Model.TopDebtors.Any())
             {
@@ -112,11 +110,11 @@
                 foreach (var d in Model.TopDebtors)
                 {
                     <tr>
-                        <td class="row-title">@d.TenantName</td>
+                        <td><span class="row-title">@d.UnitCode</span><div class="row-meta">@d.BuildingName</div></td>
                         <td class="num">@d.InvoiceCount</td>
                         <td class="num"><strong style="color:var(--admin-danger);">@Money(d.TotalBalance)</strong></td>
                         <td class="actions-cell">
-                            <a class="btn btn-ghost btn-sm" asp-controller="Invoices" asp-action="Index" asp-route-q="@d.TenantName"><span class="material-symbols-outlined">visibility</span>Xem hoá đơn</a>
+                            <a class="btn btn-ghost btn-sm" asp-controller="Invoices" asp-action="Index" asp-route-q="@d.UnitCode"><span class="material-symbols-outlined">visibility</span>Xem hoá đơn</a>
                         </td>
                     </tr>
                 }

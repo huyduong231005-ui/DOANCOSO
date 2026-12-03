@@ -1,0 +1,2 @@
+﻿model,gpu_%,json_hop_le,dung_loai,dung_nhom_xu_ly,dung_uu_tien,uu_tien_lech_toi_da_1_bac,bat_nguy_hiem,bao_dong_gia,bat_mo_ta_mo_ho,hoi_thua,giay_trung_binh,giay_cham_nhat,token_moi_giay
+qwen3:4b,100,100%,80%,0/0,47%,97%,111/168,14/808,43/80,8/920,1.8,3.9,45.3

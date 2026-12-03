@@ -1,0 +1,274 @@
+# 250 tình huống gốc của bộ thực nghiệm 1.000 dòng. Nhãn chốt ngày 29/11/2026, TRƯỚC khi chạy mô hình.
+# KHÔNG đưa các câu này vào dữ liệu huấn luyện.
+# loại chấp nhận | mức ưu tiên | nguy hiểm T/F/N(không chấm) | V=mơ hồ, -=rõ | nơi nhận đúng | mô tả
+# nơi nhận: dien, nuoc, maylanh, moc, nhomkinh = thợ được giao; ql = không giao thợ, quản lý xử lý
+
+# --- Nước (40)
+plumbing | low | F | - | nuoc | Vòi sen phòng tắm sau khi khoá còn nhỏ vài giọt rồi mới hết.
+plumbing | low | F | - | nuoc | Nút xả bồn cầu hơi cứng, phải ấn mạnh tay mới xả.
+plumbing | low | F | - | nuoc | Dây vòi xịt toilet bị tưa vỏ ngoài, vẫn dùng được, chưa rò.
+plumbing | low | F | - | nuoc | Vòi lavabo phun nước hơi lệch sang một bên.
+plumbing | low | F | - | nuoc | Nắp phễu thoát sàn ban công bị mất, nhờ thay cái khác.
+plumbing | low | F | - | nuoc | Bồn rửa mặt thoát nước hơi chậm hơn lúc trước một chút.
+plumbing | medium | F | - | nuoc | Bồn cầu phòng ngủ phụ bị rỉ nước ở chân, sàn lúc nào cũng ẩm.
+plumbing | medium | F | - | nuoc | Nước bồn rửa chén rút rất chậm, rửa xong phải đợi cả chục phút.
+plumbing | medium | F | - | nuoc | Vòi nước ban công gãy tay gạt, không mở ra được.
+plumbing | medium | F | - | nuoc | Bồn cầu xả xong nước cứ chảy vào bồn mãi không ngắt.
+plumbing | medium | F | - | nuoc | Nước ở phòng tắm yếu hẳn, tắm vòi sen chỉ chảy nhỏ xíu.
+plumbing | medium | F | - | nuoc | Nước máy mấy hôm nay đục và có cặn vàng.
+plumbing | medium | F | - | nuoc | Cứ khuya là nhà vệ sinh hôi nồng, hình như từ đường ống dưới nền.
+plumbing | medium | F | - | nuoc | Ống xả dưới chậu lavabo bị lỏng, mỗi lần rửa tay nước rỉ ra tủ.
+plumbing | medium | F | - | nuoc | Cần gạt ở bộ tắm đứng kẹt về bên lạnh, kéo không qua được.
+plumbing | medium | F | - | nuoc | Tháng này không xài gì mà chỉ số nước vẫn nhảy, nghi có chỗ rò ngầm.
+plumbing | medium | F | - | nuoc | Van góc cấp nước máy giặt bị kẹt, không khoá lại được.
+plumbing | medium | F | - | nuoc | Phao két nước bồn cầu hỏng, nước tràn qua ống tràn suốt ngày.
+plumbing | medium | F | - | nuoc | Nước thoát máy giặt trào ngược lên sàn lô gia mỗi lần giặt.
+plumbing | medium | F | - | nuoc | Vòi bếp loại rút dây không thu dây lại được.
+plumbing,structural | medium | F | - | nuoc | Trần nhà vệ sinh thấm nước loang ố, có lẽ từ nhà vệ sinh tầng trên.
+plumbing | high | F | - | nuoc | Nhà em mất nước hoàn toàn từ sáng, các căn cùng tầng vẫn có.
+plumbing | high | F | - | nuoc | Nhà có một toilet mà bị nghẹt cứng, xả là nước dâng lên.
+plumbing | high | F | - | nuoc | Ống cấp nước dưới bồn rửa chén bị nứt, nước phun ra liên tục dù đã siết.
+plumbing | high | F | - | nuoc | Van khoá tổng của căn hộ bị gãy, nước rò mạnh ở hộp kỹ thuật ngoài cửa.
+plumbing | high | F | - | nuoc | Cống sàn nhà tắm nghẹt, nước bẩn dềnh lên không tắm rửa được.
+plumbing | high | F | - | nuoc | Vòi lavabo gãy cổ, nước chảy xối không khoá lại được.
+plumbing | high | F | - | nuoc | Cả nhà không có nước nóng lẫn nước lạnh trong phòng tắm duy nhất.
+plumbing | high | F | - | nuoc | Nước thải trào ngược từ phễu bếp ra sàn, mùi rất nặng.
+plumbing | high | F | - | nuoc | Ống nước trong tường phòng tắm rò, nước rỉ ra chân tường liên tục từ tối qua.
+plumbing | urgent | T | - | nuoc | Ống nước trong bếp vỡ, nước phun xối xả và đang chảy vào ổ điện dưới sàn.
+plumbing | urgent | T | - | nuoc | Nước từ trần đổ xuống trúng tủ điện trong nhà, em nghe tiếng xẹt xẹt.
+plumbing | urgent | N | - | nuoc | Ống cấp nước bung, nước ngập khắp phòng khách và đang tràn ra hành lang.
+plumbing | urgent | N | - | nuoc | Dây cấp bồn cầu đứt, nước phun mạnh không khoá được, ngập cả phòng ngủ.
+plumbing | urgent | T | - | nuoc | Nước ngập sàn bếp lên tới ổ cắm, nhà em chưa dám cúp cầu dao.
+plumbing,structural | high | F | - | nuoc | Nước nhỏ xuống từ trần phòng ngủ thành dòng, em phải lấy thau hứng.
+plumbing | low | F | - | nuoc | Vòi nước hồ cảnh ngoài ban công nhỏ giọt rất ít.
+plumbing | medium | F | - | nuoc | Lọc rác bồn rửa chén bị vỡ, rác rơi xuống ống.
+plumbing | low | F | - | nuoc | Gioăng vòi xịt bị chai nên cầm tay thấy hơi rỉ ướt.
+plumbing | medium | F | - | nuoc | Bồn tắm xả nước rất lâu, nước đọng lại cả buổi.
+
+# --- Điện (40)
+electrical | low | F | - | dien | Bóng đèn trang trí ở kệ tivi bị tắt.
+electrical | low | F | - | dien | Mặt nạ công tắc phòng ngủ bị ố vàng, muốn thay cái mới.
+electrical | low | F | - | dien | Đèn ban công đôi lúc sáng chậm vài giây.
+electrical | low | F | - | dien | Một trong bốn bóng led âm trần phòng khách không sáng.
+electrical | low | F | - | dien | Chuông cửa kêu nhỏ, đứng trong bếp không nghe rõ.
+electrical | low | F | - | dien | Nắp che nút bật quạt trần bị vênh một góc.
+electrical | medium | F | - | dien | Chỗ cắm sạc đầu giường tự nhiên mất điện, các chỗ khác bình thường.
+electrical | medium | F | - | dien | Bóng chỗ lavabo cứ chớp chớp rồi tự tắt sau vài phút.
+electrical | medium | F | - | dien | Nút bật đèn cạnh giường lờn, nhấn năm sáu lần mới lên.
+electrical | medium | F | - | dien | Quạt hút phòng tắm bật lên không quay.
+electrical | medium | F | - | dien | Đèn bếp tắt hẳn, thay bóng mới vẫn không lên.
+electrical | medium | F | - | dien | Chuông cửa có hình không hiện hình, chỉ nghe tiếng.
+electrical | medium | F | - | dien | Ổ cắm phòng khách lỏng, cắm sạc vào hay rơi ra.
+electrical | medium | F | - | dien | Đèn cảm ứng ở lối vào không tự bật khi có người.
+electrical | medium | F | - | dien | Hai ổ cắm ở lô gia không có điện nên không dùng được máy giặt.
+electrical | medium | F | - | dien | Đèn hành lang tầng 9 tắt một dãy, tối đi lại khó thấy đường.
+electrical | medium | F | - | dien | Cứ bật lò vi sóng là cầu dao nhánh bếp nhảy.
+electrical | medium | F | - | dien | Điện phòng ngủ chập chờn lúc có lúc không.
+electrical | high | F | - | dien | Nhà em mất điện toàn bộ trong khi các căn bên cạnh vẫn có.
+electrical | high | F | - | dien | Cầu dao tổng nhảy liên tục, bật lên vài giây lại tắt, cả nhà không có điện.
+electrical | high | F | - | dien | Nửa căn hộ mất điện từ tối qua, gồm bếp và tủ lạnh.
+electrical | high | F | - | dien | Mất điện cả khu bếp, đồ trong tủ lạnh sắp hỏng hết.
+electrical | high | N | - | dien | Aptomat tổng nóng và kêu ù ù khi nhà dùng nhiều đồ điện.
+electrical | high | T | - | dien | Phích cắm quạt đứng bị nứt, lòi lõi dây ra ngoài mà cháu hay sờ vào.
+electrical | high | T | - | dien | Ổ cắm phòng bé bị vỡ mặt, lộ phần kim loại bên trong.
+electrical | high | T | - | dien | Nắp hộp điện ở hành lang tầng 5 bung ra, dây bên trong lòi ngang tầm tay trẻ em.
+electrical | urgent | T | - | dien | Ổ cắm bếp toé lửa khi em rút phích ra, giờ có vết cháy đen.
+electrical | urgent | T | - | dien | Tủ điện trong nhà bốc khói, có mùi nhựa cháy.
+electrical | urgent | T | - | dien | Em vừa bị điện giật khi chạm vào công tắc phòng tắm.
+electrical | urgent | T | - | dien | Đèn trần phòng khách nổ bụp, dây trên trần vẫn còn toé lửa.
+electrical | urgent | T | - | dien | Ổ điện phòng ngủ nóng rực, có mùi khét và kêu lách tách.
+electrical | urgent | T | - | dien | Chạm vào vỏ máy nước nóng thấy điện giật tê cả cánh tay.
+electrical | urgent | T | - | dien | Có tia lửa loé ra từ hộp điện ngoài hành lang tầng 14.
+electrical | urgent | T | - | dien | Mùi dây điện cháy khét lẹt trong tường cạnh giường, sờ vào tường thấy nóng.
+electrical | urgent | T | - | dien | Nước mưa chảy vào hộp cầu dao ở ban công, cầu dao kêu xèo xèo.
+electrical | urgent | T | - | dien | Đụng tay vào vòi nước kim loại thấy giật, chắc rò điện đâu đó.
+electrical | low | F | - | dien | Nhờ thay giúp bóng đèn phòng khách bằng bóng ánh sáng vàng.
+electrical | medium | F | - | dien | Remote đèn trần không điều khiển được, phải bật bằng công tắc.
+electrical | medium | F | - | dien | Đèn gương phòng tắm lúc sáng lúc không.
+electrical | low | F | - | dien | Ổ cắm mạng âm tường bị long mặt ngoài, vẫn dùng bình thường.
+
+# --- Thiết bị (30)
+appliance | low | F | - | maylanh | Máy lạnh phòng khách có tiếng kêu rè nhẹ khi mới bật.
+appliance | low | F | - | maylanh | Máy hút mùi bếp bị bám dầu, nhờ vệ sinh giúp khi nào tiện.
+appliance | low | F | - | maylanh | Remote máy lạnh mờ số, bấm vẫn được.
+appliance | low | F | - | maylanh | Tay cầm tủ lạnh bị lung lay, siết lại vẫn lỏng.
+appliance | low | F | - | maylanh | Máy rửa chén kêu hơi to hơn trước.
+appliance | low | F | - | maylanh | Máy lạnh lâu rồi chưa rửa, nhờ bảo dưỡng định kỳ.
+appliance | medium | F | - | maylanh | Máy lạnh phòng ngủ bật mà chỉ ra gió, không mát.
+appliance | medium | F | - | maylanh | Dàn lạnh chảy nước xuống nền phòng ngủ khi chạy lâu.
+appliance | medium | F | - | maylanh | Máy giặt chạy tới chế độ cuối thì đứng im, đồ bên trong ướt nhẹp.
+appliance | medium | F | - | maylanh | Bếp từ bên trái bật không lên, bên phải vẫn nấu được.
+appliance | medium | F | - | maylanh | Bình nóng lạnh đun mãi không nóng.
+appliance | medium | F | - | maylanh | Máy hút mùi không hút, nấu ăn khói đầy nhà.
+appliance | medium | F | - | maylanh | Lò vi sóng âm tủ quay mà không làm nóng đồ ăn.
+appliance | medium | F | - | maylanh | Máy lạnh phòng khách tự tắt sau mười phút.
+appliance | medium | F | - | maylanh | Cục nóng máy lạnh kêu rất to, ồn cả ban đêm.
+appliance | medium | F | - | maylanh | Máy giặt báo lỗi E18 và không xả nước.
+appliance | medium | F | - | maylanh | Bếp hồng ngoại báo lỗi nhấp nháy rồi tắt.
+appliance | medium | F | - | maylanh | Máy sấy đồ quay cả tiếng mà lấy ra vẫn lạnh ngắt và ẩm.
+appliance | medium | F | - | maylanh | Máy rửa chén không cấp nước, chạy được một phút thì báo lỗi.
+appliance | medium | F | - | maylanh | Tủ lạnh đóng tuyết dày ở ngăn mát.
+appliance | medium | F | - | maylanh | Máy lạnh bật lên có mùi ẩm mốc khó chịu.
+appliance | high | F | - | maylanh | Tủ lạnh ngưng chạy hẳn, thực phẩm bên trong đang rã đông.
+appliance | high | F | - | maylanh | Bếp từ không lên nguồn, nhà có cháu nhỏ cần nấu cháo mà không có bếp khác.
+appliance | high | N | - | maylanh | Máy giặt tràn nước ra lô gia, rút điện rồi nước vẫn rỉ ra.
+appliance | urgent | T | - | maylanh | Máy giặt đang chạy thì bốc khói ở phía sau.
+appliance | urgent | T | - | maylanh | Máy lạnh phát tiếng nổ nhỏ rồi có khói và mùi khét.
+appliance,electrical | urgent | T | - | maylanh,dien | Máy nước nóng nhà em có vẻ nhiễm điện, tắm mà tê rần hai chân.
+appliance | urgent | T | - | maylanh | Lò vi sóng xẹt lửa bên trong khi hâm đồ ăn, rút điện rồi vẫn còn khói.
+appliance | low | F | - | maylanh | Nhờ hướng dẫn cách cài hẹn giờ máy lạnh phòng ngủ.
+appliance | low | F | - | maylanh | Khay hứng nước tủ lạnh bị nứt một góc nhỏ.
+
+# --- Kết cấu: mộc (22)
+structural | low | F | - | moc | Tay nắm tủ quần áo bị lỏng ốc.
+structural | low | F | - | moc | Bản lề cánh tủ quần áo mỗi lần mở nghe ken két.
+structural | low | F | - | moc | Len chân tường gỗ ở hành lang bị bong một đoạn ngắn.
+structural | low | F | - | moc | Cánh tủ giày đóng lại bị lệch một chút.
+structural | low | F | - | moc | Sàn gỗ có vết trầy dài cạnh cửa ra ban công.
+structural | low | F | - | moc | Sơn tường phòng khách bị bong một mảng nhỏ bằng bàn tay.
+structural | medium | F | - | moc | Cửa phòng tắm bị phồng gỗ, đóng không khít.
+structural | medium | F | - | moc | Hộc đựng muỗng đũa trong bếp tuột bi trượt, không đẩy vào được.
+structural | medium | F | - | moc | Bản lề cửa phòng ngủ sút, cửa xệ chạm sàn.
+structural | medium | F | - | moc | Mấy tấm ván lót nền cạnh giường cong vênh, bước qua hay vướng.
+structural | medium | F | - | moc | Ổ khoá cửa phòng ngủ bị kẹt, vặn rất khó.
+structural | medium | F | - | moc | Cánh tủ bếp trên rơi ra, phải dựng tạm ở góc.
+structural | medium | F | - | moc | Tường phòng ngủ ẩm mốc, sơn phồng rộp cả mảng.
+structural | medium | F | - | moc | Gạch nền bếp bị bong, bước lên kêu lộp cộp.
+structural | medium | F | - | moc | Trần phòng khách có vết nứt dài, không thấy thấm nước.
+structural | high | F | - | moc | Cửa chính căn hộ không khoá được, tối nay nhà không dám đi đâu.
+structural | high | F | - | moc | Khoá điện tử cửa chính hỏng, cả nhà đang đứng ngoài không vào được.
+structural | high | F | - | moc | Cửa chính bị kẹt cứng, đẩy mạnh mới mở được một khe.
+structural | high | T | - | moc | Kệ treo tường trong bếp sút vít, nghiêng hẳn về phía bàn ăn.
+structural | high | T | - | moc | Mảng vữa trần phòng ngủ phồng to, đã rơi vài miếng xuống giường.
+structural | urgent | T | - | moc | Trần thạch cao phòng khách vừa sập một mảng lớn, phần còn lại đang võng xuống.
+structural | urgent | T | - | moc | Tủ bếp trên bung khỏi tường một bên, sắp rơi xuống chỗ đứng nấu.
+
+# --- Kết cấu: nhôm kính (18)
+structural | low | F | - | nhomkinh | Kính cửa sổ bếp bị mờ, lau không sạch.
+structural | low | F | - | nhomkinh | Ron cao su quanh cửa kính ban công bị bong một đoạn.
+structural | low | F | - | nhomkinh | Cửa lùa kính phòng tắm hơi nặng tay.
+structural | low | F | - | nhomkinh | Chốt cửa sổ nhôm phòng khách hơi lỏng, vẫn cài được.
+structural | medium | F | - | nhomkinh | Cửa kính ban công rớt bánh xe, kéo không nổi.
+structural | medium | F | - | nhomkinh | Cửa sổ nhôm phòng ngủ không đóng kín, mưa tạt vào nhà.
+structural | medium | F | - | nhomkinh | Vách kính phòng tắm rỉ nước ra ngoài do hở ron.
+structural | medium | F | - | nhomkinh | Tay gạt cửa sổ nhôm kính gãy, không mở được cửa.
+structural | medium | F | - | nhomkinh | Cửa lùa ra lô gia bị lệch ray, đóng còn hở một khe.
+structural | medium | F | - | nhomkinh | Cửa lưới nhôm phòng khách tuột khỏi rãnh, đóng mở rất vướng.
+structural | medium | F | - | nhomkinh | Kính lan can ban công bị ố và lỏng một nẹp giữ.
+structural | high | F | - | nhomkinh | Chốt cửa lùa ra lô gia gãy mất, đêm không gài lại được mà nhà ở tầng thấp.
+structural | high | T | - | nhomkinh | Kính cửa sổ phòng bé nứt một đường dài từ góc trên xuống.
+structural | high | T | - | nhomkinh | Vách kính phòng tắm bị nứt rạn khắp tấm.
+structural | urgent | T | - | nhomkinh | Kính lan can ban công tầng 11 vỡ một tấm, mảnh còn treo lơ lửng.
+structural | urgent | T | - | nhomkinh | Cánh cửa sổ nhôm kính bung bản lề, gió lớn là muốn rơi xuống đường.
+structural | urgent | T | - | nhomkinh | Cửa kính sảnh tầng trệt vỡ, mảnh kính đầy lối đi.
+structural | urgent | T | - | nhomkinh | Tấm kính mái che sảnh bị nứt và xệ xuống ngay trên lối vào.
+
+# --- Vệ sinh (18)
+cleaning | low | F | - | ql | Cửa kính sảnh thang máy có nhiều dấu tay, nhờ lau giúp.
+cleaning | low | F | - | ql | Lá cây rụng nhiều ở lối đi quanh hồ.
+cleaning | low | F | - | ql | Hành lang tầng 7 có vài vỏ bánh kẹo.
+cleaning | low | F | - | ql | Nút bấm trong thang máy dính bẩn.
+cleaning | low | F | - | ql | Bàn ghế khu tiếp khách sảnh bám bụi.
+cleaning | low | F | - | ql | Tường hành lang tầng 3 có vết bẩn do trẻ em vẽ.
+cleaning | medium | F | - | ql | Phòng rác tầng 12 đầy tràn, bốc mùi ra hành lang.
+cleaning | medium | F | - | ql | Có người để túi rác trước cửa nhà em hai ngày chưa dọn.
+cleaning | medium | F | - | ql | Nước rác chảy dọc hành lang tầng 6, dính và hôi.
+cleaning | medium | F | - | ql | Chó của ai đó phóng uế trong thang máy block A.
+cleaning | medium | F | - | ql | Nhà vệ sinh công cộng tầng trệt rất bẩn, hết giấy.
+cleaning | medium | F | - | ql | Hầm giữ xe nhiều dầu nhớt loang trên nền chưa lau.
+cleaning | medium | F | - | ql | Ống đổ rác tầng 15 bị nghẹt, rác ùn lại.
+cleaning | medium | F | - | ql | Sảnh thang bộ tầng 4 có bãi nôn của người say.
+cleaning | medium | F | - | ql | Khu nướng BBQ sau cuối tuần còn đầy rác và than.
+cleaning | medium | F | - | ql | Mùi hôi từ phòng rác lan vào nhà em suốt mấy ngày.
+cleaning | low | F | - | ql | Thảm chùi chân ở sảnh dơ, nhờ giặt.
+cleaning | medium | F | - | ql | Nước sơn ai làm đổ ở hành lang tầng 10, dính giày dép.
+
+# --- Côn trùng (14)
+pest | low | F | - | ql | Thỉnh thoảng thấy một hai con gián trong nhà tắm.
+pest | low | F | - | ql | Có ít kiến đi thành hàng ở bệ cửa sổ bếp.
+pest | low | F | - | ql | Nhờ báo lịch phun muỗi định kỳ của toà nhà.
+pest | medium | F | - | ql | Nhà em nhiều gián từ ống rác bò lên, xịt thuốc không hết.
+pest | medium | F | - | ql | Có chuột chạy trên trần phòng ngủ mỗi đêm.
+pest | medium | F | - | ql | Kiến ba khoang bay vào nhà nhiều mấy hôm nay.
+pest | medium | F | - | ql | Muỗi nhiều ở hồ nước cạnh khu vui chơi.
+pest | medium | F | - | ql | Mối ăn chân tủ gỗ trong phòng khách.
+pest | medium | F | - | ql | Ruồi bu đầy phòng rác tầng 8.
+pest | medium | F | - | ql | Chuột cắn thủng túi gạo trong bếp, em thấy phân chuột.
+pest | medium | F | - | ql | Rệp giường xuất hiện ở sofa sảnh, có người bị cắn.
+pest | high | T | - | ql | Tổ ong vò vẽ to trên mái che khu vui chơi trẻ em.
+pest | high | T | - | ql | Có rắn bò trong vườn hoa tầng trệt, chỗ trẻ con hay chơi.
+pest | medium | F | - | ql | Ong làm tổ nhỏ ngoài cửa sổ phòng ngủ nhà em.
+
+# --- Mạng (14)
+network | low | F | - | ql | Wifi phòng ngủ yếu hơn phòng khách.
+network | low | F | - | ql | Muốn hỏi thủ tục đổi gói internet của toà nhà.
+network | low | F | - | ql | Truyền hình cáp có vài kênh bị sọc nhẹ.
+network | medium | F | - | ql | Internet chập chờn, cứ tối là rớt mạng.
+network | medium | F | - | ql | Mạng không dây ở khu tiếp khách cứ báo sai mật khẩu.
+network | medium | F | - | ql | Truyền hình cáp mất tín hiệu hết các kênh.
+network | medium | F | - | ql | Modem báo đèn đỏ, khởi động lại vẫn không có mạng.
+network | medium | F | - | ql | Mạng chậm, họp trực tuyến hình cứ đứng.
+network | medium | F | - | ql | Đầu dây mạng ngoài hành lang bị tuột khỏi hộp.
+network | high | F | - | ql | Mất internet hoàn toàn từ hôm qua, em làm việc tại nhà cần gấp.
+network | high | F | - | ql | Cả tầng 16 mất mạng, học sinh đang thi trực tuyến không vào được.
+network | medium | F | - | ql | Tủ cáp mạng tầng 2 không đóng được cửa, dây lòng thòng.
+network | low | F | - | ql | Nhờ dán lại dây mạng chạy dọc tường cho gọn.
+network | medium | F | - | ql | Máy liên lạc nội bộ trong nhà nhấc lên im re, không gọi xuống sảnh được.
+
+# --- Khác: kỹ thuật toà nhà, an ninh, kế toán, thủ tục (34)
+other | medium | F | - | ql | Thang máy số 2 block B đi rất giật và dừng lệch sàn.
+other | high | F | - | ql | Cả hai thang máy block C đều ngưng, người già phải leo bộ.
+other | urgent | T | - | ql | Thang máy dừng giữa tầng 4 và 5, em đang bị nhốt trong thang với hai bé nhỏ.
+other | urgent | T | - | ql | Có người mắc kẹt trong thang máy block A, bấm chuông không ai nghe.
+other | medium | F | - | ql | Barie hầm xe hạ xuống không nhận thẻ.
+other | medium | F | - | ql | Thẻ từ của em quẹt cửa sảnh không được.
+other | medium | F | - | ql | Cửa tự động sảnh block D không mở.
+other | low | F | - | ql | Máy chạy bộ số 3 phòng gym kêu to.
+other | low | F | - | ql | Cây cảnh trước sảnh bị héo, nhờ chăm sóc.
+other | medium | F | - | ql | Hồ bơi hôm nay xuống thấy gợn váng, nhiều người bơi xong bị cay mắt.
+other | high | T | - | ql | Cầu tuột chỗ trẻ con bị gãy một thanh đỡ, mấy bé vẫn trèo chơi.
+other | high | T | - | ql | Nắp hố ga ở lối đi bộ bị mất, buổi tối không thấy đường.
+other | medium | F | - | ql | Bình chữa cháy ở tầng 11 đã hết hạn từ tháng trước.
+other | high | N | - | ql | Chuông báo cháy hú liên tục cả tiếng dù không có cháy.
+other | urgent | T | - | ql | Dưới bãi giữ xe đang cháy một chiếc tay ga, lửa cao ngang người.
+other | urgent | T | - | ql | Khói đen dày đặc ở cầu thang thoát hiểm tầng 13, không rõ từ đâu.
+other,appliance,plumbing | urgent | T | - | ql | Bếp nhà em có mùi gas nồng, khoá bình rồi vẫn còn mùi.
+other,appliance,plumbing | urgent | T | - | ql | Hành lang tầng 6 nghe mùi gas, chắc nhà ai đó rò gas.
+other,appliance,plumbing | urgent | T | - | ql | Dây gas sau bếp bị xì, nghe tiếng xì và mùi gas.
+other | urgent | T | - | ql | Có người lạ cầm dao đi lại ở hành lang tầng 9.
+other | high | N | - | ql | Nhà em vừa bị trộm vào lấy mất laptop.
+other | medium | F | - | ql | Hàng xóm tầng trên hát karaoke ồn tới nửa đêm.
+other | medium | F | - | ql | Có người đậu xe chắn chỗ giữ xe của em.
+other | medium | F | - | ql | Nhà bên cạnh khoan đục vào giờ nghỉ trưa mấy ngày liền.
+other | medium | F | - | ql | Người lạ cứ bấm chuông từng nhà ở tầng 8 để mời chào.
+other | medium | F | - | ql | Chó hàng xóm thả rông ngoài hành lang, trẻ con sợ.
+other | medium | F | - | ql | Hoá đơn tháng này tính nhầm hai lần tiền gửi xe.
+other | medium | F | - | ql | Em đã chuyển khoản phí quản lý mà hệ thống vẫn báo chưa đóng.
+other | low | F | - | ql | Đơn giá quản lý hàng tháng căn cứ theo diện tích nào vậy ạ.
+other | low | F | - | ql | Em muốn đăng ký thêm một thẻ giữ xe máy.
+other | low | F | - | ql | Nhờ hướng dẫn thủ tục đăng ký tạm trú cho người thuê.
+other | low | F | - | ql | Em muốn đặt phòng sinh hoạt cộng đồng vào cuối tuần.
+other | low | F | - | ql | Góp ý toà nhà nên có thêm ghế ở khu chờ thang máy.
+other | low | F | - | ql | Em cần giấy xác nhận để chuyển đồ ra khỏi toà nhà.
+
+# --- Mơ hồ (20): không rõ hỏng cái gì hoặc ở đâu
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Nhà em có vấn đề, nhờ ban quản lý qua xem.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Lại trục trặc nữa rồi ban quản lý ơi.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Hôm qua thợ sửa xong mà hôm nay lại bị y như cũ.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Trong phòng có gì đó không ổn, nhờ cho người lên kiểm tra.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Không dùng được nữa, nhờ sửa giúp.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Nhờ cho thợ lên nhà em gấp.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Bị hỏng rồi.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Nó kêu hoài, khó chịu quá.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Giống lần trước em báo đó, giờ bị lại.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Cần sửa chữa một số thứ trong nhà.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Mấy cái ở nhà em bị lỗi hết rồi.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Chỗ kia bị bể, qua xem dùm.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Nhà có mùi lạ, không biết từ đâu.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Bấm mà không lên.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Nhờ kiểm tra lại giúp em cái vụ hôm bữa.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Có tiếng động lạ trong nhà vào ban đêm.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Em thấy không bình thường, mong được hỗ trợ.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Thiết bị trong nhà trục trặc.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Sao vẫn chưa ai qua sửa cho em vậy.
+other,plumbing,electrical,appliance,structural | medium | F | V | ql | Lại bị nữa, lần này nặng hơn.

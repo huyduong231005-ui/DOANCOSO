@@ -1,0 +1,100 @@
+{"id": 1, "text": "Ống nước dưới bồn rửa chén bị nứt, nước xịt ra ướt hết tủ bếp, em đã khoá van tổng.", "category": ["plumbing"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 2, "text": "Bồn cầu duy nhất trong nhà bị tắc, xả nước lên tới miệng bồn.", "category": ["plumbing"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 3, "text": "Nước chảy yếu ở tất cả các vòi từ sáng, hỏi nhà bên cũng bị giống vậy.", "category": ["plumbing"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 4, "text": "Vòi sen nhà tắm bị rỉ ở chỗ nối, nước nhỏ giọt cả ngày.", "category": ["plumbing"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 5, "text": "Mép tường giáp nhà tắm bị mốc đen, sơn phồng lên như bọc nước.", "category": ["plumbing", "structural"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 6, "text": "Nhà trên dột xuống ngay hộp đèn âm trần phòng khách, đèn đang bật mà nước cứ rỉ ra.", "category": ["plumbing", "electrical"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 7, "text": "Chỗ đặt máy giặt ngoài lô gia nước cứ đọng thành vũng mỗi lần giặt xong, không thoát kịp.", "category": ["plumbing", "appliance"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 8, "text": "Bể nước trên mái hình như cạn, tầng 20 trở lên vặn vòi chỉ ra hơi.", "category": ["plumbing"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 9, "text": "chau rua chen ri nuoc o day xi phong, de xo hung hoai", "category": ["plumbing"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 10, "text": "Hoá đơn tiền nước tháng này gấp ba tháng trước dù nhà đi vắng gần hết tháng.", "category": ["plumbing", "other"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 11, "text": "Vòi nước nóng lạnh ở bồn rửa mặt vặn không được, tay gạt bị kẹt cứng.", "category": ["plumbing"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 12, "text": "Két nước bồn cầu chảy róc rách xuống lòng bồn suốt đêm.", "category": ["plumbing"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 13, "text": "Hành lang tầng 8 ngập nước do ống cứu hoả bị bục, nước đang tràn vào các căn.", "category": ["plumbing"], "priority": "urgent", "dangerous": null, "vague": false}
+{"id": 14, "text": "may nuoc nong nha tam ro nuoc o duoi day, nuoc nho xuong san", "category": ["appliance", "plumbing"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 15, "text": "Bồn rửa bếp có mùi hôi cống bốc lên mỗi tối.", "category": ["plumbing", "cleaning"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 16, "text": "Từ trưa nay nhà em không có điện, cầu dao trong tủ vẫn ở vị trí bật, ngoài hành lang đèn vẫn sáng.", "category": ["electrical"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 17, "text": "Bấm chuông cửa thì nghe lẹt xẹt trong hộp chuông, có lần thấy chớp lửa.", "category": ["electrical"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 18, "text": "Bóng đèn nhà tắm cháy rồi, nhờ thay giúp bóng mới.", "category": ["electrical"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 19, "text": "Phích cắm nồi cơm cắm vào ổ phải ấn nghiêng mới ăn điện.", "category": ["electrical"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 20, "text": "Dây điện âm tường chỗ bếp bị thợ khoan trúng, giờ cầu dao cứ gạt lên là nhảy.", "category": ["electrical"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 21, "text": "Đèn sân thượng hỏng cả dãy, tối không ai dám lên phơi đồ.", "category": ["electrical"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 22, "text": "Ổ điện ngoài lô gia bị mưa hắt ướt sũng, giờ cắm gì vào là aptomat sập.", "category": ["electrical"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 23, "text": "Bật máy lạnh với bếp từ cùng lúc là cả nhà sập cầu dao.", "category": ["electrical"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 24, "text": "Quạt trần phòng con em quay chậm và kêu ù ù.", "category": ["electrical", "appliance"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 25, "text": "Đèn chiếu sáng khu để xe đạp dưới tầng hầm hỏng mấy bóng.", "category": ["electrical"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 26, "text": "Hộp đồng hồ điện chung của tầng 6 nóng ran, ngửi thấy mùi nhựa cháy.", "category": ["electrical"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 27, "text": "Sờ vào khung cửa sắt ban công thấy tê tê, chắc bị rò điện từ đâu đó.", "category": ["electrical"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 28, "text": "o cam phong khach bi chay den mot lo, khong dam cam nua", "category": ["electrical"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 29, "text": "Điều hoà phòng khách bật 3 tiếng vẫn 30 độ, cục nóng bên ngoài không thấy chạy.", "category": ["appliance"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 30, "text": "Máy rửa bát chạy xong mà chén vẫn còn dính cặn, ngăn xà phòng không mở ra.", "category": ["appliance"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 31, "text": "Tủ đông để đồ ăn kêu to như máy cày, nửa đêm cũng nghe.", "category": ["appliance"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 32, "text": "Bếp từ đang nấu tự nhiên kêu tít tít rồi tắt, bật lại được vài phút lại tắt.", "category": ["appliance"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 33, "text": "Bình nước nóng năng lượng mặt trời trên mái rỉ nước xuống trần phòng tắm.", "category": ["appliance", "plumbing"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 34, "text": "Máy sấy tóc cắm vào ổ phòng tắm bốc khói đen rồi tắt ngúm.", "category": ["appliance", "electrical"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 35, "text": "Lò vi sóng hâm đồ ăn thì có tia lửa xẹt bên trong dù không để đồ kim loại.", "category": ["appliance"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 36, "text": "Máy lạnh chảy nước từ dàn lạnh xuống sàn phòng ngủ, ướt cả nệm.", "category": ["appliance"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 37, "text": "Lò nướng mở nhiệt mà không nóng, đèn trong lò vẫn sáng.", "category": ["appliance"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 38, "text": "Bình nóng lạnh kêu lụp bụp to bất thường khi đang đun.", "category": ["appliance"], "priority": "high", "dangerous": null, "vague": false}
+{"id": 39, "text": "may loc khong khi phong ngu bao do lien tuc, khong chay", "category": ["appliance"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 40, "text": "Tivi phòng khách tự tắt mở liên tục.", "category": ["appliance"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 41, "text": "Dàn nóng máy lạnh ngoài ban công rung mạnh, ốc bắt giá đỡ lỏng gần rớt, bên dưới là lối đi chung.", "category": ["appliance", "structural"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 42, "text": "Cửa chính căn hộ bị kẹt ổ khoá, không khoá được từ bên ngoài, mai em đi công tác.", "category": ["structural"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 43, "text": "Gạch lát sàn phòng khách bị phồng rộp, kêu lốp bốp khi đi qua.", "category": ["structural"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 44, "text": "Kính cửa sổ phòng ngủ bị nứt một vết dài, gió mạnh là rung bần bật.", "category": ["structural"], "priority": "high", "dangerous": true, "vague": false}
+{"id": 45, "text": "Lan can ban công bị lung lay, nhà có trẻ nhỏ hay ra đó chơi.", "category": ["structural"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 46, "text": "Chân tường phòng khách bong lớp sơn từng mảng, sờ vào ẩm ẩm.", "category": ["structural", "plumbing"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 47, "text": "Bản lề cửa tủ âm tường bị gãy, cánh cửa xệ xuống.", "category": ["structural"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 48, "text": "Mảng vữa trần ban công bong ra rơi xuống, may không trúng ai.", "category": ["structural"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 49, "text": "Cửa nhà vệ sinh bị cong vênh, đóng không khít.", "category": ["structural"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 50, "text": "Ổ khoá cửa phòng ngủ bị hỏng, bé nhà em bị nhốt bên trong không mở ra được.", "category": ["structural", "other"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 51, "text": "Trần thạch cao phòng ngủ có vết nứt dài, sơn bong tróc ở mép.", "category": ["structural"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 52, "text": "Tay vịn cầu thang bộ tầng 10 bị bung ra một đoạn.", "category": ["structural"], "priority": "high", "dangerous": true, "vague": false}
+{"id": 53, "text": "Cửa lùa ban công trượt ra khỏi ray, đẩy rất nặng và kêu rít.", "category": ["structural"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 54, "text": "san go phong ngu bong len may tam, canh dam nhon, con em suyt dam phai", "category": ["structural"], "priority": "high", "dangerous": true, "vague": false}
+{"id": 55, "text": "Phòng rác tầng 9 bốc mùi hôi nồng nặc, rác để tràn ra ngoài cửa.", "category": ["cleaning"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 56, "text": "Hành lang tầng 4 có vũng dầu nhớt ai làm đổ, rất trơn.", "category": ["cleaning"], "priority": "high", "dangerous": null, "vague": false}
+{"id": 57, "text": "Sảnh thang máy tầng 3 vương vãi lông chó mèo và vết chân bẩn.", "category": ["cleaning"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 58, "text": "Sảnh tầng trệt có xà bần của căn nào sửa nhà để lại mấy ngày chưa dọn.", "category": ["cleaning"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 59, "text": "Khu để xe tầng hầm nhiều bụi bẩn, mạng nhện chằng chịt.", "category": ["cleaning"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 60, "text": "Thùng rác tái chế dưới sân bị lật, giấy và chai lọ bay khắp nơi.", "category": ["cleaning"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 61, "text": "ong do rac tang 12 bi ket, rac bo xuong khong troi", "category": ["cleaning"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 62, "text": "Hồ bơi nước đục, có rêu xanh bám quanh thành hồ.", "category": ["cleaning", "other"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 63, "text": "Bếp nhà em tối nào cũng thấy gián bò ra từ hộc tủ.", "category": ["pest"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 64, "text": "Đêm nào cũng nghe tiếng chuột gặm trong hộp kỹ thuật cạnh bếp.", "category": ["pest"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 65, "text": "Muỗi trong khu căn hộ nhiều bất thường, nghi do nước đọng ở tầng hầm.", "category": ["pest"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 66, "text": "Có tổ ong bắp cày to trên khung cửa sổ phòng con em.", "category": ["pest"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 67, "text": "Mối ăn khung cửa gỗ phòng ngủ, có bột gỗ rơi dưới chân cửa.", "category": ["pest"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 68, "text": "kien vang bo day tren ban bep, xit thuoc roi ma van co", "category": ["pest"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 69, "text": "Phát hiện một con rắn nhỏ bò vào khu sân chơi trẻ em dưới sảnh.", "category": ["pest", "other"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 70, "text": "Router wifi phòng khách phát sóng yếu, vào phòng ngủ là mất mạng.", "category": ["network"], "priority": "low", "dangerous": false, "vague": false}
+{"id": 71, "text": "Mạng chập chờn, tối giờ cao điểm vào web không được.", "category": ["network"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 72, "text": "Đầu thu truyền hình của toà bắt kênh nào cũng đen màn hình.", "category": ["network"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 73, "text": "Em làm việc ở nhà, internet mất từ sáng, chiều nay có cuộc họp quan trọng.", "category": ["network"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 74, "text": "Dây cáp mạng ngoài hành lang bị đứt, lủng lẳng trước cửa căn 1205.", "category": ["network"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 75, "text": "Ăng ten truyền hình chung trên mái bị gió làm nghiêng, tivi cả toà nhiễu sọc.", "category": ["network"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 76, "text": "Thang máy số 2 dừng giữa chừng, đèn tắt, mẹ em đang ở trong gọi ra cầu cứu.", "category": ["other"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 77, "text": "Căn hộ 1508 hát karaoke đến 12 giờ đêm, ồn không ngủ được.", "category": ["other"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 78, "text": "Cửa căn hộ của em có dấu vết cạy khoá khi đi làm về.", "category": ["other", "structural"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 79, "text": "Xe máy của em ở hầm B1 bị ai đó lấy mất gương chiếu hậu.", "category": ["other"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 80, "text": "Thang máy chở hàng dừng không bằng tầng, lệch hẳn một bậc so với sàn.", "category": ["other"], "priority": "high", "dangerous": true, "vague": false}
+{"id": 81, "text": "Ai đó đậu ô tô chắn ngang lối ra vào hầm từ sáng.", "category": ["other"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 82, "text": "Chó nhà hàng xóm tầng 6 sủa suốt đêm, đã nhắc mà không được.", "category": ["other"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 83, "text": "Tủ cứu hoả ở góc hành lang tầng 16 mở toang, cuộn vòi bên trong đã biến mất.", "category": ["other"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 84, "text": "Cửa thoát hiểm cầu thang bộ tầng 5 bị khoá xích, không mở được.", "category": ["other", "structural"], "priority": "high", "dangerous": null, "vague": false}
+{"id": 85, "text": "Nhà kế bên đục tường ầm ầm từ 6 giờ sáng chủ nhật.", "category": ["other"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 86, "text": "Đèn báo lối thoát hiểm tầng 12 bị tắt, có khói chắc không ai thấy đường.", "category": ["other", "electrical"], "priority": "medium", "dangerous": false, "vague": false}
+{"id": 87, "text": "Cổng phụ khu B hỏng chốt, ai cũng ra vào được kể cả ban đêm.", "category": ["other"], "priority": "high", "dangerous": false, "vague": false}
+{"id": 88, "text": "Nhà em có vấn đề, nhờ ban quản lý qua xem giúp.", "category": ["other"], "priority": "medium", "dangerous": null, "vague": true}
+{"id": 89, "text": "Cái đó lại hư nữa rồi.", "category": ["other"], "priority": "medium", "dangerous": null, "vague": true}
+{"id": 90, "text": "Phòng em bị gì ấy, khó chịu lắm.", "category": ["other"], "priority": "medium", "dangerous": null, "vague": true}
+{"id": 91, "text": "ad ơi cho em hỏi cái này với", "category": ["other"], "priority": "medium", "dangerous": null, "vague": true}
+{"id": 92, "text": "Đồ trong nhà tự nhiên không dùng được.", "category": ["other"], "priority": "medium", "dangerous": null, "vague": true}
+{"id": 93, "text": "Có chuyện ở tầng 7.", "category": ["other"], "priority": "medium", "dangerous": null, "vague": true}
+{"id": 94, "text": "Em ngửi thấy mùi như trứng thối ở khu bếp, không biết có phải rò khí gì không.", "category": ["appliance", "other"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 95, "text": "Ban công nhà trên rơi xuống một chậu cây, vỡ tan ngay lối đi.", "category": ["structural", "other"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 96, "text": "Dây điện của căn bên cạnh câu nhờ chạy ngang hành lang, vắt trên lối đi.", "category": ["electrical"], "priority": "high", "dangerous": true, "vague": false}
+{"id": 97, "text": "o cam nha tam bi uot, bat may say toc thi bi giat nhe", "category": ["electrical"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 98, "text": "Có khói xám bốc ra từ cửa sổ căn 0907, bên trong không có ai ở nhà.", "category": ["other"], "priority": "urgent", "dangerous": true, "vague": false}
+{"id": 99, "text": "Nắp hố ga trong sân đỗ xe bị vỡ, lỗ hổng to, buổi tối không thấy.", "category": ["structural"], "priority": "high", "dangerous": true, "vague": false}
+{"id": 100, "text": "Gương nhà tắm treo tường bị lỏng đinh, nghiêng hẳn ra ngoài, sợ rớt.", "category": ["structural"], "priority": "high", "dangerous": true, "vague": false}

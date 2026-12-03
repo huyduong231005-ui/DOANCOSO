@@ -1,0 +1,1 @@
+FROM ./qwen3-suco6.Q4_K_M.gguf

@@ -172,7 +172,7 @@ public class MaintenanceController : TenantBaseController
         MaintenancePriority priority, MaintenanceTriage? triage)
     {
         var (byModel, raised) = MaintenanceTriageService.Apply(category, priority, triage);
-        return HazardRules.Apply(byModel, raised, category, HazardRules.Detect(description), triage != null);
+        return HazardRules.Apply(byModel, raised, category, HazardRules.Detect(description));
     }
 
     /// <summary>Câu hỏi đang chờ cư dân trả lời; null khi đã giao thợ, đã xử lý hoặc sự cố nguy hiểm cần quản lý ngay.</summary>

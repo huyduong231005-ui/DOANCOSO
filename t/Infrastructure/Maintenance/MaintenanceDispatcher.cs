@@ -253,7 +253,7 @@ public class MaintenanceDispatcher
     {
         var reporter = req.Reporter;
         var phone = reporter?.PhoneNumber;
-        var danger = triage?.IsDangerous == true
+        var danger = triage?.IsDangerous == true || HazardRules.Detect(req.Description) != Hazard.None
             ? "<p><strong>Cảnh báo: sự cố có nguy cơ gây mất an toàn.</strong></p>" : "";
         return $@"
 <p>Yêu cầu <strong>{E(req.RequestNumber)}</strong> · {E(req.Category.Vi())} · Ưu tiên: <strong>{E(req.Priority.Vi())}</strong></p>

@@ -85,3 +85,12 @@ docs/baocao/staruml/_work/
 docs/baocao/staruml/_work_v2/
 __pycache__/
 docs/baocao/_ban_dung_gan_nhat.txt
+
+## Mô hình và môi trường train (vài GB) - giữ trên máy, không đưa lên git
+ml/.venv-train/
+*.gguf
+ml/train/may_suco6/
+## Phản ánh thô còn tên người: chỉ đưa bản đã che ở docs/du-lieu-ai
+ml/thuc_te/*.jsonl
+ml/thuc_te/mo_hinh_goc/
+ml/results_suco6/that_500/

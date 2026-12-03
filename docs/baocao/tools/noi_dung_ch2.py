@@ -68,6 +68,15 @@ def blocks():
     ], [4.4, 3.6, 3.6])
     p("Bảng kỹ thuật của ASP.NET Identity (claim, token, đăng nhập ngoài) không mang thông tin nghiệp vụ nên không "
       "đưa vào phân tích.")
+    p("NguoiDung và CuTru trả lời hai câu hỏi khác nhau. NguoiDung cho biết người này là ai: họ tên, email, điện thoại, "
+      "tài khoản; mỗi người một dòng, kể cả thợ và quản lý không ở căn nào. CuTru cho biết người đó ở căn nào, từ ngày nào "
+      "đến ngày nào, là chủ hộ, người thuê hay thành viên; mỗi lần ở một dòng. Một người có thể ở nhiều căn hoặc chuyển đi "
+      "rồi quay lại, một căn có nhiều người, nên NguoiDung 1 – n CuTru và CanHo 1 – n CuTru. Hai bảng chỉ chung khoá "
+      "NguoiDungId, không lặp thông tin nào.")
+    p("Nếu gộp CuTru vào NguoiDung thì người có hai căn bị ghi lại họ tên, email hai lần, tài khoản của thợ có các cột rỗng, và "
+      "chuyển căn là mất lần ở cũ. Nếu bỏ CuTru thì không biết ai được báo sự cố cho căn nào (BR-SC-01). VaiTro cũng không "
+      "thay được CuTru: vai trò cho biết tài khoản được làm gì, cư trú cho biết làm trên căn nào. CSDL thử có 748 dòng cư trú "
+      "nhưng mới 4 tài khoản cư dân kích hoạt và có vai trò; 7 tài khoản nhân viên có vai trò mà không có cư trú.")
     p("Phân hệ thu phí có sáu bảng, mỗi bảng do một người ghi vào một thời điểm và giữ một loại thông tin (Bảng 2.2). "
       "Tên và đơn giá của mọi khoản thu chỉ nằm ở LoaiDichVu; các bảng khác chỉ trỏ tới loại dịch vụ.")
     T("Bảng 2.2. Vai trò của các bảng thu phí", ["Bảng", "Ai ghi, khi nào", "Lưu gì", "Không lưu"], [
@@ -81,6 +90,10 @@ def blocks():
          "Tên dịch vụ, nguồn số liệu"],
         ["ThanhToan", "Cư dân gửi, quản lý duyệt hoặc thu trực tiếp", "Mỗi lần nộp tiền, hoàn tiền", "–"],
     ], [2.6, 3.2, 3.6, 2.0])
+    p("Ba bảng LoaiDichVu, DangKyDichVu, ChiSoDichVu có khoá khác nhau: dịch vụ; căn và dịch vụ; căn, dịch vụ và kỳ. Suy "
+      "ngược từng bảng thì không bảng nào tính được từ hai bảng kia: bỏ LoaiDichVu thì tên và đơn giá lặp lại ở mọi căn; bỏ "
+      "DangKyDichVu thì không biết căn gửi mấy xe; bỏ ChiSoDichVu thì không biết căn dùng bao nhiêu điện, nước từng tháng. Mỗi "
+      "dịch vụ của căn chỉ nằm ở một trong hai bảng sau (LB16); CSDL thử không có cặp căn – dịch vụ nào chung.")
     p("Số lượng của mỗi dòng hoá đơn lấy theo cách tính của dịch vụ: diện tích căn với phí quản lý, chỉ số mới trừ "
       "chỉ số cũ với điện nước, số đăng ký với gửi xe, một lần với sửa chữa. Số lượng và đơn giá được chép vào dòng lúc "
       "lập, vì hoá đơn đã phát hành phải giữ nguyên khi bảng giá, diện tích hay đăng ký thay đổi về sau.")
@@ -93,7 +106,7 @@ def blocks():
       "Để ERD vừa một hình, mỗi thực thể chỉ ghi khoá và các thuộc tính chính.")
     B.append(("fig", "Hình 2.1. ERD toàn hệ thống", IMG / (sd.erd_tong()["name"] + ".png")))
     p("Một số bản số cần lưu ý. Yêu cầu có ít nhất một dòng lịch sử, hoá đơn gồm ít nhất một "
-      "dịch vụ, người dùng có ít nhất một vai trò. Một yêu cầu xảy ra tại một căn hoặc ở khu vực chung của một toà, "
+      "dịch vụ. Tài khoản cư dân chưa kích hoạt thì chưa có vai trò nên người dùng đóng vai (0,n). Một yêu cầu xảy ra tại một căn hoặc ở khu vực chung của một toà, "
       "không đồng thời cả hai. Chi tiết hoá đơn là mối kết hợp “gồm dịch vụ” giữa HOA_DON và LOAI_DICH_VU: mỗi hoá "
       "đơn có mỗi dịch vụ nhiều nhất một dòng, với số lượng, đơn giá và thành tiền là thuộc tính của mối kết hợp. "
       "Một dòng nhật ký do nhiều nhất một người dùng thao tác, vì tác vụ nền cũng ghi nhật ký; nhật ký chỉ ghi tên bảng "
@@ -247,9 +260,9 @@ LB = [  # (mã, bối cảnh, nội dung, biểu diễn, cách đảm bảo, [(q
     ("LB14", "CuTru, NguoiDung", "Cư trú chỉ hiện trên cổng cư dân khi người đó đã xác nhận qua thư mời.",
      "Căn hiện trên cổng của u ⇔ ∃c ∈ CuTru: c.NguoiDungId = u ∧ c.NgayXacNhan ≠ NULL ∧ c.NgayChuyenDi = NULL",
      "Ứng dụng, mã mời ký số hạn 14 ngày", [("CuTru", "+", "–", "+ (NgayXacNhan)")]),
-    ("LB15", "NguoiDung, NguoiDung_VaiTro", "Mỗi tài khoản có ít nhất một vai trò.",
-     "∀u ∈ NguoiDung: ∃v ∈ NguoiDung_VaiTro: v.NguoiDungId = u.NguoiDungId", "Ứng dụng",
-     [("NguoiDung", "+", "–", "–"), ("NguoiDung_VaiTro", "–", "+", "+")]),
+    ("LB15", "NguoiDung, NguoiDung_VaiTro", "Tài khoản đã kích hoạt (đã đặt mật khẩu) có ít nhất một vai trò.",
+     "∀u ∈ NguoiDung: u.MatKhauBam ≠ NULL ⇒ ∃v ∈ NguoiDung_VaiTro: v.NguoiDungId = u.NguoiDungId", "Ứng dụng",
+     [("NguoiDung", "+", "–", "+ (MatKhauBam)"), ("NguoiDung_VaiTro", "–", "+", "+")]),
     ("LB16", "ChiSoDichVu, DangKyDichVu, LoaiDichVu", "Chỉ ghi chỉ số cho dịch vụ tính theo chỉ số; căn chỉ đăng ký "
      "dịch vụ tính theo đăng ký.", "∀s ∈ ChiSoDichVu: loại của s có CachTinh = theo chỉ số ∧ ∀k ∈ DangKyDichVu: loại "
      "của k có CachTinh = theo đăng ký", "Ứng dụng",

@@ -298,3 +298,58 @@ ngoại nối hai bảng.
   khẩn cấp hiện việc nên làm ngay.
 - Đã xử lý quá 3 ngày không phản hồi thì hệ thống đóng (BR-SC-15). Không đổi CSDL.
 - Sửa lỗi: dòng cảnh báo quá hạn hiện với cư dân thành "Đã phân công kỹ thuật viên"; mô tả quá 2000 ký tự bị lỗi máy chủ.
+
+## Bộ thực nghiệm 1.000 dòng cho chức năng sự cố (29/11/2026)
+
+- `ml/thuc_nghiem`: 250 tình huống × 4 cách viết, nhãn chốt trước khi chạy, không giống dữ liệu dạy quá 60%.
+- Chạy qua ứng dụng thật (có AI, tắt AI) trên bản sao CSDL và mô hình gốc làm đối chứng; kết quả ở
+  `docs/kiem-thu/ThucNghiem_SuCo_1000.xlsx` và Bảng 4.10. Bảng đối chiếu yêu cầu thành Bảng 4.11.
+- Nhãn cần nhóm rà lại (trang "Rà nhãn 250 tình huống"); nếu sửa nhãn thì chạy lại `cham_diem.py`, ghi rõ đã sửa sau khi chạy.
+
+## Phản ánh thật của người dân (30/11/2026)
+
+- `ml/thuc_te`: 1.559 bài từ cổng Phản ánh hiện trường Huế (công khai), có dùng AI hỗ trợ tìm kiếm và gắn nhãn; nhãn chốt trước khi
+  xem kết quả mô hình. Số trong báo cáo ghi "trùng với nhãn" cho đến khi người trong nhóm rà xong.
+- Bảng 4.11 (cả bộ và 340 bài gần chung cư); bảng đối chiếu yêu cầu thành Bảng 4.12; FR-05 thêm số phản ánh thật.
+- Điểm cần nói thẳng khi bảo vệ: trên cả bộ, suco5 trùng loại ít hơn mô hình gốc (70,8% so với 73,0%) vì đèn đường.
+- Rà nhãn: `docs/kiem-thu/RaNhan_PhanAnh_Hue_v2.xlsx`; rà xong chạy `ra_nhan.py nhap`, `cap_nhat_nhan.py`, `cham_thuc_te.py`, rồi dựng lại báo cáo.
+- Bộ 1.000 dòng do nhóm tạo phải gọi là bộ thử tự xây dựng, không gọi là dữ liệu thật.
+- File `.jsonl` trong `ml/thuc_te` còn sót vài tên người; che trước khi đẩy lên GitHub.
+- File Word hiện hành là `Downloads/BaoCao_DACN.docx` (đổi tên từ `_Tuan1-6_sua_v2`), công cụ đã trỏ theo tên này.
+- 01/12/2026: nhóm xác nhận đã đọc lướt 100 câu đầu trang Rà nhãn, không thấy sai; AI điền hộ, ghi rõ ở cột Ghi chú. Báo cáo ghi đúng như vậy,
+  không ghi đã rà cả 1.559 câu và không gọi là độ chính xác. Trang tự gắn mới có 8 câu, do MỘT người gắn (hai cột là hai lần), không được
+  trình bày là hai người thống nhất.
+- 01/12/2026: người dùng yêu cầu báo cáo chỉ ghi kết quả, không kể quy trình rà nhãn. Đã rút gọn 4.8; giữ một câu "nhãn do AI gắn, nhóm mới xem
+  lại một phần", không ghi "chốt nhãn trước khi xem kết quả" vì 32 nhãn được sửa sau khi chấm. Quy trình nằm ở trang Giới thiệu của Excel.
+- 01/12/2026: AI rà nốt 1.409 câu (người rà ghi "AI (Claude)", không tính là người rà), sửa thêm 133 nhãn; HUE1065, HUE1309 AI gắn, ghi ở Ghi chú.
+  Mục 4.8 phần phản ánh thật rút còn một đoạn, một bảng, một đoạn nhận xét; báo cáo giữ 70–80 trang.
+
+## Cư trú, dịch vụ, gọn phần AI (01/12/2026)
+
+- 2.1: giải thích NguoiDung khác CuTru, vì sao cần cả hai; suy ngược ba bảng LoaiDichVu, DangKyDichVu, ChiSoDichVu không trùng lặp (kiểm bằng CSDL).
+- Sửa sai: 744 tài khoản cư dân chưa kích hoạt không có vai trò, nên bản số đóng vai đổi (1,n) thành (0,n) ở Hình 2.1, 2.2 và sơ đồ lớp; LB15 đổi theo.
+- 4.8: chỉ ghi kết quả của mô hình đang dùng trên bốn bộ thử (Bảng 4.9), không so sánh, không kể quy trình; bảng đối chiếu yêu cầu thành Bảng 4.10.
+- Dữ liệu nộp riêng: `ml/xuat_du_lieu_nop.py` -> `docs/du-lieu-ai/`, `docs/DuLieu_AI.zip`. Đã che tên người trong bộ phản ánh thật.
+- 01/12/2026 rà cả bốn chương: thống nhất số AI về Bảng 4.9 (bỏ số 120 ca ở 1.6), "câu" thay "ca dò", lời cam đoan ghi AI gắn nhãn, Bảng 3.1 đủ BR-SC-11..15,
+  FR-05 dẫn đúng tiêu chí mùi gas, rút gọn 4.7, hồ sơ kiểm thử bỏ trang AI của mô hình cũ. Kiểm tự động: không bảng, hình, mục, BR, LB, RB nào nhắc mà không có.
+- Tuần 7 vẫn "Đang thực hiện" (người dùng xác nhận 01/12), 4.10 và lời cảm ơn đã khớp. Còn chờ: ngày ký lời cam đoan.
+- 01/12/2026: người dùng quyết đèn ngoài đường hỏng nhận Điện hoặc Khác (khớp bộ 120 câu); 342 nhãn đổi sau khi chấm, trùng loại suco5 71,2% → 84,2%, ghi rõ ở Excel.
+- suco6 (chưa train): `ml/train/build_suco6.py`, `make_notebook_suco6.py`, `ml/so_sanh_suco6.py`; giữ 500 câu thật ở `ml/thuc_te/bo_giu_lai.jsonl`. Đổi mô hình chỉ khi tốt hơn
+  trên câu thật và không kém ở bộ 1.000 câu.
+- 01/12/2026: lượt viết gọn cuối ở `cau_cuoi.py` (áp sau bo_sung_tuan8): vào thẳng nội dung, không câu dẫn, 4.10 đổi thành kết quả đạt được. Đối chiếu tự động: không mất số
+  liệu nào của thân bài, mọi bảng, hình được nhắc. Giữ lời cam đoan có dùng AI. PDF 80 trang.
+- 01/12/2026: viết gọn ô các bảng lớn ở `o_bang_cuoi.py` (1.1, 1.8, 1.11, 1.16, 2.3, 2.4, 2.6, 2.7), giữ mã và cách kiểm; bỏ lời nói quá 'AI không bỏ sót sự cố nguy hiểm' ở Bảng 1.1.
+- 02/12/2026: Bảng 1.16 chép đúng nội dung phiếu theo dõi tiến độ (người dùng yêu cầu), kể cả "phí định kỳ", "120 ca có nhãn, 200 ca dò".
+
+## Chuyển mô hình sang suco7 + luật từ khoá (03/12/2026, người dùng chọn)
+
+- suco6 (Kaggle) tốt hơn suco5 về loại, mức nhưng bỏ sót 3 ca chập cháy điện; suco7 = suco6 + 50 câu điện viết tay (`ml/train/build_suco7.py`).
+  Nguy hiểm bắt được trên bốn bộ: suco5 289, suco6 289, suco7 299/325. Người dùng chọn không train suco8 (dễ học tủ bộ thử, chênh lệch nằm trong nhiễu).
+- Luật từ khoá (`HazardRules`) nay chạy sau AI ở mọi trường hợp, không chỉ khi AI lỗi; thêm nhóm Injury (vật sắp rơi, mảnh kính, ong vò vẽ, rắn, mất nắp).
+  Đo bằng `ml/do_luat.py` (chép đúng danh sách cụm từ của C#): bắt thêm 8 ca, thêm 1 báo nhầm. Luật được chọn sau khi xem các bộ thử: báo cáo ghi rõ.
+- Bảng 4.9 = suco7 + luật; cột thật là 500 phản ánh giữ riêng (suco7 đã học 599 câu khác của bộ 1.559). FR-05: mức ưu tiên 68–80%.
+- Cấu hình `Ollama:Model` = qwen3-suco7; Hình 3.1, mục 3.x dùng tên suco7; dữ liệu nộp xuất lại (train 1.667, val 150, thật 500, cột luật từ khoá).
+- Ollama của ứng dụng (cổng 11434) phải dùng thư mục mô hình `D:\ollama-models` mới thấy suco7.
+- 03/12/2026: thử 203 yêu cầu trên ứng dụng (3 ca tay, `ml/thu_app` 100 ca thường + 100 ca khó), đã huỷ rồi xoá mềm
+  (`NguoiXoa`='don-du-lieu-thu-ai-03-12'); sao lưu trước ở `db_backup/LuxeHavenBql_truoc_an_yeu_cau_thu_20261203.dump`.
+  Còn 8 yêu cầu thật. Kiểm dữ liệu: `docs/baocao/tools/kiem_csdl.py` (15 phép, chỉ SELECT).

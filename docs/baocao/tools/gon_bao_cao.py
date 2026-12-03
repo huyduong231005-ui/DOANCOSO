@@ -326,7 +326,7 @@ DOAN_UC_MOI = {   # đoạn bắt đầu bằng ... -> nội dung mới (số h�
 
 SUA_SAU_DA_AP = set()   # câu nguồn của SUA_SAU đã gặp; câu không gặp được in ra để không trượt im lặng
 SUA_SAU = [
-    ("qwen3-suco4", "qwen3-suco5"),      # mô hình ứng dụng dùng từ 29/11   # thay chuỗi con trên mọi đoạn (kể cả ô bảng) trừ mục lục; chạy trong bo_muc_uc_chuong3, trước DAN_THAY
+    ("qwen3-suco4", "qwen3-suco7"),      # mô hình ứng dụng dùng từ 03/12   # thay chuỗi con trên mọi đoạn (kể cả ô bảng) trừ mục lục; chạy trong bo_muc_uc_chuong3, trước DAN_THAY
     # Tuần 9: bỏ cột quản lý toà và người tải ảnh (không quy tắc nào dùng)
     # Rà sơ đồ 27/11: tầng đã gộp vào căn; chữ theo các hình đã sửa
     # Rà toàn bài 27/11

@@ -2,7 +2,7 @@
   - Chương 2 thay bằng nội dung sinh từ CSDL thật (noi_dung_ch2.py);
   - thay 26 sơ đồ bằng bản StarUML mới (images_v2), hình rộng đặt trên trang ngang, không xoay ảnh;
   - sửa các đoạn Chương 1, 3, 4 còn nhắc tên/mã cũ;
-  - ghi ra BaoCao_DACN_Tuan1-6_sua_v2.docx (không ghi đè bản _sua).
+  - ghi ra BaoCao_DACN.docx (không ghi đè bản _sua).
 Sau đó chạy cap_nhat_word.ps1 để Word cập nhật mục lục, danh mục bảng/hình và xuất PDF.
 """
 import copy
@@ -21,7 +21,7 @@ import noi_dung_ch2
 import so_do_v2 as sd
 
 SRC = Path(r"C:\Users\ACER\Downloads\BaoCao_DACN_Tuan1-6_sua.docx")
-OUT = Path(os.environ.get("BAOCAO_OUT", r"C:\Users\ACER\Downloads\BaoCao_DACN_Tuan1-6_sua_v2.docx"))
+OUT = Path(os.environ.get("BAOCAO_OUT", r"C:\Users\ACER\Downloads\BaoCao_DACN.docx"))
 IMG = sd.IMG
 
 PORTRAIT = (453, 610)     # vùng ảnh tối đa trên trang dọc (pt), chừa chỗ chú thích

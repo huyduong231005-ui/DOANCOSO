@@ -1,10 +1,9 @@
 """Gom bằng chứng kiểm thử thành một file Excel cho giảng viên xem: ca thử tay (các bảng Chương 4), kiểm thử tự động
-(file trx của dotnet test), hai bộ ca AI chấm từng câu.
+(file trx của dotnet test). Kết quả AI từng câu nằm ở docs/du-lieu-ai (ml/xuat_du_lieu_nop.py).
 
 Dùng: dotnet test t.Tests --logger "trx;LogFileName=kq.trx" --results-directory <thư mục>
       python ho_so_kiem_thu.py <đường dẫn kq.trx>
 """
-import json
 import os
 import re
 import sys
@@ -17,7 +16,7 @@ from docx.oxml.ns import qn
 from openpyxl.styles import Alignment, Font
 
 ROOT = Path(__file__).resolve().parents[3]
-DOCX = Path(os.environ.get("BAOCAO_OUT", r"C:\Users\ACER\Downloads\BaoCao_DACN_Tuan1-6_sua_v2.docx"))
+DOCX = Path(os.environ.get("BAOCAO_OUT", r"C:\Users\ACER\Downloads\BaoCao_DACN.docx"))
 OUT = ROOT / "docs" / "kiem-thu" / "HoSo_KiemThu.xlsx"
 NHOM_TU_DONG = {"HighSeverityFixTests": "Sửa lỗi mức cao", "BqlFlowTests": "Khu – toà – căn, hoá đơn",
                 "MaintenanceFlowTests": "Luồng sự cố", "MaintenanceWorkflowTests": "Quy tắc chuyển trạng thái",
@@ -53,30 +52,13 @@ def tu_dong(trx):
                "Đạt" if r.get("outcome") == "Passed" else "Không đạt", (r.get("startTime") or "")[:10]]
 
 
-def ai(thu_muc):
-    for f in sorted((ROOT / "ml" / thu_muc).glob("detail_*.jsonl")):
-        for d in f.read_text(encoding="utf8").splitlines():
-            x = json.loads(d)
-            e, o, s = x["expected"], x["output"] or {}, x["score"]
-            dung = lambda k: "" if s.get(k) is None else ("Đúng" if s[k] else "Sai")
-            yield [x["id"], f.stem.replace("detail_", ""), x["text"], " / ".join(e["category"]), o.get("category"),
-                   dung("category_ok"), e["priority"], o.get("priority"), dung("priority_ok"),
-                   "có" if e["dangerous"] else "không", "có" if o.get("is_dangerous") else "không", dung("danger_ok"),
-                   x["seconds"]]
-
-
 def main(trx):
     wb = openpyxl.Workbook()
     wb.remove(wb.active)
-    cot_ai = ["Ca", "Mô hình", "Mô tả của cư dân", "Loại đúng", "Loại AI trả", "Chấm loại", "Ưu tiên đúng", "Ưu tiên AI trả",
-              "Chấm ưu tiên", "Nguy hiểm đúng", "AI báo nguy hiểm", "Chấm nguy hiểm", "Giây"]
     for ten, cot, dong, rong in [
         ("Thử trên trình duyệt", ["Mã", "Phân hệ", "Tình huống", "Thao tác, dữ liệu", "Kết quả thực tế", "Kết luận", "Nguồn"],
          list(bang_thu_tay()), [12, 30, 30, 45, 55, 10, 12]),
-        ("Kiểm thử tự động", ["Nhóm", "Lớp kiểm thử", "Tình huống", "Kết quả", "Ngày chạy"], list(tu_dong(trx)), [28, 30, 85, 12, 12]),
-        ("AI 120 ca", cot_ai, list(ai("results_do_lai_20261129")) + list(ai("results_do_lai_suco5_20261129")),
-         [6, 14, 70] + [14] * 10),
-        ("AI 200 ca dò", cot_ai, list(ai("results_do_lai_probe_20261129")), [6, 14, 70] + [14] * 10)]:
+        ("Kiểm thử tự động", ["Nhóm", "Lớp kiểm thử", "Tình huống", "Kết quả", "Ngày chạy"], list(tu_dong(trx)), [28, 30, 85, 12, 12])]:
         assert dong, f"trang {ten} không có dữ liệu"
         ws = wb.create_sheet(ten)
         for r in [cot] + dong:

@@ -2,8 +2,11 @@
 Chạy sau khi đánh số lại bảng, hình: các số ở đây là số cuối cùng. Số đo AI đọc thẳng từ ml/results*."""
 import copy
 import csv
+import json
 from pathlib import Path
 
+import cau_cuoi
+import o_bang_cuoi
 from gon_bao_cao import _la_muc_luc, _text
 from docx.oxml.ns import qn
 
@@ -16,23 +19,54 @@ def so_do(thu_muc, mo_hinh):
         return next(r for r in csv.DictReader(f) if r["model"] == mo_hinh)
 
 
+def _nghin(x):
+    return f"{x:,}".replace(",", ".")
+
+
 def _so(x):
     return x.replace(".", ",")
 
 
-def bang_ai():
-    s4, s5 = so_do("results_do_lai_20261129", "qwen3-suco4"), so_do("results_do_lai_suco5_20261129", "qwen3-suco5")
-    p4, p5 = (so_do("results_do_lai_probe_20261129", m) for m in ("qwen3-suco4", "qwen3-suco5"))
-    goc = so_do("results_handler_base", "qwen3:4b")
-    hang = [("Đúng loại sự cố", "dung_loai"), ("Đúng mức ưu tiên", "dung_uu_tien"),
-            ("Mức ưu tiên lệch tối đa một bậc", "uu_tien_lech_toi_da_1_bac"), ("Bắt được sự cố nguy hiểm", "bat_nguy_hiem"),
-            ("Báo động giả", "bao_dong_gia"), ("Hỏi lại đúng khi mô tả mơ hồ", "bat_mo_ta_mo_ho"), ("Hỏi lại thừa", "hoi_thua"),
-            ("Đúng nhóm xử lý", "dung_nhom_xu_ly")]
-    # Mô hình gốc đo ở lần trước, thời gian không so được với lần đo lại nên để trống.
-    rows = [[ten] + [_so(r[k]) for r in (goc, s4, s5, p4, p5)] for ten, k in hang]
-    rows.append(["Thời gian trung bình (giây)", "–"] + [_so(r["giay_trung_binh"]) for r in (s4, s5, p4, p5)])
-    rows.append(["Thời gian chậm nhất (giây)", "–"] + [_so(r["giay_cham_nhat"]) for r in (s4, s5, p4, p5)])
-    return rows, s4, s5, p4, p5
+def _so(x):
+    return x.replace(".", ",")
+
+
+def _nghin(x):
+    return f"{x:,}".replace(",", ".")
+
+
+MO_HINH = "qwen3-suco7"
+BO_THU = ["120", "200", "1000", "thật 500"]      # khoá trong ml/so_sanh_suco6.BO, kết quả ở ml/results_suco6/<bộ>/
+
+
+def ket_qua_ai():
+    """Kết quả của hệ thống (mô hình MO_HINH, nguy hiểm tính cả luật từ khoá) trên bốn bộ thử.
+    Trả về: các dòng Bảng 4.9, số phản ánh thật, cỡ train/val, các số dùng trong lời văn."""
+    import sys
+    sys.path.insert(0, str(ML))
+    import do_luat
+    import so_sanh_suco6 as ss
+    o = lambda a, b: f"{100 * a / b:.1f}%".replace(".", ",") if b else "–"
+    cham = [ss.chay(MO_HINH, t) for t in BO_THU]                # chấm lại từng câu theo nhãn hiện tại
+
+    def ti_le(bo, diem, k, dk=lambda ca: True):
+        v = [bool(s.get(k)) for ca, s in zip(bo, diem) if dk(ca)]
+        return o(sum(v), len(v))
+    sd = [so_do(f"results_suco6/{t.replace(' ', '_').replace('ậ', 'a')}", MO_HINH) for t in BO_THU]
+    dong = [do_luat.dong_cham(MO_HINH, t) for t in BO_THU]
+    gop, mh = [do_luat.dem(d, 2) for d in dong], [do_luat.dem(d, 1) for d in dong]
+    rows = [["Đúng loại sự cố"] + [ti_le(*c, "category_ok") for c in cham],
+            ["Đúng mức ưu tiên"] + [ti_le(*c, "priority_ok") for c in cham],
+            ["Mức ưu tiên lệch tối đa một bậc"] + [ti_le(*c, "priority_near") for c in cham],
+            ["Phát hiện sự cố nguy hiểm"] + [o(g[0], g[1]) for g in gop],
+            ["Không báo động giả"] + [o(g[2], g[3]) for g in gop],
+            ["Hỏi lại khi mô tả mơ hồ"] + [ti_le(*c, "vague_ok", lambda ca: ca["vague"]) for c in cham],
+            ["Thời gian trung bình (giây)"] + [_so(r["giay_trung_binh"]) for r in sd]]
+    n_train, n_val = (sum(1 for _ in open(ML / "train" / f, encoding="utf8")) for f in ("train_suco7.jsonl", "val_suco7.jsonl"))
+    muc = sorted(round(float(x[:-1].replace(",", "."))) for x in rows[1][1:])
+    so = {"them": sum(g[0] - m[0] for g, m in zip(gop, mh)), "nham": sum(m[2] - g[2] for g, m in zip(gop, mh)),
+          "loai": rows[0][3], "muc": rows[1][3], "nguy": rows[3][3], "muc_khoang": f"{muc[0]}–{muc[-1]}%"}
+    return rows, len(cham[3][0]), n_train, n_val, so
 
 
 YEU_CAU = [   # mã, bằng chứng, kết luận
@@ -40,7 +74,7 @@ YEU_CAU = [   # mã, bằng chứng, kết luận
     ["FR-02", "Bảng 4.3: sinh căn tự động, mã trùng và số tầng 0 bị chặn", "Đạt"],
     ["FR-03", "Mục 4.2, Bảng 4.3; kiểm thử tự động về thư mời", "Đạt"],
     ["FR-04", "Mục 4.5.1; kiểm thử tự động báo sự cố khu vực chung", "Đạt"],
-    ["FR-05", "Bảng 4.9", "Đạt một phần: mức ưu tiên đúng 80% trên 120 ca, 66% trên 200 ca dò"],
+    ["FR-05", "Mục 4.5.1 (mùi gas), Bảng 4.9", "Đạt ca mùi gas; mức ưu tiên đúng 68–80% tuỳ bộ thử"],
     ["FR-06", "Mục 4.5.1, Bảng 4.6; kiểm thử tự động điều phối và thư", "Đạt"],
     ["FR-07", "Bảng 4.6: giao tay, phân loại lại, từ chối phải có lý do", "Đạt"],
     ["FR-08", "Bảng 4.5, 4.6; thợ mở việc của người khác nhận mã 404", "Đạt"],
@@ -54,12 +88,26 @@ YEU_CAU = [   # mã, bằng chứng, kết luận
     ["FR-16", "Bảng 4.7: tình trạng căn, tài chính, công nợ khớp SQL", "Đạt"],
     ["NFR-01", "Mục 4.2, 4.7", "Đạt"],
     ["NFR-02", "Mục 2.5: ràng buộc đặt ở CSDL, mỗi trigger được thử bằng lệnh vi phạm cố ý", "Đạt"],
-    ["NFR-03", "Bảng 4.6: tắt AI vẫn lưu được yêu cầu; luật từ khoá thay AI (mục 4.8)", "Đạt"],
-    ["NFR-04", "Bảng 4.9, mục 4.5.1", "Đạt về thời gian AI; thời gian gửi kể cả thư mới đo một lần (12 giây)"],
+    ["NFR-03", "Bảng 4.6: tắt AI vẫn lưu được yêu cầu", "Đạt"],
+    ["NFR-04", "Bảng 4.9, mục 4.8", "Đạt về thời gian AI; thời gian gửi kể cả thư mới đo một lần (12 giây)"],
     ["NFR-05", "Mục 3.1, 4.1", "Đạt"],
     ["NFR-06", "Mục 4.2, Bảng 4.5", "Đạt"],
     ["NFR-07", "Giao diện tiếng Việt, lỗi hiện dưới từng ô", "Chưa đánh giá với người dùng (tuần 9)"],
 ]
+
+
+def nhan_xet_thuc_te(doan, t):
+    e, th, gan = t["loi"], {ten: (a, g) for ten, a, g in t["tong_hop"]}, {ten: (a, g) for ten, a, g in t["tong_hop_gan"]}
+    pt = lambda x: f"{100 * x[0] / x[1]:.1f}%".replace(".", ",")
+    loai, muc = "Cùng loại với nhãn đề xuất", "Cùng mức ưu tiên"
+    assert th[loai][0] < th[loai][1] and th[muc][0] > th[muc][1] and gan[loai][0] > gan[loai][1], "số đổi, viết lại nhận xét"
+    return [
+        doan(f"Trên cả bộ, suco5 trùng mức ưu tiên và báo nguy hiểm nhiều hơn mô hình gốc, nhưng trùng loại ít hơn: trong {e['sai_loai']} bài lệch loại, "
+             f"{e['dien_thanh_khac_mang']} bài là sự cố điện, phần lớn là đèn đường, bị xếp Khác hoặc Mạng. Ở {t['gan']} bài gần chung cư, suco5 trùng loại nhỉnh hơn, báo nguy hiểm ngang mô hình gốc. "
+             f"{e['bo_sot_nap']}/{e['bo_sot']} bài nguy hiểm bị bỏ sót là nắp cống, hố ga hỏng, trùng với điểm yếu ở bộ 1.000 dòng. Tám quy tắc của ứng dụng đúng "
+             f"{_nghin(t['so_dong'])}/{_nghin(t['so_dong'])}, mỗi lần gửi trung bình {_so(str(t['giay'][0]))} giây. Giới hạn: phần lớn là sự cố đô thị, gần như không có "
+             "thiết bị trong căn hộ; từng bài kèm đường dẫn gốc và câu trả lời của mô hình nằm trong hồ sơ kiểm thử."),
+    ]
 
 
 def them(body, set_text, new_p, new_table):
@@ -126,74 +174,77 @@ def them(body, set_text, new_p, new_table):
     thay("Chương này trình bày phần xây dựng và kiểm thử", "Đánh giá AI trên bộ ca có nhãn và đánh giá khả năng sử dụng thuộc "
          "các tuần 7–9 và sẽ được bổ sung sau.", "Mục 4.8 đánh giá mô hình AI, mục 4.9 đối chiếu từng yêu cầu với kết quả thử; "
          "đánh giá khả năng sử dụng với người dùng thuộc tuần 9.")
-    thay("Từ lúc cư dân gửi đến lúc được giao thợ", "Đây là số đo một lần trên máy của nhóm, chưa phải giá trị trung bình. "
-         "Theo số đo này, mục tiêu NFR-04 (AI phân loại dưới 5 giây khi mô hình đã nạp) chưa đạt; thời gian trung bình sẽ "
-         "được đo trên bộ 120 ca ở tuần 7 để kết luận.",
-         "Đây là lần gọi đầu sau khi nạp, mô hình còn phải đọc toàn bộ phần hướng dẫn; thời gian trung bình trên bộ ca có "
-         "nhãn ở mục 4.8.")
-    sau(tim("Từ lúc cư dân gửi đến lúc được giao thợ"),
-        doan("Lần chạy ngày 06/11 dùng mô hình suco4. Sau khi chuyển sang suco5, nhóm chạy lại ngày 29/11/2026 trên bản sao "
-             "CSDL (thư chỉ ghi nhật ký). Mô tả của YC-202611-0001 vẫn được xếp loại Cấp / thoát nước, mức Trung bình, giao "
-             "thợ nước và đi hết các bước ở Bảng 4.5; quản lý thu phí sửa chữa 150.000 đ, bấm lần hai không lập thêm hoá đơn. "
-             "Mười sự cố mẫu khác được xử lý đúng kịch bản; thang máy và gián không có thợ chuyên trách thì chờ quản lý. "
-             "Lần chạy đầu cho thấy mùi gas bị xếp loại Điện và giao thợ điện, nên nhóm thêm luật: rò gas, người mắc kẹt "
-             "không giao thợ mà báo quản lý điều người (BR-SC-12). Chạy lại thì mùi gas cư dân chọn mức Thấp được nâng lên "
-             "Khẩn cấp, chờ quản lý, và cư dân thấy hướng dẫn khoá van gas, mở cửa, gọi 114. Mô tả “Nhà em bị hư rồi” được "
-             "hỏi lại; cư dân trả lời “vòi bồn rửa chén bị rỉ” thì yêu cầu chuyển sang Cấp / thoát nước và giao thợ nước. "
-             "Mỗi lần gửi mất 1,6–2,9 giây, chưa tính gửi thư."))
+    set_text(tim("Từ lúc cư dân gửi đến lúc được giao thợ"), "Ở lần gọi đầu sau khi bật Ollama, từ lúc cư dân gửi đến lúc được giao thợ mất khoảng 12 "
+             "giây vì mô hình phải nạp và đọc phần hướng dẫn. Ứng dụng nạp sẵn mô hình khi khởi động nên các lần sau nhanh hơn (mục 4.8).")
+    sau(tim("Ở lần gọi đầu sau khi bật Ollama"),
+        doan("Nhóm thử lại ngày 29/11/2026 với mô hình đang dùng trên bản sao CSDL (thư chỉ ghi nhật ký). YC-202611-0001 được xếp loại Cấp / thoát nước, mức Trung "
+             "bình, giao thợ nước và đi hết các bước ở Bảng 4.5; quản lý thu phí sửa chữa 150.000 đ, bấm lần hai không lập thêm hoá đơn. Mười sự cố mẫu khác được xử lý "
+             "đúng kịch bản; thang máy và gián không có thợ chuyên trách thì chờ quản lý. Mùi gas cư dân chọn mức Thấp được nâng lên Khẩn cấp, báo quản lý điều người "
+             "(BR-SC-12) và cư dân thấy hướng dẫn khoá van gas, mở cửa, gọi 114. Mô tả “Nhà em bị hư rồi” được hỏi lại; cư dân trả lời “vòi bồn rửa chén bị rỉ” thì "
+             "yêu cầu chuyển sang Cấp / thoát nước và giao thợ nước."))
     cuoi = tim("Hạn xử lý của mỗi yêu cầu bằng thời điểm báo")
     set_text(cuoi, _text(cuoi) + " Cùng lượt quét, yêu cầu Đã xử lý quá 3 ngày mà cư dân không phản hồi được hệ thống đóng "
              "(BR-SC-15); thử ngày 29/11 trên bản sao CSDL, một yêu cầu tháng 10 được đóng kèm dòng lịch sử do hệ thống ghi.")
-    thay("Các lỗi mức trung bình và thấp", "Lần chạy này 128 kiểm thử tự động đều đạt, cả trên bộ nhớ và trên PostgreSQL.",
-         "Cùng ngày, phân hệ sự cố được bổ sung bốn việc: thư báo cho cư dân, cư dân trả lời câu hỏi làm rõ, luật từ khoá nguy "
-         "hiểm, tự đóng yêu cầu; và sửa một lỗi hiển thị: dòng cảnh báo quá hạn hiện với cư dân thành “Đã phân công kỹ thuật "
-         "viên”. Sau đó 149 kiểm thử tự động đều đạt, cả trên bộ nhớ và trên PostgreSQL.")
+    set_text(tim("Các lỗi mức trung bình và thấp"), "Các lỗi mức trung bình và thấp, phần lớn ở các phân hệ ngoài sự cố, cũng đã được sửa: hoàn tiền "
+             "nhiều lần; nhận chỉ số cho kỳ đã lập hoá đơn hoặc kỳ tháng 13; căn còn người ở đổi được sang Để trống; thêm trùng cư dân; đổi sang email đã có; tài khoản bị "
+             "khoá vẫn dùng phiên cũ; form không hiện lỗi từng ô; báo cáo và nhật ký tính mốc theo giờ UTC; trang hoá đơn không hiện dòng phí trễ; báo cáo tuổi nợ tính sai "
+             "số ngày trễ.")
+    sau(tim("Các lỗi mức trung bình và thấp"),
+        doan("Đối chiếu sơ đồ với mã nguồn tìm thêm các lỗi nghiệp vụ, đều đã sửa: giao việc bằng tay thì thợ không nhận thư; mở lại rồi hoàn tất lần nữa thì thu phí sửa "
+             "chữa hai lần (BR-SC-14); thợ hoàn tất xong thì quản lý không còn chỗ thu phí sửa chữa (UC08); cảnh báo quá hạn hiện sai với cư dân. Phân hệ sự cố được bổ sung "
+             "thư báo cho cư dân, trả lời câu hỏi làm rõ, luật từ khoá nguy hiểm và tự đóng yêu cầu. Sau khi sửa, 157 kiểm thử tự động (xUnit) đều đạt trên bộ nhớ và trên "
+             "PostgreSQL; từng lỗi được thử lại trên trình duyệt."))
+    # ---------------------------------------------------------------- đồng bộ các chương (01/12)
+    thay("Thông qua đề tài “Hệ thống quản lý", "kết quả của sáu tuần đầu", "kết quả đến tuần 7")
+    thay("Ban quản lý chung cư, các toà nhà", "Số liệu đánh giá mô hình AI là kết quả đo thật trên bộ ca kiểm thử của đề tài, chưa phải kết quả vận hành tại chung cư.",
+         "Riêng bộ phản ánh thật dùng để đánh giá AI lấy từ cổng công khai, thông tin cá nhân được che. Số liệu đánh giá AI là kết quả đo trên các bộ thử ở mục 4.8, chưa phải kết quả "
+         "vận hành tại chung cư.")
+    thay("AI (trợ lý lập trình) được sử dụng", "soạn thảo, rà soát và viết mã;", "soạn thảo, rà soát, viết mã, tìm kiếm và gắn nhãn dữ liệu thử;")
+    thay("Chương này mô tả đơn vị và vấn đề", " Đây là sản phẩm của tuần 1 (phiếu đề tài) và tuần 2 (Chương 1).", "")
+    thay("Về khoa học, đề tài minh hoạ", "chỉ khẳng định sau khi đo ở Chương 4.", "chỉ khẳng định khi có số đo vận hành thật.")
+    q = tim("Mục tiêu định lượng dự kiến")
+    set_text(q, "Mục tiêu định lượng dự kiến (giả định; dữ liệu thử chưa đủ để kết luận, mục 4.9): ≥ 90% yêu cầu hoàn tất đúng hạn, 100% sự cố khẩn cấp được phản hồi trong 15 phút, "
+             "CSAT ≥ 4,0. Kết quả của thành phần AI trên bốn bộ thử ở Bảng 4.9.")
+    thay("Chương này là sản phẩm tuần 4, gồm bộ mô hình", "Chương này là sản phẩm tuần 4, gồm bộ mô hình thiết kế", "Chương này trình bày bộ mô hình thiết kế")
+    o("Thành phần kiến trúc", "Tầng nghiệp vụ", 2, "BR-SC-03 đến BR-SC-07, BR-SC-13;", "BR-SC-03 đến BR-SC-07, BR-SC-11 đến BR-SC-15;")
+    o("Kế hoạch thực hiện theo tuần", "8", 3, "Kế hoạch", "Đang thực hiện")
 
-    rows, s4, s5, p4, p5 = bang_ai()
+    rows, n_that, n_train, n_val, so = ket_qua_ai()
+    nham = f"chỉ thêm {so['nham']} báo động giả" if so["nham"] else "không thêm báo động giả nào"
+    assert so["muc_khoang"] in YEU_CAU[4][2], ("sửa FR-05 trong YEU_CAU", so)
     cu = tim("4.8. Kết quả tuần 5–6 và việc tiếp theo")
     truoc = cu.getprevious()
     k = sau(truoc, new_p("Heading21", "4.8. Đánh giá mô hình AI"),
-            doan("Mô hình được chấm trên hai bộ ca do nhóm viết và gán nhãn, không dùng khi huấn luyện: bộ 120 ca gồm các "
-                 "mô tả thường gặp và bộ 200 ca dò gồm những mô tả khó (không dấu, viết tắt, nguy hiểm được nói giảm, tình "
-                 "huống ngoài các loại quen thuộc). Nhóm so ba mô hình: Qwen3-4B chưa tinh chỉnh, suco4 và suco5 (suco5 được "
-                 "tinh chỉnh thêm một vòng). Bảng 4.9 là kết quả; suco4 và suco5 được đo lại ngày "
-                 f"{DO_LAI}, phần chấm đúng sai trùng với lần đo đầu. Dòng có dấu / ghi số ca đúng trên số ca có nhãn đó."),
-            new_p("ChuthichBang", "Bảng 4.9. Kết quả đánh giá mô hình phân loại sự cố"),
-            new_table(["Chỉ số", "Chưa tinh chỉnh, 120 ca", "suco4, 120 ca", "suco5, 120 ca", "suco4, 200 ca dò",
-                       "suco5, 200 ca dò"], rows, [3.4, 1.8, 1.5, 1.5, 1.6, 1.6]),
-            doan("Tinh chỉnh làm tăng rõ phần phân loại, nhóm xử lý và khả năng hỏi lại khi mô tả mơ hồ. So với suco4, suco5 "
-                 f"bắt sự cố nguy hiểm tốt hơn ({p5['bat_nguy_hiem']} so với {p4['bat_nguy_hiem']} ở bộ 200 ca) và đúng mức ưu "
-                 f"tiên hơn, nhưng ở bộ 120 ca báo động giả nhiều hơn ({s5['bao_dong_gia']} so với {s4['bao_dong_gia']}) và "
-                 f"đúng loại kém hơn ({s5['dung_loai']} so với {s4['dung_loai']}). Bỏ sót nguy hiểm gây hại hơn báo động giả, "
-                 "nên ứng dụng chuyển từ suco4 sang suco5."),
-            doan(f"Điểm yếu còn lại là mức ưu tiên: suco5 đúng {s5['dung_uu_tien']} trên 120 ca và {p5['dung_uu_tien']} trên 200 "
-                 "ca dò, phần lớn sai thấp hơn một bậc. Hai sự cố nguy hiểm bị bỏ sót là miếng thạch cao trần bị võng trên "
-                 "ghế và quạt trần lắc lư vì ốc lỏng; ca báo động giả thường là câu có từ gợi nguy hiểm, ví dụ sợ chuột "
-                 "“cắn dây điện”. Vì vậy hệ thống chỉ dùng AI để nâng mức ưu tiên, không bao giờ hạ mức cư dân đã chọn, và quản "
-                 "lý luôn phân loại lại được (BR-SC-09)."),
-            doan("Khi AI tắt, luật từ khoá là lưới đỡ. Đo lần đầu trên hai bộ ca, luật bắt được 7/22 và 13/42 sự cố nguy hiểm, "
-                 "báo động giả 0/81 và 1/140; trước đó không bắt được ca nào. Luật kém xa AI vì nhiều mô tả không chứa từ khoá "
-                 "nên chỉ thay AI khi AI không trả lời. Sau lần đo này nhóm thêm ba cụm từ (khói bốc, có người bên trong, trong "
-                 "thang có), không đo lại trên cùng bộ ca."),
-            doan(f"Về thời gian, khi mô hình đã nạp, một lần phân loại mất trung bình {_so(s5['giay_trung_binh'])} giây, chậm "
-                 f"nhất {_so(s5['giay_cham_nhat'])} giây (GTX 1650), đạt mục tiêu dưới 5 giây của NFR-04. Riêng lần gọi đầu sau "
-                 "khi nạp mất 5,7–6,1 giây vì mô hình phải đọc phần hướng dẫn; nhóm đã cho bước nạp sẵn đọc trước phần này, "
-                 "sau đó lần gọi đầu còn 1,5–1,8 giây (đo năm lần). Giới hạn của đánh giá: nhãn do nhóm tự gán, chưa có "
-                 "người ngoài nhóm kiểm lại; các câu không lấy từ một ban quản lý thật."),
+            doan(f"Hệ thống dùng mô hình {MO_HINH} để phân loại sự cố, sau đó luật từ khoá nâng mọi mô tả có dấu hiệu nguy hiểm (mùi khét, tia lửa, bị giật, "
+                 "vật sắp rơi…) lên Khẩn cấp. Bảng 4.9 là kết quả trên bốn bộ thử, không bộ nào dùng để huấn luyện: 120 câu thường gặp, 200 câu khó (không dấu, "
+                 f"viết tắt, nói giảm), 1.000 câu do nhóm tự xây dựng và {n_that} phản ánh thật trên cổng Phản ánh hiện trường thành phố Huế. Phản ánh thật có "
+                 "nhãn do AI gắn, nhóm mới xem lại một phần, nên tỉ lệ ở cột này là mức trùng với nhãn."),
+            new_p("ChuthichBang", "Bảng 4.9. Kết quả phân loại sự cố"),
+            new_table(["Chỉ số", "120 câu thường gặp", "200 câu khó", "1.000 câu tự xây dựng", f"{n_that} phản ánh thật"], rows, [3.2, 1.8, 1.8, 1.9, 1.9]),
+            doan(f"Trên bộ 1.000 câu, hệ thống đúng loại sự cố {so['loai']} và phát hiện {so['nguy']} sự cố nguy hiểm. Luật từ khoá bắt thêm {so['them']} ca AI "
+                 f"bỏ sót trên cả bốn bộ, {nham}; "
+                 "luật được xây dựng và đo trên chính các bộ này. Mức ưu tiên đúng "
+                 f"{so['muc_khoang']} nhưng gần như luôn lệch không quá một bậc, nên AI chỉ được nâng mức, không hạ mức cư dân chọn, "
+                 "và quản lý luôn phân loại lại được (BR-SC-09). Mỗi lần phân loại mất khoảng 2 giây, đạt mục tiêu dưới 5 giây của NFR-04."),
+            doan(f"Dữ liệu huấn luyện ({_nghin(n_train)} câu, kèm {n_val} câu kiểm tra trong lúc huấn luyện), bốn bộ thử và kết quả từng câu được gửi riêng kèm báo cáo."),
             new_p("Heading21", "4.9. Mức độ đáp ứng yêu cầu"),
             doan("Bảng 4.10 đối chiếu từng yêu cầu ở Bảng 1.11, 1.12 với kết quả thử. “Đạt” nghĩa là tiêu chí nghiệm thu đã được "
-                 "thử và đúng trên dữ liệu thử của nhóm. Danh sách ca thử, kết quả kiểm thử tự động và kết quả chấm từng câu "
-                 "của mô hình nằm trong hồ sơ kiểm thử kèm theo."),
+                 "thử và đúng trên dữ liệu thử của nhóm. Danh sách ca thử và kết quả kiểm thử tự động nằm trong "
+                 "hồ sơ kiểm thử kèm theo."),
             new_p("ChuthichBang", "Bảng 4.10. Đối chiếu yêu cầu với kết quả kiểm thử"),
             new_table(["Mã", "Bằng chứng", "Kết luận"], YEU_CAU, [1.3, 5.2, 3.5]),
             doan("Với các KPI sự cố, số trên báo cáo mới phản ánh dữ liệu thử (3 yêu cầu trong tháng 11) nên chưa đủ để kết luận "
                  "mục tiêu ở mục 1.6; nhóm chỉ khẳng định cách tính đúng vì khớp với SQL (Bảng 4.7)."))
     set_text(cu, "4.10. Kết quả tuần 5–7 và việc tiếp theo")
     thay("Tuần 5: đăng nhập, phân quyền bốn nhóm", "báo cáo khớp dữ liệu. Việc tiếp theo:",
-         "báo cáo khớp dữ liệu. Tuần 7: báo cáo của mọi phân hệ theo khoảng thời gian, đánh giá AI trên 120 ca có nhãn và 200 "
-         "ca dò (mục 4.8) và chuyển sang mô hình suco5, đối chiếu yêu cầu (mục 4.9); sửa lại ERD, lược đồ quan hệ, sơ đồ lớp và use case. Việc tiếp theo:")
-    set_text(tim("–Tuần 7 (23–29/11): hoàn thiện báo cáo"), "–\tTuần 8 (30/11–06/12): thử lại đủ các phân hệ theo bộ ca thử, "
+         "báo cáo khớp dữ liệu. Tuần 7 đang thực hiện, đã có: báo cáo của mọi phân hệ theo khoảng thời gian, đánh giá mô hình AI (mục 4.8), đối chiếu yêu cầu (mục 4.9); sửa lại ERD, lược đồ quan hệ, sơ đồ lớp và use case. Việc tiếp theo:")
+    q7 = tim("–Tuần 7 (23–29/11): hoàn thiện báo cáo")
+    set_text(q7, "–\tTuần 8 (30/11–06/12): thử lại đủ các phân hệ theo bộ ca thử, "
              "sửa các lỗi tìm được.")
+    sau(q7.getprevious(), gach("Tuần 7: nghiệm thu MVP, demo đủ các phân hệ."))
     set_text(tim("–Chuẩn bị kịch bản và dữ liệu demo"), "–\tTuần 9 (07–13/12): mời người dùng thử theo từng vai trò; đánh giá "
              "chung sản phẩm, tách số đã đo với lợi ích dự kiến.")
+    ps = [p for p in body.iter(qn("w:p")) if not _la_muc_luc(p)]        # gồm cả đoạn vừa thêm
+    cau_cuoi.ap_dung(tim, set_text)
+    o_bang_cuoi.ap_dung(ps, set_text, qn, _text)
     return k

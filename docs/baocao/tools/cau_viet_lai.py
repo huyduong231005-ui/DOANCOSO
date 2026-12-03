@@ -82,8 +82,7 @@ CAU = [
      "bắt được 21/22 sự cố nguy hiểm, đúng mức ưu tiên 72% (99% lệch tối đa một bậc), đúng nhóm xử lý 39/47 so với "
      "30/47 của mô hình gốc chưa tinh chỉnh.",
      "Riêng thành phần AI đã có số đo trên 120 ca kiểm thử tự xây dựng (mô hình qwen3-suco5): đúng loại 90%, bắt được "
-     "22/22 sự cố nguy hiểm, đúng mức ưu tiên 80% (mọi ca lệch tối đa một bậc). Đúng nhóm xử lý 37/47, so với "
-     "30/47 của mô hình gốc chưa tinh chỉnh."),
+     "22/22 sự cố nguy hiểm, đúng mức ưu tiên 80% (mọi ca lệch tối đa một bậc)."),
     # ---------------------------------------------------------------- Chương 3
     ("Chương này là sản phẩm tuần 4, trả lời sáu câu hỏi của bộ mô hình thiết kế: ai được làm gì (use case), điều "
      "kiện và luồng xử lý (đặc tả use case), công việc diễn ra theo nhánh nào (hoạt động), hệ thống có những lớp nào "

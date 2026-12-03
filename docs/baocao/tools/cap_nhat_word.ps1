@@ -1,5 +1,5 @@
 # Mở báo cáo bằng Word, cập nhật mục lục, danh mục bảng, danh mục hình và mọi trường (số trang), lưu và xuất PDF.
-param([string]$Docx = "C:\Users\ACER\Downloads\BaoCao_DACN_Tuan1-6_sua_v2.docx")
+param([string]$Docx = "C:\Users\ACER\Downloads\BaoCao_DACN.docx")
 $pdf = [System.IO.Path]::ChangeExtension($Docx, ".pdf")
 $truoc = @(Get-Process WINWORD -ErrorAction SilentlyContinue | ForEach-Object Id)
 $batDau = Get-Date

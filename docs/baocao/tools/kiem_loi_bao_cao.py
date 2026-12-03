@@ -23,12 +23,13 @@ from docx.oxml.ns import qn
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 APP = ROOT / "t"
-DOCX = Path(os.environ.get("BAOCAO_OUT", r"C:\Users\ACER\Downloads\BaoCao_DACN_Tuan1-6_sua_v2.docx"))
+DOCX = Path(os.environ.get("BAOCAO_OUT", r"C:\Users\ACER\Downloads\BaoCao_DACN.docx"))
 MOC = HERE.parent / "_ban_dung_gan_nhat.txt"          # bản chữ lúc dựng gần nhất (không đưa vào git)
 SCHEMA = json.loads((HERE / "luoc_do.json").read_text(encoding="utf8"))
 
 # Chữ không được xuất hiện trong báo cáo (sổ yêu cầu A1–A8 và các lần rà sau).
 CAM = [
+    (r"\{\w+[\[(][^}]*\}", "biến chưa điền số (thiếu tiền tố f)"),
     (r"Luxe|luxehaven", "A6: tên ứng dụng nội bộ"),
     (r"quy ước đặt tên|tiền tố|hậu tố", "A3: quy ước đặt tên"),
     (r"[Bb]iểu diễn", "D3: cột Biểu diễn"),
@@ -40,7 +41,7 @@ CAM = [
     (r"giảng viên.*nhận xét|theo góp ý của|Claude", "A1: nội dung trao đổi nội bộ"),
 ]
 TAC_GIA_VIET = ("Bộ Xây dựng", "Quốc hội")
-KHONG_PHAI_TEN_CSDL = {"ASP", "NET", "PostgreSQL", "VietQR", "GitHub", "JavaScript", "QLoRA", "LoRA", "Qwen3",
+KHONG_PHAI_TEN_CSDL = {"StarUML", "ASP", "NET", "PostgreSQL", "VietQR", "GitHub", "JavaScript", "QLoRA", "LoRA", "Qwen3",
                        "Ollama", "Npgsql", "NeurIPS", "Unsloth", "Kaggle", "LichSu", "MoSCoW", "TrangThaiYeuCau",
                        "LoaiSuCo", "TrangThaiHoaDon", "TrangThaiThanhToan", "CachTinh", "ToaNha", "CanHo", "IoT"}
 

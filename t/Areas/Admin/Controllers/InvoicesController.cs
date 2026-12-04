@@ -193,7 +193,7 @@ public class InvoicesController : AdminBaseController
         }
         if (input.Amount > inv.Balance)
         {
-            TempData["Danger"] = $"Số tiền ({input.Amount:N0}) vượt quá còn lại ({inv.Balance:N0}).";
+            TempData["Danger"] = $"Số tiền ({input.Amount:N0}) vượt quá số còn nợ ({inv.Balance:N0}).";
             return RedirectToAction(nameof(Details), new { id = input.InvoiceId });
         }
 
@@ -242,7 +242,7 @@ public class InvoicesController : AdminBaseController
         }
         if (payment.Amount > inv.Balance)
         {
-            TempData["Danger"] = $"Số tiền ({payment.Amount:N0}) vượt quá còn lại ({inv.Balance:N0}). Vui lòng từ chối và yêu cầu khách gửi đúng số.";
+            TempData["Danger"] = $"Số tiền ({payment.Amount:N0}) vượt quá số còn nợ ({inv.Balance:N0}). Vui lòng từ chối và yêu cầu khách gửi đúng số.";
             return RedirectToAction(nameof(Details), new { id = inv.Id });
         }
 

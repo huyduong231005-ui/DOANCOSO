@@ -62,7 +62,7 @@
                             <td class="num"><strong>@Money(p.Amount)</strong></td>
                             <td>@p.Method.Vi()</td>
                             <td>@(p.TransactionRef ?? "—")</td>
-                            <td>@(p.PaidAt?.ToString("HH:mm dd/MM") ?? "—")</td>
+                            <td>@(p.PaidAt is { } paid ? t.Infrastructure.Time.VnTime.FromUtc(paid).ToString("HH:mm dd/MM") : "—")</td>
                             <td class="actions-cell">
                                 <form asp-action="ApprovePayment" method="post" style="display:inline;" onsubmit="@(isMulti ? "return confirm('Hoá đơn này có nhiều xác nhận chờ duyệt — duyệt riêng cái này?');" : null)">
                                     @Html.AntiForgeryToken()

@@ -14,7 +14,7 @@ public class AuditLogsController : AdminBaseController
     public async Task<IActionResult> Index(string? entity, AuditAction? action, string? user, DateTime? from, DateTime? to, int page = 1)
     {
         SetActiveNav("audit");
-        SetBreadcrumb(("Audit log", null));
+        SetBreadcrumb(("Nhật ký hệ thống", null));
 
         const int pageSize = 30;
         var query = Db.AuditLogs.AsQueryable();
@@ -53,7 +53,7 @@ public class AuditLogsController : AdminBaseController
         SetActiveNav("audit");
         var log = await Db.AuditLogs.FirstOrDefaultAsync(l => l.Id == id);
         if (log == null) return NotFound();
-        SetBreadcrumb(("Audit log", Url.Action(nameof(Index))), ($"#{id}", null));
+        SetBreadcrumb(("Nhật ký hệ thống", Url.Action(nameof(Index))), ($"#{id}", null));
         ViewBag.UserName = await Db.Users.Where(u => u.Id == log.UserId).Select(u => u.FullName).FirstOrDefaultAsync();
         return View(log);
     }

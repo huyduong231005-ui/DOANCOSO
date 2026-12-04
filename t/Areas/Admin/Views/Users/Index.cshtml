@@ -18,7 +18,7 @@
        data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="person" />
     <select name="role">
         <option value="">— Vai trò —</option>
-        @foreach (var r in roles) { <option value="@r" selected="@(role == r)">@r</option> }
+        @foreach (var r in roles) { <option value="@r" selected="@(role == r)">@t.Infrastructure.Localization.VietnameseLabels.RoleVi(r)</option> }
     </select>
     <button type="submit" class="btn btn-primary">Lọc</button>
     <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
@@ -42,7 +42,7 @@
                         <td>
                             @if (u.Roles.Any())
                             {
-                                foreach (var r in u.Roles) { <span class="pill pill-neutral" style="margin-right:.25rem;">@r</span> }
+                                foreach (var r in u.Roles) { <span class="pill pill-neutral" style="margin-right:.25rem;">@t.Infrastructure.Localization.VietnameseLabels.RoleVi(r)</span> }
                             }
                             else { <span class="text-muted">—</span> }
                         </td>

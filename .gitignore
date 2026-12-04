@@ -94,3 +94,6 @@ ml/train/may_suco6/
 ml/thuc_te/*.jsonl
 ml/thuc_te/mo_hinh_goc/
 ml/results_suco6/that_500/
+
+## Tệp tạm khi quay video demo
+docs/demo/_tam/

@@ -38,6 +38,20 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("/admin/apartments?page=0")]
+    [InlineData("/admin/invoices?page=-3")]
+    [InlineData("/admin/users?page=0")]
+    public async Task List_pages_treat_page_below_one_as_first_page(string url)
+    {
+        using var client = CreateClient();
+        await LoginAsync(client, "admin@luxehaven.vn", "Admin@123", "/admin");
+
+        var response = await client.GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public async Task Upload_ShouldForbidTenantRole_ForStaffOnlyFolder()
     {

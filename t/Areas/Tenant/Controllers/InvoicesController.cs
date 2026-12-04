@@ -111,7 +111,7 @@ public class InvoicesController : TenantBaseController
         var pendingTotal = inv.Payments.Where(p => p.Status == PaymentStatus.Pending).Sum(p => p.Amount);
         if (pendingTotal + input.Amount > inv.Balance)
         {
-            TempData["Danger"] = $"Tổng các xác nhận đang chờ duyệt ({pendingTotal:N0}) cộng với số này vượt quá còn lại ({inv.Balance:N0}).";
+            TempData["Danger"] = $"Tổng các xác nhận đang chờ duyệt ({pendingTotal:N0}) cộng với số này vượt quá số còn nợ ({inv.Balance:N0}).";
             return RedirectToAction(nameof(Details), new { id = input.InvoiceId });
         }
 

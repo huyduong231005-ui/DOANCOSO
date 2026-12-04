@@ -32,7 +32,7 @@
     </div>
 </section>
 
-<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:1.2rem;">
+<div class="grid-2" style="--cols:1.4fr 1fr">
     <div class="vstack">
         <div class="card">
             <div class="card-header"><h2>Chi tiết</h2></div>
@@ -74,7 +74,7 @@
                                 <td class="row-title">@p.PaymentNumber</td>
                                 <td class="num">@Money(p.Amount)</td>
                                 <td>@p.Method.Vi()</td>
-                                <td>@(p.PaidAt?.ToString("HH:mm dd/MM") ?? p.CreatedAt.ToString("HH:mm dd/MM"))</td>
+                                <td>@t.Infrastructure.Time.VnTime.FromUtc(p.PaidAt ?? p.CreatedAt).ToString("HH:mm dd/MM")</td>
                                 <td><span class="@PayPill(p.Status)">@p.Status.Vi()</span></td>
                             </tr>
                         }
@@ -157,7 +157,7 @@
                             <div class="form-field span-12">
                                 <label>Phương thức</label>
                                 <select name="Method">
-                                    @foreach (var m in Enum.GetValues<PaymentMethod>()) { <option value="@((int)m)">@m.Vi()</option> }
+                                    @foreach (var m in Enum.GetValues<PaymentMethod>()) { <option value="@((int)m)" selected="@(m == PaymentMethod.BankTransfer)">@m.Vi()</option> }
                                 </select>
                             </div>
                             <div class="form-field span-12">

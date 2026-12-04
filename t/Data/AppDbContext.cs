@@ -697,27 +697,49 @@ public class AppDbContext : IdentityDbContext<AppUser>
         }
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        var auditLogs = ApplyAuditAndCollectLogs();
+        var (auditLogs, pending) = ApplyAuditAndCollectLogs();
         if (auditLogs.Count > 0) AuditLogs.AddRange(auditLogs);
-        return base.SaveChangesAsync(cancellationToken);
+        var count = await base.SaveChangesAsync(cancellationToken);
+        if (FillGeneratedKeys(pending)) await base.SaveChangesAsync(cancellationToken);
+        return count;
     }
 
     public override int SaveChanges()
     {
-        var auditLogs = ApplyAuditAndCollectLogs();
+        var (auditLogs, pending) = ApplyAuditAndCollectLogs();
         if (auditLogs.Count > 0) AuditLogs.AddRange(auditLogs);
-        return base.SaveChanges();
+        var count = base.SaveChanges();
+        if (FillGeneratedKeys(pending)) base.SaveChanges();
+        return count;
     }
 
-    private List<AuditLog> ApplyAuditAndCollectLogs()
+    /// <summary>
+    /// Dòng thêm mới có khoá do CSDL sinh chỉ có khoá tạm (số âm) lúc dựng nhật ký. Sau khi lưu, ghi lại khoá thật
+    /// và giá trị mới để nhật ký trỏ đúng bản ghi. Trả về true nếu có dòng nhật ký phải lưu lại.
+    /// </summary>
+    private static bool FillGeneratedKeys(List<(AuditLog Log, EntityEntry Entry)> pending)
+    {
+        foreach (var (log, entry) in pending)
+        {
+            log.EntityKey = KeyOf(entry);
+            log.NewValues = JsonSerializer.Serialize(entry.Properties.ToDictionary(p => p.Metadata.Name, p => Mask(p.Metadata.Name, p.CurrentValue)));
+        }
+        return pending.Count > 0;
+    }
+
+    private static string KeyOf(EntityEntry entry) =>
+        string.Join(",", entry.Properties.Where(p => p.Metadata.IsPrimaryKey()).Select(p => p.CurrentValue));
+
+    private (List<AuditLog> Logs, List<(AuditLog, EntityEntry)> Pending) ApplyAuditAndCollectLogs()
     {
         var now = DateTime.UtcNow;
         var userId = _currentUser?.UserId;
         var ip = _currentUser?.IpAddress;
 
         var logs = new List<AuditLog>();
+        var pending = new List<(AuditLog, EntityEntry)>();
 
         foreach (var entry in ChangeTracker.Entries().ToList())
         {
@@ -750,11 +772,16 @@ public class AppDbContext : IdentityDbContext<AppUser>
             }
 
             var log = BuildAuditLog(entry, userId, ip, now);
-            if (log != null) logs.Add(log);
+            if (log == null) continue;
+            logs.Add(log);
+            if (entry.State == EntityState.Added && entry.Properties.Any(p => p.Metadata.IsPrimaryKey() && p.IsTemporary))
+                pending.Add((log, entry));
         }
 
-        return logs;
+        return (logs, pending);
     }
+
+    private static object? Mask(string column, object? value) => SecretColumns.Contains(column) && value != null ? "(ẩn)" : value;
 
     private static readonly HashSet<string> SecretColumns = new()
     {
@@ -771,7 +798,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         if (entityName == nameof(AuditLog)) return null;
 
         // Khoá ghép (dòng hoá đơn, đăng ký dịch vụ) ghi đủ các phần, cách nhau bởi dấu phẩy.
-        var keyValue = string.Join(",", entry.Properties.Where(p => p.Metadata.IsPrimaryKey()).Select(p => p.CurrentValue));
+        var keyValue = KeyOf(entry);
 
         var oldValues = new Dictionary<string, object?>();
         var newValues = new Dictionary<string, object?>();
@@ -781,19 +808,18 @@ public class AppDbContext : IdentityDbContext<AppUser>
         {
             var name = p.Metadata.Name;
             // Giá trị bí mật chỉ ghi là có đổi, không ghi nội dung (nhật ký xem được trên giao diện).
-            object? Mask(object? v) => SecretColumns.Contains(name) && v != null ? "(ẩn)" : v;
             switch (entry.State)
             {
                 case EntityState.Added:
-                    newValues[name] = Mask(p.CurrentValue);
+                    newValues[name] = Mask(name, p.CurrentValue);
                     break;
                 case EntityState.Deleted:
-                    oldValues[name] = Mask(p.OriginalValue);
+                    oldValues[name] = Mask(name, p.OriginalValue);
                     break;
                 // UserManager.UpdateAsync đánh dấu mọi cột là sửa; chỉ ghi cột thật sự đổi giá trị.
                 case EntityState.Modified when p.IsModified && !Equals(p.OriginalValue, p.CurrentValue):
-                    oldValues[name] = Mask(p.OriginalValue);
-                    newValues[name] = Mask(p.CurrentValue);
+                    oldValues[name] = Mask(name, p.OriginalValue);
+                    newValues[name] = Mask(name, p.CurrentValue);
                     changedColumns.Add(name);
                     break;
             }

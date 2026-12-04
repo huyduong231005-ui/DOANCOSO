@@ -83,6 +83,22 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
         Assert.All(logs, l => Assert.DoesNotContain(u.PasswordHash!, (l.NewValues ?? "") + (l.OldValues ?? "")));
     }
 
+    // Nhật ký của dòng thêm mới phải ghi khoá thật do CSDL sinh, không phải khoá tạm (số âm) của EF.
+    [Fact]
+    public async Task AuditLog_RecordsGeneratedKeyOfNewRow()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+        var apt = await NewApartmentAsync(db);
+
+        var log = await db.AuditLogs.AsNoTracking()
+            .Where(l => l.EntityName == nameof(Apartment) && l.Action == AuditAction.Create)
+            .OrderByDescending(l => l.Id).FirstAsync();
+        Assert.Equal(apt.Id.ToString(), log.EntityKey);
+        Assert.Contains($"\"Id\":{apt.Id}", log.NewValues);
+    }
+
     // C4: thêm cư dân với email đã có tài khoản thì chưa hiệu lực, chỉ gửi thư mời để xác nhận (BR-CD-02).
     [Fact]
     public async Task AddResident_WithExistingAccountEmail_NotConfirmedUntilInvite()

@@ -275,6 +275,8 @@ body.admin-shell .material-symbols-outlined {
     font-weight: 700; font-size: 2.1rem; color: var(--admin-text);
     letter-spacing: -0.02em;
 }
+/* Thẻ ghi số tiền đủ chữ số (hàng tỷ đồng): chữ nhỏ dần theo bề rộng để số nằm trọn một dòng. */
+.kpi-grid.kpi-money .kpi-value { font-size: clamp(1.15rem, 1.55vw, 1.9rem); white-space: nowrap; }
 .kpi-card .kpi-meta {
     color: var(--admin-muted); font-size: 13.5px;
     display: flex; align-items: center; gap: .35rem;
@@ -506,6 +508,10 @@ body.admin-shell .material-symbols-outlined {
 /* ====== Utility ====== */
 .hstack { display: flex; align-items: center; gap: .5rem; }
 .vstack { display: flex; flex-direction: column; gap: .5rem; }
+/* Hai cột nội dung (tỉ lệ đặt qua --cols); màn hình hẹp xếp thành một cột, bảng rộng tự cuộn ngang trong cột. */
+.grid-2 { display: grid; grid-template-columns: var(--cols, 1fr 1fr); gap: 1.2rem; }
+.grid-2 > * { min-width: 0; }
+@media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
 .text-muted { color: var(--admin-muted); }
 .flex-1 { flex: 1 1 0; }
 .text-right { text-align: right; }

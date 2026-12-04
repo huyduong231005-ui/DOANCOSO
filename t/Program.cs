@@ -82,6 +82,7 @@ builder.Services.AddControllersWithViews(options =>
 {
     options.ModelMetadataDetailsProviders.Add(new t.Infrastructure.Localization.VietnameseValidationMessagesProvider());
     options.ModelBinderProviders.Insert(0, new t.Infrastructure.ModelBinding.InvariantNumberModelBinderProvider());
+    options.Filters.Add<t.Infrastructure.PageNumberFilter>();
 
     var msg = options.ModelBindingMessageProvider;
     msg.SetMissingBindRequiredValueAccessor(name => $"Thiếu giá trị cho '{name}'.");

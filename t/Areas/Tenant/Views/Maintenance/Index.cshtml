@@ -54,7 +54,7 @@
                         <td><a class="row-title" asp-action="Details" asp-route-id="@m.Id">@m.RequestNumber</a><div class="row-meta">@m.Title</div></td>
                         <td>@m.Category.Vi()</td>
                         <td><span class="@PrioPill(m.Priority)">@m.Priority.Vi()</span></td>
-                        <td class="text-muted no-wrap">@m.ReportedAt.ToString("HH:mm dd/MM")</td>
+                        <td class="text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("HH:mm dd/MM")</td>
                         <td><span class="@Pill(m.Status)">@m.Status.Vi()</span></td>
                     </tr>
                 }

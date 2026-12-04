@@ -34,12 +34,12 @@ App tự tạo các tài khoản này khi khởi động.
 |---|---|---|---|
 | Cư dân | `renter@luxehaven.vn` | `Renter@123` | Dùng để gửi sự cố |
 | Quản trị | `admin@luxehaven.vn` | `Admin@123` | Dùng để xem và phân công lại |
-| Quản lý tòa nhà | `quanly@luxehaven.vn` | không có | Chỉ nhận email |
-| Thợ điện | `tho.dien@luxehaven.vn` | không có | Chỉ nhận email |
-| Thợ nước | `tho.nuoc@luxehaven.vn` | không có | Chỉ nhận email |
-| Thợ máy lạnh | `tho.maylanh@luxehaven.vn` | không có | Chỉ nhận email |
-| Thợ mộc | `tho.moc@luxehaven.vn` | không có | Chỉ nhận email |
-| Thợ nhôm kính | `tho.nhomkinh@luxehaven.vn` | không có | Chỉ nhận email |
+| Quản lý tòa nhà | `quanly@luxehaven.vn` | `Quanly@123` | Phân công, lập hoá đơn phí sửa chữa, duyệt thanh toán |
+| Thợ điện | `tho.dien@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
+| Thợ nước | `tho.nuoc@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
+| Thợ máy lạnh | `tho.maylanh@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
+| Thợ mộc | `tho.moc@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
+| Thợ nhôm kính | `tho.nhomkinh@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
 
 ## 3. Các bước
 

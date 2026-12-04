@@ -29,6 +29,7 @@ public class DashboardController : TenantBaseController
         var vm = new TenantDashboardVm
         {
             Apartment = apartment,
+            FullName = await Db.Users.Where(u => u.Id == CurrentUserId).Select(u => u.FullName).FirstOrDefaultAsync(),
             ManagementFeePerM2 = await Db.UtilityTypes.Where(t => t.Method == BillingMethod.ByArea).SumAsync(t => t.DefaultRate),
             InvoicesUnpaidCount = unpaidInvoices.Count,
             TotalDue = unpaidInvoices.Sum(i => i.Balance),

@@ -14,7 +14,7 @@
 
 <partial name="_ReportTabs" />
 
-<section class="kpi-grid">
+<section class="kpi-grid kpi-money">
     <div class="kpi-card">
         <div class="kpi-label">Đã thu tháng này</div>
         <div class="kpi-value" style="color:var(--admin-success);">@Money(Model.ThisMonthPaid)</div>
@@ -41,7 +41,7 @@
     </div>
 </section>
 
-<div style="display:grid;grid-template-columns:2fr 1fr;gap:1.2rem;margin-top:1rem;">
+<div class="grid-2" style="--cols:2fr 1fr;margin-top:1rem">
     <div class="card">
         <div class="card-header"><h2>Doanh thu 6 tháng gần đây</h2></div>
         <div class="card-body">

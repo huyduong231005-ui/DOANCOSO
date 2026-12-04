@@ -1,20 +1,20 @@
 @model t.Models.Entities.AuditLog
 @{
-    ViewData["Title"] = $"Audit #{Model.Id}";
+    ViewData["Title"] = $"Nhật ký #{Model.Id}";
 }
 
 <section class="page-header">
-    <div><h1>Audit #@Model.Id</h1><p class="subtitle">@Model.EntityName · @Model.Action</p></div>
+    <div><h1>Nhật ký #@Model.Id</h1><p class="subtitle">@t.Infrastructure.Localization.VietnameseLabels.EntityVi(Model.EntityName) · @Model.Action.Vi()</p></div>
     <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
 </section>
 
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+<div class="grid-2" style="--cols:1fr 1fr">
     <div class="card">
         <div class="card-header"><h2>Thông tin</h2></div>
         <div class="card-body">
             <dl class="dl-pairs">
                 <dt>Lúc</dt><dd>@t.Infrastructure.Time.VnTime.FromUtc(Model.Timestamp).ToString("HH:mm:ss dd/MM/yyyy")</dd>
-                <dt>Đối tượng</dt><dd>@Model.EntityName</dd>
+                <dt>Đối tượng</dt><dd>@t.Infrastructure.Localization.VietnameseLabels.EntityVi(Model.EntityName)</dd>
                 <dt>Khoá</dt><dd>@(Model.EntityKey ?? "—")</dd>
                 <dt>Hành động</dt><dd>@Model.Action.Vi()</dd>
                 <dt>Người dùng</dt><dd>@(ViewBag.UserName ?? "—") <span class="text-muted">@(Model.UserId ?? "")</span></dd>

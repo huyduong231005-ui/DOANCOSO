@@ -33,6 +33,47 @@ public static class VietnameseLabels
         _ => o.ToString()
     };
 
+    /// <summary>Tên hiển thị của vai trò đăng nhập (tên trong CSDL giữ tiếng Anh vì mã kiểm quyền dùng chúng).</summary>
+    public static string RoleVi(string role) => role switch
+    {
+        t.Data.SeedData.RoleAdmin => "Quản trị viên",
+        t.Data.SeedData.RoleManager => "Quản lý BQL",
+        t.Data.SeedData.RoleTenant => "Cư dân",
+        t.Data.SeedData.RoleElectrician => "Thợ điện",
+        t.Data.SeedData.RolePlumber => "Thợ nước",
+        t.Data.SeedData.RoleAcTechnician => "Thợ máy lạnh",
+        t.Data.SeedData.RoleCarpenter => "Thợ mộc",
+        t.Data.SeedData.RoleGlazier => "Thợ nhôm kính",
+        _ => role
+    };
+
+    /// <summary>Tên đối tượng trong nhật ký hệ thống (nhật ký lưu tên lớp C#, kể cả lớp đã bỏ như Floor, Region).</summary>
+    public static string EntityVi(string entity) => entity switch
+    {
+        "Apartment" => "Căn hộ",
+        "ApartmentResident" => "Cư trú",
+        "AppUser" => "Người dùng",
+        "Building" => "Toà nhà",
+        "Project" => "Khu",
+        "Region" => "Khu vực (cũ)",
+        "Floor" => "Tầng (cũ)",
+        "IdentityRole" => "Vai trò",
+        "IdentityUserRole`1" => "Gán vai trò",
+        "Permission" => "Quyền",
+        "RolePermission" => "Quyền của vai trò",
+        "Invoice" => "Hoá đơn",
+        "InvoiceItem" => "Dòng hoá đơn",
+        "Payment" => "Thanh toán",
+        "RecurringCharge" => "Đăng ký dịch vụ",
+        "UtilityType" => "Loại dịch vụ",
+        "UtilityReading" => "Chỉ số điện nước",
+        "MaintenanceRequest" => "Yêu cầu sự cố",
+        "MaintenanceStatusChange" => "Lịch sử sự cố",
+        "MaintenancePhoto" => "Ảnh sự cố",
+        "MaintenancePriorityLevel" => "Mức ưu tiên",
+        _ => entity
+    };
+
     public static string Vi(this ResidentRole r) => r switch
     {
         ResidentRole.Owner => "Chủ sở hữu",

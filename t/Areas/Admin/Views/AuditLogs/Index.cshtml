@@ -1,7 +1,7 @@
 @model List<t.Areas.Admin.Models.AuditListVm>
 @using t.Models.Entities
 @{
-    ViewData["Title"] = "Audit log";
+    ViewData["Title"] = "Nhật ký hệ thống";
     var pager = (t.Areas.Admin.Models.PageInfo)ViewBag.Pager;
     var entity = (string?)ViewBag.Entity;
     var action = (AuditAction?)ViewBag.Action;
@@ -22,13 +22,13 @@
 }
 
 <section class="page-header">
-    <div><h1>Nhật ký kiểm tra</h1><p class="subtitle">@pager.TotalCount sự kiện</p></div>
+    <div><h1>Nhật ký hệ thống</h1><p class="subtitle">@pager.TotalCount sự kiện</p></div>
 </section>
 
 <form method="get" class="filter-bar">
     <select name="entity">
         <option value="">— Đối tượng —</option>
-        @foreach (var e in entities) { <option value="@e" selected="@(entity == e)">@e</option> }
+        @foreach (var e in entities) { <option value="@e" selected="@(entity == e)">@t.Infrastructure.Localization.VietnameseLabels.EntityVi(e)</option> }
     </select>
     <select name="action">
         <option value="">— Hành động —</option>
@@ -57,7 +57,7 @@
                     <tr>
                         <td class="text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(l.Timestamp).ToString("HH:mm:ss dd/MM/yyyy")</td>
                         <td><span class="@Pill(l.Action)">@l.Action.Vi()</span></td>
-                        <td class="row-title">@l.EntityName</td>
+                        <td class="row-title">@t.Infrastructure.Localization.VietnameseLabels.EntityVi(l.EntityName)</td>
                         <td>@(l.EntityKey ?? "—")</td>
                         <td>@(l.UserName ?? "—")</td>
                         <td class="text-muted">@(l.IpAddress ?? "—")</td>

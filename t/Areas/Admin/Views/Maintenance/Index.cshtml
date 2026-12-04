@@ -106,7 +106,7 @@
                         <td><span class="@PrioPill(r.Priority)">@r.Priority.Vi()</span></td>
                         <td>@r.Place<div class="row-meta">@(r.BuildingName ?? "—")</div></td>
                         <td>@(r.AssignedToName ?? "—")<div class="row-meta">Báo: @(r.ReporterName ?? "—")</div></td>
-                        <td class="text-muted no-wrap">@r.ReportedAt.ToString("HH:mm dd/MM")</td>
+                        <td class="text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(r.ReportedAt).ToString("HH:mm dd/MM")</td>
                         <td class="no-wrap" style="@(r.IsOverdue ? "color:var(--admin-danger);font-weight:600;" : "color:var(--admin-muted);")">@(r.DueAt?.ToLocalTime().ToString("HH:mm dd/MM") ?? "—")</td>
                         <td><span class="@StatusPill(r.Status)">@r.Status.Vi()</span></td>
                     </tr>

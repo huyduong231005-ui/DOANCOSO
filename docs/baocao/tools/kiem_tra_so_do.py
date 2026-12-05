@@ -85,6 +85,25 @@ def seg_cross(p1, q1, p2, q2):
     return p2[0] + t * (q2[0] - p2[0]), p2[1] + t * (q2[1] - p2[1])
 
 
+def duong_ve(e, tam):
+    """Các đoạn của một đường đúng như StarUML vẽ: đường xiên (lineStyle 1) bỏ điểm đầu, điểm cuối đã cho mà nối từ tâm
+    hình (rồi cắt ở viền), chỉ giữ các điểm gấp ở giữa; đường vuông góc giữ nguyên các điểm đã cho."""
+    pts = e.get("points") or []
+    if e.get("lineStyle") == 1 or not pts:
+        return [tam[e["from"]]] + pts[1:-1] + [tam[e["to"]]]
+    return pts
+
+
+def seg_cross_ellipse(p, q, box, pad=4):
+    """Đoạn p-q có đi qua phần trong của hình elip nội tiếp hộp (use case) không: dò 60 điểm trên đoạn."""
+    x, y, w, h = box
+    cx, cy, rx, ry = x + w / 2, y + h / 2, w / 2 - pad, h / 2 - pad
+    if rx <= 0 or ry <= 0:
+        return False
+    return any(((p[0] + (q[0] - p[0]) * t / 60 - cx) / rx) ** 2 + ((p[1] + (q[1] - p[1]) * t / 60 - cy) / ry) ** 2 < 1
+               for t in range(61))
+
+
 def check_rd(d):
     """Lược đồ quan hệ: đủ khoá chính, khoá ngoại; đường nối không cắt qua bảng khác; hai khoá ngoại cùng cặp bảng
     phải tách và có tên."""
@@ -142,17 +161,19 @@ CHU_NHO_NHAT = 5.0     # pt, cỡ chữ in trên trang A4
 def check_lines(d):
     """Sơ đồ cấu trúc và use case: đường không xuyên hộp lạ, không cắt nhau; hộp nào cũng có đường nối."""
     b = boxes(d, HOP)
+    loai = {n["key"]: n["kind"] for n in d["nodes"]}
     tam = {k: (x + w / 2, y + h / 2) for k, (x, y, w, h) in b.items()}
     noi, segs = set(), []
     for i, e in enumerate(d["edges"]):
         if e["from"] not in b or e["to"] not in b:
             continue
         noi |= {e["from"], e["to"]}
-        pts = e.get("points") or [tam[e["from"]], tam[e["to"]]]
+        pts = duong_ve(e, tam)
         for p, q in zip(pts, pts[1:]):
             segs.append((i, e, p, q))
             for k, box in b.items():
-                if k not in (e["from"], e["to"]) and seg_cross_box(p, q, box):
+                cat = seg_cross_ellipse if loai.get(k) == "usecase" else seg_cross_box
+                if k not in (e["from"], e["to"]) and cat(p, q, box):
                     err(d, f"đường {e['from']} – {e['to']} đi xuyên {k}")
     for i1, e1, p1, q1 in segs:
         for i2, e2, p2, q2 in segs:
@@ -251,12 +272,20 @@ def check_activity(d):
         if k not in back:
             err(d, f"nút {k} ({name[k]}) không tới được nút kết thúc")
     b = boxes(d, ("action", "decision", "merge", "initial", "final"))
-    for e in d["edges"]:
-        pts = e.get("points") or []
+    tam = {k: (x + w / 2, y + h / 2) for k, (x, y, w, h) in b.items()}
+    segs = []
+    for i, e in enumerate(d["edges"]):
+        # Luồng không có điểm gấp là đường thẳng (có thể chéo) nối tâm hai nút.
+        pts = duong_ve(e, tam)
         for p, q in zip(pts, pts[1:]):
+            segs.append((i, e, p, q))
             for k, box in b.items():
-                if k not in (e["from"], e["to"]) and seg_hits_box(p, q, box):
+                if k not in (e["from"], e["to"]) and seg_cross_box(p, q, box):
                     err(d, f"luồng {e['from']}->{e['to']} cắt qua {k} ({name[k]})")
+    for i1, e1, p1, q1 in segs:
+        for i2, e2, p2, q2 in segs:
+            if i1 < i2 and not {e1["from"], e1["to"]} & {e2["from"], e2["to"]} and seg_cross(p1, q1, p2, q2):
+                err(d, f"luồng {e1['from']}->{e1['to']} cắt luồng {e2['from']}->{e2['to']}")
     check_overlaps(d, ("action", "decision", "merge", "initial", "final", "text"))
 
 

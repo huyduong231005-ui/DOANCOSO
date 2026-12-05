@@ -353,3 +353,7 @@ ngoại nối hai bảng.
 - 03/12/2026: thử 203 yêu cầu trên ứng dụng (3 ca tay, `ml/thu_app` 100 ca thường + 100 ca khó), đã huỷ rồi xoá mềm
   (`NguoiXoa`='don-du-lieu-thu-ai-03-12'); sao lưu trước ở `db_backup/LuxeHavenBql_truoc_an_yeu_cau_thu_20261203.dump`.
   Còn 8 yêu cầu thật. Kiểm dữ liệu: `docs/baocao/tools/kiem_csdl.py` (15 phép, chỉ SELECT).
+- 05/12/2026: chỉ sơ đồ use case dùng đường thẳng chéo (use case tổng quát xếp hình quạt, UC03); sơ đồ hoạt động giữ đường gấp vuông góc.
+  Hình 3.3 (điều phối sau khi lưu) thêm nhánh rò gas/mắc kẹt → báo quản lý điều người; mỗi nhánh có nút kết thúc riêng.
+- 05/12/2026: bỏ mục 3.5 (rà soát tính nhất quán) và 4.5.4 (hai người cùng thao tác); 4.6 viết lại thành văn, bỏ bảng đối chiếu SQL,
+  các bảng sau lùi số (4.8→4.7…). Làm ở bước cuối `tools/bo_muc_cuoi.py`.

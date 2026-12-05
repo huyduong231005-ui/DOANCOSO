@@ -296,37 +296,40 @@ def activity_ai():
 
 
 def activity_dieu_phoi():
-    """Nửa sau: từ lúc yêu cầu đã lưu tới lúc giao thợ hoặc nhờ quản lý."""
-    a = Act(["Cư dân", "Hệ thống web", "Dịch vụ email"], "Điều phối sau khi lưu yêu cầu",
-            "Hinh 3.15 Hoat dong dieu phoi", "Hoạt động điều phối", widths=[230, 340, 260])
-    CD, WB, EM = 0, 1, 2
+    """Nửa sau: từ lúc yêu cầu đã lưu tới lúc giao thợ hoặc nhờ quản lý (MaintenanceDispatcher.DispatchAsync)."""
+    a = Act(["Hệ thống web", "Dịch vụ email"], "Điều phối sau khi lưu yêu cầu",
+            "Hinh 3.15 Hoat dong dieu phoi", "Hoạt động điều phối", widths=[330, 330])
+    WB, EM = 0, 1
     a.start("i", WB, 0)
-    a.act("w6", WB, 1, "Kiểm tra mô tả")
-    a.dec("d4", WB, 2, "Mô tả rõ ràng?")
-    a.act("e1", EM, 2, "Gửi câu hỏi làm rõ")
-    a.act("w7", WB, 3, "Kiểm tra thợ phù hợp")
-    a.dec("d5", WB, 4, "Có thợ phù hợp?")
-    a.act("e2", EM, 4, "Báo quản lý phân công")
-    a.act("w8", WB, 5, "Giao việc cho thợ")
-    a.act("w10", WB, 6, "Kiểm tra mức ưu tiên")
-    a.dec("d6", WB, 7, "Mức khẩn cấp?")
-    a.act("e3", EM, 7, "Gửi thư giao việc")
-    a.act("e4", EM, 8, "Báo cả thợ và quản lý")
-    a.merge("m2", WB, 9)
-    a.act("a3", CD, 9, "Xem chi tiết yêu cầu")
-    a.final("f", CD, 10)
-    for x, y in [("i", "w6"), ("w6", "d4"), ("w7", "d5"), ("w8", "w10"), ("w10", "d6"), ("a3", "f"), ("m2", "a3")]:
+    a.act("w1", WB, 1, "Kiểm tra dấu hiệu nguy hiểm", w=220)
+    a.dec("d1", WB, 2, "Rò gas hoặc mắc kẹt?")
+    a.act("e0", EM, 2, "Báo quản lý điều người", dx=-40)
+    a.act("w2", WB, 3, "Kiểm tra mô tả")
+    a.dec("d2", WB, 4, "Mô tả rõ ràng?")
+    a.act("e1", EM, 4, "Gửi câu hỏi làm rõ", dx=-40)
+    a.act("w3", WB, 5, "Kiểm tra thợ phù hợp")
+    a.dec("d3", WB, 6, "Có thợ phù hợp?")
+    a.act("e2", EM, 6, "Báo quản lý phân công", dx=-40)
+    a.act("w4", WB, 7, "Giao việc cho thợ")
+    a.act("w5", WB, 8, "Kiểm tra mức ưu tiên")
+    a.dec("d4", WB, 9, "Mức khẩn cấp?")
+    a.act("e3", EM, 9, "Gửi thư giao việc", dx=-40)
+    a.act("e4", EM, 10, "Báo cả thợ và quản lý", dx=-40)
+    for x, y in [("i", "w1"), ("w1", "d1"), ("w2", "d2"), ("w3", "d3"), ("w4", "w5"), ("w5", "d4")]:
         a.flow(x, y)
-    a.flow("d4", "e1", "không", [a.R("d4"), a.L("e1")])
-    a.flow("d4", "w7", "có")
-    a.flow("d5", "e2", "không", [a.R("d5"), a.L("e2")])
-    a.flow("d5", "w8", "có")
+    a.flow("d1", "e0", "có", [a.R("d1"), a.L("e0")])
+    a.flow("d1", "w2", "không")
+    a.flow("d2", "e1", "không", [a.R("d2"), a.L("e1")])
+    a.flow("d2", "w3", "có")
+    a.flow("d3", "e2", "không", [a.R("d3"), a.L("e2")])
+    a.flow("d3", "w4", "có")
+    a.flow("d4", "e3", "không", [a.R("d4"), a.L("e3")])
     # Sự cố khẩn cấp đã giao thợ: quản lý vẫn nhận thư để theo dõi.
-    a.flow("d6", "e3", "không", [a.R("d6"), a.L("e3")])
-    a.flow("d6", "e4", "có", [a.B("d6"), [a.B("d6")[0], a.L("e4")[1]], a.L("e4")])
-    xe = a.cx(EM) + 112
-    for e in ("e1", "e2", "e3", "e4"):
-        a.flow(e, "m2", points=[a.R(e), [xe, a.R(e)[1]], [xe, a.R("m2")[1]], a.R("m2")])
+    a.flow("d4", "e4", "có", [a.B("d4"), [a.B("d4")[0], a.L("e4")[1]], a.L("e4")])
+    # Mỗi nhánh gửi thư xong là kết thúc: nút kết thúc đặt ngay bên phải, không kéo đường dài về một nút gộp.
+    for e, row in (("e0", 2), ("e1", 4), ("e2", 6), ("e3", 9), ("e4", 10)):
+        a.final("f" + e, EM, row, dx=120)
+        a.flow(e, "f" + e)
     return a.spec()
 
 
@@ -695,10 +698,10 @@ def _actor(key, name, cx, top):
 
 def use_case_overview():
     """Chỉ gồm mục tiêu của tác nhân người. Mô hình AI và Dịch vụ email là tác nhân phụ của UC người dùng kích hoạt;
-    phân loại, điều phối là bước bên trong UC03 nên không thành use case."""
-    c1, c2, c3 = 370, 640, 910
-    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": 235, "y": 95, "w": 810, "h": 690},
-             {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": 245, "y": 102, "w": 250, "h": 20}]
+    phân loại, điều phối là bước bên trong UC03 nên không thành use case.
+    Đường là đường thẳng nối tâm (StarUML vẽ đường xiên theo tâm hai hình), nên use case của mỗi tác nhân xếp trên
+    cung tròn quanh tác nhân đó: các đường toả ra như nan quạt, không đường nào cắt qua use case bên cạnh."""
+    Y = 95                                      # chừa hàng trên cho hai tác nhân phụ
     cd = [("uc02", "UC02 Kích hoạt tài khoản"), ("uc03", "UC03 Báo sự cố"), ("uc04", "UC04 Theo dõi sự cố"),
           ("uc22", "UC22 Bổ sung thông tin sự cố"), ("uc05", "UC05 Huỷ yêu cầu sự cố"), ("uc06", "UC06 Xác nhận kết quả xử lý"),
           ("uc07", "UC07 Báo sự cố chưa khắc phục"), ("uc19", "UC19 Thanh toán hoá đơn")]
@@ -707,41 +710,40 @@ def use_case_overview():
           ("uc17", "UC17 Ghi chỉ số điện nước"), ("uc18", "UC18 Lập hoá đơn"), ("uc20", "UC20 Xử lý thanh toán"),
           ("uc21", "UC21 Xem báo cáo tài chính")]
     qt = [("uc13", "UC13 Quản lý người dùng và phân quyền"), ("uc14", "UC14 Xem nhật ký hệ thống")]
-    y1 = lambda i: 165 + i * 67
-    y3 = lambda i: 155 + i * 58
-    for i, (k, n) in enumerate(cd):
-        nodes.append(_uc(k, n, c1, y1(i)))
-    for i, (k, n) in enumerate(ql + qt):
-        nodes.append(_uc(k, n, c3, y3(i)))
-    nodes += [_uc("uc15", "UC15 Xem việc được giao", c2, 560), _uc("uc16", "UC16 Cập nhật tiến độ xử lý", c2, 680),
-              _uc("uc01", "UC01 Đăng nhập", c1, 730)]
+
+    def cung(cx, cy, r, n, phai=True):
+        """n điểm trên cung từ -60° đến 60° quanh (cx, cy), phía phải (hoặc trái) của tâm."""
+        goc = [math.radians(-60 + 120 * i / (n - 1)) for i in range(n)]
+        return [(round(cx + (1 if phai else -1) * r * math.cos(g)), round(cy + r * math.sin(g))) for g in goc]
+
+    CD, QL, QT = (60, 460 + Y), (1310, 410 + Y), (1310, 850 + Y)
+    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": 140, "y": Y + 10, "w": 1090, "h": 930},
+             {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": 150, "y": Y + 16, "w": 250, "h": 20}]
+    for (k, n), (x, y) in zip(cd, cung(*CD, 335, len(cd))):
+        nodes.append(_uc(k, n, x, y))
+    for (k, n), (x, y) in zip(ql, cung(*QL, 360, len(ql), phai=False)):
+        nodes.append(_uc(k, n, x, y))
+    for (k, n), (x, y) in zip(qt, [(1060, 805 + Y), (1060, 890 + Y)]):
+        nodes.append(_uc(k, n, x, y))
+    nodes += [_uc("uc15", "UC15 Xem việc được giao", 590, 650 + Y), _uc("uc16", "UC16 Cập nhật tiến độ xử lý", 750, 770 + Y),
+              _uc("uc01", "UC01 Đăng nhập", 290, 870 + Y)]
     for n in nodes:
         if n["kind"] == "usecase":
             n["h"], n["y"] = 46, n["y"] + 3
-    nodes += [_actor("cd", "Cư dân", 80, 330), _actor("ql", "Quản lý BQL", 1190, 340), _actor("qt", "Quản trị viên", 1190, 660),
-              _actor("ai", "Mô hình AI", 545, 0), _actor("mail", "Dịch vụ email", 735, 0),
-              _actor("ktv", "Kỹ thuật viên", c2, 815), _actor("nd", "Người dùng", c1, 815)]
+    nodes += [_actor("cd", "Cư dân", CD[0], CD[1] - 40), _actor("ql", "Quản lý BQL", QL[0], QL[1] - 40),
+              _actor("qt", "Quản trị viên", QT[0], QT[1] - 40), _actor("ai", "Mô hình AI", 520, 0),
+              _actor("mail", "Dịch vụ email", 780, 0), _actor("ktv", "Kỹ thuật viên", 620, 955 + Y),
+              _actor("nd", "Người dùng", CD[0], 830 + Y)]
     a = lambda x, y: {"kind": "assoc", "from": x, "to": y, "lineStyle": 1}
-    # Đường từ tác nhân gom vào một trục dọc ngoài các use case rồi rẽ ngang vào từng use case, không đi xuyên use case.
-    truc = lambda t, k, x0, y0, xt, xu, y: {**a(t, k), "lineStyle": 0, "points": [[x0, y0], [xt, y0], [xt, y], [xu, y]]}
-    edges = [truc("cd", k, 125, 370, 200, c1 - 100, y1(i)) for i, (k, _) in enumerate(cd)]
-    edges += [truc("ql", k, 1145, 380, 1080, c3 + 100, y3(i)) for i, (k, _) in enumerate(ql)]
-    edges += [truc("qt", k, 1145, 700, 1080, c3 + 100, y3(len(ql) + i)) for i, (k, _) in enumerate(qt)]
+    edges = [a("cd", k) for k, _ in cd] + [a("ql", k) for k, _ in ql] + [a("qt", k) for k, _ in qt]
     edges += [a("ktv", "uc15"), a("ktv", "uc16"), a("nd", "uc01"), {"kind": "include", "from": "uc16", "to": "uc15", "lineStyle": 1}]
-    # tác nhân phụ: đường vuông góc đi trong khoảng trống cột giữa
-    yb, yp = y1(1), y3(2)
-    edges += [{**a("ai", "uc03"), "lineStyle": 0, "points": [[545, 80], [545, yb - 6], [c1 + 100, yb - 6]]},
-              {**a("mail", "uc03"), "lineStyle": 0, "points": [[715, 80], [715, yb + 8], [c1 + 100, yb + 8]]},
-              {**a("mail", "uc11"), "lineStyle": 0, "points": [[772, 80], [772, yp], [c3 - 100, yp]]},
-              {**a("mail", "uc16"), "lineStyle": 0, "points": [[748, 80], [748, 680], [c2 + 100, 680]]}]
-    # UC15 nằm thẳng trên UC16 nên đường từ kỹ thuật viên tới UC15 đi vòng bên trái UC16.
-    next(e for e in edges if e["from"] == "ktv" and e["to"] == "uc15").update(
-        lineStyle=0, points=[[c2 - 45, 832], [c2 - 125, 832], [c2 - 125, 560], [c2 - 100, 560]])
-    edges += [{"kind": "generalization", "from": "cd", "to": "nd", "lineStyle": 0, "points": [[80, 410], [80, 855], [c1 - 45, 855]]},
+    edges += [a("ai", "uc03"), a("mail", "uc03"), a("mail", "uc11"), a("mail", "uc16")]
+    edges += [{"kind": "generalization", "from": "cd", "to": "nd", "lineStyle": 1},
+              {"kind": "generalization", "from": "ktv", "to": "nd", "lineStyle": 1},
+              {"kind": "generalization", "from": "qt", "to": "ql", "lineStyle": 1},
+              # Quản lý ở bên phải, Người dùng ở góc dưới trái: đường thẳng sẽ cắt cả sơ đồ nên đi vòng mép ngoài.
               {"kind": "generalization", "from": "ql", "to": "nd", "lineStyle": 0,
-               "points": [[1235, 380], [1290, 380], [1290, 925], [c1, 925], [c1, 895]]},
-              {"kind": "generalization", "from": "ktv", "to": "nd", "lineStyle": 0, "points": [[c2 - 45, 855], [c1 + 45, 855]]},
-              {"kind": "generalization", "from": "qt", "to": "ql", "lineStyle": 0, "points": [[1190, 660], [1190, 420]]}]
+               "points": [[QL[0] + 45, QL[1]], [QL[0] + 90, QL[1]], [QL[0] + 90, 1060 + Y], [CD[0], 1060 + Y], [CD[0], 910 + Y]]}]
     return {"kind": "usecase", "model": "Use case tổng quát", "name": "Hinh 1.6 So do use case tong quat",
             "fontSize": 14, "nodes": nodes, "edges": edges}
 
@@ -769,9 +771,6 @@ def uc03():
     d = uc_detail("Hinh 3.2 Use case UC03 Bao su co", "UC03 – Báo sự cố", ucs, rels, actors,
                   [("cd", "root"), ("ai", "root"), ("mail", "root")], 690, 560)
     d["fontSize"] = 14
-    for t, y, yr in (("ai", 240, 292), ("mail", 360, 308)):
-        next(e for e in d["edges"] if e["from"] == t).update(
-            lineStyle=0, points=[[915, y], [790, y], [790, yr], [600, yr]])
     return d
 
 

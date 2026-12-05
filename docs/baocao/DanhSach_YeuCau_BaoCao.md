@@ -357,3 +357,6 @@ ngoại nối hai bảng.
   Hình 3.3 (điều phối sau khi lưu) thêm nhánh rò gas/mắc kẹt → báo quản lý điều người; mỗi nhánh có nút kết thúc riêng.
 - 05/12/2026: bỏ mục 3.5 (rà soát tính nhất quán) và 4.5.4 (hai người cùng thao tác); 4.6 viết lại thành văn, bỏ bảng đối chiếu SQL,
   các bảng sau lùi số (4.8→4.7…). Làm ở bước cuối `tools/bo_muc_cuoi.py`.
+- 05/12/2026 (rà logic toàn bộ sơ đồ so với mã): Hình 1.6 thêm UC22 «extend» UC03, thư cho UC10 (mời cư dân) và UC01 (quên mật khẩu);
+  Hình 3.2: AI tắt/hỏng → giữ lựa chọn cư dân, thư báo AI lỗi gửi sau khi lưu; Hình 3.5 thêm luật từ khoá và kết quả AI chuyển cho điều phối;
+  Hình 1.5 sửa nhãn chuyển trạng thái; ERD/lược đồ quan hệ thêm `PhutPhanHoi`. Kiểm bằng `tools/kiem_tra_so_do.py` (0 lỗi).

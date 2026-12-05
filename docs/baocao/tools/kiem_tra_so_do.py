@@ -223,7 +223,11 @@ def check_activity(d):
         inc[e["to"]].append(e)
     diamond = ("decision", "merge")
     for e in d["edges"]:
-        if kind.get(e["from"]) in diamond and kind.get(e["to"]) in diamond:
+        # Nhánh rỗng (quyết định nối thẳng vào nút gộp rồi đi tiếp như nhánh kia) là lỗi; nhưng nhiều nhánh cùng gộp
+        # lại trước một hành động chung (quyết định → gộp → hành động) là đúng UML.
+        gop_truoc_hanh_dong = (kind.get(e["from"]) == "decision" and kind.get(e["to"]) == "merge"
+                               and all(kind.get(o["to"]) == "action" for o in out[e["to"]]))
+        if kind.get(e["from"]) in diamond and kind.get(e["to"]) in diamond and not gop_truoc_hanh_dong:
             err(d, f"hai hình thoi nối liền {e['from']} → {e['to']}: giữa chúng phải có một hành động")
     for k, kd in kind.items():
         if kd == "decision":

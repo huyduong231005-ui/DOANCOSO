@@ -5,6 +5,7 @@ import csv
 import json
 from pathlib import Path
 
+import bo_muc_cuoi
 import cau_cuoi
 import o_bang_cuoi
 from gon_bao_cao import _la_muc_luc, _text
@@ -247,4 +248,5 @@ def them(body, set_text, new_p, new_table):
     ps = [p for p in body.iter(qn("w:p")) if not _la_muc_luc(p)]        # gồm cả đoạn vừa thêm
     cau_cuoi.ap_dung(tim, set_text)
     o_bang_cuoi.ap_dung(ps, set_text, qn, _text)
+    bo_muc_cuoi.ap_dung(body, set_text)
     return k

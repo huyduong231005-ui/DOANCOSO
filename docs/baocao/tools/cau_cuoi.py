@@ -69,7 +69,8 @@ VIET_LAI = {
     "–Phân quyền theo vùng: vùng cư dân":
         "–	Phân quyền theo vùng: cư dân, kỹ thuật viên, quản lý – quản trị (BR-SC-04).",
     "Hình 3.2 chi tiết hoá phần tự động hoá":
-        "Hình 3.2 chi tiết hoá phần tự động của quy trình TO-BE (Hình 1.4) từ lúc cư dân gửi đến lúc lưu yêu cầu. Hình 3.3 là phần điều phối sau khi lưu; sự cố Khẩn cấp đã giao thợ thì thư gửi cả thợ và quản lý.",
+        "Hình 3.2 chi tiết hoá phần tự động của quy trình TO-BE (Hình 1.4) từ lúc cư dân gửi đến lúc lưu yêu cầu. Hình 3.3 là phần điều phối sau khi lưu: rò gas hoặc người mắc kẹt thì không giao thợ mà báo quản lý điều người ngay; "
+        "mô tả mơ hồ thì hỏi lại cư dân; sự cố Khẩn cấp đã giao thợ thì thư gửi cả thợ và quản lý.",
     "Các mô hình được đối chiếu chéo":
         "Hai use case trọng tâm (Bảng 1.13, 1.14) khớp từng bước với sơ đồ tuần tự (Hình 3.5, 3.6) và sơ đồ hoạt động. Mỗi lớp nghiệp vụ ứng với một bảng, mỗi liên kết ứng với một khoá ngoại hoặc "
         "bảng trung gian, mỗi quy tắc nghiệp vụ có ràng buộc hoặc bước kiểm tra (Bảng 1.8). ERD, lược đồ quan hệ và sơ đồ lớp được đối chiếu tự động với cơ sở dữ liệu.",

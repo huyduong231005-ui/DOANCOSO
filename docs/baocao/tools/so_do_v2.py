@@ -269,29 +269,36 @@ def activity_ai():
     a.act("x1", AI, 5, "Phân loại mô tả")
     a.act("x2", WB, 6, "Kiểm tra kết quả AI", dx=95, w=176)
     a.dec("d3", WB, 7, "Kết quả hợp lệ?", dx=95)
-    a.act("x3", EM, 7, "Báo quản trị AI lỗi")
+    # AI tắt và AI trả kết quả hỏng đi chung một nhánh: TriageAsync trả null, yêu cầu giữ lựa chọn của cư dân.
+    a.merge("m9", WB, 7, dx=-95)
     a.act("w3", WB, 8, "Gộp lựa chọn cư dân", dx=95, w=176)
     a.act("w9", WB, 8, "Giữ lựa chọn cư dân", dx=-95, w=176)
     a.merge("m1", WB, 9, dx=95)
     a.act("w6", WB, 10, "Áp luật từ khoá nguy hiểm", dx=95, w=176)
     a.act("w4", WB, 11, "Tính hạn xử lý", dx=95, w=176)
     a.act("w5", WB, 12, "Lưu yêu cầu", dx=95, w=176)
-    a.final("f", WB, 13, dx=95)
+    # Thư báo AI lỗi gửi sau khi lưu (trong DispatchAsync), chỉ khi AI đang bật mà không trả kết quả.
+    a.act("w7", WB, 13, "Kiểm tra lỗi AI", dx=95, w=176)
+    a.dec("d5", WB, 14, "AI bật nhưng lỗi?", dx=95, left=True)
+    a.act("x3", EM, 14, "Báo quản trị AI lỗi")
+    a.final("f", WB, 15, dx=95)
+    a.final("fx3", EM, 15)
     for x, y in [("i", "m0"), ("m0", "a1"), ("a1", "w1"), ("w1", "d1"), ("w2", "d2"), ("x2", "d3"), ("w3", "m1"),
-                 ("m1", "w6"), ("w6", "w4"), ("w4", "w5"), ("w5", "f")]:
+                 ("m1", "w6"), ("w6", "w4"), ("w4", "w5"), ("w5", "w7"), ("w7", "d5"), ("m9", "w9"), ("x3", "fx3")]:
         a.flow(x, y)
+    a.flow("d5", "f", "không")
+    a.flow("d5", "x3", "có", [a.R("d5"), a.L("x3")])
     a.flow("d1", "w0", "không", [a.L("d1"), [a.T("w0")[0], a.L("d1")[1]], a.T("w0")])
     a.flow("d1", "w2", "có", [a.R("d1"), [a.T("w2")[0], a.R("d1")[1]], a.T("w2")])
     yl, xl = a.B("w0")[1] + 14, a.x0[CD] + 14
     a.flow("w0", "m0", points=[a.B("w0"), [a.B("w0")[0], yl], [xl, yl], [xl, a.L("m0")[1]], a.L("m0")])
     a.flow("d2", "x1", "có", [a.R("d2"), a.L("x1")])
     # Nhánh AI tắt cũng phải qua một hành động: hai hình thoi không nối thẳng vào nhau.
-    a.flow("d2", "w9", "không", [a.L("d2"), [a.T("w9")[0], a.L("d2")[1]], a.T("w9")])
+    a.flow("d2", "m9", "không", [a.L("d2"), [a.T("m9")[0], a.L("d2")[1]], a.T("m9")])
     a.flow("w9", "m1", points=[a.B("w9"), [a.B("w9")[0], a.L("m1")[1]], a.L("m1")])
     a.flow("x1", "x2", points=[a.B("x1"), [a.B("x1")[0], a.R("x2")[1]], a.R("x2")])
-    a.flow("d3", "x3", "không", [a.R("d3"), a.L("x3")])
+    a.flow("d3", "m9", "không", [a.L("d3"), a.R("m9")])
     a.flow("d3", "w3", "có")
-    a.flow("x3", "m1", points=[a.B("x3"), [a.B("x3")[0], a.R("m1")[1]], a.R("m1")])
     return a.spec()
 
 
@@ -343,7 +350,7 @@ ATTR = {
     "VAI_TRO": ["VaiTroId*", "TenVaiTro"],
     "QUYEN": ["QuyenId*", "MaQuyen", "TenQuyen"],
     "NHAT_KY_HE_THONG": ["NhatKyHeThongId*", "TenBang", "LoaiThaoTac", "ThoiDiem"],
-    "MUC_UU_TIEN": ["MucUuTienId*", "TenMucUuTien", "PhutHoanTat"],
+    "MUC_UU_TIEN": ["MucUuTienId*", "TenMucUuTien", "PhutPhanHoi", "PhutHoanTat"],
     "YEU_CAU_BAO_TRI": ["YeuCauBaoTriId*", "SoYeuCau", "LoaiSuCo", "TrangThaiYeuCau", "NgayBao", "HanXuLy"],
     "ANH_YEU_CAU": ["AnhYeuCauId*", "DuongDan", "GiaiDoan"],
     "LICH_SU_YEU_CAU": ["LichSuYeuCauId*", "TrangThaiMoi", "ThoiDiem"],
@@ -702,11 +709,12 @@ def use_case_overview():
     Đường là đường thẳng nối tâm (StarUML vẽ đường xiên theo tâm hai hình), nên use case của mỗi tác nhân xếp trên
     cung tròn quanh tác nhân đó: các đường toả ra như nan quạt, không đường nào cắt qua use case bên cạnh."""
     Y = 95                                      # chừa hàng trên cho hai tác nhân phụ
-    cd = [("uc02", "UC02 Kích hoạt tài khoản"), ("uc03", "UC03 Báo sự cố"), ("uc04", "UC04 Theo dõi sự cố"),
-          ("uc22", "UC22 Bổ sung thông tin sự cố"), ("uc05", "UC05 Huỷ yêu cầu sự cố"), ("uc06", "UC06 Xác nhận kết quả xử lý"),
+    # Thứ tự trên cung và chỗ hai tác nhân phụ được dò sao cho kiem_tra_so_do không báo đường cắt nhau hay xuyên use case.
+    cd = [("uc03", "UC03 Báo sự cố"), ("uc22", "UC22 Bổ sung thông tin sự cố"), ("uc02", "UC02 Kích hoạt tài khoản"),
+          ("uc04", "UC04 Theo dõi sự cố"), ("uc05", "UC05 Huỷ yêu cầu sự cố"), ("uc06", "UC06 Xác nhận kết quả xử lý"),
           ("uc07", "UC07 Báo sự cố chưa khắc phục"), ("uc19", "UC19 Thanh toán hoá đơn")]
-    ql = [("uc09", "UC09 Quản lý cơ cấu khu – toà – căn hộ"), ("uc10", "UC10 Quản lý cư dân"),
-          ("uc11", "UC11 Phân công xử lý sự cố"), ("uc08", "UC08 Thu phí sửa chữa"), ("uc12", "UC12 Xem báo cáo sự cố"),
+    ql = [("uc10", "UC10 Quản lý cư dân"), ("uc11", "UC11 Phân công xử lý sự cố"),
+          ("uc09", "UC09 Quản lý cơ cấu khu – toà – căn hộ"), ("uc08", "UC08 Thu phí sửa chữa"), ("uc12", "UC12 Xem báo cáo sự cố"),
           ("uc17", "UC17 Ghi chỉ số điện nước"), ("uc18", "UC18 Lập hoá đơn"), ("uc20", "UC20 Xử lý thanh toán"),
           ("uc21", "UC21 Xem báo cáo tài chính")]
     qt = [("uc13", "UC13 Quản lý người dùng và phân quyền"), ("uc14", "UC14 Xem nhật ký hệ thống")]
@@ -731,13 +739,18 @@ def use_case_overview():
         if n["kind"] == "usecase":
             n["h"], n["y"] = 46, n["y"] + 3
     nodes += [_actor("cd", "Cư dân", CD[0], CD[1] - 40), _actor("ql", "Quản lý BQL", QL[0], QL[1] - 40),
-              _actor("qt", "Quản trị viên", QT[0], QT[1] - 40), _actor("ai", "Mô hình AI", 520, 0),
-              _actor("mail", "Dịch vụ email", 780, 0), _actor("ktv", "Kỹ thuật viên", 620, 955 + Y),
+              _actor("qt", "Quản trị viên", QT[0], QT[1] - 40), _actor("ai", "Mô hình AI", 360, 0),
+              _actor("mail", "Dịch vụ email", 920, 0), _actor("ktv", "Kỹ thuật viên", 620, 955 + Y),
               _actor("nd", "Người dùng", CD[0], 830 + Y)]
     a = lambda x, y: {"kind": "assoc", "from": x, "to": y, "lineStyle": 1}
     edges = [a("cd", k) for k, _ in cd] + [a("ql", k) for k, _ in ql] + [a("qt", k) for k, _ in qt]
     edges += [a("ktv", "uc15"), a("ktv", "uc16"), a("nd", "uc01"), {"kind": "include", "from": "uc16", "to": "uc15", "lineStyle": 1}]
-    edges += [a("ai", "uc03"), a("mail", "uc03"), a("mail", "uc11"), a("mail", "uc16")]
+    # UC22 là phần nối tiếp của UC03 khi mô tả mơ hồ: phân loại lại bằng AI và điều phối lại như UC03.
+    edges += [{"kind": "extend", "from": "uc22", "to": "uc03", "lineStyle": 1, "stLabelAlpha": -2.32, "stLabelDistance": 42},
+              a("ai", "uc03")]
+    # Thư: điều phối (UC03, UC22 qua UC03), thư mời cư dân (UC10), giao việc và từ chối (UC11), báo kết quả (UC16),
+    # liên kết đặt lại mật khẩu khi quên (UC01).
+    edges += [a("mail", k) for k in ("uc03", "uc10", "uc11", "uc16", "uc01")]
     edges += [{"kind": "generalization", "from": "cd", "to": "nd", "lineStyle": 1},
               {"kind": "generalization", "from": "ktv", "to": "nd", "lineStyle": 1},
               {"kind": "generalization", "from": "qt", "to": "ql", "lineStyle": 1},
@@ -1049,9 +1062,9 @@ def seq_bao_su_co():
     s.m("tn", "pl", "phân loại(mô tả)")
     s.begin("opt", "AI đang bật", "pl", "ai")
     s.m("pl", "ai", "phân loại(mô tả)")
-    s.m("ai", "pl", "loại, mức ưu tiên, câu hỏi lại", "reply")
+    s.m("ai", "pl", "loại, mức ưu tiên, nguy hiểm, câu hỏi lại", "reply")
     s.end()
-    s.m("pl", "pl", "gộp với lựa chọn của cư dân")
+    s.m("pl", "pl", "gộp lựa chọn cư dân, áp luật từ khoá")
     s.m("pl", "tn", "loại, mức ưu tiên", "reply")
     s.m("tn", "qt", "tạo yêu cầu(loại, mức ưu tiên)")
     s.m("qt", "db", "đọc thời hạn của mức ưu tiên")
@@ -1060,7 +1073,7 @@ def seq_bao_su_co():
     s.m("qt", "db", "lưu yêu cầu, dòng lịch sử đầu")
     s.m("db", "qt", "đã lưu", "reply")
     s.m("qt", "tn", "yêu cầu đã tạo", "reply")
-    s.m("tn", "dp", "điều phối(yêu cầu)")
+    s.m("tn", "dp", "điều phối(yêu cầu, kết quả AI)")
     s.m("dp", "tn", "đã điều phối", "reply")
     s.m("tn", "cd", "trang chi tiết yêu cầu", "reply")
     s.end()

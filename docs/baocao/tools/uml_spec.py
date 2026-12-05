@@ -151,15 +151,17 @@ def states():
     MY = 125                                # Từ chối, Đã huỷ nằm giữa Mới gửi và Đã tiếp nhận
     ys = {"open": 60, "ack": 190, "prog": 320, "res": 450, "closed": 580}
     names = {"open": "Mới gửi", "ack": "Đã tiếp nhận", "prog": "Đang xử lý", "res": "Đã xử lý", "closed": "Đã đóng"}
-    nodes = [{"key": "i", "kind": "pseudo", "x": X + W // 2 - 10, "y": 10, "w": 20, "h": 20}]
+    # StarUML đặt nút đầu / nút kết thúc lấy (x2, y2) làm góc trên trái, tức lệch đúng một cạnh nút:
+    # trừ trước cạnh nút để nút nằm thẳng tâm trạng thái, mũi tên không bị xiên.
+    nodes = [{"key": "i", "kind": "pseudo", "x": X + W // 2 - 10 - 20, "y": 25 - 20, "w": 20, "h": 20}]
     nodes += [{"key": k, "kind": "state", "name": names[k], "x": X, "y": y, "w": W, "h": H} for k, y in ys.items()]
     nodes += [
         {"key": "rej", "kind": "state", "name": "Từ chối", "x": RX, "y": MY, "w": W, "h": H},
         {"key": "can", "kind": "state", "name": "Đã huỷ", "x": LX, "y": MY, "w": W, "h": H},
         {"key": "hold", "kind": "state", "name": "Tạm dừng", "x": RX, "y": ys["prog"], "w": W, "h": H},
-        {"key": "f1", "kind": "finalstate", "x": X + W // 2 - 25, "y": 690, "w": 26, "h": 26},
-        {"key": "f2", "kind": "finalstate", "x": RX + W + 60, "y": MY - 3, "w": 26, "h": 26},
-        {"key": "f3", "kind": "finalstate", "x": LX - 70, "y": MY - 3, "w": 26, "h": 26},
+        {"key": "f1", "kind": "finalstate", "x": X + W // 2 - 13 - 26, "y": 660 - 26, "w": 26, "h": 26},
+        {"key": "f2", "kind": "finalstate", "x": RX + W + 60 - 26, "y": MY + H // 2 - 13 - 26, "w": 26, "h": 26},
+        {"key": "f3", "kind": "finalstate", "x": LX - 66 - 26, "y": MY + H // 2 - 13 - 26, "w": 26, "h": 26},
     ]
 
     def tr(a, b, name=None, points=None, ls=0, doc=False):
@@ -175,9 +177,9 @@ def states():
     p, r = ys["prog"], ys["res"]
     edges = [
         tr("i", "open", ls=1), tr("open", "ack", "QL/HT: tiếp nhận, giao việc", doc=True),
-        tr("ack", "prog", "KTV/QL: bắt đầu", doc=True),
+        tr("ack", "prog", "KTV/QL: bắt đầu [đã giao thợ]", doc=True),
         tr("prog", "res", "KTV/QL: hoàn tất [có kết quả]", doc=True),
-        tr("res", "closed", "CD: xác nhận, đánh giá; QL, HT: đóng", doc=True),
+        tr("res", "closed", "CD: xác nhận, đánh giá; QL/HT: đóng", doc=True),
         dict(tr("res", "prog", "CD/QL: chưa khắc phục [có lý do]",
                 points=[[X, r + 22], [X - 150, r + 22], [X - 150, p + 22], [X, p + 22]]),
              labelDistance=125, labelAlpha=-1.5708),   # nhãn sang trái đoạn dọc, không đè đường

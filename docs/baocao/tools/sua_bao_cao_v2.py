@@ -383,8 +383,9 @@ REWRITE = {  # đoạn bắt đầu bằng ... -> nội dung mới
     "Hình 1.6 là sơ đồ use case tổng quát.":
         "Hình 1.6 là sơ đồ use case tổng quát, chỉ gồm mục tiêu của người dùng. Cư dân, quản lý BQL và kỹ thuật viên đều "
         "là người dùng nên cùng dùng UC01; quản trị viên có mọi quyền của quản lý. Mô hình AI và Dịch vụ email là tác nhân "
-        "phụ: AI phân loại khi cư dân báo sự cố (UC03); thư gửi khi giao việc (UC03, UC11) và khi có kết quả (UC16). Phân "
-        "loại, điều phối là bước bên trong UC03 nên nằm ở đặc tả. UC22 dùng khi cư dân trả lời câu hỏi làm rõ. UC08, UC17 – "
+        "phụ: AI phân loại khi cư dân báo sự cố (UC03); thư gửi khi mời cư dân (UC10), khi quên mật khẩu (UC01), khi giao "
+        "việc (UC03, UC11) và khi có kết quả (UC16). Phân loại, điều phối là bước bên trong UC03 nên nằm ở đặc tả. UC22 "
+        "mở rộng UC03: mô tả mơ hồ thì cư dân trả lời câu hỏi làm rõ, yêu cầu được phân loại và điều phối lại. UC08, UC17 – "
         "UC21 thuộc phân hệ thu phí; hoá đơn tháng (UC18) còn do tác vụ nền tự lập.",
     "Hình 3.2:":
         "Hình 3.2: các chức năng cư dân dùng khi báo sự cố.",

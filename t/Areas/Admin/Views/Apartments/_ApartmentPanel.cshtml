@@ -22,17 +22,17 @@
     };
 }
 
-<div class="drawer-head" style="margin:-1rem -1.2rem 0;">
+<div class="drawer-head bleed">
     <div>
         <div class="sub">@a.Building.Name · Tầng @a.FloorNumber</div>
         <h2>Căn @a.UnitCode</h2>
-        <div class="hstack" style="margin-top:.35rem;flex-wrap:wrap;">
+        <div class="hstack wrap mt-2">
             <span class="@Pill(a.Occupancy)">@a.Occupancy.Vi()</span>
             @if (rented) { <span class="pill pill-info">Cho thuê</span> }
             @if (Model.OverdueBalance > 0) { <span class="pill pill-danger">Nợ quá hạn</span> }
         </div>
     </div>
-    <button type="button" class="admin-icon-btn" data-drawer-close title="Đóng (Esc)"><span class="material-symbols-outlined">close</span></button>
+    <button type="button" class="icon-btn" data-drawer-close title="Đóng (Esc)" aria-label="Đóng"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
 </div>
 
 <div class="facts">
@@ -47,7 +47,7 @@
     <h3 class="section-title">Cư dân đang ở</h3>
     @if (!living.Any())
     {
-        <p class="text-muted" style="margin:0;font-size:13.5px;">Chưa ghi nhận cư dân.</p>
+        <p class="text-muted m-0">Chưa ghi nhận cư dân. Mở trang chi tiết để thêm chủ hộ hoặc người thuê.</p>
     }
     else
     {
@@ -72,7 +72,7 @@
     <h3 class="section-title">Hoá đơn gần đây</h3>
     @if (!Model.Invoices.Any())
     {
-        <p class="text-muted" style="margin:0;font-size:13.5px;">Chưa có hoá đơn.</p>
+        <p class="text-muted m-0">Chưa có hoá đơn cho căn này.</p>
     }
     else
     {
@@ -81,7 +81,7 @@
             {
                 <a asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">
                     <span>@i.InvoiceNumber<br /><span class="muted">@i.Kind.Vi() · hạn @i.DueDate.ToString("dd/MM")</span></span>
-                    <span style="text-align:right;">@Money(i.Total)<br /><span class="@InvPill(i.Status)">@i.Status.Vi()</span></span>
+                    <span class="vstack gap-1 text-right"><b>@Money(i.Total)</b><span class="@InvPill(i.Status)">@i.Status.Vi()</span></span>
                 </a>
             }
         </div>
@@ -104,7 +104,7 @@
     </div>
 }
 
-<div class="hstack" style="flex-wrap:wrap;">
-    <a class="btn btn-primary" asp-action="Details" asp-route-id="@a.Id"><span class="material-symbols-outlined">open_in_full</span>Mở trang chi tiết</a>
-    <a class="btn btn-outline" asp-controller="Maintenance" asp-action="Create" asp-route-apartmentId="@a.Id"><span class="material-symbols-outlined">build</span>Ghi sự cố</a>
+<div class="hstack wrap">
+    <a class="btn btn-primary" asp-action="Details" asp-route-id="@a.Id"><span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>Mở trang chi tiết</a>
+    <a class="btn btn-outline" asp-controller="Maintenance" asp-action="Create" asp-route-apartmentId="@a.Id"><span class="material-symbols-outlined" aria-hidden="true">build</span>Ghi sự cố</a>
 </div>

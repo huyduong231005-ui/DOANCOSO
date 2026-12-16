@@ -31,12 +31,12 @@
 
 <section class="page-header">
     <div>
-        <span class="eyebrow"><span class="material-symbols-outlined" style="font-size:16px;">domain</span>@(b.Project?.Name ?? "Chưa thuộc khu")</span>
-        <h1>@b.Name <span class="text-muted" style="font-weight:500;font-size:1.1rem;">· mã @b.Code</span></h1>
+        <span class="eyebrow"><span class="material-symbols-outlined">domain</span>@(b.Project?.Name ?? "Chưa thuộc khu")</span>
+        <h1>@b.Name <span class="h1-sub">· mã @b.Code</span></h1>
         <p class="subtitle">
             @Model.Floors.Count tầng · @total căn · @Model.ResidentCount cư dân
         </p>
-        <p class="summary-line" style="margin-top:.35rem;">
+        <p class="summary-line mt-2">
             <span><b>@occupied/@total</b> căn có người ở (@(total == 0 ? 0 : Math.Round(occupied * 100.0 / total, 1))%)</span>
             <span>Phí quản lý <b>@Money(Model.ManagementFeePerM2) đ/m²</b> · dự kiến <b>@Money(Model.MonthlyFeeEstimate)</b>/tháng</span>
             <span>Chốt kỳ ngày <b>@b.DefaultBillingDay</b></span>
@@ -47,11 +47,11 @@
               data-confirm="Phát hành hoá đơn phí tháng @DateTime.Now.ToString("MM/yyyy") cho các căn đã bàn giao của @b.Name? Căn đã có hoá đơn tháng này sẽ được bỏ qua."
               data-confirm-title="Phát hành phí tháng" data-confirm-ok="Phát hành" data-confirm-tone="info">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-accent"><span class="material-symbols-outlined">receipt_long</span>Phát hành phí tháng</button>
+            <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Phát hành phí tháng</button>
         </form>
-        <a class="btn btn-outline" asp-controller="Utilities" asp-action="Bulk" asp-route-buildingId="@b.Id"><span class="material-symbols-outlined">water_drop</span>Ghi chỉ số</a>
-        <a class="btn btn-outline" asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id"><span class="material-symbols-outlined">add</span>Thêm căn</a>
-        <a class="btn btn-ghost" asp-action="Edit" asp-route-id="@b.Id" title="Sửa toà"><span class="material-symbols-outlined">settings</span></a>
+        <a class="btn btn-outline" asp-controller="Utilities" asp-action="Bulk" asp-route-buildingId="@b.Id"><span class="material-symbols-outlined" aria-hidden="true">water_drop</span>Ghi chỉ số</a>
+        <a class="btn btn-outline" asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm căn</a>
+        <a class="btn btn-ghost btn-icon-only" asp-action="Edit" asp-route-id="@b.Id" title="Sửa thông tin toà" aria-label="Sửa thông tin toà"><span class="material-symbols-outlined" aria-hidden="true">settings</span></a>
     </div>
 </section>
 
@@ -64,14 +64,14 @@
             <button type="button" class="chip" data-plan-filter="nho"><span class="sw nho"></span>Chưa bàn giao <span class="n">@Model.Count(ApartmentOccupancy.NotHandedOver)</span></button>
             <button type="button" class="chip" data-plan-filter="maint"><span class="sw maint"></span>Đang sửa chữa <span class="n">@Model.Count(ApartmentOccupancy.UnderMaintenance)</span></button>
             <button type="button" class="chip" data-plan-filter="debt"><span class="sw debt"></span>Nợ quá hạn <span class="n">@debtCount</span></button>
-            <button type="button" class="chip" data-plan-filter="issue"><span class="material-symbols-outlined" style="font-size:15px;">build</span>Có sự cố <span class="n">@maintCount</span></button>
+            <button type="button" class="chip" data-plan-filter="issue"><span class="material-symbols-outlined" aria-hidden="true">build</span>Có sự cố <span class="n">@maintCount</span></button>
         </div>
         <input type="search" class="plan-search" data-plan-search placeholder="Tìm mã căn hoặc tên cư dân…" aria-label="Tìm căn" />
     </div>
 
     @if (!Model.Floors.Any())
     {
-        <div class="empty-state"><span class="material-symbols-outlined">stacks</span><h3>Toà chưa có căn</h3><p><a asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id">Thêm căn</a> cho toà.</p></div>
+        <div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">stacks</span><h3>Toà chưa có căn</h3><p>Sơ đồ toà hiện các tầng và căn sau khi thêm căn. Mỗi ô là một căn, màu theo tình trạng.</p><a class="btn btn-primary btn-sm" asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id">Thêm căn đầu tiên</a></div>
     }
     else
     {
@@ -87,7 +87,7 @@
                     @if (!row.Units.Any())
                     {
                         <div class="plan-empty">
-                            Chưa có căn · <a asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id" asp-route-floor="@row.Number" style="text-decoration:underline;">thêm căn</a>
+                            Chưa có căn · <a asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id" asp-route-floor="@row.Number" class="link">thêm căn</a>
                         </div>
                     }
                     else
@@ -103,8 +103,8 @@
                                     <span class="u-code">@u.ShortCode</span>
                                     <span class="u-meta">@u.Bedrooms PN · @u.Area.ToString("0") m²</span>
                                     <span class="u-flags">
-                                        @if (u.OpenMaintenance > 0) { <span class="material-symbols-outlined" aria-label="Có sự cố">build</span> }
-                                        @if (u.HasOverdue) { <span class="debt" aria-label="Nợ quá hạn"></span> }
+                                        @if (u.OpenMaintenance > 0) { <span class="material-symbols-outlined" aria-hidden="true">build</span><span class="sr-only">Có sự cố</span> }
+                                        @if (u.HasOverdue) { <span class="debt" aria-hidden="true"></span><span class="sr-only">Nợ quá hạn</span> }
                                     </span>
                                 </button>
                             }

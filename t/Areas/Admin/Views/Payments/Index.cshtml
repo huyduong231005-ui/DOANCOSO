@@ -25,7 +25,7 @@
 <section class="page-header">
     <div>
         <h1>Hoá đơn &amp; công nợ</h1>
-        <p class="summary-line">
+        <p class="summary-line mt-2">
             <span><b>@invoiceCount</b> hoá đơn còn nợ</span>
             <span class="debt">Tổng nợ <b class="debt">@Money(sumOutstanding)</b></span>
             <span class="debt">Quá hạn <b class="debt">@Money(sumOverdue)</b></span>
@@ -35,31 +35,29 @@
 
 <partial name="_BillingTabs" />
 
-<form method="get" class="filter-bar">
-    <input type="search" name="q" value="@q" placeholder="Số hoá đơn hoặc mã căn…"
+<div class="card">
+<form method="get" class="filter-bar" role="search" aria-label="Lọc công nợ">
+    <input type="search" name="q" value="@q" placeholder="Số hoá đơn hoặc mã căn…" aria-label="Tìm"
        data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="payments" />
-    <select name="status">
-        <option value="">— Trạng thái —</option>
+    <select name="status" aria-label="Trạng thái">
+        <option value="">Mọi trạng thái</option>
         @foreach (var s in visibleStatuses) { <option value="@((int)s)" selected="@(status == s)">@s.Vi()</option> }
     </select>
-    <input type="number" name="month" value="@month" placeholder="Kỳ (YYYYMM)" min="200000" max="299912" />
-    <button type="submit" class="btn btn-primary">Lọc</button>
-    <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
+    <input type="number" name="month" value="@month" placeholder="Kỳ, vd 202612" min="200000" max="299912" aria-label="Kỳ" />
+    <button type="submit" class="btn btn-outline">Lọc</button>
 </form>
-
-<div class="card">
     <div class="table-wrap">
         <table class="data-table">
             <thead>
                 <tr>
                     <th>Hoá đơn</th>
                     <th>Căn</th>
-                    <th class="num">Phí quản lý</th>
+                    <th class="num">Phí quản lý (đ)</th>
                     <th class="num">Nước, gửi xe…</th>
                     <th class="num">Phát sinh</th>
                     <th class="num">Tổng</th>
                     <th class="num">Đã trả</th>
-                    <th class="num">Còn lại</th>
+                    <th class="num">Còn lại (đ)</th>
                     <th>Đến hạn</th>
                     <th>Trạng thái</th>
                 </tr>
@@ -70,9 +68,18 @@
                 <tr>
                     <td colspan="10">
                         <div class="empty-state">
-                            <span class="material-symbols-outlined">payments</span>
-                            <h3>Không có khoản phải thu</h3>
-                            <p>Tất cả hoá đơn đã được thanh toán đầy đủ.</p>
+                            <span class="material-symbols-outlined" aria-hidden="true">payments</span>
+                            @if (!string.IsNullOrEmpty(q) || status != null || month != null)
+                            {
+                                <h3>Không có khoản nợ nào khớp bộ lọc</h3>
+                                <p>Thử bỏ bớt điều kiện lọc.</p>
+                                <a class="btn btn-outline btn-sm" asp-action="Index">Xoá lọc</a>
+                            }
+                            else
+                            {
+                                <h3>Không có khoản phải thu</h3>
+                                <p>Mọi hoá đơn đã phát hành đều đã thanh toán đủ.</p>
+                            }
                         </div>
                     </td>
                 </tr>
@@ -82,7 +89,7 @@
                 foreach (var r in Model)
                 {
                     var dOver = DaysOverdue(r.DueDate);
-                    <tr data-href="@Url.Action("Details", "Invoices", new { id = r.Id })" title="Bấm để xem chi tiết hoá đơn">
+                    <tr data-href="@Url.Action("Details", "Invoices", new { id = r.Id })">
                         <td>
                             <span class="row-title">@r.InvoiceNumber</span>
                             <div class="row-meta">
@@ -104,7 +111,7 @@
                             @r.DueDate.ToString("dd/MM/yyyy")
                             @if (dOver > 0)
                             {
-                                <div class="row-meta" style="color:var(--admin-danger);">Trễ @dOver ngày</div>
+                                <div class="row-meta text-attn">Trễ @dOver ngày</div>
                             }
                         </td>
                         <td>

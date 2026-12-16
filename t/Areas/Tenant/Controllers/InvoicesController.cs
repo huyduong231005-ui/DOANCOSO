@@ -12,7 +12,29 @@ namespace t.Areas.Tenant.Controllers;
 public class InvoicesController : TenantBaseController
 {
     private readonly InvoicePdfGenerator _pdfGen;
-    public InvoicesController(AppDbContext db, InvoicePdfGenerator pdfGen) : base(db) { _pdfGen = pdfGen; }
+    private readonly t.Infrastructure.Payments.VietQrService _qr;
+    public InvoicesController(AppDbContext db, InvoicePdfGenerator pdfGen, t.Infrastructure.Payments.VietQrService qr) : base(db)
+    {
+        _pdfGen = pdfGen;
+        _qr = qr;
+    }
+
+    /// <summary>
+    /// Ảnh PNG mã VietQR của số còn nợ: cư dân mở hoá đơn ngay trên điện thoại thì không quét được màn hình của
+    /// chính máy đó, nên lưu ảnh rồi chọn "quét từ ảnh" trong app ngân hàng.
+    /// </summary>
+    public async Task<IActionResult> Qr(int id)
+    {
+        var inv = await Db.Invoices.AsNoTracking()
+            .FirstOrDefaultAsync(i => i.Id == id && MyApartmentIds().Contains(i.ApartmentId));
+        if (inv == null) return NotFound();
+        // Cùng điều kiện với khung "Quét VietQR" ở trang chi tiết.
+        var payload = inv.Balance > 0 && inv.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled)
+            ? _qr.BuildPayload(inv.Balance, t.Infrastructure.Payments.VietQrService.MemoFor(inv.InvoiceNumber))
+            : null;
+        if (payload == null) return NotFound();
+        return File(t.Infrastructure.Payments.VietQrService.Png(payload), "image/png", $"VietQR-{inv.InvoiceNumber}.png");
+    }
 
     public async Task<IActionResult> Pdf(int id)
     {
@@ -26,7 +48,7 @@ public class InvoicesController : TenantBaseController
             .FirstOrDefaultAsync(i => i.Id == id && (MyApartmentIds().Contains(i.ApartmentId)));
         if (inv == null) return NotFound();
         if (inv.Status == InvoiceStatus.Draft) return BadRequest("Hoá đơn chưa phát hành.");
-        var bytes = _pdfGen.Generate(inv);
+        var bytes = await _pdfGen.GenerateAsync(inv, HttpContext.RequestAborted);
         return File(bytes, "application/pdf", $"{inv.InvoiceNumber}.pdf");
     }
 
@@ -43,7 +65,7 @@ public class InvoicesController : TenantBaseController
         if (!string.IsNullOrWhiteSpace(q))
         {
             var keyword = q.Trim();
-            query = query.Where(i => i.InvoiceNumber.Contains(keyword));
+            query = query.Where(i => i.InvoiceNumber.ToLower().Contains(keyword.ToLower()));
         }
 
         var total = await query.CountAsync();
@@ -101,9 +123,10 @@ public class InvoicesController : TenantBaseController
             TempData["Danger"] = $"Hoá đơn ở trạng thái {inv.Status.Vi()} — không nhận thêm thanh toán.";
             return RedirectToAction(nameof(Details), new { id = input.InvoiceId });
         }
-        if (input.Amount <= 0)
+        if (input.Amount <= 0 || !ModelState.IsValid)
         {
-            TempData["Danger"] = "Số tiền phải lớn hơn 0.";
+            TempData["Danger"] = input.Amount <= 0 ? "Số tiền phải lớn hơn 0."
+                : string.Join(" · ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
             return RedirectToAction(nameof(Details), new { id = input.InvoiceId });
         }
 

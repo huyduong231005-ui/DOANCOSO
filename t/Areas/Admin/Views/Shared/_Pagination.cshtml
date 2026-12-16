@@ -9,10 +9,10 @@
     var startItem = (current - 1) * Model.PageSize + 1;
     var endItem = Math.Min(Model.TotalCount, current * Model.PageSize);
 }
-<div class="pagination">
-    <span>Hiển thị <strong>@startItem–@endItem</strong> trong <strong>@Model.TotalCount</strong></span>
+<nav class="pagination" aria-label="Phân trang">
+    <span><strong>@startItem–@endItem</strong> / @Model.TotalCount.ToString("N0")</span>
     <div class="pages">
-        <a class="page @(current <= 1 ? "disabled" : "")" href="@Model.Url(current - 1)">‹</a>
+        <a class="page @(current <= 1 ? "disabled" : "")" href="@Model.Url(current - 1)" aria-label="Trang trước" aria-disabled="@(current <= 1 ? "true" : null)">‹</a>
         @if (from > 1)
         {
             <a class="page" href="@Model.Url(1)">1</a>
@@ -20,13 +20,13 @@
         }
         @for (int i = from; i <= to; i++)
         {
-            <a class="page @(i == current ? "active" : "")" href="@Model.Url(i)">@i</a>
+            <a class="page @(i == current ? "active" : "")" href="@Model.Url(i)" aria-current="@(i == current ? "page" : null)">@i</a>
         }
         @if (to < total)
         {
             @if (to < total - 1) { <span class="page disabled">…</span> }
             <a class="page" href="@Model.Url(total)">@total</a>
         }
-        <a class="page @(current >= total ? "disabled" : "")" href="@Model.Url(current + 1)">›</a>
+        <a class="page @(current >= total ? "disabled" : "")" href="@Model.Url(current + 1)" aria-label="Trang sau" aria-disabled="@(current >= total ? "true" : null)">›</a>
     </div>
-</div>
+</nav>

@@ -107,6 +107,7 @@ public sealed class MaintenanceFlowTests : IClassFixture<TestWebApplicationFacto
 
         await PostAsync(resident, $"/Tenant/Maintenance/Details/{id}", $"/Tenant/Maintenance/AddInfo/{id}",
             new() { ["info"] = "Vòi bồn rửa rỉ nước" });
+        await WaitTriagedAsync(id);
 
         var r = await LoadAsync(id);
         Assert.Contains("Vòi bồn rửa rỉ nước", r.Description);
@@ -158,6 +159,19 @@ public sealed class MaintenanceFlowTests : IClassFixture<TestWebApplicationFacto
         Assert.Contains("114", await resident.GetStringAsync($"/Tenant/Maintenance/Details/{id}"));
     }
 
+    // Cư dân bấm gửi hai lần (mạng chậm, tải lại trang): không tạo hai yêu cầu, lần sau mở yêu cầu đã có.
+    [Fact]
+    public async Task DoubleSubmit_OpensExistingRequest_AndTriageStatusAnswersOwnerOnly()
+    {
+        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        var first = await ReportAsync(resident, "Ống xả máy giặt rò", "Ống xả máy giặt rò nước ra sàn.", commonArea: false);
+        var second = await ReportAsync(resident, "Ống xả máy giặt rò", "Ống xả máy giặt rò nước ra sàn.", commonArea: false);
+        Assert.Equal(first, second);
+
+        Assert.Contains("\"pending\":false", await resident.GetStringAsync($"/Tenant/Maintenance/TriageStatus/{first}"));
+        Assert.Equal(HttpStatusCode.NotFound, (await resident.GetAsync("/Tenant/Maintenance/TriageStatus/999999")).StatusCode);
+    }
+
     // ── helpers ──
 
     private async Task<int> ReportAsync(HttpClient resident, string title, string description, bool commonArea, string? location = null,
@@ -173,7 +187,17 @@ public sealed class MaintenanceFlowTests : IClassFixture<TestWebApplicationFacto
         Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
         var m = Regex.Match(res.Headers.Location!.OriginalString, @"/Details/(\d+)");
         Assert.True(m.Success, "Không chuyển tới trang chi tiết: " + res.Headers.Location);
-        return int.Parse(m.Groups[1].Value);
+        var id = int.Parse(m.Groups[1].Value);
+        await WaitTriagedAsync(id);
+        return id;
+    }
+
+    /// <summary>Phân loại và giao thợ chạy nền sau khi lưu: chờ hàng đợi xong rồi mới kiểm tra kết quả.</summary>
+    private async Task WaitTriagedAsync(int id)
+    {
+        var queue = _factory.Services.GetRequiredService<MaintenanceTriageQueue>();
+        for (var i = 0; i < 200 && queue.IsPending(id); i++) await Task.Delay(50);
+        Assert.False(queue.IsPending(id), $"Yêu cầu {id} vẫn chờ phân loại sau 10 giây.");
     }
 
     private async Task<MaintenanceRequest> LoadAsync(int id)

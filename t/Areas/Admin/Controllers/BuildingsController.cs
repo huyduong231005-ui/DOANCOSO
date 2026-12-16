@@ -27,7 +27,7 @@ public class BuildingsController : AdminBaseController
         if (string.IsNullOrWhiteSpace(q)) return Json(Array.Empty<object>());
         q = q.Trim();
         var rows = await Db.Buildings
-            .Where(b => b.Code.Contains(q))
+            .Where(b => b.Code.ToLower().Contains(q.ToLower()))
             .OrderBy(b => b.Code)
             .Take(limit)
             .Select(b => new
@@ -130,6 +130,11 @@ public class BuildingsController : AdminBaseController
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(BuildingEditVm input)
     {
+        var code = input.Code?.Trim() ?? string.Empty;
+        if (await Db.Buildings.AnyAsync(x => x.Code == code && x.Id != input.Id))
+            ModelState.AddModelError(nameof(input.Code), "Mã toà đã tồn tại.");
+        if (input.ProjectId is { } pid && !await Db.Projects.AnyAsync(p => p.Id == pid))
+            ModelState.AddModelError(nameof(input.ProjectId), "Khu không tồn tại.");
         if (!ModelState.IsValid)
         {
             await PopulateLookupsAsync(input);

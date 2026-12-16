@@ -1,6 +1,7 @@
 @{
-    Layout = "/Areas/Tenant/Views/Shared/_TenantLayout.cshtml";
+    Layout = "/Views/Shared/_AppLayout.cshtml";
     ViewData["Sidebar"] = "_StaffSidebar";
+    ViewData["Portal"] = "Kỹ thuật";
     ViewData["RoleLabel"] = "Kỹ thuật viên";
     ViewData["HomeUrl"] = Url.Action("Index", "Jobs", new { area = "Staff" });
 }

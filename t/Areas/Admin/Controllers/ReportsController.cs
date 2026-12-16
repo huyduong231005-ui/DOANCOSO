@@ -46,12 +46,13 @@ public class ReportsController : AdminBaseController
             ResponseSlaMinutes = Db.SlaPolicies.Where(s => s.Priority == r.Priority).Select(s => s.ResponseMinutes).FirstOrDefault(),
             Rating = r.Rating,
             AutoAssigned = r.History.Any(h => h.ChangedById == null && h.Note != null && h.Note.Contains(MaintenanceDispatcher.AutoAssignNote)),
-            // Giao lại = dòng do người thực hiện mà trạng thái giữ nguyên so với dòng liền trước.
-            Reassigned = r.History.Any(h => h.ChangedById != null && r.History
-                .Where(p => p.ChangedAt < h.ChangedAt || (p.ChangedAt == h.ChangedAt && p.Id < h.Id))
-                .OrderByDescending(p => p.ChangedAt).ThenByDescending(p => p.Id)
-                .Select(p => (MaintenanceStatus?)p.ToStatus).FirstOrDefault() == h.ToStatus),
+            // Giao lại = dòng giao việc do người (quản lý) thực hiện. Không dựa vào "trạng thái giữ nguyên" vì dòng
+            // cư dân bổ sung thông tin, cảnh báo quá hạn cũng giữ nguyên trạng thái.
+            Reassigned = r.History.Any(h => h.ChangedById != null && h.Note != null && h.Note.StartsWith(MaintenanceWorkflow.AssignNotePrefix)),
         }).ToListAsync();
+        // Lúc bắt đầu tạm dừng: chỉ cần cho yêu cầu đang tạm dừng, truy vấn riêng cho gọn câu SQL chính.
+        var paused = await MaintenanceWorkflow.PauseStartsAsync(query);
+        foreach (var row in rows) row.PausedAt = paused.GetValueOrDefault(row.Id);
 
         ViewBag.From = fromDate;
         ViewBag.To = toDate;
@@ -119,19 +120,30 @@ public class ReportsController : AdminBaseController
             .SumAsync(p => (decimal?)p.Amount) ?? 0m;
         var pendingPaymentsCount = await Db.Payments.CountAsync(p => p.Status == PaymentStatus.Pending);
 
-        // Last 6 months: paid + billed
+        // 6 tháng gần nhất: hai truy vấn gom theo tháng (trước đây 12 truy vấn, mỗi tháng hai lần).
+        // Ngày lập lưu giờ Việt Nam, ngày trả lưu UTC nên đổi sang giờ Việt Nam rồi mới gom tháng.
         var months = Enumerable.Range(0, 6).Select(i => startOfMonth.AddMonths(-i)).Reverse().ToList();
-        var monthlyRows = new List<MonthlyFinanceRow>();
-        foreach (var m in months)
+        var windowStart = months[0];
+        var billedByMonth = (await Db.Invoices
+                .Where(i => i.IssueDate >= windowStart && i.Status != InvoiceStatus.Cancelled)
+                .GroupBy(i => new { i.IssueDate.Year, i.IssueDate.Month })
+                .Select(g => new { g.Key.Year, g.Key.Month, Total = g.Sum(i => i.Total) })
+                .ToListAsync())
+            .ToDictionary(x => (x.Year, x.Month), x => x.Total);
+        var windowStartUtc = VnTime.ToUtc(windowStart);
+        var paidByMonth = (await Db.Payments
+                .Where(p => p.PaidAt != null && p.PaidAt >= windowStartUtc
+                            && (p.Status == PaymentStatus.Succeeded || p.Status == PaymentStatus.PartiallyRefunded))
+                .Select(p => new { p.PaidAt, Net = p.Amount - p.RefundedAmount })
+                .ToListAsync())
+            .GroupBy(p => { var d = VnTime.FromUtc(p.PaidAt!.Value); return (d.Year, d.Month); })
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Net));
+        var monthlyRows = months.Select(m => new MonthlyFinanceRow
         {
-            var mStart = m;
-            var mEnd = m.AddMonths(1);
-            var billed = await Db.Invoices
-                .Where(i => i.IssueDate >= mStart && i.IssueDate < mEnd && i.Status != InvoiceStatus.Cancelled)
-                .SumAsync(i => (decimal?)i.Total) ?? 0m;
-            var paid = await CollectedAsync(VnTime.ToUtc(mStart), VnTime.ToUtc(mEnd));
-            monthlyRows.Add(new MonthlyFinanceRow { Month = m, Billed = billed, Paid = paid });
-        }
+            Month = m,
+            Billed = billedByMonth.GetValueOrDefault((m.Year, m.Month)),
+            Paid = paidByMonth.GetValueOrDefault((m.Year, m.Month))
+        }).ToList();
 
         // Breakdown by kind this month
         var kindRows = await Db.Invoices

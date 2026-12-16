@@ -35,8 +35,8 @@ public class ApartmentsController : AdminBaseController
         var query = Db.Apartments.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(a => a.UnitCode.Contains(q) || a.Residents.Any(r => r.MoveOutDate == null &&
-                (r.User.FullName.Contains(q) || (r.User.PhoneNumber != null && r.User.PhoneNumber.Contains(q)))));
+            query = query.Where(a => a.UnitCode.ToLower().Contains(q.ToLower()) || a.Residents.Any(r => r.MoveOutDate == null &&
+                (r.User.FullName.ToLower().Contains(q.ToLower()) || (r.User.PhoneNumber != null && r.User.PhoneNumber.ToLower().Contains(q.ToLower())))));
         query = occupancy switch
         {
             ApartmentOccupancy.Occupied => query.Where(Apartment.IsOccupied),
@@ -90,7 +90,7 @@ public class ApartmentsController : AdminBaseController
         if (string.IsNullOrWhiteSpace(q)) return Json(Array.Empty<object>());
         q = q.Trim();
         var rows = await Db.Apartments
-            .Where(a => a.UnitCode.Contains(q) || a.Residents.Any(r => r.MoveOutDate == null && r.User.FullName.Contains(q)))
+            .Where(a => a.UnitCode.ToLower().Contains(q.ToLower()) || a.Residents.Any(r => r.MoveOutDate == null && r.User.FullName.ToLower().Contains(q.ToLower())))
             .OrderBy(a => a.UnitCode)
             .Take(limit)
             .Select(a => new
@@ -139,11 +139,14 @@ public class ApartmentsController : AdminBaseController
         if (apt == null) return null;
 
         var invoices = Db.Invoices.Where(i => i.ApartmentId == id);
+        // Cờ "đã tính tiền" của chỉ số cần các hoá đơn phí tháng của căn: nạp một lần (EF tự gắn vào apt.Invoices),
+        // thay vì Include hoá đơn cho từng dòng chỉ số (nhân số dòng trả về).
+        await invoices.Where(i => i.Kind == InvoiceKind.Monthly && i.Status != InvoiceStatus.Cancelled).LoadAsync();
         return new ApartmentDetailVm
         {
             Apartment = apt,
             Invoices = await invoices.OrderByDescending(i => i.IssueDate).Take(recentLimit).ToListAsync(),
-            Readings = await Db.UtilityReadings.Include(r => r.UtilityType).Include(r => r.Apartment.Invoices).Where(r => r.ApartmentId == id)
+            Readings = await Db.UtilityReadings.Include(r => r.UtilityType).Where(r => r.ApartmentId == id)
                 .OrderByDescending(r => r.BillingMonth).ThenBy(r => r.UtilityTypeId).Take(recentLimit * 2).ToListAsync(),
             Maintenance = await Db.MaintenanceRequests.Include(m => m.AssignedTo).Where(m => m.ApartmentId == id)
                 .OrderByDescending(m => m.ReportedAt).Take(recentLimit).ToListAsync(),
@@ -190,8 +193,9 @@ public class ApartmentsController : AdminBaseController
         input.UnitCode = input.UnitCode?.Trim() ?? string.Empty;
         if (!await Db.Buildings.AnyAsync(b => b.Id == input.BuildingId))
             ModelState.AddModelError(nameof(input.BuildingId), "Toà không tồn tại.");
-        if (await Db.Apartments.AnyAsync(a => a.BuildingId == input.BuildingId && a.UnitCode == input.UnitCode && a.Id != input.Id))
-            ModelState.AddModelError(nameof(input.UnitCode), "Mã căn đã tồn tại trong toà này.");
+        // Mã căn duy nhất toàn hệ thống (khớp chỉ mục duy nhất của CanHo), không chỉ trong một toà.
+        if (await Db.Apartments.AnyAsync(a => a.UnitCode == input.UnitCode && a.Id != input.Id))
+            ModelState.AddModelError(nameof(input.UnitCode), "Mã căn đã tồn tại.");
         if (input.Id != 0 && await ConditionConflictAsync(input.Id, input.Condition) is { } conflict)
             ModelState.AddModelError(nameof(input.Condition), conflict);
         if (!ModelState.IsValid)
@@ -280,6 +284,9 @@ public class ApartmentsController : AdminBaseController
     {
         var apt = await Db.Apartments.Include(a => a.Residents).FirstOrDefaultAsync(a => a.Id == input.ApartmentId);
         if (apt == null) return NotFound();
+        // Ngày chuyển đi ghi bằng hôm nay, phải không trước ngày vào ở (CK_CuTru_NgayChuyenDi).
+        if (input.MoveInDate.Date > VnTime.Today)
+            ModelState.AddModelError(nameof(input.MoveInDate), "Ngày vào ở không được sau hôm nay.");
         if (!ModelState.IsValid)
         {
             TempData["Danger"] = string.Join(" · ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));

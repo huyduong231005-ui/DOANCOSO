@@ -1,64 +1,57 @@
+@* Thanh trên của trang công khai. *@
 @{
     var activeNav = (ViewData["ActiveNav"] as string ?? string.Empty).ToLowerInvariant();
-    var isHome = activeNav == "home";
     var isAuthenticated = User?.Identity?.IsAuthenticated == true;
     var displayName = User?.Identity?.Name;
     var isAdminOrManager = User?.IsInRole("Admin") == true || User?.IsInRole("Manager") == true;
     var isTenant = User?.IsInRole("Tenant") == true;
-    var avatarInitial = !string.IsNullOrWhiteSpace(displayName)
-        ? displayName.Trim().Substring(0, 1).ToUpperInvariant()
-        : "?";
+    var avatarInitial = !string.IsNullOrWhiteSpace(displayName) ? displayName.Trim().Substring(0, 1).ToUpperInvariant() : "?";
 }
-
-<header class="topbar">
-    <div class="topbar-shell topbar-inner">
-        <a class="brand" asp-controller="Home" asp-action="Index" data-soft-nav="true">
-            <span class="brand-mark">L</span>
-            <span class="brand-name">Luxe Haven</span>
+<header class="site-header">
+    <div class="site-shell">
+        <a class="auth-brand" asp-controller="Home" asp-action="Index">
+            <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">apartment</span></span>
+            Luxe Haven
         </a>
 
-        <nav class="menu" aria-label="Điều hướng chính">
-            <a class="@(isHome ? "active" : string.Empty)" asp-controller="Home" asp-action="Index" data-soft-nav="true">Trang chủ</a>
+        <nav class="site-nav" aria-label="Điều hướng chính">
+            <a asp-controller="Home" asp-action="Index" aria-current="@(activeNav == "home" ? "page" : null)">Trang chủ</a>
             <a href="/#khu">Các khu</a>
+            <a asp-controller="Home" asp-action="Privacy">Chính sách</a>
         </nav>
 
-        <div class="nav-cta">
+        <div class="site-actions">
+            <button type="button" class="icon-btn" data-theme-toggle aria-label="Đổi giao diện sáng / tối" title="Đổi giao diện sáng / tối">
+                <span class="material-symbols-outlined theme-icon-light" aria-hidden="true">dark_mode</span>
+                <span class="material-symbols-outlined theme-icon-dark" aria-hidden="true">light_mode</span>
+            </button>
             @if (isAuthenticated)
             {
-                <div class="user-menu" data-user-menu>
-                    <button type="button" class="user-menu-trigger" data-user-menu-trigger aria-haspopup="true" aria-expanded="false">
-                        <span class="user-avatar">@avatarInitial</span>
-                        <span class="user-menu-name">@displayName</span>
-                        <span class="material-symbols-outlined user-menu-caret">expand_more</span>
-                    </button>
-                    <div class="user-menu-panel" data-user-menu-panel role="menu">
-                        @if (isAdminOrManager)
-                        {
-                            <a class="user-menu-item" href="/admin" role="menuitem" title="Quay về giao diện quản trị">
-                                <span class="material-symbols-outlined">dashboard</span>Quản trị
-                            </a>
-                        }
-                        @if (isTenant)
-                        {
-                            <a class="user-menu-item" href="/tenant" role="menuitem" title="Cổng cư dân">
-                                <span class="material-symbols-outlined">person</span>Cổng cư dân
-                            </a>
-                        }
-                        <div class="user-menu-divider"></div>
-                        <form asp-controller="Home" asp-action="Logout" method="post">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="user-menu-item user-menu-logout" role="menuitem">
-                                <span class="material-symbols-outlined">logout</span>Đăng xuất
-                            </button>
-                        </form>
-                    </div>
+                <button type="button" class="site-user" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="site-user-menu">
+                    <span class="avatar" aria-hidden="true">@avatarInitial</span>
+                    <span class="hide-sm">@displayName</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">expand_more</span>
+                </button>
+                <div class="menu-pop" id="site-user-menu" role="menu">
+                    @if (isAdminOrManager)
+                    {
+                        <a class="menu-item" href="/admin" role="menuitem"><span class="material-symbols-outlined" aria-hidden="true">space_dashboard</span>Trang quản trị</a>
+                    }
+                    @if (isTenant)
+                    {
+                        <a class="menu-item" href="/tenant" role="menuitem"><span class="material-symbols-outlined" aria-hidden="true">home</span>Cổng cư dân</a>
+                    }
+                    <div class="menu-sep"></div>
+                    <form asp-controller="Home" asp-action="Logout" method="post" class="m-0">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="menu-item" role="menuitem"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Đăng xuất</button>
+                    </form>
                 </div>
             }
             else
             {
-                <a class="login-link" asp-controller="Home" asp-action="Login" data-soft-nav="true">Đăng nhập</a>
+                <a class="btn btn-primary" asp-controller="Home" asp-action="Login">Đăng nhập</a>
             }
-
         </div>
     </div>
 </header>

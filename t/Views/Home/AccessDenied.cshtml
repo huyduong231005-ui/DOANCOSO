@@ -2,12 +2,15 @@
     ViewData["Title"] = "Không có quyền truy cập";
 }
 
-<section class="page-shell">
-    <h1>Bạn không có quyền truy cập trang này</h1>
-    <p>Trang này dành cho vai trò khác. Bạn vẫn đang đăng nhập, có thể quay lại trang của mình.</p>
-    <p>
-        <a class="back-link" href="@ViewData["PortalUrl"]">Về trang của tôi</a>
-        ·
-        <a asp-controller="Home" asp-action="Login">Đăng nhập bằng tài khoản khác</a>
-    </p>
-</section>
+<main class="status-page">
+    <section class="status-card" aria-labelledby="denied-title">
+        <div class="empty-state p-0"><span class="material-symbols-outlined" aria-hidden="true">lock</span></div>
+        <span class="code">403 · KHÔNG CÓ QUYỀN</span>
+        <h1 id="denied-title">Bạn không có quyền truy cập trang này</h1>
+        <p>Trang này dành cho vai trò khác. Bạn vẫn đang đăng nhập và có thể quay lại trang của mình.</p>
+        <div class="actions">
+            <a class="btn btn-primary" href="@ViewData["PortalUrl"]">Về trang của tôi</a>
+            <a class="btn btn-outline" asp-controller="Home" asp-action="Login">Đăng nhập tài khoản khác</a>
+        </div>
+    </section>
+</main>

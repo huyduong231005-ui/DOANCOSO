@@ -1,7 +1,7 @@
 @model List<t.Areas.Admin.Models.MaintenanceListVm>
 @using t.Models.Entities
 @{
-    ViewData["Title"] = "Bảo trì / Sự cố";
+    ViewData["Title"] = "Sự cố & bảo trì";
     var pager = (t.Areas.Admin.Models.PageInfo)ViewBag.Pager;
     var q = (string?)ViewBag.Q;
     var status = (MaintenanceStatus?)ViewBag.Status;
@@ -44,57 +44,70 @@
 }
 
 <section class="page-header">
-    <div><h1>Bảo trì &amp; sự cố</h1><p class="subtitle">@pager.TotalCount yêu cầu</p></div>
-    <div class="actions"><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined">add</span>Tạo yêu cầu</a></div>
+    <div><h1>Sự cố &amp; bảo trì</h1><p class="subtitle">@pager.TotalCount yêu cầu</p></div>
+    <div class="actions"><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Tạo yêu cầu</a></div>
 </section>
 
 @* Đếm theo trạng thái, bấm để lọc nhanh (bấm lại chip đang chọn để bỏ lọc). *@
 <nav class="plan-chips" aria-label="Lọc theo trạng thái">
     @if (overdueCount > 0 || overdue)
     {
-        <a class="chip @(overdue ? "active" : "")" asp-action="Index" asp-route-overdue="@(!overdue)" style="@(overdue ? "" : "border-color:var(--admin-danger);color:var(--admin-danger);")">Quá hạn SLA <span class="n">@overdueCount</span></a>
+        <a class="chip attn @(overdue ? "active" : "")" asp-action="Index" asp-route-overdue="@(!overdue)" aria-current="@(overdue ? "true" : null)">Quá hạn SLA <span class="n">@overdueCount</span></a>
     }
     @foreach (var s in new[] { MaintenanceStatus.Open, MaintenanceStatus.Acknowledged, MaintenanceStatus.InProgress, MaintenanceStatus.OnHold, MaintenanceStatus.Resolved })
     {
-        <a class="chip @(status == s ? "active" : "")" asp-action="Index" asp-route-status="@(status == s ? null : (int?)s)">@s.Vi() <span class="n">@counts.GetValueOrDefault(s)</span></a>
+        <a class="chip @(status == s ? "active" : "")" asp-action="Index" asp-route-status="@(status == s ? null : (int?)s)" aria-current="@(status == s ? "true" : null)">@s.Vi() <span class="n">@counts.GetValueOrDefault(s)</span></a>
     }
     @if ((int)ViewBag.UrgentCount > 0)
     {
-        <a class="chip" asp-action="Index" asp-route-priority="@((int)MaintenancePriority.Urgent)" style="border-color:var(--admin-danger);color:var(--admin-danger);">Khẩn cấp đang mở <span class="n">@ViewBag.UrgentCount</span></a>
+        <a class="chip attn @(prio == MaintenancePriority.Urgent ? "active" : "")" asp-action="Index" asp-route-priority="@((int)MaintenancePriority.Urgent)">Khẩn cấp đang mở <span class="n">@ViewBag.UrgentCount</span></a>
     }
 </nav>
 
+<div class="card">
 <form method="get" class="filter-bar">
     <input type="search" name="q" value="@q" placeholder="Mã, tiêu đề, mô tả..."
        data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="build" />
-    <select name="status">
-        <option value="">— Trạng thái —</option>
+    <select name="status" aria-label="Trạng thái">
+        <option value="">Trạng thái</option>
         @foreach (var s in Enum.GetValues<MaintenanceStatus>()) { <option value="@((int)s)" selected="@(status == s)">@s.Vi()</option> }
     </select>
-    <select name="priority">
-        <option value="">— Mức độ —</option>
+    <select name="priority" aria-label="Mức độ">
+        <option value="">Mức độ</option>
         @foreach (var p in Enum.GetValues<MaintenancePriority>()) { <option value="@((int)p)" selected="@(prio == p)">@p.Vi()</option> }
     </select>
-    <select name="category">
-        <option value="">— Loại —</option>
+    <select name="category" aria-label="Loại">
+        <option value="">Loại</option>
         @foreach (var c in Enum.GetValues<MaintenanceCategory>()) { <option value="@((int)c)" selected="@(cat == c)">@c.Vi()</option> }
     </select>
-    <select name="buildingId">
-        <option value="">— Toà nhà —</option>
+    <select name="buildingId" aria-label="Toà nhà">
+        <option value="">Toà nhà</option>
         @foreach (var b in buildings) { <option value="@b.Id" selected="@(bldId == b.Id)">@b.Name</option> }
     </select>
-    <button type="submit" class="btn btn-primary">Lọc</button>
-    <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
+    <button type="submit" class="btn btn-outline">Lọc</button>
 </form>
-
-<div class="card">
     <div class="table-wrap">
         <table class="data-table">
             <thead><tr><th>Mã / Tiêu đề</th><th>Loại</th><th>Mức độ</th><th>Nơi xảy ra</th><th>Phụ trách</th><th>Báo lúc</th><th>Hạn</th><th>Trạng thái</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="8"><div class="empty-state"><span class="material-symbols-outlined">build</span><h3>Chưa có yêu cầu</h3></div></td></tr>
+                var filtered = !string.IsNullOrEmpty(q) || status != null || prio != null || cat != null || bldId != null || overdue;
+                <tr><td colspan="8"><div class="empty-state">
+                    <span class="material-symbols-outlined" aria-hidden="true">@(filtered ? "search_off" : "build")</span>
+                    @if (filtered)
+                    {
+                        <h3>Không có yêu cầu khớp bộ lọc</h3>
+                        <p>Thử bỏ bớt điều kiện lọc hoặc tìm theo mã khác.</p>
+                        <a class="btn btn-outline" asp-action="Index">Xoá lọc</a>
+                    }
+                    else
+                    {
+                        <h3>Chưa có yêu cầu sự cố nào</h3>
+                        <p>Yêu cầu do cư dân gửi hoặc ban quản lý tạo sẽ hiện ở đây.</p>
+                        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Tạo yêu cầu</a>
+                    }
+                </div></td></tr>
             }
             else
             {
@@ -102,12 +115,12 @@
                 {
                     <tr data-href="@Url.Action("Details", new { id = r.Id })" title="Bấm để xem chi tiết">
                         <td><span class="row-title">@r.RequestNumber</span><div class="row-meta">@r.Title</div></td>
-                        <td><span class="material-symbols-outlined" style="font-size:14px;">@CatIcon(r.Category)</span> @r.Category.Vi()</td>
+                        <td class="no-wrap"><span class="material-symbols-outlined cell-icon" aria-hidden="true">@CatIcon(r.Category)</span> @r.Category.Vi()</td>
                         <td><span class="@PrioPill(r.Priority)">@r.Priority.Vi()</span></td>
                         <td>@r.Place<div class="row-meta">@(r.BuildingName ?? "—")</div></td>
                         <td>@(r.AssignedToName ?? "—")<div class="row-meta">Báo: @(r.ReporterName ?? "—")</div></td>
                         <td class="text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(r.ReportedAt).ToString("HH:mm dd/MM")</td>
-                        <td class="no-wrap" style="@(r.IsOverdue ? "color:var(--admin-danger);font-weight:600;" : "color:var(--admin-muted);")">@(r.DueAt?.ToLocalTime().ToString("HH:mm dd/MM") ?? "—")</td>
+                        <td class="no-wrap @(r.IsOverdue ? "text-attn" : "text-muted")">@(r.DueAt?.ToLocalTime().ToString("HH:mm dd/MM") ?? "—")@if (r.IsOverdue) { <span class="sr-only"> (quá hạn)</span> }</td>
                         <td><span class="@StatusPill(r.Status)">@r.Status.Vi()</span></td>
                     </tr>
                 }

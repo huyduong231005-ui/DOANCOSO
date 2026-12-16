@@ -8,7 +8,7 @@
     <div><h1>Loại tiện ích</h1><p class="subtitle">@Model.Count loại</p></div>
     <div class="actions">
         <a class="btn btn-outline" asp-action="Index">Quay lại</a>
-        <a class="btn btn-primary" asp-action="CreateType"><span class="material-symbols-outlined">add</span>Thêm loại</a>
+        <a class="btn btn-primary" asp-action="CreateType"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm loại</a>
     </div>
 </section>
 
@@ -19,7 +19,7 @@
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined">tune</span><h3>Chưa có loại</h3></div></td></tr>
+                <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">tune</span><h3>Chưa có loại dịch vụ</h3><p>Thêm loại (điện, nước, phí quản lý, gửi xe) kèm đơn giá để hệ thống tính hoá đơn.</p></div></td></tr>
             }
             else
             {
@@ -32,10 +32,10 @@
                         <td>@t.Method.Vi()</td>
                         <td class="num">@t.DefaultRate.ToString("N0")</td>
                         <td class="actions-cell">
-                            <a class="btn btn-ghost btn-sm" asp-action="EditType" asp-route-id="@t.Id"><span class="material-symbols-outlined">edit</span></a>
-                            <form asp-action="DeleteType" asp-route-id="@t.Id" method="post" style="display:inline;" data-confirm="Xoá loại tiện ích này?" data-confirm-title="Xoá loại" data-confirm-ok="Xoá">
+                            <a class="btn btn-ghost btn-sm" asp-action="EditType" asp-route-id="@t.Id"><span class="material-symbols-outlined" aria-hidden="true">edit</span></a>
+                            <form asp-action="DeleteType" asp-route-id="@t.Id" method="post" class="d-inline" data-confirm="Xoá loại tiện ích này?" data-confirm-title="Xoá loại" data-confirm-ok="Xoá">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-ghost btn-sm"><span class="material-symbols-outlined">delete</span></button>
+                                <button type="submit" class="btn btn-ghost btn-sm"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button>
                             </form>
                         </td>
                     </tr>

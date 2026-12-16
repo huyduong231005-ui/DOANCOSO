@@ -3,7 +3,7 @@
 @{
     var ctrl = ViewContext.RouteData.Values["controller"]?.ToString();
 }
-<nav class="subnav">
+<nav class="subnav" aria-label="Tài khoản">
     <a class="@(ctrl == "Users" ? "active" : "")" asp-controller="Users" asp-action="Index">Tài khoản</a>
     @if (await Permissions.HasAsync(User, "roles.manage"))
     {

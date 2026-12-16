@@ -9,15 +9,15 @@
 
 <section class="page-header">
     <div>
-        <span class="eyebrow"><span class="material-symbols-outlined" style="font-size:16px;">location_city</span>Cấp 1 · Khu</span>
+        <span class="eyebrow"><span class="material-symbols-outlined">location_city</span>Cấp 1 · Khu</span>
         <h1>Khu &amp; toà nhà</h1>
         <p class="subtitle">@Model.Count khu · @Model.Sum(p => p.BuildingCount) toà · @totalOccupied/@totalUnits căn có người ở · @Model.Sum(p => p.ResidentCount) cư dân</p>
     </div>
     <div class="actions">
-        <form method="get" class="hstack">
-            <input class="plan-search" type="search" name="q" value="@q" placeholder="Tìm khu theo tên, địa chỉ…" />
+        <form method="get" class="hstack" role="search">
+            <input class="plan-search" type="search" name="q" value="@q" placeholder="Tìm khu theo tên, địa chỉ…" aria-label="Tìm khu" />
         </form>
-        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined">add</span>Thêm khu</a>
+        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm khu</a>
     </div>
 </section>
 
@@ -30,7 +30,7 @@
             <div class="cover" style="background-image:url('/img/hero-2.jpg')">
                 <div class="cover-title">
                     <h3>@p.Name</h3>
-                    <small><span class="material-symbols-outlined" style="font-size:14px;vertical-align:-2px;">location_on</span> @p.Address</small>
+                    <small><span class="material-symbols-outlined" aria-hidden="true">location_on</span> @p.Address</small>
                 </div>
             </div>
             <div class="body">
@@ -40,7 +40,7 @@
                     <div class="metric"><b>@p.ResidentCount</b><span>cư dân</span></div>
                 </div>
                 <div>
-                    <div class="hstack" style="justify-content:space-between;font-size:13px;margin-bottom:.35rem;">
+                    <div class="hstack between text-sm mb-1">
                         <span>Tỉ lệ có người ở</span><b>@p.OccupancyRate%</b>
                     </div>
                     <div class="occ-bar"><span class="occ" style="width:@occPct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></span></div>
@@ -49,7 +49,7 @@
                     <span>@p.BuildingCount toà</span>
                     @if (p.Outstanding > 0)
                     {
-                        <span style="color:var(--st-debt);font-weight:600;">Còn thu @Money(p.Outstanding) đ</span>
+                        <span class="text-attn">Còn thu @Money(p.Outstanding) đ</span>
                     }
                     else
                     {
@@ -59,10 +59,19 @@
             </div>
         </a>
     }
-    @if (!Model.Any())
+    @if (!Model.Any() && !string.IsNullOrEmpty(q))
+    {
+        <div class="empty-state">
+            <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
+            <h3>Không có khu nào khớp “@q”</h3>
+            <p>Thử tìm theo tên khác hoặc địa chỉ.</p>
+            <a class="btn btn-outline btn-sm" asp-action="Index">Xoá tìm kiếm</a>
+        </div>
+    }
+    else if (!Model.Any())
     {
         <a class="entity-card add-card" asp-action="Create">
-            <span class="material-symbols-outlined">add_business</span>
+            <span class="material-symbols-outlined" aria-hidden="true">add_business</span>
             Thêm khu mới
         </a>
     }

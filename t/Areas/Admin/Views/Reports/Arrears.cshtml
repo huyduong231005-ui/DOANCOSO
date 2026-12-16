@@ -1,4 +1,4 @@
-@model List<t.Areas.Admin.Models.ArrearsRow>
+﻿@model List<t.Areas.Admin.Models.ArrearsRow>
 @{
     ViewData["Title"] = "Công nợ";
     string Money(decimal v) => v.ToString("N0");
@@ -16,10 +16,11 @@
 <section class="kpi-grid">
     @for (int i = 0; i < labels.Length; i++)
     {
-        var color = i == 0 ? "var(--admin-info)" : i == 1 ? "var(--admin-warning)" : i == 2 ? "var(--admin-accent)" : "var(--admin-danger)";
+        var isWorst = i == labels.Length - 1 && totals[i] > 0;
         <div class="kpi-card">
             <div class="kpi-label">@labels[i]</div>
-            <div class="kpi-value" style="color:@color;font-size:clamp(1.15rem, 1.9vw, 1.9rem);white-space:nowrap;">@Money(totals[i])</div>
+            <div class="kpi-value no-wrap @(isWorst ? "text-attn" : null)">@Money(totals[i])<span class="kpi-unit">đ</span></div>
+            <div class="kpi-meta">@(grand == 0 ? "—" : (totals[i] * 100 / grand).ToString("0.#") + "% tổng nợ")</div>
         </div>
     }
 </section>
@@ -32,13 +33,13 @@
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="8"><div class="empty-state"><span class="material-symbols-outlined">money_off</span><h3>Không có công nợ</h3><p>Tất cả hoá đơn đã thanh toán đủ.</p></div></td></tr>
+                <tr><td colspan="8"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span><h3>Không có công nợ</h3><p>Tất cả hoá đơn đã thanh toán đủ.</p></div></td></tr>
             }
             else
             {
                 foreach (var r in Model)
                 {
-                    var pillCls = r.DaysLate <= 0 ? "pill pill-info" : r.DaysLate <= 30 ? "pill pill-warning" : r.DaysLate <= 60 ? "pill pill-accent" : "pill pill-danger";
+                    var pillCls = r.DaysLate <= 0 ? "pill pill-info" : r.DaysLate <= 30 ? "pill pill-warning" : r.DaysLate <= 60 ? "pill pill-warning" : "pill pill-danger";
                     <tr>
                         <td><a class="row-title" asp-controller="Invoices" asp-action="Details" asp-route-id="@r.InvoiceId">@r.InvoiceNumber</a></td>
                         <td><a class="row-title" asp-controller="Apartments" asp-action="Details" asp-route-id="@r.ApartmentId">@r.UnitCode</a></td>

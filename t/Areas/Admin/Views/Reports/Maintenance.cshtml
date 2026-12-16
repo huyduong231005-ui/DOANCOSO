@@ -1,4 +1,4 @@
-@model t.Infrastructure.Maintenance.MaintenanceKpiSummary
+﻿@model t.Infrastructure.Maintenance.MaintenanceKpiSummary
 @{
     ViewData["Title"] = "Báo cáo sự cố";
     var from = (DateTime)ViewBag.From;
@@ -19,11 +19,11 @@
 
 <partial name="_ReportTabs" />
 
-<form method="get" class="filter-bar">
-    <label class="hstack" style="font-size:14px;">Từ <input type="date" name="from" value="@from.ToString("yyyy-MM-dd")" /></label>
-    <label class="hstack" style="font-size:14px;">Đến <input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" /></label>
-    <select name="buildingId">
-        <option value="">— Tất cả toà —</option>
+<form method="get" class="filter-bar card" data-no-chips>
+    <label class="hstack text-sm">Từ <input type="date" name="from" value="@from.ToString("yyyy-MM-dd")" /></label>
+    <label class="hstack text-sm">Đến <input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" /></label>
+    <select name="buildingId" aria-label="Tất cả toà">
+        <option value="">Tất cả toà</option>
         @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
     </select>
     <button type="submit" class="btn btn-primary">Xem</button>
@@ -42,7 +42,7 @@
     </div>
     <a class="kpi-card" asp-controller="Maintenance" asp-action="Index" asp-route-overdue="true">
         <div class="kpi-label">Đang mở / quá hạn</div>
-        <div class="kpi-value" style="@(Model.OverdueNow > 0 ? "color:var(--admin-danger);" : "")">@Model.Open / @Model.OverdueNow</div>
+        <div class="kpi-value">@Model.Open <span class="kpi-unit">/</span> <span class="@(Model.OverdueNow > 0 ? "text-attn" : null)">@Model.OverdueNow</span></div>
         <div class="kpi-meta">Trong số yêu cầu của kỳ này</div>
     </a>
     <div class="kpi-card">
@@ -52,7 +52,7 @@
     </div>
 </section>
 
-<p class="hint" style="margin:0;">
+<p class="hint m-0">
     Đúng hạn = hoàn tất trước hạn SLA (đã cộng thời gian tạm dừng). Tự giao được giữ nguyên = việc hệ thống tự giao theo loại sự cố (loại do cư dân chọn hoặc AI gợi ý) mà quản lý không phải giao lại.
     Tỉ lệ hiện "—" khi kỳ này chưa có mẫu.
 </p>
@@ -69,7 +69,7 @@
                     <tbody>
                     @if (!groups.Any())
                     {
-                        <tr><td colspan="8" class="text-muted" style="text-align:center;padding:1rem;">Chưa có dữ liệu trong kỳ.</td></tr>
+                        <tr><td colspan="8"><div class="empty-state compact"><h3>Chưa có dữ liệu trong kỳ</h3><p>Chọn khoảng ngày rộng hơn ở bộ lọc phía trên.</p></div></td></tr>
                     }
                     @foreach (var g in groups)
                     {
@@ -77,7 +77,7 @@
                             <td class="row-title">@(g.Name ?? "—")</td>
                             <td class="num">@g.Count</td>
                             <td class="num">@g.Open</td>
-                            <td class="num" style="@(g.Overdue > 0 ? "color:var(--admin-danger);font-weight:600;" : "")">@g.Overdue</td>
+                            <td class="num @(g.Overdue > 0 ? "text-attn" : null)">@g.Overdue</td>
                             <td class="num">@g.Resolved</td>
                             <td class="num">@Pct(g.OnTimeRate)</td>
                             <td class="num">@Hours(g.MttrHours)</td>
@@ -91,7 +91,7 @@
     }
 }
 
-<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:1.2rem;align-items:start;">
+<section class="report-grid">
     @{ GroupTable("kpi-priority", "Theo mức ưu tiên", "Mức ưu tiên", Model.ByPriority, false); }
     @{ GroupTable("kpi-category", "Theo loại sự cố", "Loại", Model.ByCategory, false); }
 </section>

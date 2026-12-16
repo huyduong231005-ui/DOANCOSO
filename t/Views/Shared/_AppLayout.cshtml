@@ -1,0 +1,144 @@
+@* Khung chung cho Ban quản lý, cư dân và kỹ thuật viên.
+   Mỗi khu (area) chọn thanh bên qua ViewData["Sidebar"] trong _ViewStart. *@
+@{
+    var pageTitle = (ViewData["Title"] as string) ?? "Trang chính";
+    var portal = ViewData["Portal"] as string ?? "Ban quản lý";
+    var sidebar = ViewData["Sidebar"] as string ?? "_Sidebar";
+    var homeUrl = ViewData["HomeUrl"] as string ?? "/";
+    var displayName = User?.Identity?.Name ?? string.Empty;
+    var initial = string.IsNullOrEmpty(displayName) ? "?" : displayName.Trim().Substring(0, 1).ToUpperInvariant();
+    var roleLabel = ViewData["RoleLabel"] as string
+        ?? (User?.IsInRole("Admin") == true ? "Quản trị viên" : User?.IsInRole("Manager") == true ? "Quản lý" : "Người dùng");
+    var crumbs = ViewData["Breadcrumbs"] as List<(string Text, string? Url)>;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@pageTitle · @portal</title>
+    <partial name="_HeadBoot" />
+    <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app-domain.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/app-overlays.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="app">
+<a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
+<div class="app-shell">
+    <aside class="sidebar" id="app-sidebar" aria-label="Thanh bên">
+        <div class="sidebar-header">
+            <a class="sidebar-brand" href="@homeUrl" data-tip="@portal">
+                <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">apartment</span></span>
+                <span class="brand-text"><span class="brand-name">Luxe Haven</span><span class="brand-sub">@portal</span></span>
+            </a>
+            <button type="button" class="sidebar-search" data-cmdk-open data-tip="Tìm kiếm (Ctrl K)" aria-keyshortcuts="Control+K">
+                <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                <span class="nav-label">Tìm kiếm…</span>
+                <kbd>Ctrl K</kbd>
+            </button>
+        </div>
+
+        @await Html.PartialAsync(sidebar)
+
+        <div class="sidebar-user">
+            <button type="button" class="user-trigger" data-menu-trigger aria-haspopup="menu" aria-expanded="false" aria-controls="user-menu" data-tip="@(string.IsNullOrEmpty(displayName) ? "Tài khoản" : displayName)">
+                <span class="avatar" aria-hidden="true">@initial</span>
+                <span class="user-meta">
+                    <span class="user-name">@(string.IsNullOrEmpty(displayName) ? "Khách" : displayName)</span>
+                    <span class="user-role">@roleLabel</span>
+                </span>
+                <span class="material-symbols-outlined chev" aria-hidden="true">unfold_more</span>
+            </button>
+            <div class="menu-pop" id="user-menu" role="menu" aria-label="Tài khoản">
+                <div class="menu-label">Giao diện</div>
+                <div class="seg" role="group" aria-label="Giao diện">
+                    <button type="button" data-theme-set="light" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">light_mode</span>Sáng</button>
+                    <button type="button" data-theme-set="dark" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>Tối</button>
+                    <button type="button" data-theme-set="system" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">contrast</span>Hệ thống</button>
+                </div>
+                <div class="menu-label">Mật độ bảng</div>
+                <div class="seg" role="group" aria-label="Mật độ bảng">
+                    <button type="button" data-density-set="comfortable" aria-pressed="true">Thoáng</button>
+                    <button type="button" data-density-set="compact" aria-pressed="false">Gọn</button>
+                </div>
+                <div class="menu-sep"></div>
+                <button type="button" class="menu-item" role="menuitem" data-cmdk-open>
+                    <span class="material-symbols-outlined" aria-hidden="true">search</span>Bảng lệnh<kbd>Ctrl K</kbd>
+                </button>
+                <form asp-area="" asp-controller="Home" asp-action="Logout" method="post" class="m-0">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="menu-item" role="menuitem">
+                        <span class="material-symbols-outlined" aria-hidden="true">logout</span>Đăng xuất
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <button type="button" class="sidebar-rail" data-sidebar-toggle aria-controls="app-sidebar" tabindex="-1"></button>
+    </aside>
+
+    <div class="app-main">
+        <header class="topbar">
+            <button type="button" class="icon-btn" data-sidebar-toggle aria-controls="app-sidebar" aria-expanded="true" aria-label="Thu gọn điều hướng (Ctrl+B)" title="Thu gọn điều hướng (Ctrl+B)">
+                <span class="material-symbols-outlined" aria-hidden="true">dock_to_right</span>
+            </button>
+            <span class="sep-v" aria-hidden="true"></span>
+            <nav class="crumbs" aria-label="Vị trí trang">
+                <ol>
+                    <li><a href="@homeUrl" aria-label="Trang chính"><span class="material-symbols-outlined" aria-hidden="true">home</span></a></li>
+                    @if (crumbs != null && crumbs.Count > 0)
+                    {
+                        foreach (var (text, url) in crumbs)
+                        {
+                            if (!string.IsNullOrEmpty(url)) { <li><a href="@url">@text</a></li> }
+                            else { <li><span aria-current="page">@text</span></li> }
+                        }
+                    }
+                    else
+                    {
+                        <li><span aria-current="page">@pageTitle</span></li>
+                    }
+                </ol>
+            </nav>
+            <div class="topbar-actions">
+                <button type="button" class="icon-btn" data-cmdk-open aria-label="Tìm kiếm (Ctrl+K)" title="Tìm kiếm (Ctrl+K)">
+                    <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                </button>
+                <button type="button" class="icon-btn" data-theme-toggle aria-label="Đổi giao diện sáng / tối" title="Đổi giao diện sáng / tối">
+                    <span class="material-symbols-outlined theme-icon-light" aria-hidden="true">dark_mode</span>
+                    <span class="material-symbols-outlined theme-icon-dark" aria-hidden="true">light_mode</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="content" id="main" tabindex="-1">
+            @RenderBody()
+        </main>
+    </div>
+</div>
+<div class="sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>
+
+@* Ngăn trượt dùng chung: phần tử có data-drawer-url sẽ nạp nội dung vào đây. *@
+<div class="drawer-backdrop" data-drawer-close></div>
+<aside class="drawer" id="admin-drawer" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Chi tiết">
+    <div class="drawer-body" data-drawer-content></div>
+</aside>
+
+@foreach (var kind in new[] { "Success", "Danger", "Warning", "Info" })
+{
+    if (TempData[kind] is string msg && !string.IsNullOrEmpty(msg))
+    {
+        <div data-toast="@kind.ToLowerInvariant()" data-toast-message="@msg" hidden></div>
+    }
+}
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/js/app.js" asp-append-version="true"></script>
+<script src="~/js/admin-uploads.js" asp-append-version="true"></script>
+<script src="~/js/toast.js" asp-append-version="true"></script>
+<script src="~/js/admin-ux.js" asp-append-version="true"></script>
+<script src="~/js/admin-bql.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

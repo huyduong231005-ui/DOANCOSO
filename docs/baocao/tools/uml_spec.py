@@ -102,7 +102,7 @@ def as_is():
 
 
 def to_be():
-    nodes = lanes(["Cư dân", "Hệ thống (web + AI)", "Quản lý BQL", "Kỹ thuật viên"], 1270)
+    nodes = lanes(["Người dùng", "Hệ thống (web + AI)", "Quản lý BQL", "Kỹ thuật viên"], 1270)
 
     def merge(key, lane, y):
         return {"key": key, "kind": "merge", "x": cx(lane) - 16, "y": y, "w": 32, "h": 40}
@@ -110,13 +110,13 @@ def to_be():
     nodes += [
         dot("i", 0, 50),
         act("a1", 0, 95, "Đăng nhập, tạo yêu cầu: mô tả, căn hộ / khu vực chung, ảnh"),
-        act("s1", 1, 95, "Kiểm tra cư dân đang ở và nơi xảy ra (BR-SC-01, 02)"),
+        act("s1", 1, 95, "Kiểm tra người dùng đang cư trú và nơi xảy ra (BR-SC-01, 02)"),
         act("s2", 1, 195, "[AI] Phân loại: loại, mức ưu tiên, nguy hiểm, câu hỏi lại"),
         act("s3", 1, 295, "Chỉ nâng ưu tiên; tính hạn SLA; lưu yêu cầu và lịch sử"),
         diamond("d1", 1, 395),
         act("m1", 2, 385, "Nhận email: cần hỏi lại / cần phân công (kèm nhóm gợi ý)"),
         act("s4", 1, 495, "[Tự động] Giao thợ đúng chuyên môn, ít việc nhất; email giao việc"),
-        act("m2", 2, 495, "Hỏi lại cư dân nếu cần; quyết định phân công hoặc từ chối"),
+        act("m2", 2, 495, "Hỏi lại người dùng nếu cần; quyết định phân công hoặc từ chối"),
         diamond("d3", 2, 580),
         dot("f0", 2, 650, "final"),
         merge("g1", 3, 690),
@@ -179,14 +179,14 @@ def states():
         tr("i", "open", ls=1), tr("open", "ack", "QL/HT: tiếp nhận, giao việc", doc=True),
         tr("ack", "prog", "KTV/QL: bắt đầu [đã giao thợ]", doc=True),
         tr("prog", "res", "KTV/QL: hoàn tất [có kết quả]", doc=True),
-        tr("res", "closed", "CD: xác nhận, đánh giá; QL/HT: đóng", doc=True),
-        dict(tr("res", "prog", "CD/QL: chưa khắc phục [có lý do]",
+        tr("res", "closed", "ND: xác nhận, đánh giá; QL/HT: đóng", doc=True),
+        dict(tr("res", "prog", "ND/QL: chưa khắc phục [có lý do]",
                 points=[[X, r + 22], [X - 150, r + 22], [X - 150, p + 22], [X, p + 22]]),
              labelDistance=125, labelAlpha=-1.5708),   # nhãn sang trái đoạn dọc, không đè đường
         tr("prog", "hold", "KTV/QL: tạm dừng [có lý do]", points=[[X + W, p + 12], [RX, p + 12]]),
         tr("hold", "prog", "KTV/QL: tiếp tục (dời hạn SLA)", points=[[RX, p + 34], [X + W, p + 34]]),
         tr("open", "rej", "QL: từ chối [có lý do]", ls=1), tr("ack", "rej", "QL: từ chối [có lý do]", ls=1),
-        tr("open", "can", "CD/QL: huỷ", ls=1), tr("ack", "can", "CD/QL: huỷ", ls=1),
+        tr("open", "can", "ND/QL: huỷ", ls=1), tr("ack", "can", "ND/QL: huỷ", ls=1),
         tr("closed", "f1", ls=1), tr("rej", "f2", ls=1), tr("can", "f3", ls=1),
     ]
     return {"kind": "state", "model": "Vòng đời yêu cầu sự cố", "owner": "Vòng đời yêu cầu sự cố",
@@ -205,7 +205,7 @@ def use_case():
 
     L, M, R = 190, 440, 700
     # Cột phải: 8 use case của quản lý (4 vận hành + 4 thu phí), rồi quản trị, kỹ thuật viên; mỗi ô cách 72.
-    right = [("uc09", "UC09 Quản lý Khu – Toà – Tầng – Căn"), ("uc10", "UC10 Quản lý cư dân và thư mời"),
+    right = [("uc09", "UC09 Quản lý Khu – Toà – Tầng – Căn"), ("uc10", "UC10 Quản lý cư trú và thư mời"),
              ("uc11", "UC11 Tiếp nhận, phân công, từ chối sự cố"), ("uc12", "UC12 Xem báo cáo KPI sự cố"),
              ("uc17", "UC17 Ghi chỉ số điện nước"), ("uc18", "UC18 Lập hoá đơn tháng và phát sinh"),
              ("uc20", "UC20 Ghi nhận, duyệt thanh toán, hoàn tiền"), ("uc21", "UC21 Xem báo cáo tài chính, công nợ"),
@@ -222,7 +222,7 @@ def use_case():
         uc("uc19", "UC19 Xem hoá đơn, gửi xác nhận thanh toán", L, 518),
         uc("uc08", "UC08 Điều phối và gửi email", M, 310), uc("uc07", "UC07 Phân loại sự cố bằng AI", M, 530),
         *[uc(k, name, R, ry[k]) for k, name in right],
-        actor("cd", "Cư dân", 30, (50 + 518 + UH) // 2 - 45), actor("ql", "Quản lý BQL", 1010, mid("uc09", "uc21")),
+        actor("cd", "Người dùng", 30, (50 + 518 + UH) // 2 - 45), actor("ql", "Quản lý BQL", 1010, mid("uc09", "uc21")),
         actor("qt", "Quản trị viên", 1010, mid("uc13", "uc14")), actor("ktv", "Kỹ thuật viên", 1010, mid("uc15", "uc16")),
         actor("ai", "Mô hình AI (Ollama)", 500, ry["uc16"] + UH + 70),
         actor("mail", "Dịch vụ email (SMTP)", 760, -160),

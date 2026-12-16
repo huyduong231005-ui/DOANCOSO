@@ -199,6 +199,48 @@ public sealed class BqlFlowTests : IClassFixture<TestWebApplicationFactory>
         using var client = await AdminClientAsync();
         var res = await client.GetAsync(path);
         Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        // CSP script-src 'self' chặn script viết trong trang và onclick/onchange: trang nào còn thì nút đó chết im lặng.
+        var html = await res.Content.ReadAsStringAsync();
+        Assert.DoesNotMatch(@"<script(?![^>]*\b(src=|type=""application/json""))[^>]*>", html);
+        Assert.DoesNotMatch(@"<[a-zA-Z][^>]*\son[a-z]+\s*=", html);
+    }
+
+    // Tìm kiếm không phân biệt chữ hoa/thường: gõ "a-12" phải ra căn "A-12.05" (PostgreSQL so khớp phân biệt hoa/thường nếu không hạ chữ).
+    [Fact]
+    public async Task Search_IgnoresLetterCase()
+    {
+        string unitCode;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            unitCode = (await NewApartmentAsync(db, 50)).Apartment.UnitCode; // dạng "Xab12cd-01.01": có cả hoa lẫn thường
+        }
+        using var client = await AdminClientAsync();
+
+        foreach (var q in new[] { unitCode.ToLowerInvariant(), unitCode.ToUpperInvariant() })
+        {
+            var suggest = await client.GetStringAsync($"/Admin/Apartments/Suggest?q={Uri.EscapeDataString(q)}");
+            Assert.Contains(unitCode, suggest);
+            var list = await client.GetStringAsync($"/Admin/Apartments?q={Uri.EscapeDataString(q)}");
+            Assert.Contains(unitCode, list);
+        }
+        Assert.Contains("admin@luxehaven.vn", await client.GetStringAsync("/Admin/Users/Suggest?q=ADMIN%40LUXEHAVEN"));
+    }
+
+    // Mọi phản hồi mang tiêu đề chặn nhúng khung và chặn đoán kiểu tệp (tệp tải lên phục vụ từ wwwroot).
+    [Fact]
+    public async Task Responses_CarrySecurityHeaders()
+    {
+        using var client = _factory.CreateClient();
+        var res = await client.GetAsync("/Home/Login");
+        Assert.Equal("DENY", res.Headers.GetValues("X-Frame-Options").Single());
+        Assert.Equal("nosniff", res.Headers.GetValues("X-Content-Type-Options").Single());
+        var csp = res.Headers.GetValues("Content-Security-Policy").Single();
+        Assert.Contains("frame-ancestors 'none'", csp);
+        Assert.Contains("script-src 'self'", csp);
+        Assert.DoesNotContain("unsafe-inline", csp);
+        var html = await res.Content.ReadAsStringAsync();
+        Assert.DoesNotMatch(@"<script(?![^>]*\bsrc=)[^>]*>", html);
     }
 
     // Các trang chi tiết dùng cột đã gọn (tên toà suy ra từ mã, lịch sử không lưu trạng thái trước, tiền tự tính).
@@ -254,6 +296,57 @@ public sealed class BqlFlowTests : IClassFixture<TestWebApplicationFactory>
         var home = await tenant.GetStringAsync("/Tenant");
         Assert.Contains("A-12.05", home);
         Assert.Equal(HttpStatusCode.OK, (await tenant.GetAsync("/Tenant/Invoices")).StatusCode);
+    }
+
+    // Mã VietQR tạo ngay trong ứng dụng: trang hoá đơn của cư dân nhúng SVG (không gọi img.vietqr.io),
+    // hoá đơn PDF có ảnh mã (trước đây mất mã vì dịch vụ ngoài đổi sang trả SVG).
+    [Fact]
+    public async Task TenantInvoice_HasLocalVietQr_OnPageAndInPdf()
+    {
+        int invoiceId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var apt = await db.Apartments.SingleAsync(a => a.UnitCode == "A-12.05");
+            var inv = new Invoice
+            {
+                InvoiceNumber = "HD-QR-" + Guid.NewGuid().ToString("N")[..6], ApartmentId = apt.Id, Kind = InvoiceKind.OneOff,
+                BillingMonth = 202612, DueDate = DateTime.UtcNow.Date.AddDays(7),
+                SubTotal = 150_000, Total = 150_000, Balance = 150_000, Status = InvoiceStatus.Issued
+            };
+            db.Invoices.Add(inv);
+            await db.SaveChangesAsync();
+            invoiceId = inv.Id;
+        }
+        using var tenant = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        await LoginAsync(tenant, "renter@luxehaven.vn", "Renter@123");
+
+        var html = await tenant.GetStringAsync($"/Tenant/Invoices/Details/{invoiceId}");
+        Assert.Contains("<svg role=\"img\"", html);
+        Assert.DoesNotContain("img.vietqr.io", html);
+
+        var pdf = await tenant.GetByteArrayAsync($"/Tenant/Invoices/Pdf/{invoiceId}");
+        Assert.Contains("/Subtype /Image", System.Text.Encoding.Latin1.GetString(pdf));
+
+        var png = await tenant.GetAsync($"/Tenant/Invoices/Qr/{invoiceId}");
+        Assert.Equal("image/png", png.Content.Headers.ContentType?.MediaType);
+        int otherInvoice;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var other = await db.Apartments.FirstAsync(a => a.UnitCode != "A-12.05");
+            var inv = new Invoice
+            {
+                InvoiceNumber = "HD-QR-" + Guid.NewGuid().ToString("N")[..6], ApartmentId = other.Id, Kind = InvoiceKind.OneOff,
+                BillingMonth = 202612, DueDate = DateTime.UtcNow.Date.AddDays(7),
+                SubTotal = 90_000, Total = 90_000, Balance = 90_000, Status = InvoiceStatus.Issued
+            };
+            db.Invoices.Add(inv);
+            await db.SaveChangesAsync();
+            otherInvoice = inv.Id;
+        }
+        // Hoá đơn của căn khác: 404, không lộ hoá đơn đó có tồn tại.
+        Assert.Equal(HttpStatusCode.NotFound, (await tenant.GetAsync($"/Tenant/Invoices/Qr/{otherInvoice}")).StatusCode);
     }
 
     // ── helpers ──

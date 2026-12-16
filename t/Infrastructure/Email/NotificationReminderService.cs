@@ -50,11 +50,12 @@ public class NotificationReminderService : BackgroundService
         var now = VnTime.Today;
         var dueWithin = now.AddDays(3);
 
-        // Invoices due in next 3 days, not yet paid
+        // Nhắc một lần, đúng 3 ngày trước hạn (trước đây nhắc mỗi ngày trong 4 ngày liền).
+        // ponytail: máy chủ tắt đúng ngày đó thì bỏ lỡ lần nhắc; cần chắc thì lưu ngày đã nhắc vào CSDL.
         var dueSoon = await db.Invoices
             .Include(i => i.Apartment).ThenInclude(a => a.Residents)
             .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid)
-                        && i.DueDate >= now && i.DueDate <= dueWithin)
+                        && i.Balance > 0 && i.DueDate == dueWithin)
             .ToListAsync(ct);
         foreach (var i in dueSoon)
         {
@@ -71,13 +72,15 @@ public class NotificationReminderService : BackgroundService
         var overdue = await db.Invoices
             .Include(i => i.Apartment).ThenInclude(a => a.Residents)
             .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue)
-                        && i.DueDate < now)
+                        && i.Balance > 0 && i.DueDate < now)
             .ToListAsync(ct);
         foreach (var i in overdue)
         {
             var to = i.Apartment.PrimaryResident;
             if (string.IsNullOrEmpty(to?.User.Email)) continue;
             var daysLate = (int)(now - i.DueDate).TotalDays;
+            // Nhắc ngày đầu quá hạn rồi mỗi tuần một lần, không gửi mỗi ngày.
+            if (daysLate != 1 && daysLate % 7 != 0) continue;
             await sender.SendAsync(
                 to.User.Email,
                 $"[Luxe Haven] Hoá đơn {i.InvoiceNumber} đã trễ {daysLate} ngày",
@@ -86,16 +89,19 @@ public class NotificationReminderService : BackgroundService
         }
     }
 
+    private static string E(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
+
+    // Họ tên do cư dân tự sửa trên hồ sơ: mã hoá trước khi chèn vào HTML của thư.
     private static string BuildDueSoonHtml(Invoice i, string name) => $@"
-<p>Xin chào {name},</p>
-<p>Hoá đơn <strong>{i.InvoiceNumber}</strong> của căn <strong>{i.Apartment.UnitCode}</strong> đến hạn ngày <strong>{i.DueDate:dd/MM/yyyy}</strong>.</p>
+<p>Xin chào {E(name)},</p>
+<p>Hoá đơn <strong>{i.InvoiceNumber}</strong> của căn <strong>{E(i.Apartment.UnitCode)}</strong> đến hạn ngày <strong>{i.DueDate:dd/MM/yyyy}</strong>.</p>
 <p>Số tiền cần thanh toán: <strong>{i.Balance:N0} đ</strong>.</p>
 <p>Vui lòng đăng nhập cổng cư dân để xem chi tiết và thanh toán.</p>
 <p>— Ban quản lý Luxe Haven</p>";
 
     private static string BuildOverdueHtml(Invoice i, string name, int daysLate) => $@"
-<p>Xin chào {name},</p>
-<p>Hoá đơn <strong>{i.InvoiceNumber}</strong> của căn <strong>{i.Apartment.UnitCode}</strong> đã quá hạn <strong>{daysLate} ngày</strong>.</p>
+<p>Xin chào {E(name)},</p>
+<p>Hoá đơn <strong>{i.InvoiceNumber}</strong> của căn <strong>{E(i.Apartment.UnitCode)}</strong> đã quá hạn <strong>{daysLate} ngày</strong>.</p>
 <p>Số tiền chưa thanh toán: <strong>{i.Balance:N0} đ</strong>.</p>
 <p>Đề nghị quý cư dân thanh toán sớm để tránh phát sinh phí trễ hạn.</p>
 <p>— Ban quản lý Luxe Haven</p>";

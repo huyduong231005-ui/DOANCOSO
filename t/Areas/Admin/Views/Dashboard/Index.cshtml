@@ -1,17 +1,14 @@
-@model t.Areas.Admin.Models.DashboardViewModel
+﻿@model t.Areas.Admin.Models.DashboardViewModel
 @{
     ViewData["Title"] = "Bảng điều khiển";
     string Money(decimal v) => v.ToString("N0");
     // Thẻ KPI hẹp: rút gọn thành "343,0 tr" / "1,53 tỷ", số đầy đủ để ở tooltip.
     string Short(decimal v) => v >= 1_000_000_000m ? (v / 1_000_000_000m).ToString("0.##") + " tỷ"
                              : v >= 1_000_000m ? (v / 1_000_000m).ToString("0.#") + " tr" : Money(v);
-    var inv = System.Globalization.CultureInfo.InvariantCulture;
     decimal maxMonth = Model.RevenueByMonth.Count == 0 ? 0 : Model.RevenueByMonth.Max(r => r.Total);
     decimal sumBreakdown = Model.BreakdownManagement + Model.BreakdownUtilities + Model.BreakdownServices;
-    string MoMColor = Model.MoMGrowthPct > 0 ? "var(--admin-success)" :
-                      Model.MoMGrowthPct < 0 ? "var(--admin-danger)" : "var(--admin-muted)";
-    string MoMArrow = Model.MoMGrowthPct > 0 ? "trending_up" :
-                      Model.MoMGrowthPct < 0 ? "trending_down" : "trending_flat";
+    var trendCls = Model.MoMGrowthPct > 0 ? "up" : Model.MoMGrowthPct < 0 ? "down" : "flat";
+    var trendIcon = Model.MoMGrowthPct > 0 ? "arrow_upward" : Model.MoMGrowthPct < 0 ? "arrow_downward" : "arrow_forward";
     string PriPill(MaintenancePriority p) => p switch
     {
         MaintenancePriority.Urgent => "pill pill-danger",
@@ -25,58 +22,66 @@
 <section class="page-header">
     <div>
         <h1>Bảng điều khiển</h1>
-        <p class="subtitle">Tình hình vận hành các khu · cập nhật @t.Infrastructure.Time.VnTime.Now.ToString("HH:mm dd/MM/yyyy")</p>
+        <p class="subtitle">Số liệu vận hành cập nhật lúc @t.Infrastructure.Time.VnTime.Now.ToString("HH:mm dd/MM/yyyy")</p>
     </div>
     <div class="actions">
-        <a class="btn btn-outline" asp-controller="Projects" asp-action="Index"><span class="material-symbols-outlined">location_city</span>Sơ đồ khu &amp; toà</a>
-        <a class="btn btn-accent" asp-controller="Utilities" asp-action="Bulk"><span class="material-symbols-outlined">water_drop</span>Ghi chỉ số tháng</a>
+        <a class="btn btn-outline" asp-controller="Projects" asp-action="Index"><span class="material-symbols-outlined" aria-hidden="true">location_city</span>Sơ đồ khu &amp; toà</a>
+        <a class="btn btn-primary" asp-controller="Utilities" asp-action="Bulk"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span>Ghi chỉ số tháng</a>
     </div>
 </section>
 
-<section class="kpi-grid">
+<section class="kpi-grid" aria-label="Chỉ số chính">
     <a class="kpi-card" asp-controller="Projects" asp-action="Index">
-        <div class="kpi-icon"><span class="material-symbols-outlined">door_front</span></div>
-        <div class="kpi-label">Căn hộ có người ở</div>
-        <div class="kpi-value">@Model.OccupancyRate%</div>
-        <div class="kpi-meta">@Model.UnitsOccupied/@Model.UnitsTotal căn · @Model.BuildingsTotal toà · @Model.ResidentsTotal cư dân</div>
+        <span class="kpi-label">Căn hộ có người ở</span>
+        <span class="kpi-value">@Model.OccupancyRate<span class="kpi-unit">%</span></span>
+        <span class="kpi-meta">@Model.UnitsOccupied/@Model.UnitsTotal căn · @Model.BuildingsTotal toà · @Model.ResidentsTotal cư dân</span>
     </a>
     <div class="kpi-card">
-        <div class="kpi-icon"><span class="material-symbols-outlined">payments</span></div>
-        <div class="kpi-label">Đã thu tháng này</div>
-        <div class="kpi-value" title="@Money(Model.RevenueThisMonth) đ">@Short(Model.RevenueThisMonth)</div>
-        <div class="kpi-meta">
-            <span style="color:@MoMColor;"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:-2px;">@MoMArrow</span>@(Model.MoMGrowthPct > 0 ? "+" : "")@Model.MoMGrowthPct%</span>
-            · tỉ lệ thu @Model.CollectionRate%
-        </div>
+        <span class="kpi-label">Đã thu tháng này</span>
+        <span class="kpi-value" title="@Money(Model.RevenueThisMonth) đ">@Short(Model.RevenueThisMonth)</span>
+        <span class="kpi-meta">
+            <span class="trend @trendCls"><span class="material-symbols-outlined" aria-hidden="true">@trendIcon</span>@(Model.MoMGrowthPct > 0 ? "+" : "")@Model.MoMGrowthPct%</span>
+            so với tháng trước · tỉ lệ thu @Model.CollectionRate%
+        </span>
     </div>
     <a class="kpi-card" asp-controller="Payments" asp-action="Index">
-        <div class="kpi-icon" style="color:var(--admin-danger);"><span class="material-symbols-outlined">money_off</span></div>
-        <div class="kpi-label">Công nợ phải thu</div>
-        <div class="kpi-value" title="@Money(Model.ArrearsTotal) đ">@Short(Model.ArrearsTotal)</div>
-        <div class="kpi-meta">@Model.InvoicesUnpaid hoá đơn chưa thu</div>
+        <span class="kpi-label">Công nợ phải thu</span>
+        <span class="kpi-value" title="@Money(Model.ArrearsTotal) đ">@Short(Model.ArrearsTotal)</span>
+        <span class="kpi-meta">@Model.InvoicesUnpaid hoá đơn chưa thu</span>
     </a>
     <a class="kpi-card" asp-controller="Maintenance" asp-action="Index">
-        <div class="kpi-icon" style="color:var(--admin-warning);"><span class="material-symbols-outlined">build</span></div>
-        <div class="kpi-label">Sự cố đang mở</div>
-        <div class="kpi-value">@Model.MaintenanceOpen</div>
-        <div class="kpi-meta" style="@(Model.MaintenanceOverdue > 0 ? "color:var(--admin-danger);font-weight:600;" : "")">@(Model.MaintenanceOverdue > 0 ? $"{Model.MaintenanceOverdue} quá hạn SLA" : "Không có việc quá hạn")</div>
+        <span class="kpi-label">Sự cố đang mở</span>
+        <span class="kpi-value">@Model.MaintenanceOpen</span>
+        @if (Model.MaintenanceOverdue > 0)
+        {
+            <span class="kpi-meta"><span class="attn"><span class="material-symbols-outlined" aria-hidden="true">schedule</span> @Model.MaintenanceOverdue quá hạn SLA</span></span>
+        }
+        else
+        {
+            <span class="kpi-meta">Không có việc quá hạn SLA</span>
+        }
     </a>
 </section>
 
-<section style="display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:1.2rem;align-items:start;">
+<section class="grid-2 wide-left">
     <details class="card fold" data-fold="revenue" open>
         <summary class="card-header">
             <h2>Tiền thu theo tháng</h2>
-            <span class="text-muted">TB @Short(Model.RevenueAvgPerMonth)/tháng · 12 tháng gần nhất</span>
+            <span class="text-muted">Trung bình @Short(Model.RevenueAvgPerMonth)/tháng · 12 tháng gần nhất</span>
         </summary>
         <div class="card-body">
             @if (maxMonth == 0)
             {
-                <div class="empty-state" style="padding:1.5rem;"><span class="material-symbols-outlined">show_chart</span><h3>Chưa có khoản thu</h3></div>
+                <div class="empty-state compact">
+                    <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+                    <h3>Chưa có khoản thu nào</h3>
+                    <p>Biểu đồ hiện khi có thanh toán được duyệt. Lập hoá đơn tháng ở trang toà nhà để bắt đầu thu.</p>
+                    <a class="btn btn-outline btn-sm" asp-controller="Projects" asp-action="Index">Đến khu &amp; toà nhà</a>
+                </div>
             }
             else
             {
-                <div style="position:relative;height:260px;"><canvas id="revenueMonthChart"></canvas></div>
+                <div class="chart-box"><canvas id="revenueMonthChart" role="img" aria-label="Biểu đồ cột tiền đã thu 12 tháng gần nhất"></canvas></div>
             }
         </div>
     </details>
@@ -86,55 +91,66 @@
         <div class="card-body">
             @if (sumBreakdown == 0)
             {
-                <div class="empty-state" style="padding:1.5rem;"><span class="material-symbols-outlined">donut_large</span><h3>Chưa có dữ liệu</h3></div>
+                <div class="empty-state compact">
+                    <span class="material-symbols-outlined" aria-hidden="true">donut_large</span>
+                    <h3>Chưa có dữ liệu</h3>
+                    <p>Cơ cấu được tính từ các khoản đã thu.</p>
+                </div>
             }
             else
             {
-                <div style="position:relative;height:180px;"><canvas id="breakdownChart"></canvas></div>
-                <div class="mini-list" style="margin-top:.8rem;">
-                    <div class="row"><span><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0f2a44;margin-right:6px;"></span>Phí quản lý</span><b>@Money(Model.BreakdownManagement) · @Pct(Model.BreakdownManagement)%</b></div>
-                    <div class="row"><span><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#0ea5e9;margin-right:6px;"></span>Điện / nước</span><b>@Money(Model.BreakdownUtilities) · @Pct(Model.BreakdownUtilities)%</b></div>
-                    <div class="row"><span><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#c8963e;margin-right:6px;"></span>Gửi xe &amp; khác</span><b>@Money(Model.BreakdownServices) · @Pct(Model.BreakdownServices)%</b></div>
+                <div class="chart-box sm"><canvas id="breakdownChart" role="img" aria-label="Biểu đồ tỉ lệ các khoản thu"></canvas></div>
+                <div class="mini-list mt-3">
+                    <div class="row"><span><span class="legend-dot" data-chart-color="1"></span>Phí quản lý</span><b>@Money(Model.BreakdownManagement) · @Pct(Model.BreakdownManagement)%</b></div>
+                    <div class="row"><span><span class="legend-dot" data-chart-color="2"></span>Điện / nước</span><b>@Money(Model.BreakdownUtilities) · @Pct(Model.BreakdownUtilities)%</b></div>
+                    <div class="row"><span><span class="legend-dot" data-chart-color="3"></span>Gửi xe &amp; khác</span><b>@Money(Model.BreakdownServices) · @Pct(Model.BreakdownServices)%</b></div>
                 </div>
             }
         </div>
     </details>
 </section>
 
-<section style="display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:1.2rem;align-items:start;">
+<section class="grid-2 lean-left">
     <details class="card fold" data-fold="maintenance" open>
         <summary class="card-header">
             <h2>Sự cố cần xử lý</h2>
-            <a class="btn btn-ghost btn-sm" asp-controller="Maintenance" asp-action="Index">Tất cả →</a>
+            <a class="btn btn-ghost btn-sm" asp-controller="Maintenance" asp-action="Index">Xem tất cả<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
         </summary>
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead><tr><th>Yêu cầu</th><th>Căn</th><th>Ưu tiên</th><th>Trạng thái</th><th>Báo lúc</th></tr></thead>
-                <tbody>
-                @if (!Model.RecentMaintenance.Any())
-                {
-                    <tr><td colspan="5"><div class="empty-state"><span class="material-symbols-outlined">task_alt</span><h3>Không có sự cố tồn đọng</h3></div></td></tr>
-                }
-                @foreach (var m in Model.RecentMaintenance)
-                {
-                    <tr data-href="@Url.Action("Details", "Maintenance", new { id = m.Id })">
-                        <td><span class="row-title">@m.Title</span><div class="row-meta">@m.RequestNumber</div></td>
-                        <td class="no-wrap">@m.UnitCode</td>
-                        <td><span class="@PriPill(m.Priority)">@m.Priority.Vi()</span></td>
-                        <td>@m.Status.Vi()</td>
-                        <td class="text-muted no-wrap">@m.ReportedAt.ToLocalTime().ToString("dd/MM HH:mm")</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
+        @if (!Model.RecentMaintenance.Any())
+        {
+            <div class="empty-state compact">
+                <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
+                <h3>Không có sự cố tồn đọng</h3>
+                <p>Yêu cầu mới của cư dân sẽ hiện ở đây.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Yêu cầu</th><th>Căn</th><th>Ưu tiên</th><th>Trạng thái</th><th>Báo lúc</th></tr></thead>
+                    <tbody>
+                    @foreach (var m in Model.RecentMaintenance)
+                    {
+                        <tr data-href="@Url.Action("Details", "Maintenance", new { id = m.Id })">
+                            <td><span class="row-title">@m.Title</span><div class="row-meta">@m.RequestNumber</div></td>
+                            <td class="no-wrap">@m.UnitCode</td>
+                            <td><span class="@PriPill(m.Priority)">@m.Priority.Vi()</span></td>
+                            <td>@m.Status.Vi()</td>
+                            <td class="text-muted no-wrap">@m.ReportedAt.ToLocalTime().ToString("dd/MM HH:mm")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
     </details>
 
     <details class="card fold" data-fold="debt-by-building" open>
         <summary class="card-header"><h2>Công nợ theo toà</h2></summary>
         <div class="table-wrap">
             <table class="data-table">
-                <thead><tr><th>Toà</th><th class="num">Đang ở</th><th class="num">Còn phải thu</th></tr></thead>
+                <thead><tr><th>Toà</th><th class="num">Đang ở</th><th class="num">Còn phải thu (đ)</th></tr></thead>
                 <tbody>
                 @foreach (var b in Model.TopBuildings)
                 {
@@ -142,7 +158,7 @@
                     <tr data-href="@Url.Action("Details", "Buildings", new { id = b.Id })">
                         <td><span class="row-title">@b.Name</span></td>
                         <td class="num">@b.Occupied/@b.Units <span class="text-muted">(@rate%)</span></td>
-                        <td class="num" style="@(b.MonthlyRevenue > 0 ? "color:var(--st-debt);font-weight:600;" : "")">@Money(b.MonthlyRevenue)</td>
+                        <td class="num @(b.MonthlyRevenue > 0 ? "text-attn" : "")">@Money(b.MonthlyRevenue)</td>
                     </tr>
                 }
                 </tbody>
@@ -154,53 +170,15 @@
 @section Scripts {
     @if (maxMonth > 0 || sumBreakdown > 0)
     {
-        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-        <script>
-            (function () {
-                if (!window.Chart) return;
-                var fmtVN = function (v) { return v >= 1000000 ? (v / 1000000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'tr' : v >= 1000 ? (v / 1000).toFixed(0) + 'k' : v; };
-                var fmtFull = function (v) { return new Intl.NumberFormat('vi-VN').format(v) + ' đ'; };
-
-                var monthCanvas = document.getElementById('revenueMonthChart');
-                if (monthCanvas) {
-                    var labels = [@Html.Raw(string.Join(",", Model.RevenueByMonth.Select(m => $"\"{m.Label}\"")))];
-                    var data = [@Html.Raw(string.Join(",", Model.RevenueByMonth.Select(m => m.Total.ToString(inv))))];
-                    var avg = @Model.RevenueAvgPerMonth.ToString(inv);
-                    new Chart(monthCanvas.getContext('2d'), {
-                        type: 'bar',
-                        data: {
-                            labels: labels,
-                            datasets: [
-                                { label: 'Đã thu', data: data, backgroundColor: data.map(function (v) { return v >= avg ? '#0f2a44' : '#94a3b8'; }), borderRadius: 6, maxBarThickness: 36, order: 2 },
-                                { label: 'Trung bình', data: data.map(function () { return avg; }), type: 'line', borderColor: '#c8963e', borderDash: [6, 4], borderWidth: 2, pointRadius: 0, fill: false, order: 1 }
-                            ]
-                        },
-                        options: {
-                            responsive: true, maintainAspectRatio: false,
-                            plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + fmtFull(c.parsed.y); } } } },
-                            scales: { x: { grid: { display: false } }, y: { ticks: { callback: fmtVN }, grid: { color: 'rgba(15,23,42,0.06)' } } }
-                        }
-                    });
-                }
-
-                var brkCanvas = document.getElementById('breakdownChart');
-                if (brkCanvas) {
-                    new Chart(brkCanvas.getContext('2d'), {
-                        type: 'doughnut',
-                        data: {
-                            labels: ['Phí quản lý', 'Điện / nước', 'Gửi xe & khác'],
-                            datasets: [{
-                                data: [@Model.BreakdownManagement.ToString(inv), @Model.BreakdownUtilities.ToString(inv), @Model.BreakdownServices.ToString(inv)],
-                                backgroundColor: ['#0f2a44', '#0ea5e9', '#c8963e'], borderWidth: 0
-                            }]
-                        },
-                        options: {
-                            responsive: true, maintainAspectRatio: false, cutout: '62%',
-                            plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return c.label + ': ' + fmtFull(c.parsed); } } } }
-                        }
-                    });
-                }
-            })();
-        </script>
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+                integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+        <script type="application/json" id="dashboard-chart-data">@Json.Serialize(new
+        {
+            labels = Model.RevenueByMonth.Select(m => m.Label),
+            data = Model.RevenueByMonth.Select(m => m.Total),
+            avg = Model.RevenueAvgPerMonth,
+            parts = new[] { Model.BreakdownManagement, Model.BreakdownUtilities, Model.BreakdownServices }
+        })</script>
+        <script src="~/js/dashboard-charts.js" asp-append-version="true"></script>
     }
 }

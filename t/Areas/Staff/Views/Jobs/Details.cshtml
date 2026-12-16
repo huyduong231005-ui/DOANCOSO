@@ -12,50 +12,52 @@
     <div>
         <h1>@Model.RequestNumber</h1>
         <p class="subtitle">@Model.Title · @Model.PlaceLabel@(building != null ? " · " + building.Name : "")</p>
+        <div class="hstack wrap mt-2">
+            <span class="pill pill-info">@Model.Status.Vi()</span>
+            <span class="pill @(Model.Priority == MaintenancePriority.Urgent ? "pill-danger" : "pill-neutral")">@Model.Priority.Vi()</span>
+            @if (overdue) { <span class="pill pill-danger">Quá hạn</span> }
+        </div>
     </div>
     <div class="actions">
-        <span class="pill @(Model.Priority == MaintenancePriority.Urgent ? "pill-danger" : "pill-neutral")">@Model.Priority.Vi()</span>
-        <span class="pill pill-info">@Model.Status.Vi()</span>
-        @if (overdue) { <span class="pill pill-danger">Quá hạn</span> }
-        <a class="btn btn-ghost" asp-action="Index">Quay lại</a>
+        <a class="btn btn-ghost" asp-action="Index"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Danh sách việc</a>
     </div>
 </section>
 
 @if (next.Any())
 {
     <div class="card">
-        <div class="card-body hstack" style="flex-wrap:wrap;gap:.5rem;">
+        <div class="card-body hstack wrap">
             @if (next.Contains(MaintenanceStatus.InProgress))
             {
-                <form asp-action="ChangeStatus" method="post" style="margin:0;">
+                <form asp-action="ChangeStatus" method="post" class="m-0">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@Model.Id" />
                     <input type="hidden" name="status" value="@((int)MaintenanceStatus.InProgress)" />
-                    <button type="submit" class="btn btn-accent"><span class="material-symbols-outlined">play_arrow</span>@(Model.Status == MaintenanceStatus.OnHold ? "Tiếp tục xử lý" : "Bắt đầu xử lý")</button>
+                    <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>@(Model.Status == MaintenanceStatus.OnHold ? "Tiếp tục xử lý" : "Bắt đầu xử lý")</button>
                 </form>
             }
             @if (next.Contains(MaintenanceStatus.OnHold))
             {
-                <form asp-action="ChangeStatus" method="post" class="hstack" style="margin:0;gap:.35rem;">
+                <form asp-action="ChangeStatus" method="post" class="hstack gap-1 m-0">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@Model.Id" />
                     <input type="hidden" name="status" value="@((int)MaintenanceStatus.OnHold)" />
-                    <input name="note" required maxlength="500" placeholder="Chờ vật tư, chờ cư dân hẹn lại…" style="min-width:220px;padding:.45rem .6rem;border:1px solid var(--admin-line);border-radius:9px;" />
-                    <button type="submit" class="btn btn-outline"><span class="material-symbols-outlined">pause</span>Tạm dừng</button>
+                    <input name="note" required maxlength="500" class="inline-input" aria-label="Lý do tạm dừng" placeholder="Chờ vật tư, chờ cư dân hẹn lại…" />
+                    <button type="submit" class="btn btn-outline"><span class="material-symbols-outlined" aria-hidden="true">pause</span>Tạm dừng</button>
                 </form>
             }
         </div>
     </div>
 }
 
-<div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:1.2rem;align-items:start;">
-    <div class="vstack" style="gap:1.2rem;">
+<div class="grid-2 wide-left">
+    <div class="section-gap">
         <div class="card">
             <div class="card-header"><h2>Mô tả của cư dân</h2></div>
             <div class="card-body">
-                <p style="white-space:pre-wrap;margin-top:0;">@Model.Description</p>
-                <div class="hstack" style="flex-wrap:wrap;">
-                    @foreach (var p in Model.Photos) { <a href="@p.Url" target="_blank"><img src="@p.Url" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--admin-line);" /></a> }
+                <p class="prewrap mt-0">@Model.Description</p>
+                <div class="hstack wrap">
+                    @foreach (var p in Model.Photos) { <a href="@p.Url" target="_blank" rel="noopener"><img src="@p.Url" alt="Ảnh cư dân gửi" class="photo-thumb" /></a> }
                 </div>
             </div>
         </div>
@@ -70,11 +72,11 @@
                         <label class="full">Nguyên nhân và cách xử lý<textarea name="resolutionNote" rows="3" required></textarea></label>
                         <label class="full">Ảnh nghiệm thu
                             <input type="file" multiple accept="image/*" data-upload="maintenance" data-target="#staff-result-photos" />
-                            <span data-upload-preview class="hstack" style="flex-wrap:wrap;"></span>
+                            <span data-upload-preview class="hstack wrap"></span>
                             <span class="hint" data-upload-status></span>
-                            <textarea id="staff-result-photos" name="photoUrls" style="display:none;"></textarea>
+                            <textarea id="staff-result-photos" name="photoUrls" hidden></textarea>
                         </label>
-                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined">task_alt</span>Báo hoàn tất</button></div>
+                        <div class="full"><button type="submit" class="btn btn-success btn-sm"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Báo hoàn tất</button></div>
                     </form>
                 </div>
             </div>
@@ -84,12 +86,12 @@
         {
             <div class="card">
                 <div class="card-header"><h2>Kết quả đã ghi</h2></div>
-                <div class="card-body"><p style="white-space:pre-wrap;margin:0;">@Model.ResolutionNote</p></div>
+                <div class="card-body"><p class="prewrap m-0">@Model.ResolutionNote</p></div>
             </div>
         }
     </div>
 
-    <div class="vstack" style="gap:1.2rem;">
+    <div class="section-gap">
         <div class="card">
             <div class="card-header"><h2>Thông tin</h2></div>
             <div class="card-body">
@@ -99,7 +101,7 @@
                     else if (Model.Reporter != null) { <dt>Người báo</dt><dd>@Model.Reporter.FullName @(Model.Reporter.PhoneNumber != null ? "· " + Model.Reporter.PhoneNumber : "")</dd> }
                     <dt>Loại</dt><dd>@Model.Category.Vi()</dd>
                     <dt>Báo lúc</dt><dd>@Local(Model.ReportedAt)</dd>
-                    @if (Model.DueAt.HasValue) { <dt>Hạn hoàn tất</dt><dd style="@(overdue ? "color:var(--admin-danger);font-weight:600;" : "")">@Local(Model.DueAt.Value)</dd> }
+                    @if (Model.DueAt.HasValue) { <dt>Hạn hoàn tất</dt><dd class="@(overdue ? "text-attn" : null)">@Local(Model.DueAt.Value)@(overdue ? " · quá hạn" : "")</dd> }
                 </dl>
             </div>
         </div>

@@ -57,13 +57,13 @@ public class SubmitPaymentVm
     public int InvoiceId { get; set; }
     [Range(1, double.MaxValue)] public decimal Amount { get; set; }
     public PaymentMethod Method { get; set; } = PaymentMethod.BankTransfer;
-    public string? TransactionRef { get; set; }
-    public string? Note { get; set; }
+    [StringLength(120)] public string? TransactionRef { get; set; }
+    [StringLength(1000)] public string? Note { get; set; }
 }
 
 public class TenantProfileVm
 {
-    [Required] public string FullName { get; set; } = string.Empty;
+    [Required, StringLength(100)] public string FullName { get; set; } = string.Empty;
     [EmailAddress] public string Email { get; set; } = string.Empty;
-    public string? Phone { get; set; }
+    [StringLength(20)] public string? Phone { get; set; }
 }

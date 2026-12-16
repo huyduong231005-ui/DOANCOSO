@@ -32,7 +32,7 @@ public class PaymentsController : AdminBaseController
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(i => i.InvoiceNumber.Contains(q) || i.Apartment.UnitCode.Contains(q));
+            query = query.Where(i => i.InvoiceNumber.ToLower().Contains(q.ToLower()) || i.Apartment.UnitCode.ToLower().Contains(q.ToLower()));
         if (buildingId.HasValue) query = query.Where(i => i.Apartment.BuildingId == buildingId.Value);
         if (status.HasValue) query = query.Where(i => i.Status == status.Value);
         if (month.HasValue) query = query.Where(i => i.BillingMonth == month.Value);
@@ -117,7 +117,7 @@ public class PaymentsController : AdminBaseController
                      && i.Status != InvoiceStatus.Cancelled
                      && i.Status != InvoiceStatus.Refunded
                      && i.Status != InvoiceStatus.Paid)
-            .Where(i => i.InvoiceNumber.Contains(q) || i.Apartment.UnitCode.Contains(q))
+            .Where(i => i.InvoiceNumber.ToLower().Contains(q.ToLower()) || i.Apartment.UnitCode.ToLower().Contains(q.ToLower()))
             .OrderBy(i => i.DueDate)
             .Take(limit)
             .Select(i => new { i.Id, i.InvoiceNumber, i.Apartment.UnitCode, i.Balance, i.DueDate, i.Status })
@@ -154,21 +154,13 @@ public class PaymentsController : AdminBaseController
         p.RefundedAt = DateTime.UtcNow;
         p.Status = p.RefundedAmount >= p.Amount ? PaymentStatus.Refunded : PaymentStatus.PartiallyRefunded;
 
+        // Hoá đơn trở lại còn nợ phần đã hoàn (Chưa thanh toán / Một phần / Quá hạn): thu lại được, hoặc huỷ nếu lập sai.
+        // Không chuyển sang "Đã hoàn" vì trạng thái đó không thu tiếp, không huỷ, không lập lại hoá đơn tháng được.
         var inv = p.Invoice;
         inv.AmountPaid = Math.Max(0, inv.AmountPaid - refundAmount);
-        inv.Balance = Math.Max(0, inv.Total - inv.AmountPaid);
+        inv.RefreshPaymentStatus(t.Infrastructure.Time.VnTime.Today);
 
-        // Re-evaluate invoice status. If invoice is now fully unpaid AND every payment is fully refunded,
-        // mark as Refunded; otherwise downgrade Paid → PartiallyPaid → Issued.
-        await Db.Entry(inv).Collection(i => i.Payments).LoadAsync();
-        var anyActive = inv.Payments.Any(x => x.Status == PaymentStatus.Succeeded || x.Status == PaymentStatus.PartiallyRefunded);
-        if (inv.AmountPaid == 0)
-            inv.Status = anyActive ? InvoiceStatus.Issued : InvoiceStatus.Refunded;
-        else if (inv.AmountPaid < inv.Total) inv.Status = InvoiceStatus.PartiallyPaid;
-        else inv.Status = InvoiceStatus.Paid;
-
-        await Db.SaveChangesAsync();
-        TempData["Success"] = $"Đã hoàn {refundAmount:N0} đ.";
+        if (await TrySaveAsync()) TempData["Success"] = $"Đã hoàn {refundAmount:N0} đ.";
         return RedirectToAction(nameof(Index));
     }
 }

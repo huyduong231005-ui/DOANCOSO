@@ -1,74 +1,90 @@
+@* Thanh bên Ban quản lý. Nhóm theo việc và tần suất: việc hằng ngày ở trên, quản trị ở dưới.
+   Mục không có quyền thì ẩn hẳn (tra VaiTro_Quyen), không để bấm vào rồi báo lỗi. *@
+@inject t.Infrastructure.Security.PermissionService Permissions
+@inject t.Data.AppDbContext Db
 @{
     var nav = (ViewData["ActiveNav"] as string ?? string.Empty).ToLowerInvariant();
-    string Cls(params string[] keys) => keys.Contains(nav) ? "active" : string.Empty;
+    var codes = new[] { "invoices.view", "maintenance.manage", "projects.view", "projects.manage", "apartments.view", "residents.view", "users.view", "audit.view" };
+    var granted = new HashSet<string>();
+    foreach (var code in codes) { if (await Permissions.HasAsync(User, code)) granted.Add(code); }
+    bool can(string code) => granted.Contains(code);
+    var canInvoices = can("invoices.view");
+    var canMaint = can("maintenance.manage");
+    var pendingPayments = canInvoices ? await Db.Payments.CountAsync(p => p.Status == PaymentStatus.Pending) : 0;
+    var newRequests = canMaint ? await Db.MaintenanceRequests.CountAsync(m => m.Status == MaintenanceStatus.Open) : 0;
+
+    void Item(string keys, string icon, string label, string? href, int badge = 0, string? badgeTitle = null)
+    {
+        var active = keys.Split(',').Contains(nav);
+        <li>
+            <a class="nav-item" href="@href" data-tip="@label" aria-current="@(active ? "page" : null)">
+                <span class="material-symbols-outlined" aria-hidden="true">@icon</span>
+                <span class="nav-label">@label</span>
+                @if (badge > 0)
+                {
+                    <span class="nav-badge attn" title="@badgeTitle">@(badge > 99 ? "99+" : badge.ToString())<span class="sr-only"> @badgeTitle</span></span>
+                }
+            </a>
+        </li>
+    }
 }
-<aside class="admin-sidebar">
-    <a class="brand" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Ban quản lý</span>
-    </a>
-
-    <div>
-        <div class="sidebar-section">Tổng quan</div>
-        <nav>
-            <a class="@Cls("dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
-                <span class="material-symbols-outlined">dashboard</span><span>Bảng điều khiển</span>
-            </a>
-        </nav>
+<nav class="sidebar-content" aria-label="Điều hướng chính">
+    <div class="nav-group">
+        <ul class="nav-list">
+            @{ Item("dashboard", "space_dashboard", "Bảng điều khiển", Url.Action("Index", "Dashboard", new { area = "Admin" })); }
+            @if (canMaint) { Item("maintenance", "build", "Sự cố & bảo trì", Url.Action("Index", "Maintenance", new { area = "Admin" }), newRequests, "yêu cầu mới chưa tiếp nhận"); }
+            @if (canInvoices) { Item("invoices,payments", "receipt_long", "Hoá đơn & công nợ", Url.Action("Index", "Invoices", new { area = "Admin" }), pendingPayments, "thanh toán chờ duyệt"); }
+        </ul>
     </div>
 
-    <div>
-        <div class="sidebar-section">Khu căn hộ</div>
-        <nav>
-            <a class="@Cls("projects")" asp-area="Admin" asp-controller="Projects" asp-action="Index">
-                <span class="material-symbols-outlined">location_city</span><span>Khu &amp; toà nhà</span>
-            </a>
-            <a class="@Cls("apartments")" asp-area="Admin" asp-controller="Apartments" asp-action="Index">
-                <span class="material-symbols-outlined">door_front</span><span>Căn hộ</span>
-            </a>
-            <a class="@Cls("residents")" asp-area="Admin" asp-controller="Residents" asp-action="Index">
-                <span class="material-symbols-outlined">groups</span><span>Cư dân</span>
-            </a>
-        </nav>
-    </div>
+    @if (can("projects.view") || can("apartments.view") || can("residents.view"))
+    {
+        <div class="nav-group">
+            <div class="nav-group-label">Khu căn hộ</div>
+            <ul class="nav-list">
+                @if (can("projects.view")) { Item("projects", "location_city", "Khu & toà nhà", Url.Action("Index", "Projects", new { area = "Admin" })); }
+                @if (can("apartments.view")) { Item("apartments", "door_front", "Căn hộ", Url.Action("Index", "Apartments", new { area = "Admin" })); }
+                @if (can("residents.view")) { Item("residents", "groups", "Cư dân", Url.Action("Index", "Residents", new { area = "Admin" })); }
+            </ul>
+        </div>
+    }
 
-    <div>
-        <div class="sidebar-section">Thu phí</div>
-        <nav>
-            <a class="@Cls("invoices", "payments")" asp-area="Admin" asp-controller="Invoices" asp-action="Index">
-                <span class="material-symbols-outlined">receipt_long</span><span>Hoá đơn &amp; công nợ</span>
-            </a>
-            <a class="@Cls("utilities")" asp-area="Admin" asp-controller="Utilities" asp-action="Index">
-                <span class="material-symbols-outlined">water_drop</span><span>Chỉ số điện / nước</span>
-            </a>
-        </nav>
+    <div class="nav-group">
+        <div class="nav-group-label">Số liệu</div>
+        <ul class="nav-list">
+            @{ Item("utilities", "water_drop", "Chỉ số điện / nước", Url.Action("Index", "Utilities", new { area = "Admin" })); }
+            @{ Item("reports", "monitoring", "Báo cáo", Url.Action("Occupancy", "Reports", new { area = "Admin" })); }
+        </ul>
     </div>
+</nav>
 
-    <div>
-        <div class="sidebar-section">Vận hành</div>
-        <nav>
-            <a class="@Cls("maintenance")" asp-area="Admin" asp-controller="Maintenance" asp-action="Index">
-                <span class="material-symbols-outlined">build</span><span>Sự cố &amp; bảo trì</span>
-            </a>
-            <a class="@Cls("reports")" asp-area="Admin" asp-controller="Reports" asp-action="Occupancy">
-                <span class="material-symbols-outlined">analytics</span><span>Báo cáo</span>
-            </a>
-        </nav>
+@if (can("users.view") || can("audit.view"))
+{
+    <div class="sidebar-links">
+        <ul class="nav-list" aria-label="Quản trị">
+            @if (can("users.view")) { Item("users,roles", "manage_accounts", "Tài khoản & phân quyền", Url.Action("Index", "Users", new { area = "Admin" })); }
+            @if (can("audit.view")) { Item("audit", "history", "Nhật ký hệ thống", Url.Action("Index", "AuditLogs", new { area = "Admin" })); }
+        </ul>
     </div>
+}
 
-    <div>
-        <div class="sidebar-section">Quản trị</div>
-        <nav>
-            <a class="@Cls("users", "roles")" asp-area="Admin" asp-controller="Users" asp-action="Index">
-                <span class="material-symbols-outlined">manage_accounts</span><span>Tài khoản &amp; phân quyền</span>
-            </a>
-            <a class="@Cls("audit")" asp-area="Admin" asp-controller="AuditLogs" asp-action="Index">
-                <span class="material-symbols-outlined">history</span><span>Nhật ký hệ thống</span>
-            </a>
-        </nav>
-    </div>
-
-    <div class="sidebar-footer">
-        <span>© Luxe Haven · @DateTime.Now.Year</span>
-    </div>
-</aside>
+@* Lệnh nhanh và nguồn tìm kiếm cho bảng lệnh Ctrl K (chỉ những gì người dùng có quyền). *@
+<template data-cmdk-actions>
+    <a href="@Url.Action("Bulk", "Utilities", new { area = "Admin" })" data-icon="edit_note" data-keywords="ghi chi so dien nuoc thang">Ghi chỉ số tháng</a>
+    @if (canInvoices)
+    {
+        <a href="@Url.Action("PendingPayments", "Invoices", new { area = "Admin" })" data-icon="fact_check" data-keywords="duyet thanh toan chuyen khoan">Duyệt thanh toán chờ xác nhận</a>
+        <a href="@Url.Action("CreateOneOff", "Invoices", new { area = "Admin" })" data-icon="note_add" data-keywords="tao hoa don phat sinh">Tạo hoá đơn phát sinh</a>
+        <a href="@Url.Action("Index", "Payments", new { area = "Admin" })" data-icon="account_balance_wallet" data-keywords="cong no con no">Xem công nợ</a>
+    }
+    @if (canMaint) { <a href="@Url.Action("Create", "Maintenance", new { area = "Admin" })" data-icon="add_circle" data-keywords="tao bao su co yeu cau">Tạo yêu cầu sự cố</a> }
+    @if (can("projects.manage")) { <a href="@Url.Action("Create", "Projects", new { area = "Admin" })" data-icon="add_business" data-keywords="them khu moi">Thêm khu mới</a> }
+    <a href="@Url.Action("Finance", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="payments" data-keywords="bao cao tai chinh doanh thu">Báo cáo tài chính</a>
+    <a href="@Url.Action("Arrears", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="hourglass_bottom" data-keywords="tuoi no">Báo cáo tuổi nợ</a>
+    <a href="@Url.Action("Maintenance", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="speed" data-keywords="kpi su co sla">Báo cáo KPI sự cố</a>
+    <a href="@Url.Action("Occupancy", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="home_work" data-keywords="tinh trang can lap day">Báo cáo tình trạng căn</a>
+</template>
+@if (can("apartments.view")) { <template data-cmdk-source data-url="@Url.Action("Suggest", "Apartments", new { area = "Admin" })" data-label="Căn hộ" data-icon="door_front"></template> }
+@if (canMaint) { <template data-cmdk-source data-url="@Url.Action("Suggest", "Maintenance", new { area = "Admin" })" data-label="Sự cố" data-icon="build"></template> }
+@if (canInvoices) { <template data-cmdk-source data-url="@Url.Action("Suggest", "Invoices", new { area = "Admin" })" data-label="Hoá đơn" data-icon="receipt_long"></template> }
+@if (can("users.view")) { <template data-cmdk-source data-url="@Url.Action("Suggest", "Users", new { area = "Admin" })" data-label="Tài khoản" data-icon="person"></template> }

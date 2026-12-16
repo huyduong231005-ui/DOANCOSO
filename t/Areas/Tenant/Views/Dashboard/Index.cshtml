@@ -1,4 +1,4 @@
-@model t.Areas.Tenant.Models.TenantDashboardVm
+﻿@model t.Areas.Tenant.Models.TenantDashboardVm
 @using t.Models.Entities
 @{
     ViewData["Title"] = "Trang chính";
@@ -31,11 +31,14 @@
 <section class="page-header">
     <div>
         <h1>Xin chào, @(string.IsNullOrWhiteSpace(Model.FullName) ? User.Identity!.Name : Model.FullName)</h1>
-        <p class="subtitle">@(apt == null ? "Tài khoản chưa được gắn với căn hộ" : $"Căn {apt.UnitCode} · {apt.Building.Name} · {apt.Building.Project?.Name}")</p>
+        <p class="subtitle">@(apt == null ? "Tài khoản chưa được gắn với căn hộ" : $"Căn {apt.UnitCode} · {apt.Building.Name} · Tầng {apt.FloorNumber} · {apt.Area:0.#} m² · {apt.Building.Project?.Name}")</p>
     </div>
     <div class="actions">
-        <a class="btn btn-accent" asp-area="Tenant" asp-controller="Maintenance" asp-action="Create">
-            <span class="material-symbols-outlined">build</span>Báo sự cố
+        <a class="btn btn-outline" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">
+            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Xem hoá đơn
+        </a>
+        <a class="btn btn-primary" asp-area="Tenant" asp-controller="Maintenance" asp-action="Create">
+            <span class="material-symbols-outlined" aria-hidden="true">build</span>Báo sự cố
         </a>
     </div>
 </section>
@@ -44,7 +47,7 @@
 {
     <div class="card">
         <div class="empty-state">
-            <span class="material-symbols-outlined">door_front</span>
+            <span class="material-symbols-outlined" aria-hidden="true">door_front</span>
             <h3>Tài khoản chưa được gắn với căn hộ nào</h3>
             <p>Liên hệ Ban quản lý để đăng ký cư trú bằng email tài khoản này; sau đó bạn sẽ xem được hoá đơn và báo sự cố.</p>
         </div>
@@ -53,67 +56,44 @@
 }
 
 <section class="kpi-grid">
-    <div class="kpi-card">
-        <div class="kpi-icon"><span class="material-symbols-outlined">door_front</span></div>
-        <div class="kpi-label">Căn hộ</div>
-        <div class="kpi-value" style="font-size:1.3rem;">@apt.UnitCode</div>
-        <div class="kpi-meta">@apt.Building.Name · Tầng @apt.FloorNumber · @apt.Area.ToString("0.#") m²</div>
-    </div>
-    <div class="kpi-card">
-        <div class="kpi-icon"><span class="material-symbols-outlined">receipt_long</span></div>
+    <a class="kpi-card" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">
         <div class="kpi-label">Phí chưa thanh toán</div>
-        <div class="kpi-value">@Money(Model.TotalDue)</div>
+        <div class="kpi-value @(Model.TotalDue > 0 ? "text-attn" : null)">@Money(Model.TotalDue)<span class="kpi-unit">đ</span></div>
         <div class="kpi-meta">@Model.InvoicesUnpaidCount hoá đơn @(Model.NextDueDate.HasValue ? (Model.NextDueDate.Value.Date < t.Infrastructure.Time.VnTime.Today ? "· quá hạn từ " : "· đến hạn ") + Model.NextDueDate.Value.ToString("dd/MM") : "")</div>
-    </div>
+    </a>
     <div class="kpi-card">
-        <div class="kpi-icon"><span class="material-symbols-outlined">payments</span></div>
         <div class="kpi-label">Phí quản lý / tháng</div>
-        <div class="kpi-value">@Money(Math.Round((decimal)apt.Area * Model.ManagementFeePerM2, 0))</div>
+        <div class="kpi-value">@Money(Math.Round((decimal)apt.Area * Model.ManagementFeePerM2, 0))<span class="kpi-unit">đ</span></div>
         <div class="kpi-meta">@Money(Model.ManagementFeePerM2) đ/m² · chốt kỳ ngày @apt.Building.DefaultBillingDay</div>
     </div>
-    <div class="kpi-card">
-        <div class="kpi-icon"><span class="material-symbols-outlined">build</span></div>
+    <a class="kpi-card" asp-area="Tenant" asp-controller="Maintenance" asp-action="Index">
         <div class="kpi-label">Sự cố đang xử lý</div>
         <div class="kpi-value">@Model.OpenMaintenanceCount</div>
-        <div class="kpi-meta">của căn hộ bạn</div>
-    </div>
+        <div class="kpi-meta">@(Model.OpenMaintenanceCount == 0 ? "Không có yêu cầu nào đang mở" : "Bấm để xem tiến độ")</div>
+    </a>
 </section>
 
-<section class="card">
-    <div class="card-header"><h2>Hộ gia đình đăng ký tại căn</h2><span class="text-muted">Cần cập nhật? Liên hệ Ban quản lý</span></div>
-    <div class="card-body">
-        <div class="hstack" style="flex-wrap:wrap;gap:.6rem;">
-            @foreach (var r in household)
-            {
-                <span class="pill @(r.IsPrimary ? "pill-accent" : "pill-neutral")">@r.User.FullName · @r.Role.Vi()@(r.IsPrimary ? " · đại diện" : "")</span>
-            }
-        </div>
-    </div>
-</section>
-
-<section class="grid-2" style="--cols:1.4fr 1fr">
+<section class="grid-2 lean-left">
     <div class="card">
         <div class="card-header">
             <h2>Hoá đơn gần đây</h2>
-            <a class="btn btn-ghost btn-sm" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">Xem tất cả →</a>
+            <a class="btn btn-ghost btn-sm" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">Xem tất cả</a>
         </div>
         <div class="table-wrap">
             <table class="data-table nowrap">
-                <thead><tr><th>Mã</th><th>Loại</th><th>Đến hạn</th><th class="num">Tổng</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead>
+                <thead><tr><th>Hoá đơn</th><th>Đến hạn</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead>
                 <tbody>
                 @if (!Model.RecentInvoices.Any())
                 {
-                    <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined">receipt_long</span><h3>Chưa có hoá đơn</h3></div></td></tr>
+                    <tr><td colspan="4"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span><h3>Chưa có hoá đơn</h3><p>Hoá đơn tháng sẽ hiện ở đây khi ban quản lý phát hành.</p></div></td></tr>
                 }
                 else
                 {
                     foreach (var i in Model.RecentInvoices)
                     {
                         <tr>
-                            <td><a class="row-title" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.InvoiceNumber</a></td>
-                            <td>@i.Kind.Vi() @(i.BillingMonth > 0 ? $"· {i.BillingMonth%100}/{i.BillingMonth/100}" : "")</td>
+                            <td><a class="row-title" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.InvoiceNumber</a><div class="row-meta">@i.Kind.Vi() @(i.BillingMonth > 0 ? $"· {i.BillingMonth%100}/{i.BillingMonth/100}" : "") · @Money(i.Total) đ</div></td>
                             <td>@i.DueDate.ToString("dd/MM/yyyy")</td>
-                            <td class="num">@Money(i.Total)</td>
                             <td class="num">@Money(i.Balance)</td>
                             <td><span class="@InvPill(i.Status)">@i.Status.Vi()</span></td>
                         </tr>
@@ -124,31 +104,49 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header">
-            <h2>Sự cố đã báo</h2>
-            <a class="btn btn-ghost btn-sm" asp-area="Tenant" asp-controller="Maintenance" asp-action="Index">Xem tất cả →</a>
-        </div>
-        <div class="table-wrap">
-            <table class="data-table nowrap">
-                <thead><tr><th>Tiêu đề</th><th>Trạng thái</th></tr></thead>
-                <tbody>
-                @if (!Model.RecentMaintenance.Any())
-                {
-                    <tr><td colspan="2"><div class="empty-state"><span class="material-symbols-outlined">build</span><h3>Chưa có yêu cầu</h3></div></td></tr>
-                }
-                else
-                {
-                    foreach (var m in Model.RecentMaintenance)
+    <div class="section-gap">
+        <div class="card">
+            <div class="card-header">
+                <h2>Sự cố đã báo</h2>
+                <a class="btn btn-ghost btn-sm" asp-area="Tenant" asp-controller="Maintenance" asp-action="Index">Xem tất cả</a>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table nowrap">
+                    <thead><tr><th>Tiêu đề</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                    @if (!Model.RecentMaintenance.Any())
                     {
-                        <tr>
-                            <td><a class="row-title" asp-area="Tenant" asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber · @m.ReportedAt.ToString("dd/MM")</div></td>
-                            <td><span class="@MtPill(m.Status)">@m.Status.Vi()</span></td>
-                        </tr>
+                        <tr><td colspan="2"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">build</span><h3>Chưa có yêu cầu</h3><p>Khi có hỏng hóc trong căn, bấm "Báo sự cố" để gửi cho ban quản lý.</p></div></td></tr>
                     }
-                }
-                </tbody>
-            </table>
+                    else
+                    {
+                        foreach (var m in Model.RecentMaintenance)
+                        {
+                            <tr>
+                                <td><a class="row-title" asp-area="Tenant" asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber · @m.ReportedAt.ToString("dd/MM")</div></td>
+                                <td><span class="@MtPill(m.Status)">@m.Status.Vi()</span></td>
+                            </tr>
+                        }
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h2>Hộ gia đình</h2><span class="text-muted">@household.Count người</span></div>
+            <div class="card-body">
+                <div class="people">
+                    @foreach (var r in household)
+                    {
+                        <div class="person">
+                            <span class="avatar">@(string.IsNullOrEmpty(r.User.FullName) ? "?" : r.User.FullName.Trim().Split(' ').Last().Substring(0, 1))</span>
+                            <div class="who"><b>@r.User.FullName</b><small>@r.Role.Vi()</small></div>
+                            @if (r.IsPrimary) { <span class="tag primary">Đại diện</span> }
+                        </div>
+                    }
+                </div>
+            </div>
         </div>
     </div>
 </section>

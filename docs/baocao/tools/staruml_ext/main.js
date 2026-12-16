@@ -32,18 +32,20 @@ const NODE_ID = {
   class: 'UMLClass', interface: 'UMLInterface', enum: 'UMLEnumeration',
   lifeline: 'UMLLifeline', fragment: 'UMLCombinedFragment',
   node: 'UMLNode', component: 'UMLComponent', artifact: 'UMLArtifact',
-  nary: 'UMLNaryAssociationNode', text: 'Text', fcdecision: 'FCDecision', fcprocess: 'FCProcess'
+  nary: 'UMLNaryAssociationNode', text: 'Text', fcdecision: 'FCDecision', fcprocess: 'FCProcess',
+  dfdext: 'DFDExternalEntity', dfdproc: 'DFDProcess', dfdstore: 'DFDDataStore'
 }
 const EDGE_ID = {
   assoc: 'UMLAssociation', include: 'UMLInclude', extend: 'UMLExtend', generalization: 'UMLGeneralization',
   flow: 'UMLControlFlow', transition: 'UMLTransition', relation: 'ERDRelationship',
   dependency: 'UMLDependency', realization: 'UMLInterfaceRealization', commpath: 'UMLCommunicationPath',
-  message: 'UMLMessage', classlink: 'UMLAssociationClassLink', fcflow: 'FCFlow', notelink: 'NoteLink'
+  message: 'UMLMessage', classlink: 'UMLAssociationClassLink', fcflow: 'FCFlow', notelink: 'NoteLink',
+  dfdflow: 'DFDDataFlow'
 }
 const DIAGRAM_ID = {
   usecase: 'UMLUseCaseDiagram', activity: 'UMLActivityDiagram', state: 'UMLStatechartDiagram',
   class: 'UMLClassDiagram', sequence: 'UMLSequenceDiagram', deployment: 'UMLDeploymentDiagram',
-  flowchart: 'FCFlowchartDiagram'
+  flowchart: 'FCFlowchartDiagram', dfd: 'DFDDiagram'
 }
 
 function makeDiagram (project, d) {
@@ -51,6 +53,13 @@ function makeDiagram (project, d) {
     const dm = app.factory.createModel({ id: 'ERDDataModel', parent: project, modelInitializer: m => { m.name = d.model } })
     return app.factory.createDiagram({
       id: 'ERDDiagram', parent: dm, diagramInitializer: g => { g.name = d.title || d.name; g.documentation = d.name }
+    })
+  }
+  if (d.kind === 'dfd') {
+    // Sơ đồ ngữ cảnh / luồng dữ liệu: model gốc là DFDDataFlowModel.
+    const fm = app.factory.createModel({ id: 'DFDDataFlowModel', parent: project, modelInitializer: m => { m.name = d.model } })
+    return app.factory.createDiagram({
+      id: 'DFDDiagram', parent: fm, diagramInitializer: g => { g.name = d.title || d.name; g.documentation = d.name }
     })
   }
   const model = app.factory.createModel({ id: 'UMLModel', parent: project, modelInitializer: m => { m.name = d.model } })

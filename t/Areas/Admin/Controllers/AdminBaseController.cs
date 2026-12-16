@@ -21,6 +21,25 @@ public abstract class AdminBaseController : Controller
 
     protected void SetActiveNav(string key) => ViewData["ActiveNav"] = key;
 
+    /// <summary>
+    /// Lưu; nếu người khác vừa sửa cùng hoá đơn / thanh toán (khoá lạc quan xmin) thì không lưu gì và báo tải lại
+    /// thay vì lỗi 500 hoặc ghi đè số tiền của người kia.
+    /// </summary>
+    protected async Task<bool> TrySaveAsync()
+    {
+        try
+        {
+            await Db.SaveChangesAsync();
+            return true;
+        }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)
+        {
+            Db.ChangeTracker.Clear();
+            TempData["Danger"] = "Dữ liệu vừa được người khác cập nhật. Tải lại trang rồi thao tác lại.";
+            return false;
+        }
+    }
+
     protected IActionResult RedirectToLocalOrDefault(string? returnUrl, string fallbackUrl)
     {
         return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)

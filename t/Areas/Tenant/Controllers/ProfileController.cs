@@ -37,9 +37,14 @@ public class ProfileController : TenantBaseController
         var u = await _userManager.GetUserAsync(User);
         if (u == null) return Unauthorized();
 
-        u.FullName = input.FullName;
-        u.PhoneNumber = input.Phone;
-        await _userManager.UpdateAsync(u);
+        u.FullName = input.FullName.Trim();
+        u.PhoneNumber = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim();
+        var result = await _userManager.UpdateAsync(u);
+        if (!result.Succeeded)
+        {
+            TempData["Danger"] = "Không lưu được hồ sơ: " + string.Join(" · ", result.Errors.Select(e => e.Description));
+            return RedirectToAction(nameof(Index));
+        }
 
         TempData["Success"] = "Đã cập nhật hồ sơ.";
         return RedirectToAction(nameof(Index));

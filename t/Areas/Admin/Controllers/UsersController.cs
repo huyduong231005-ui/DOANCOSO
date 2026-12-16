@@ -27,29 +27,36 @@ public class UsersController : AdminBaseController
         const int pageSize = 25;
         var query = _userManager.Users.AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(u => u.Email!.Contains(q) || u.FullName.Contains(q) || u.PhoneNumber!.Contains(q));
+            query = query.Where(u => (u.Email != null && u.Email.ToLower().Contains(q.ToLower())) || u.FullName.ToLower().Contains(q.ToLower()) || (u.PhoneNumber != null && u.PhoneNumber.ToLower().Contains(q.ToLower())));
+        // Lọc vai trò trong câu truy vấn, trước khi chia trang (lọc sau thì trang thiếu dòng và tổng sai).
+        if (!string.IsNullOrEmpty(role))
+            query = query.Where(u => Db.UserRoles.Any(ur => ur.UserId == u.Id && Db.Roles.Any(r => r.Id == ur.RoleId && r.Name == role)));
 
-        var users = await query.OrderByDescending(u => u.CreatedAt)
+        var total = await query.CountAsync();
+        var users = await query.OrderByDescending(u => u.CreatedAt).ThenBy(u => u.Id)
             .Skip((page - 1) * pageSize).Take(pageSize)
             .ToListAsync();
-        var total = await query.CountAsync();
 
-        var rows = new List<UserListVm>();
-        foreach (var u in users)
+        // Vai trò và căn đang ở của cả trang: hai truy vấn thay vì hai truy vấn cho mỗi người.
+        var ids = users.Select(u => u.Id).ToList();
+        var rolesOf = (await (from ur in Db.UserRoles
+                              join r in Db.Roles on ur.RoleId equals r.Id
+                              where ids.Contains(ur.UserId)
+                              select new { ur.UserId, r.Name }).ToListAsync())
+            .ToLookup(x => x.UserId, x => x.Name!);
+        var unitsOf = (await Db.ApartmentResidents.Where(r => ids.Contains(r.UserId) && r.MoveOutDate == null)
+                .Select(r => new { r.UserId, r.Apartment.UnitCode }).ToListAsync())
+            .ToLookup(x => x.UserId, x => x.UnitCode);
+
+        var rows = users.Select(u => new UserListVm
         {
-            var roles = await _userManager.GetRolesAsync(u);
-            if (!string.IsNullOrEmpty(role) && !roles.Contains(role)) continue;
-            var units = await Db.ApartmentResidents.Where(r => r.UserId == u.Id && r.MoveOutDate == null)
-                .Select(r => r.Apartment.UnitCode).ToListAsync();
-            rows.Add(new UserListVm
-            {
-                Id = u.Id, Email = u.Email!, FullName = u.FullName,
-                Phone = u.PhoneNumber,
-                LockedOut = u.LockoutEnd != null && u.LockoutEnd > DateTimeOffset.UtcNow,
-                CreatedAt = u.CreatedAt,
-                Roles = roles.ToList(), ApartmentCodes = units.Count == 0 ? null : string.Join(", ", units)
-            });
-        }
+            Id = u.Id, Email = u.Email ?? "", FullName = u.FullName,
+            Phone = u.PhoneNumber,
+            LockedOut = u.LockoutEnd != null && u.LockoutEnd > DateTimeOffset.UtcNow,
+            CreatedAt = u.CreatedAt,
+            Roles = rolesOf[u.Id].OrderBy(x => x).ToList(),
+            ApartmentCodes = unitsOf[u.Id].Any() ? string.Join(", ", unitsOf[u.Id]) : null
+        }).ToList();
 
         ViewBag.Q = q; ViewBag.Role = role;
         ViewBag.CanManage = await HttpContext.RequestServices
@@ -68,7 +75,7 @@ public class UsersController : AdminBaseController
         if (string.IsNullOrWhiteSpace(q)) return Json(Array.Empty<object>());
         q = q.Trim();
         var rows = await _userManager.Users
-            .Where(u => u.Email!.Contains(q) || u.FullName.Contains(q) || u.PhoneNumber!.Contains(q))
+            .Where(u => (u.Email != null && u.Email.ToLower().Contains(q.ToLower())) || u.FullName.ToLower().Contains(q.ToLower()) || (u.PhoneNumber != null && u.PhoneNumber.ToLower().Contains(q.ToLower())))
             .OrderByDescending(u => u.CreatedAt)
             .Take(limit)
             .Select(u => new
@@ -120,8 +127,15 @@ public class UsersController : AdminBaseController
             return RedirectToAction(nameof(Index));
         }
 
+        // Vai trò phải là vai trò có thật (AddToRolesAsync với tên lạ ném lỗi 500).
+        var allRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();
+        if (input.SelectedRoles.Except(allRoles).Any())
+        {
+            TempData["Danger"] = "Vai trò không hợp lệ.";
+            return RedirectToAction(nameof(Edit), new { id = input.Id });
+        }
+
         u.FullName = input.FullName;
-        u.PhoneNumber = input.Phone;
         u.PhoneNumber = input.Phone;
 
         if (!string.Equals(u.Email, input.Email, StringComparison.OrdinalIgnoreCase))

@@ -110,6 +110,8 @@ builder.Services.AddHostedService<t.Infrastructure.Maintenance.MaintenanceOverdu
 builder.Services.AddScoped<InvoicePdfGenerator>();
 builder.Services.AddScoped<t.Infrastructure.Maintenance.MaintenanceDispatcher>();
 builder.Services.AddScoped<t.Infrastructure.Maintenance.MaintenanceWorkflow>();
+builder.Services.AddSingleton<t.Infrastructure.Maintenance.MaintenanceTriageQueue>();
+builder.Services.AddHostedService<t.Infrastructure.Maintenance.MaintenanceTriageWorker>();
 builder.Services.AddScoped<t.Infrastructure.Residents.ResidentInvites>();
 // Chưa cấu hình đủ Smtp:Host và Smtp:Password thì email chỉ ghi log và lưu vào wwwroot/dev-emails.
 if (string.IsNullOrWhiteSpace(builder.Configuration["Smtp:Host"]) || string.IsNullOrWhiteSpace(builder.Configuration["Smtp:Password"]))
@@ -130,6 +132,21 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Tiêu đề bảo mật cho mọi phản hồi: chặn nhúng khung (lừa bấm duyệt/huỷ), chặn đoán kiểu tệp tải lên, không lộ đường dẫn sang trang ngoài.
+// script-src: chỉ chạy tệp .js của ứng dụng và đúng tệp Chart.js trên CDN; script viết trong trang và onclick bị chặn,
+// nên chữ người dùng nhập lỡ lọt ra HTML cũng không chạy được. Hành vi trang gắn bằng data-* trong wwwroot/js.
+app.Use(async (ctx, next) =>
+{
+    var h = ctx.Response.Headers;
+    h["X-Content-Type-Options"] = "nosniff";
+    h["X-Frame-Options"] = "DENY";
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    h["Content-Security-Policy"] = "script-src 'self' https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js; "
+        + "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+    await next();
+});
+
 app.UseRouting();
 
 app.UseAuthentication();

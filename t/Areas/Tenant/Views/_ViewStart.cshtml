@@ -1,3 +1,7 @@
 @{
-    Layout = "_TenantLayout";
+    Layout = "/Views/Shared/_AppLayout.cshtml";
+    ViewData["Sidebar"] = "_TenantSidebar";
+    ViewData["Portal"] = "Cổng cư dân";
+    ViewData["RoleLabel"] = User.IsInRole("Tenant") ? "Cư dân" : "Quản lý (xem cổng cư dân)";
+    ViewData["HomeUrl"] = Url.Action("Index", "Dashboard", new { area = "Tenant" });
 }

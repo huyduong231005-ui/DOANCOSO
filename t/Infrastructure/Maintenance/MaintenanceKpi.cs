@@ -22,6 +22,8 @@ public class MaintenanceKpiRow
     public bool AutoAssigned { get; init; }
     /// <summary>Quản lý đã giao lại cho người khác.</summary>
     public bool Reassigned { get; init; }
+    /// <summary>Lúc bắt đầu lần tạm dừng hiện tại (chỉ có khi đang tạm dừng).</summary>
+    public DateTime? PausedAt { get; set; }
 
     public bool IsOpen => MaintenanceRequest.ActiveStatuses.Contains(Status);
     public bool OnTime => ResolvedAt != null && DueAt != null && ResolvedAt <= DueAt;
@@ -71,7 +73,9 @@ public static class MaintenanceKpi
             ByTechnician: Group(rows.Where(r => r.TechnicianName != null), r => r.TechnicianName, nowUtc).OrderByDescending(g => g.Count).ToList());
     }
 
-    private static bool IsOverdue(MaintenanceKpiRow r, DateTime now) => r.IsOpen && r.DueAt != null && r.DueAt < now;
+    // Cùng quy tắc với MaintenanceWorkflow.IsOverdue: đang tạm dừng thì chỉ quá hạn khi đã quá hạn từ trước lúc dừng.
+    private static bool IsOverdue(MaintenanceKpiRow r, DateTime now) =>
+        r.IsOpen && r.DueAt != null && r.DueAt < now && !MaintenanceWorkflow.PausedBeforeDue(r.Status, r.PausedAt, r.DueAt);
 
     private static List<MaintenanceKpiGroup> Group(IEnumerable<MaintenanceKpiRow> rows, Func<MaintenanceKpiRow, string?> key, DateTime now) =>
         rows.GroupBy(key).Select(g =>

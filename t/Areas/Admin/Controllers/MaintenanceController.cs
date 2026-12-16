@@ -46,8 +46,8 @@ public class MaintenanceController : AdminBaseController
         var query = Db.MaintenanceRequests.AsNoTracking().AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(r => r.RequestNumber.Contains(q) || r.Title.Contains(q) || r.Description.Contains(q)
-                || (r.Apartment != null && r.Apartment.UnitCode.Contains(q)) || (r.Location != null && r.Location.Contains(q)));
+            query = query.Where(r => r.RequestNumber.ToLower().Contains(q.ToLower()) || r.Title.ToLower().Contains(q.ToLower()) || r.Description.ToLower().Contains(q.ToLower())
+                || (r.Apartment != null && r.Apartment.UnitCode.ToLower().Contains(q.ToLower())) || (r.Location != null && r.Location.ToLower().Contains(q.ToLower())));
         if (status.HasValue) query = query.Where(r => r.Status == status.Value);
         if (priority.HasValue) query = query.Where(r => r.Priority == priority.Value);
         if (category.HasValue) query = query.Where(r => r.Category == category.Value);
@@ -71,6 +71,13 @@ public class MaintenanceController : AdminBaseController
                 Category = r.Category, Priority = r.Priority, Status = r.Status,
                 ReportedAt = r.ReportedAt, ResolvedAt = (r.Status == MaintenanceStatus.Resolved || r.Status == MaintenanceStatus.Closed ? r.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved).Max(h => (DateTime?)h.ChangedAt) : null), DueAt = r.DueAt
             }).ToListAsync();
+        // Yêu cầu đang tạm dừng: cần lúc bắt đầu dừng để biết có thật sự quá hạn không.
+        var pageIds = rows.Where(x => x.Status == MaintenanceStatus.OnHold).Select(x => x.Id).ToList();
+        if (pageIds.Count > 0)
+        {
+            var paused = await MaintenanceWorkflow.PauseStartsAsync(Db.MaintenanceRequests.Where(x => pageIds.Contains(x.Id)));
+            foreach (var row in rows) row.PausedAt = paused.GetValueOrDefault(row.Id);
+        }
 
         ViewBag.Q = q; ViewBag.Status = status; ViewBag.Priority = priority;
         ViewBag.Category = category; ViewBag.BuildingId = buildingId; ViewBag.Overdue = overdue;
@@ -98,8 +105,8 @@ public class MaintenanceController : AdminBaseController
         if (string.IsNullOrWhiteSpace(q)) return Json(Array.Empty<object>());
         q = q.Trim();
         var raw = await Db.MaintenanceRequests
-            .Where(r => r.RequestNumber.Contains(q) || r.Title.Contains(q) || r.Description.Contains(q)
-                || (r.Apartment != null && r.Apartment.UnitCode.Contains(q)))
+            .Where(r => r.RequestNumber.ToLower().Contains(q.ToLower()) || r.Title.ToLower().Contains(q.ToLower()) || r.Description.ToLower().Contains(q.ToLower())
+                || (r.Apartment != null && r.Apartment.UnitCode.ToLower().Contains(q.ToLower())))
             .OrderByDescending(r => r.ReportedAt)
             .Take(limit)
             .Select(r => new { r.Id, r.RequestNumber, r.Title, Place = r.Apartment != null ? r.Apartment.UnitCode : r.Location, r.Priority, r.Status })
@@ -156,6 +163,14 @@ public class MaintenanceController : AdminBaseController
         var isCommon = input.ApartmentId is null or 0;
         if (isCommon && (input.CommonBuildingId is null or 0 || string.IsNullOrWhiteSpace(input.Location)))
             ModelState.AddModelError(nameof(input.ApartmentId), "Chọn căn hộ, hoặc chọn toà và ghi vị trí khu vực chung.");
+        else if (isCommon ? !await Db.Buildings.AnyAsync(b => b.Id == input.CommonBuildingId)
+                          : !await Db.Apartments.AnyAsync(a => a.Id == input.ApartmentId))
+            ModelState.AddModelError(nameof(input.ApartmentId), "Căn hộ hoặc toà không tồn tại.");
+        if (!string.IsNullOrEmpty(input.ReporterId) && !await Db.Users.AnyAsync(u => u.Id == input.ReporterId))
+            ModelState.AddModelError(nameof(input.ReporterId), "Người báo không tồn tại.");
+        if (!string.IsNullOrWhiteSpace(input.RequestNumber)
+            && await Db.MaintenanceRequests.IgnoreQueryFilters().AnyAsync(r => r.RequestNumber == input.RequestNumber.Trim()))
+            ModelState.AddModelError(nameof(input.RequestNumber), "Số yêu cầu đã tồn tại.");
         if (!ModelState.IsValid)
         {
             await PopulateLookupsAsync(input);
@@ -198,17 +213,9 @@ public class MaintenanceController : AdminBaseController
     {
         var r = await Db.MaintenanceRequests.FindAsync(id);
         if (r == null) return NotFound();
-        if (!MaintenanceRequest.ActiveStatuses.Contains(r.Status))
-        {
-            TempData["Danger"] = $"Yêu cầu đang ở trạng thái {r.Status.Vi()}, không phân loại lại được.";
-            return RedirectToAction(nameof(Details), new { id });
-        }
         var changed = r.Priority != priority;
-        r.Category = category;
-        r.Priority = priority;
-        if (changed) await _workflow.RecalculateDueAsync(r);
-        await Db.SaveChangesAsync();
-        TempData["Success"] = changed ? "Đã phân loại lại, hạn xử lý được tính lại theo mức ưu tiên mới." : "Đã cập nhật loại sự cố.";
+        var error = await _workflow.ReclassifyAsync(r, category, priority);
+        Flash(error, changed ? "Đã phân loại lại, hạn xử lý được tính lại theo mức ưu tiên mới." : "Đã cập nhật loại sự cố.");
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -320,10 +327,11 @@ public class MaintenanceController : AdminBaseController
     private Task<List<HostOption>> StaffOptionsAsync()
     {
         var roles = TechnicianRoles.Append(SeedData.RoleManager).ToArray();
+        var now = DateTimeOffset.UtcNow;
         return (from u in Db.Users
                 join ur in Db.UserRoles on u.Id equals ur.UserId
                 join ro in Db.Roles on ur.RoleId equals ro.Id
-                where roles.Contains(ro.Name!)
+                where roles.Contains(ro.Name!) && (u.LockoutEnd == null || u.LockoutEnd < now) // tài khoản bị khoá không nhận việc
                 orderby u.FullName
                 select new HostOption { Id = u.Id, Label = u.FullName + " · " + ro.Name })
             .ToListAsync();

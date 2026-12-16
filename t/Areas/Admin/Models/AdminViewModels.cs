@@ -105,7 +105,8 @@ public class BuildingEditVm
 
     [Range(1, 28)] public int DefaultBillingDay { get; set; } = 1;
     [Range(0, 60)] public int DefaultLateFeeAfterDays { get; set; } = 7;
-    [Range(0, 100)] public int DefaultLateFeePercent { get; set; } = 5;
+    // ponytail: trần 8% đặt ở form (theo trần phạt vi phạm Điều 301 Luật Thương mại); CK_ToaNha_PhiTre trong CSDL vẫn 0–100.
+    [Range(0, 8, ErrorMessage = "Phí trễ từ 0 đến 8%.")] public int DefaultLateFeePercent { get; set; } = 5;
     [Range(0, 60)] public int UnitsPerFloor { get; set; }
     [Range(0, 1000)] public decimal DefaultUnitArea { get; set; } = 70;
 
@@ -204,8 +205,9 @@ public class ResidentEditVm
 {
     public int Id { get; set; }
     public int ApartmentId { get; set; }
-    [Required, StringLength(150)] public string FullName { get; set; } = string.Empty;
-    [StringLength(30)] public string? Phone { get; set; }
+    // Độ dài khớp cột NguoiDung: HoTen varchar(100), SoDienThoai varchar(20).
+    [Required, StringLength(100)] public string FullName { get; set; } = string.Empty;
+    [StringLength(20)] public string? Phone { get; set; }
     [EmailAddress, StringLength(200)] public string? Email { get; set; }
     [StringLength(30)] public string? IdNumber { get; set; }
     public ResidentRole Role { get; set; } = ResidentRole.Owner;
@@ -260,7 +262,7 @@ public class ProjectEditVm
 {
     public int Id { get; set; }
     [Required, StringLength(200)] public string Name { get; set; } = string.Empty;
-    [Required] public string Address { get; set; } = string.Empty;
+    [Required, StringLength(500)] public string Address { get; set; } = string.Empty;
 }
 
 // ───────────────────── Invoices / Payments ─────────────────────
@@ -292,8 +294,8 @@ public class RecordPaymentVm
     public int InvoiceId { get; set; }
     [Range(1, double.MaxValue)] public decimal Amount { get; set; }
     public PaymentMethod Method { get; set; } = PaymentMethod.BankTransfer;
-    public string? TransactionRef { get; set; }
-    public string? Note { get; set; }
+    [StringLength(120)] public string? TransactionRef { get; set; }
+    [StringLength(1000)] public string? Note { get; set; }
 }
 
 public class ApartmentOption
@@ -315,7 +317,7 @@ public class OneOffInvoiceVm
     public int ApartmentId { get; set; }
     public string? Title { get; set; }
     public DateTime DueDate { get; set; }
-    public string? Note { get; set; }
+    [StringLength(1000)] public string? Note { get; set; }
     public List<OneOffInvoiceLine> Lines { get; set; } = new();
     public List<ApartmentOption> Apartments { get; set; } = new();
     public List<UtilityType> Services { get; set; } = new();
@@ -517,21 +519,23 @@ public class MaintenanceListVm
     public DateTime ReportedAt { get; set; }
     public DateTime? ResolvedAt { get; set; }
     public DateTime? DueAt { get; set; }
+    public DateTime? PausedAt { get; set; }
     public string Place => UnitCode ?? "Khu vực chung: " + Location;
     public bool IsOverdue => DueAt != null && (ResolvedAt ?? DateTime.UtcNow) > DueAt
-        && Status is not (MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled);
+        && Status is not (MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled)
+        && !t.Infrastructure.Maintenance.MaintenanceWorkflow.PausedBeforeDue(Status, PausedAt, DueAt);
 }
 
 public class MaintenanceEditVm
 {
     public int Id { get; set; }
-    public string RequestNumber { get; set; } = string.Empty;
+    [StringLength(40)] public string RequestNumber { get; set; } = string.Empty;
     public int? ApartmentId { get; set; }
     public int? CommonBuildingId { get; set; }
     [StringLength(200)] public string? Location { get; set; }
     public string? ReporterId { get; set; }
     [Required, StringLength(200)] public string Title { get; set; } = string.Empty;
-    [Required] public string Description { get; set; } = string.Empty;
+    [Required, StringLength(2000)] public string Description { get; set; } = string.Empty;
     public MaintenanceCategory Category { get; set; } = MaintenanceCategory.Other;
     public MaintenancePriority Priority { get; set; } = MaintenancePriority.Medium;
     public string? PhotoUrls { get; set; }
@@ -551,7 +555,7 @@ public class AssignMaintenanceVm
 public class ResolveMaintenanceVm
 {
     public int Id { get; set; }
-    [Required] public string ResolutionNote { get; set; } = string.Empty;
+    [Required, StringLength(2000)] public string ResolutionNote { get; set; } = string.Empty;
     [Range(0, double.MaxValue)] public decimal ActualCost { get; set; }
     public bool ChargeToTenant { get; set; }
     public string? PhotoUrls { get; set; }
@@ -574,9 +578,9 @@ public class UserListVm
 public class UserEditVm
 {
     public string Id { get; set; } = string.Empty;
-    [Required, EmailAddress] public string Email { get; set; } = string.Empty;
-    [Required] public string FullName { get; set; } = string.Empty;
-    public string? Phone { get; set; }
+    [Required, EmailAddress, StringLength(256)] public string Email { get; set; } = string.Empty;
+    [Required, StringLength(100)] public string FullName { get; set; } = string.Empty;
+    [StringLength(20)] public string? Phone { get; set; }
     public bool LockedOut { get; set; }
     public List<string> SelectedRoles { get; set; } = new();
     public List<string> AllRoles { get; set; } = new();

@@ -123,7 +123,7 @@ public class PlannedFlowTests : IClassFixture<TestWebApplicationFactory>, IClass
         var cssPath = Path.GetFullPath(Path.Combine(
             AppContext.BaseDirectory,
             "..", "..", "..", "..",
-            "t", "wwwroot", "css", "site.css"));
+            "t", "wwwroot", "css", "tokens.css"));
 
         var css = File.ReadAllText(cssPath);
         Assert.Contains("--form-font-family", css, StringComparison.Ordinal);

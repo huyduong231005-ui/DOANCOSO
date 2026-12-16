@@ -1,25 +1,21 @@
 ﻿@model ErrorViewModel
 @{
-    ViewData["Title"] = "Error";
+    ViewData["Title"] = "Có lỗi xảy ra";
 }
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
-
-@if (Model.ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@Model.RequestId</code>
-    </p>
-}
-
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+<main class="status-page">
+    <section class="status-card" aria-labelledby="error-title">
+        <div class="empty-state p-0"><span class="material-symbols-outlined" aria-hidden="true">error</span></div>
+        <span class="code">LỖI HỆ THỐNG</span>
+        <h1 id="error-title">Không xử lý được yêu cầu</h1>
+        <p>Hệ thống gặp lỗi khi xử lý yêu cầu của bạn. Thử tải lại trang; nếu vẫn lỗi, báo Ban quản lý kèm mã bên dưới.</p>
+        @if (Model.ShowRequestId)
+        {
+            <p class="text-xs">Mã yêu cầu: <code>@Model.RequestId</code></p>
+        }
+        <div class="actions">
+            <button type="button" class="btn btn-primary" data-reload><span class="material-symbols-outlined" aria-hidden="true">refresh</span>Tải lại trang</button>
+            <a class="btn btn-outline" href="/">Về trang chủ</a>
+        </div>
+    </section>
+</main>

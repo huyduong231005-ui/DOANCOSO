@@ -2,8 +2,11 @@
     ViewData["Title"] = "Chính sách bảo mật";
 }
 
-<section class="page-shell">
+<partial name="_LuxeTopbar" />
+
+<main class="doc-page">
     <h1>Chính sách bảo mật và điều khoản sử dụng</h1>
+    <p class="lead">Hệ thống chỉ lưu những gì cần để vận hành toà nhà. Dưới đây là dữ liệu được lưu, cách dùng và ai được xem.</p>
 
     <h2>Dữ liệu hệ thống lưu</h2>
     <ul>
@@ -35,5 +38,5 @@
         <li>Cần sửa hoặc xoá thông tin cá nhân, liên hệ Ban quản lý.</li>
     </ul>
 
-    <a class="back-link" asp-controller="Home" asp-action="Index">Về trang chủ</a>
-</section>
+    <p><a class="link" asp-controller="Home" asp-action="Index">Về trang chủ</a></p>
+</main>

@@ -10,39 +10,37 @@
 <section class="page-header">
     <div>
         <h1>Cư dân</h1>
-        <p class="subtitle">@pager.TotalCount người đang cư trú · thêm / chuyển đi trong trang chi tiết căn</p>
+        <p class="subtitle">@pager.TotalCount người đang cư trú</p>
     </div>
 </section>
 
+<div class="card">
 <form method="get" class="filter-bar">
     <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên, SĐT, email hoặc mã căn…" />
-    <select name="buildingId">
-        <option value="">— Tất cả toà —</option>
+    <select name="buildingId" aria-label="Tất cả toà">
+        <option value="">Tất cả toà</option>
         @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
     </select>
-    <select name="role">
-        <option value="">— Vai trò —</option>
+    <select name="role" aria-label="Vai trò">
+        <option value="">Vai trò</option>
         @foreach (var r in Enum.GetValues<ResidentRole>()) { <option value="@((int)r)" selected="@(role == r)">@r.Vi()</option> }
     </select>
-    <button type="submit" class="btn btn-primary">Lọc</button>
-    <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
+    <button type="submit" class="btn btn-outline">Lọc</button>
 </form>
-
-<div class="card">
     <div class="table-wrap">
         <table class="data-table">
             <thead><tr><th>Họ tên</th><th>Căn</th><th>Vai trò</th><th>Liên hệ</th><th>Vào ở</th><th>Cổng cư dân</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined">groups</span><h3>Không tìm thấy cư dân</h3></div></td></tr>
+                <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">groups</span><h3>Không tìm thấy cư dân</h3><p>Thử tìm theo tên, số điện thoại, email hoặc mã căn khác. Cư dân được thêm từ trang chi tiết căn hộ.</p><a class="btn btn-outline" asp-action="Index">Xoá lọc</a></div></td></tr>
             }
             @foreach (var r in Model)
             {
-                <tr data-drawer-url="@Url.Action("Panel", "Apartments", new { id = r.ApartmentId })" data-href="@Url.Action("Details", "Apartments", new { id = r.ApartmentId })" style="cursor:pointer;">
+                <tr data-drawer-url="@Url.Action("Panel", "Apartments", new { id = r.ApartmentId })" data-href="@Url.Action("Details", "Apartments", new { id = r.ApartmentId })">
                     <td>
                         <span class="row-title">@r.FullName</span>
-                        @if (r.IsPrimary) { <span class="pill pill-accent" style="margin-left:.35rem;">Đại diện</span> }
+                        @if (r.IsPrimary) { <span class="pill pill-info no-dot ml-1">Đại diện</span> }
                     </td>
                     <td>@r.UnitCode<div class="row-meta">@r.BuildingName</div></td>
                     <td>@r.Role.Vi()</td>

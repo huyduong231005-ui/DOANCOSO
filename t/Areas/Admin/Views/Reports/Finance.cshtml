@@ -3,13 +3,17 @@
 @{
     ViewData["Title"] = "Tài chính";
     string Money(decimal v) => v.ToString("N0");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
     var growth = Model.PrevMonthPaid == 0 ? 0 : (double)(Model.ThisMonthPaid - Model.PrevMonthPaid) * 100.0 / (double)Model.PrevMonthPaid;
-    var maxMonthly = Model.Months.Max(m => Math.Max(m.Billed, m.Paid));
+    var trendCls = growth > 0 ? "up" : growth < 0 ? "down" : "flat";
+    var trendIcon = growth > 0 ? "arrow_upward" : growth < 0 ? "arrow_downward" : "arrow_forward";
+    var maxMonthly = Model.Months.Any() ? Model.Months.Max(m => Math.Max(m.Billed, m.Paid)) : 0;
     if (maxMonthly == 0) maxMonthly = 1;
+    string H(decimal v) => ((double)v * 100.0 / (double)maxMonthly).ToString("0.#", inv);
 }
 
 <section class="page-header">
-    <div><h1>Tài chính</h1><p class="subtitle">Tổng quan doanh thu và công nợ</p></div>
+    <div><h1>Tài chính</h1><p class="subtitle">Số liệu tính theo đồng (VND)</p></div>
 </section>
 
 <partial name="_ReportTabs" />
@@ -17,10 +21,9 @@
 <section class="kpi-grid kpi-money">
     <div class="kpi-card">
         <div class="kpi-label">Đã thu tháng này</div>
-        <div class="kpi-value" style="color:var(--admin-success);">@Money(Model.ThisMonthPaid)</div>
+        <div class="kpi-value">@Money(Model.ThisMonthPaid)</div>
         <div class="kpi-meta">
-            @if (growth >= 0) { <span style="color:var(--admin-success);">▲ @growth.ToString("0.#")%</span> }
-            else { <span style="color:var(--admin-danger);">▼ @Math.Abs(growth).ToString("0.#")%</span> }
+            <span class="trend @trendCls"><span class="material-symbols-outlined" aria-hidden="true">@trendIcon</span>@(growth > 0 ? "+" : growth < 0 ? "−" : "")@Math.Abs(growth).ToString("0.#")%</span>
             so với tháng trước
         </div>
     </div>
@@ -29,41 +32,60 @@
         <div class="kpi-value">@Money(Model.ThisMonthBilled)</div>
         <div class="kpi-meta">Đã thu @(Model.ThisMonthBilled == 0 ? "—" : ((double)Model.ThisMonthBilledCollected * 100 / (double)Model.ThisMonthBilled).ToString("0.#") + "%") số phát hành tháng này</div>
     </div>
-    <div class="kpi-card">
+    <a class="kpi-card" asp-action="Arrears">
         <div class="kpi-label">Tổng công nợ</div>
-        <div class="kpi-value" style="color:var(--admin-danger);">@Money(Model.Outstanding)</div>
+        <div class="kpi-value @(Model.Outstanding > 0 ? "text-attn" : null)">@Money(Model.Outstanding)</div>
         <div class="kpi-meta">Quá hạn: <strong>@Money(Model.OverdueAmount)</strong></div>
-    </div>
-    <div class="kpi-card">
+    </a>
+    <a class="kpi-card" asp-controller="Invoices" asp-action="PendingPayments">
         <div class="kpi-label">Thanh toán chờ duyệt</div>
-        <div class="kpi-value" style="color:var(--admin-warning);">@Money(Model.PendingPaymentsAmount)</div>
-        <div class="kpi-meta">@Model.PendingPaymentsCount giao dịch · <a asp-controller="Invoices" asp-action="PendingPayments">duyệt ngay</a></div>
-    </div>
+        <div class="kpi-value">@Money(Model.PendingPaymentsAmount)</div>
+        <div class="kpi-meta">@Model.PendingPaymentsCount giao dịch @(Model.PendingPaymentsCount > 0 ? "· bấm để duyệt" : "")</div>
+    </a>
 </section>
 
-<div class="grid-2" style="--cols:2fr 1fr;margin-top:1rem">
+<div class="grid-2 lean-left">
     <div class="card">
         <div class="card-header"><h2>Doanh thu 6 tháng gần đây</h2></div>
         <div class="card-body">
-            <div style="display:flex;align-items:flex-end;gap:1rem;height:260px;padding:1rem 0;">
-                @foreach (var m in Model.Months)
-                {
-                    var billedH = (double)m.Billed / (double)maxMonthly * 200;
-                    var paidH = (double)m.Paid / (double)maxMonthly * 200;
-                    <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.3rem;">
-                        <div style="font-size:11px;color:var(--admin-success);">@Money(m.Paid)</div>
-                        <div style="display:flex;gap:4px;align-items:flex-end;height:200px;">
-                            <div title="Phát hành @Money(m.Billed)" style="width:18px;background:linear-gradient(to top, #94a3b8, #cbd5e1);height:@(billedH.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))px;border-radius:3px 3px 0 0;"></div>
-                            <div title="Đã thu @Money(m.Paid)" style="width:18px;background:linear-gradient(to top, #16a34a, #4ade80);height:@(paidH.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))px;border-radius:3px 3px 0 0;"></div>
+            @if (!Model.Months.Any() || Model.Months.All(m => m.Billed == 0 && m.Paid == 0))
+            {
+                <div class="empty-state compact">
+                    <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+                    <h3>Chưa có số liệu doanh thu</h3>
+                    <p>Biểu đồ hiện khi đã phát hành hoá đơn tháng.</p>
+                </div>
+            }
+            else
+            {
+                <div class="bars" aria-hidden="true">
+                    @foreach (var m in Model.Months)
+                    {
+                        <div class="bar-group">
+                            <span class="bar-val">@Money(m.Paid)</span>
+                            <div class="bar-pair">
+                                <span class="bar billed" style="--h:@H(m.Billed)" title="Phát hành @m.Month.ToString("MM/yyyy"): @Money(m.Billed) đ"></span>
+                                <span class="bar" style="--h:@H(m.Paid)" title="Đã thu @m.Month.ToString("MM/yyyy"): @Money(m.Paid) đ"></span>
+                            </div>
+                            <span class="bar-label">@m.Month.ToString("MM/yy")</span>
                         </div>
-                        <div style="font-size:12px;font-weight:600;">@m.Month.ToString("MM/yy")</div>
-                    </div>
-                }
-            </div>
-            <div class="hstack" style="justify-content:center;gap:1rem;font-size:12px;color:var(--admin-text-muted);">
-                <span><span style="display:inline-block;width:10px;height:10px;background:#94a3b8;border-radius:2px;margin-right:.3rem;"></span>Đã phát hành</span>
-                <span><span style="display:inline-block;width:10px;height:10px;background:#16a34a;border-radius:2px;margin-right:.3rem;"></span>Đã thu</span>
-            </div>
+                    }
+                </div>
+                <div class="chart-legend" aria-hidden="true">
+                    <span><span class="legend-dot billed"></span>Đã phát hành</span>
+                    <span><span class="legend-dot paid"></span>Đã thu</span>
+                </div>
+                <table class="sr-only">
+                    <caption>Doanh thu 6 tháng gần đây</caption>
+                    <thead><tr><th>Tháng</th><th>Đã phát hành</th><th>Đã thu</th></tr></thead>
+                    <tbody>
+                    @foreach (var m in Model.Months)
+                    {
+                        <tr><td>@m.Month.ToString("MM/yyyy")</td><td>@Money(m.Billed) đ</td><td>@Money(m.Paid) đ</td></tr>
+                    }
+                    </tbody>
+                </table>
+            }
         </div>
     </div>
 
@@ -75,17 +97,17 @@
                 <tbody>
                 @if (!Model.Kinds.Any())
                 {
-                    <tr><td colspan="4"><div class="empty-state" style="padding:1rem;"><h3 style="font-size:13px;">Chưa có hoá đơn</h3></div></td></tr>
+                    <tr><td colspan="4"><div class="empty-state compact"><h3>Chưa có hoá đơn tháng này</h3><p>Phát hành phí tháng ở trang toà nhà.</p></div></td></tr>
                 }
                 else
                 {
                     foreach (var k in Model.Kinds)
                     {
                         <tr>
-                            <td>@k.Kind.Vi()</td>
+                            <td class="no-wrap">@k.Kind.Vi()</td>
                             <td class="num">@k.Count</td>
                             <td class="num">@Money(k.Total)</td>
-                            <td class="num">@(k.Balance > 0 ? Html.Raw($"<strong style=\"color:var(--admin-danger);\">{Money(k.Balance)}</strong>") : Html.Raw("—"))</td>
+                            <td class="num @(k.Balance > 0 ? "text-attn" : "text-muted")">@(k.Balance > 0 ? Money(k.Balance) : "—")</td>
                         </tr>
                     }
                 }
@@ -99,11 +121,11 @@
     <div class="card-header"><h2>Top khách nợ</h2></div>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Căn</th><th class="num">Số hoá đơn nợ</th><th class="num">Tổng nợ</th><th></th></tr></thead>
+            <thead><tr><th>Căn</th><th class="num">Số hoá đơn nợ</th><th class="num">Tổng nợ</th><th><span class="sr-only">Thao tác</span></th></tr></thead>
             <tbody>
             @if (!Model.TopDebtors.Any())
             {
-                <tr><td colspan="4"><div class="empty-state"><span class="material-symbols-outlined">celebration</span><h3>Không có khách nợ</h3></div></td></tr>
+                <tr><td colspan="4"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span><h3>Không có căn nào còn nợ</h3><p>Mọi hoá đơn đã phát hành đều đã được thanh toán.</p></div></td></tr>
             }
             else
             {
@@ -112,9 +134,9 @@
                     <tr>
                         <td><span class="row-title">@d.UnitCode</span><div class="row-meta">@d.BuildingName</div></td>
                         <td class="num">@d.InvoiceCount</td>
-                        <td class="num"><strong style="color:var(--admin-danger);">@Money(d.TotalBalance)</strong></td>
+                        <td class="num text-attn">@Money(d.TotalBalance)</td>
                         <td class="actions-cell">
-                            <a class="btn btn-ghost btn-sm" asp-controller="Invoices" asp-action="Index" asp-route-q="@d.UnitCode"><span class="material-symbols-outlined">visibility</span>Xem hoá đơn</a>
+                            <a class="btn btn-ghost btn-sm" asp-controller="Invoices" asp-action="Index" asp-route-q="@d.UnitCode" aria-label="Xem hoá đơn căn @d.UnitCode"><span class="material-symbols-outlined" aria-hidden="true">visibility</span>Xem hoá đơn</a>
                         </td>
                     </tr>
                 }

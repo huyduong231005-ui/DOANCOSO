@@ -25,35 +25,47 @@
 
 <section class="page-header">
     <div><h1>Báo sự cố</h1><p class="subtitle">@pager.TotalCount yêu cầu của tôi</p></div>
-    <div class="actions"><a class="btn btn-accent" asp-action="Create"><span class="material-symbols-outlined">add</span>Báo sự cố mới</a></div>
+    <div class="actions"><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Báo sự cố mới</a></div>
 </section>
 
+<div class="card">
 <form method="get" class="filter-bar">
-    <select name="status">
-        <option value="">— Tất cả —</option>
+    <select name="status" aria-label="Trạng thái">
+        <option value="">Mọi trạng thái</option>
         @foreach (var s in Enum.GetValues<MaintenanceStatus>()) { <option value="@((int)s)" selected="@(status == s)">@s.Vi()</option> }
     </select>
-    <button type="submit" class="btn btn-primary">Lọc</button>
-    <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
+    <button type="submit" class="btn btn-outline">Lọc</button>
 </form>
-
-<div class="card">
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Mã / Tiêu đề</th><th>Loại</th><th>Mức độ</th><th>Báo lúc</th><th>Trạng thái</th></tr></thead>
+            <thead><tr><th>Yêu cầu</th><th class="hide-sm">Loại</th><th class="hide-sm">Mức độ</th><th>Báo lúc</th><th>Trạng thái</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="5"><div class="empty-state"><span class="material-symbols-outlined">build</span><h3>Chưa có yêu cầu</h3><p>Nhấn "Báo sự cố mới" để gửi yêu cầu đầu tiên.</p></div></td></tr>
+                <tr><td colspan="5"><div class="empty-state">
+                    <span class="material-symbols-outlined" aria-hidden="true">build</span>
+                    @if (status != null)
+                    {
+                        <h3>Không có yêu cầu ở trạng thái này</h3>
+                        <p>Chọn "Tất cả" để xem mọi yêu cầu của bạn.</p>
+                        <a class="btn btn-outline" asp-action="Index">Xoá lọc</a>
+                    }
+                    else
+                    {
+                        <h3>Bạn chưa báo sự cố nào</h3>
+                        <p>Khi có hỏng hóc trong căn hoặc khu vực chung, gửi yêu cầu để ban quản lý cử kỹ thuật viên.</p>
+                        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Báo sự cố mới</a>
+                    }
+                </div></td></tr>
             }
             else
             {
                 foreach (var m in Model)
                 {
-                    <tr>
-                        <td><a class="row-title" asp-action="Details" asp-route-id="@m.Id">@m.RequestNumber</a><div class="row-meta">@m.Title</div></td>
-                        <td>@m.Category.Vi()</td>
-                        <td><span class="@PrioPill(m.Priority)">@m.Priority.Vi()</span></td>
+                    <tr data-href="@Url.Action("Details", new { id = m.Id })">
+                        <td><a class="row-title" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber</div></td>
+                        <td class="hide-sm">@m.Category.Vi()</td>
+                        <td class="hide-sm"><span class="@PrioPill(m.Priority)">@m.Priority.Vi()</span></td>
                         <td class="text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("HH:mm dd/MM")</td>
                         <td><span class="@Pill(m.Status)">@m.Status.Vi()</span></td>
                     </tr>

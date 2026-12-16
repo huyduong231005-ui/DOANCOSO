@@ -12,36 +12,34 @@
 }
 
 <section class="page-header">
-    <div><h1>Chỉ số điện / nước</h1><p class="subtitle">@pager.TotalCount chỉ số · ghi theo toà mỗi tháng rồi phát hành phí</p></div>
+    <div><h1>Chỉ số điện / nước</h1><p class="subtitle">@pager.TotalCount chỉ số</p></div>
     <div class="actions">
-        <a class="btn btn-outline" asp-action="Types"><span class="material-symbols-outlined">tune</span>Loại tiện ích</a>
-        <a class="btn btn-outline" asp-action="CreateReading"><span class="material-symbols-outlined">add</span>Nhập lẻ một căn</a>
-        <a class="btn btn-primary" asp-action="Bulk"><span class="material-symbols-outlined">table_edit</span>Ghi chỉ số theo toà</a>
+        <a class="btn btn-outline" asp-action="Types"><span class="material-symbols-outlined" aria-hidden="true">tune</span>Loại tiện ích</a>
+        <a class="btn btn-outline" asp-action="CreateReading"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nhập lẻ một căn</a>
+        <a class="btn btn-primary" asp-action="Bulk"><span class="material-symbols-outlined" aria-hidden="true">table_edit</span>Ghi chỉ số theo toà</a>
     </div>
 </section>
 
+<div class="card">
 <form method="get" class="filter-bar">
-    <select name="buildingId">
-        <option value="">— Toà —</option>
+    <select name="buildingId" aria-label="Toà">
+        <option value="">Toà</option>
         @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
     </select>
-    <select name="utilityTypeId">
-        <option value="">— Loại —</option>
+    <select name="utilityTypeId" aria-label="Loại">
+        <option value="">Loại</option>
         @foreach (var t in types) { <option value="@t.Id" selected="@(typeId == t.Id)">@t.Name</option> }
     </select>
     <input type="number" name="billingMonth" value="@bmonth" placeholder="Kỳ (yyyymm)" />
-    <button type="submit" class="btn btn-primary">Lọc</button>
-    <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
+    <button type="submit" class="btn btn-outline">Lọc</button>
 </form>
-
-<div class="card">
     <div class="table-wrap">
         <table class="data-table">
             <thead><tr><th>Loại</th><th>Căn</th><th>Kỳ</th><th class="num">Cũ</th><th class="num">Mới</th><th class="num">Tiêu thụ</th><th class="num">Thành tiền</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="9"><div class="empty-state"><span class="material-symbols-outlined">bolt</span><h3>Chưa có chỉ số</h3></div></td></tr>
+                <tr><td colspan="9"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">bolt</span><h3>Chưa có chỉ số</h3><p>Chỉ số điện, nước được ghi theo toà mỗi kỳ, trước khi phát hành phí tháng.</p><a class="btn btn-primary" asp-action="Bulk">Ghi chỉ số theo toà</a></div></td></tr>
             }
             else
             {
@@ -57,12 +55,12 @@
                         <td class="num">@Money(r.Amount)</td>
                         <td>@(r.Billed ? Html.Raw("<span class=\"pill pill-success\">Đã tính</span>") : Html.Raw("<span class=\"pill pill-warning\">Chưa</span>"))</td>
                         <td class="actions-cell">
-                            <a class="btn btn-ghost btn-sm" asp-action="EditReading" asp-route-id="@r.Id"><span class="material-symbols-outlined">edit</span></a>
+                            <a class="btn btn-ghost btn-sm" asp-action="EditReading" asp-route-id="@r.Id"><span class="material-symbols-outlined" aria-hidden="true">edit</span></a>
                             @if (!r.Billed)
                             {
-                                <form asp-action="DeleteReading" asp-route-id="@r.Id" method="post" style="display:inline;" data-confirm="Xoá chỉ số này?" data-confirm-title="Xoá chỉ số" data-confirm-ok="Xoá">
+                                <form asp-action="DeleteReading" asp-route-id="@r.Id" method="post" class="d-inline" data-confirm="Xoá chỉ số này?" data-confirm-title="Xoá chỉ số" data-confirm-ok="Xoá">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-ghost btn-sm"><span class="material-symbols-outlined">delete</span></button>
+                                    <button type="submit" class="btn btn-ghost btn-sm"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button>
                                 </form>
                             }
                         </td>

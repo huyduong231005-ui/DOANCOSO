@@ -19,7 +19,7 @@ public class InvoicePdfGenerator
         _config = config;
     }
 
-    public byte[] Generate(Invoice invoice)
+    public Task<byte[]> GenerateAsync(Invoice invoice, CancellationToken ct = default)
     {
         PdfBootstrap.Initialize();
 
@@ -27,17 +27,12 @@ public class InvoicePdfGenerator
         var companyAddress = _config["Company:Address"] ?? "";
         var companyPhone = _config["Company:Phone"] ?? "";
 
-        // Only render QR if invoice still has a balance and we have bank info.
+        // Còn nợ và đã cấu hình ngân hàng thì in mã VietQR, tạo ngay trong ứng dụng (không gọi dịch vụ ngoài).
         byte[]? qrImage = null;
         var bank = _qr.GetBank();
         if (invoice.Balance > 0 && bank != null)
-        {
-            var memo = $"TT {invoice.InvoiceNumber}";
-            // Synchronous fetch for PDF rendering. Short timeout via service.
-            qrImage = _qr.FetchQrAsync(invoice.Balance, memo).GetAwaiter().GetResult();
-            // Dịch vụ QR trả trang lỗi thay vì ảnh thì bỏ mã QR, vẫn xuất hoá đơn (PNG bắt đầu 0x89, JPEG 0xFF).
-            if (qrImage is not { Length: > 4 } || (qrImage[0] != 0x89 && qrImage[0] != 0xFF)) qrImage = null;
-        }
+            qrImage = VietQrService.Png(VietQrService.Payload(bank.BankBin, bank.AccountNumber, invoice.Balance,
+                VietQrService.MemoFor(invoice.InvoiceNumber)));
 
         var doc = Document.Create(c =>
         {
@@ -60,7 +55,7 @@ public class InvoicePdfGenerator
             });
         });
 
-        return doc.GeneratePdf();
+        return Task.FromResult(doc.GeneratePdf());
     }
 
     private static void Header(IContainer c, Invoice inv, string companyName, string companyAddress, string companyPhone)
@@ -165,7 +160,7 @@ public class InvoicePdfGenerator
                     qcol.Item().Text($"STK: {bank.AccountNumber}").FontSize(9).Bold();
                     qcol.Item().Text($"Chủ TK: {bank.AccountName}").FontSize(9);
                     qcol.Item().Text($"Số tiền: {inv.Balance:N0} VNĐ").FontSize(9).Bold();
-                    qcol.Item().Text($"Nội dung: TT {inv.InvoiceNumber}").FontSize(9).Italic();
+                    qcol.Item().Text($"Nội dung: {VietQrService.MemoFor(inv.InvoiceNumber)}").FontSize(9).Italic();
                     if (qrImage != null)
                     {
                         qcol.Item().PaddingTop(5).Width(140).Image(qrImage);

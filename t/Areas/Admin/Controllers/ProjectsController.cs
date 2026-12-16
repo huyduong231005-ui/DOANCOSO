@@ -19,7 +19,7 @@ public class ProjectsController : AdminBaseController
 
         var query = Db.Projects.AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(p => p.Name.Contains(q) || p.Address.Contains(q));
+            query = query.Where(p => p.Name.ToLower().Contains(q.ToLower()) || p.Address.ToLower().Contains(q.ToLower()));
 
         var rows = await query
             .OrderBy(p => p.Name)

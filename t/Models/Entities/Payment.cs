@@ -37,4 +37,7 @@ public class Payment : BaseEntity
     public DateTime? RefundedAt { get; set; }
     public decimal RefundedAmount { get; set; }
     public string? Note { get; set; }
+
+    /// <summary>Khoá lạc quan (cột hệ thống xmin): chặn duyệt và từ chối cùng một thanh toán cùng lúc.</summary>
+    public uint Xmin { get; set; }
 }

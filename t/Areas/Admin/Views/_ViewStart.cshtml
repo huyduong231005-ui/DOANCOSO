@@ -1,3 +1,6 @@
 @{
-    Layout = "_AdminLayout";
+    Layout = "/Views/Shared/_AppLayout.cshtml";
+    ViewData["Sidebar"] = "_Sidebar";
+    ViewData["Portal"] = "Ban quản lý";
+    ViewData["HomeUrl"] = Url.Action("Index", "Dashboard", new { area = "Admin" });
 }

@@ -63,8 +63,8 @@ def fill_cover(doc):
         elif t.startswith("Giảng viên hướng dẫn"):
             add(par, " " + GVHD)
         elif t.startswith("MSSV"):
-            # Một dòng mỗi sinh viên (họ tên, MSSV); dòng mẫu chỉ có chỗ cho một người. Bìa không ghi lớp (theo bản nhóm sửa).
-            lines = [f"{k + 1}. {name} – MSSV: {mssv}" for k, (name, mssv) in enumerate(STUDENTS)]
+            # Một dòng mỗi sinh viên (họ tên, MSSV, lớp); dòng mẫu chỉ có chỗ cho một người. 16/12: thêm lớp theo mẫu bìa.
+            lines = [f"{k + 1}. {name} – MSSV: {mssv} – Lớp: {LOP}" for k, (name, mssv) in enumerate(STUDENTS)]
             for k, text in enumerate(lines):
                 line = par if k == 0 else par.__class__(copy.deepcopy(par._p), par._parent)
                 if k:
@@ -208,9 +208,9 @@ def chapter1(r):
 
     r.h3("1.1.3. Các giải pháp và nghiên cứu liên quan")
     r.p("Bài toán tiếp nhận – xử lý sự cố thuộc nhóm hệ thống quản lý bảo trì (CMMS) và quản lý sự cố theo ITIL [1]: mỗi "
-        "sự cố là một phiếu có vòng đời trạng thái, mức ưu tiên, người phụ trách và cam kết thời hạn (SLA). Các phần mềm "
-        "quản lý toà nhà thương mại hiện nay đều có cổng cư dân và phiếu yêu cầu, nhưng việc phân loại, xếp ưu tiên và "
-        "chọn người xử lý phần lớn vẫn do nhân viên làm thủ công.")
+        "sự cố là một phiếu có vòng đời trạng thái, mức ưu tiên, người phụ trách và cam kết thời hạn (SLA). Một số phần "
+        "mềm quản lý toà nhà có cổng cư dân và phiếu yêu cầu, nhưng người phân loại, xếp ưu tiên và chọn thợ vẫn là "
+        "nhân viên.")
     r.p("Về kỹ thuật, phân loại văn bản tự do của cư dân (thường viết tắt, không dấu, nhiều ý) là bài toán phù hợp với mô "
         "hình ngôn ngữ lớn. Đề tài dùng mô hình mở Qwen3-4B [12] chạy cục bộ qua Ollama [9], tinh chỉnh bằng QLoRA [5], "
         "[6] trên dữ liệu tự xây dựng để trả về JSON có cấu trúc (loại, mức ưu tiên, nguy hiểm, câu hỏi lại, nhóm xử lý). "
@@ -493,8 +493,8 @@ def chapter1(r):
          "chống giả mạo yêu cầu (CSRF)."),
         ("NFR-02", "Toàn vẹn", "Mọi ràng buộc đặt được ở CSDL (PK, FK, UNIQUE, CHECK) phải đặt ở CSDL, không chỉ ở giao diện."),
         ("NFR-03", "Sẵn sàng", "AI không chạy, quá thời gian chờ hoặc trả sai định dạng thì việc báo sự cố vẫn thành công."),
-        ("NFR-04", "Hiệu năng", "AI phân loại trung bình dưới 5 giây khi mô hình đã nạp (máy GTX 1650); gửi yêu cầu kể cả "
-         "email dưới 15 giây."),
+        ("NFR-04", "Hiệu năng", "AI phân loại trung bình dưới 5 giây khi mô hình đã nạp (máy GTX 1650); gửi yêu cầu dưới 1 "
+         "giây, AI và email chạy nền."),
         ("NFR-05", "Riêng tư", "Mô tả sự cố chỉ gửi tới mô hình chạy cục bộ; email demo dồn về một hộp thư thử."),
         ("NFR-06", "Truy vết", "Mọi thay đổi dữ liệu có nhật ký; mọi chuyển trạng thái có lịch sử; xoá là xoá mềm."),
         ("NFR-07", "Khả dụng", "Giao diện tiếng Việt, dùng được trên điện thoại; thông báo lỗi nêu rõ lý do."),
@@ -1133,15 +1133,15 @@ WITH ai AS (
 ), giao_lai AS (
     SELECT DISTINCT h."YeuCauBaoTriId" AS id
     FROM "LichSuTrangThaiSuCo" h
-    WHERE h."TuTrangThai" = h."SangTrangThai" AND h."NguoiThucHienId" IS NOT NULL
+    WHERE h."NguoiThucHienId" IS NOT NULL AND h."GhiChu" LIKE 'Giao cho %'
 )
 SELECT COUNT(*) AS ai_giao,
        ROUND(100.0 * COUNT(*) FILTER (WHERE g.id IS NULL) / NULLIF(COUNT(*), 0), 1) AS ty_le_giu_nguyen
 FROM ai JOIN "YeuCauBaoTri" y ON y."Id" = ai.id
 LEFT JOIN giao_lai g ON g.id = ai.id
 WHERE NOT y."DaXoa" AND y."NgayBaoCao" >= :tu AND y."NgayBaoCao" < :den;''')
-    r.p("Một lần giao lại được nhận biết là dòng lịch sử có trạng thái trước và sau bằng nhau do người dùng thực hiện, "
-        "vì giao việc khi yêu cầu đã tiếp nhận không đổi trạng thái. Các chỉ số phân rã theo mức ưu tiên, loại, toà và kỹ "
+    r.p("Một lần giao lại được nhận biết là dòng lịch sử giao việc (ghi chú bắt đầu bằng “Giao cho”) do quản lý thực hiện; "
+        "không dựa vào trạng thái giữ nguyên vì dòng người dùng bổ sung thông tin cũng giữ nguyên trạng thái. Các chỉ số phân rã theo mức ưu tiên, loại, toà và kỹ "
         "thuật viên dùng cùng công thức với GROUP BY; toà của một yêu cầu lấy theo CanHo.ToaNhaId hoặc "
         "ToaNhaKhuVucChungId. Về hiệu năng, CSDL đã có chỉ mục trên TrangThai, MucDoUuTien, NguoiPhuTrachId, HanXuLy và "
         "(YeuCauBaoTriId, ThoiDiem) của bảng lịch sử; chỉ mục trên NgayBaoCao được bổ sung ở tuần 4 vì "

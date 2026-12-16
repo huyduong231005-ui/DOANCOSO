@@ -160,18 +160,18 @@ DAC_TA_UC = {
                            "cầu”."]),
         ("Luồng chính", ["1. Cư dân nhập tiêu đề, mô tả; chọn trong căn hoặc khu vực chung; có thể chọn loại và mức "
                          "ưu tiên.",
-                         "2. Hệ thống nhờ Mô hình AI phân loại và gộp với lựa chọn của cư dân (BR-SC-09).",
-                         "3. Hệ thống cấp số yêu cầu, tính hạn SLA, lưu yêu cầu, ảnh và dòng lịch sử đầu.",
-                         "4. Hệ thống điều phối: giao thợ đúng chuyên môn ít việc nhất, gửi thư giao việc "
-                         "(BR-SC-12).",
-                         "5. Cư dân thấy chi tiết yêu cầu."]),
-        ("Luồng thay thế", ["Ở bước 2, nếu AI không phản hồi trong thời gian chờ: giữ lựa chọn của cư dân, cảnh báo quản trị "
+                         "2. Hệ thống cấp số yêu cầu, tính hạn SLA, lưu yêu cầu, ảnh và dòng lịch sử đầu.",
+                         "3. Cư dân thấy ngay chi tiết yêu cầu.",
+                         "4. Hệ thống nhờ Mô hình AI phân loại và gộp với lựa chọn của cư dân (BR-SC-09).",
+                         "5. Hệ thống điều phối: giao thợ đúng chuyên môn ít việc nhất, gửi thư giao việc "
+                         "(BR-SC-12)."]),
+        ("Luồng thay thế", ["Ở bước 4, nếu AI không phản hồi trong thời gian chờ: giữ lựa chọn của cư dân, cảnh báo quản trị "
                             "viên (BR-SC-10).",
-                            "Ở bước 4, nếu mô tả mơ hồ: không giao thợ; cư dân và quản lý nhận câu hỏi lại. Cư dân trả lời (UC22) thì quay lại "
-                            "bước 2.",
-                            "Ở bước 4, nếu rò gas hoặc có người mắc kẹt: không giao thợ, quản lý nhận thư để điều người (BR-SC-12).",
-                            "Ở bước 4, nếu không có thợ chuyên trách: quản lý nhận thư “Cần phân công” kèm nhóm xử lý gợi ý.",
-                            "Ở bước 4, nếu sự cố ở mức Khẩn cấp: quản lý nhận thêm thư “Cần theo dõi”."]),
+                            "Ở bước 5, nếu mô tả mơ hồ: không giao thợ; cư dân và quản lý nhận câu hỏi lại. Cư dân trả lời (UC22) thì quay lại "
+                            "bước 4.",
+                            "Ở bước 5, nếu rò gas hoặc có người mắc kẹt: không giao thợ, quản lý nhận thư để điều người (BR-SC-12).",
+                            "Ở bước 5, nếu không có thợ chuyên trách: quản lý nhận thư “Cần phân công” kèm nhóm xử lý gợi ý.",
+                            "Ở bước 5, nếu sự cố ở mức Khẩn cấp: quản lý nhận thêm thư “Cần theo dõi”."]),
         ("Ngoại lệ", ["Cư dân chưa cư trú ở căn nào: báo lỗi, không cho tạo.",
                       "Chọn khu vực chung nhưng không ghi vị trí: báo lỗi tại ô Vị trí.",
                       "Hai người gửi cùng lúc bị trùng số yêu cầu: cấp lại số rồi lưu.",
@@ -179,16 +179,16 @@ DAC_TA_UC = {
     ],
     "UC16": [
         ("Tiền điều kiện", ["Yêu cầu được giao cho chính kỹ thuật viên đang đăng nhập (BR-SC-04)."]),
-        ("Hậu điều kiện", ["Trạng thái mới được lưu, có dòng lịch sử; nếu hoàn tất thì có kết quả xử lý."]),
-        ("Luồng chính", ["1. Kỹ thuật viên chọn một yêu cầu trong danh sách việc được giao.",
-                         "2. Bấm Bắt đầu xử lý (Đã tiếp nhận → Đang xử lý).",
-                         "3. Sửa xong, ghi nguyên nhân và cách xử lý, bấm Hoàn tất (Đang xử lý → Đã xử lý).",
-                         "4. Hệ thống lưu kết quả và dòng lịch sử, gửi thư cho cư dân; cư dân thấy nút xác nhận."]),
-        ("Luồng thay thế", ["Giữa bước 2 và 3, nếu phải chờ vật tư hoặc hẹn lịch: bấm Tạm dừng và ghi lý do; khi tiếp tục, hạn SLA dời "
-                            "thêm đúng thời gian đã dừng (BR-SC-07)."]),
+        ("Hậu điều kiện", ["Yêu cầu ở trạng thái Đã xử lý, có kết quả và dòng lịch sử; người báo nhận thư kết quả."]),
+        ("Luồng chính", ["1. Kỹ thuật viên mở danh sách việc được giao (UC15), chọn một yêu cầu.",
+                         "2. Đến hiện trường, bấm Bắt đầu xử lý; yêu cầu chuyển Đang xử lý.",
+                         "3. Sửa xong, ghi nguyên nhân và cách xử lý, có thể đính kèm ảnh nghiệm thu, bấm Hoàn tất.",
+                         "4. Hệ thống lưu kết quả, ảnh và dòng lịch sử, gửi thư cho người báo; cư dân thấy nút xác nhận."]),
+        ("Luồng thay thế", ["Giữa bước 2 và 3, nếu phải chờ vật tư hoặc hẹn lịch: kỹ thuật viên báo hoãn kèm lý do, "
+                            "yêu cầu chuyển Tạm dừng; khi tiếp tục, hạn xử lý dời thêm đúng thời gian đã dừng (BR-SC-07)."]),
         ("Ngoại lệ", ["Mở yêu cầu không giao cho mình: trả về không tìm thấy.",
                       "Hoàn tất khi chưa ghi kết quả: bị chặn (BR-SC-06).",
-                      "Hai người cùng sửa một yêu cầu: người lưu sau được yêu cầu tải lại (mục 4.5.4)."]),
+                      "Gửi thư lỗi: chỉ ghi lại lỗi, kết quả đã lưu không bị ảnh hưởng."]),
     ],
 }
 DAN_1_8_2 = ("Hai use case trọng tâm được vẽ chi tiết rồi đặc tả. Bảng đặc tả ghi điều kiện, các bước và ngoại lệ mà "
@@ -382,7 +382,7 @@ SUA_SAU = [
      "theo.", ""),
     # Chương 1: tên trạng thái đúng như Bảng 1.7 và giao diện; câu và công thức KPI bằng lời, không tên cột
     ("Đang mở (Mới, Tiếp nhận, Đang xử lý, Tạm dừng) và HanXuLy < hiện tại",
-     "Đang mở (Mới gửi, Đã tiếp nhận, Đang xử lý, Tạm dừng) và đã qua hạn xử lý"),
+     "Đang mở (Mới gửi, Đã tiếp nhận, Đang xử lý) và đã qua hạn xử lý; Tạm dừng chỉ tính khi đã quá hạn trước lúc dừng"),
     ("(bảng NguoiDung, quan hệ cư trú CuTru)", "(tài khoản người dùng và thông tin cư trú)"),
     ("có thời điểm giải quyết ≤ HanXuLy /", "giải quyết không muộn hơn hạn xử lý /"),
     ("(thời điểm giải quyết − NgayBao)", "(thời điểm giải quyết − thời điểm báo)"),
@@ -536,7 +536,8 @@ def bo_viet_tat_thua(body):
             tr.getparent().remove(tr)
 
 
-TRANG_THAI_TUAN = {"6": "Hoàn thành", "7": "Đang thực hiện"}   # bản nộp sau tuần 6 (25/11)
+TRANG_THAI_TUAN = {"6": "Hoàn thành", "7": "Hoàn thành", "8": "Hoàn thành",
+                   "9": "Đang thực hiện"}   # bản nộp trong tuần 9 (07–13/12)
 
 
 def sua_trang_thai_tuan(body, set_text):
@@ -583,7 +584,7 @@ DOAN_TUAN_TU = ("Ba sơ đồ tuần tự mô tả ba chức năng chính: cư d
                 "xử lý, và quản lý duyệt xác nhận chuyển khoản của cư dân. Bước điều phối sau khi lưu yêu cầu đã thể "
                 "hiện ở sơ đồ hoạt động (Hình 3.15). Khung opt là đoạn chỉ chạy khi điều kiện đúng, khung alt là các "
                 "nhánh loại trừ nhau; thông điệp nét đứt là giá trị trả về.")
-CAU_56_CAP = (" Ngoài ra, bảng chuyển trạng thái được kiểm tra trên đủ 56 cặp trạng thái (từ, sang): 11 cặp được phép, "
+CAU_56_CAP = (" Bảng chuyển trạng thái cũng được kiểm tra trên đủ 56 cặp trạng thái (từ, sang): 11 cặp được phép, "
               "45 cặp bị chặn; bắt đầu xử lý khi chưa có người phụ trách, hoặc hoàn tất khi chưa ghi kết quả, cũng bị "
               "chặn.")
 
@@ -644,10 +645,10 @@ DAN_THAY = [   # (chuỗi cũ, chuỗi mới) trong đoạn văn, áp một lầ
     # Bảng 3.1 và Bảng 1.3 khớp sơ đồ triển khai (dịch vụ nền có bốn việc, tầng nghiệp vụ có lập hoá đơn)
     ("Các lớp xử lý quy trình sự cố, điều phối và tính KPI", "Các lớp xử lý quy trình sự cố, điều phối, tính KPI và "
      "lập hoá đơn"),
-    ("Hai tác vụ chạy định kỳ", "Bốn tác vụ chạy nền"),
+    ("Hai tác vụ chạy định kỳ", "Năm tác vụ chạy nền"),
     ("Lập hoá đơn tháng, chuyển hoá đơn quá hạn, cộng phí trễ; báo quản lý yêu cầu sự cố quá hạn",
      "Lập hoá đơn tháng, chuyển hoá đơn quá hạn, cộng phí trễ; nhắc hạn thanh toán; báo quản lý yêu cầu sự cố quá hạn; "
-     "nạp sẵn mô hình AI khi khởi động"),
+     "nạp sẵn mô hình AI; phân loại, điều phối sự cố mới"),
     ("chuyển hoá đơn quá hạn, cộng phí trễ; báo quản lý yêu cầu sự cố quá hạn",
      "chuyển hoá đơn quá hạn, cộng phí trễ; nhắc hạn thanh toán; báo quản lý yêu cầu sự cố quá hạn"),
     # Rà lần 4 (26/11): câu sai so với hình, ký hiệu chưa giải thích, câu lặp
@@ -766,12 +767,47 @@ def sua_o_theo_dong(body, set_text):
             raise AssertionError(f"không thấy dòng {dong} trong bảng {cap_chu}")
 
 
+# ====================================================================== trang phụ bìa
+def them_phu_bia(body):
+    """Trang phụ bìa cùng nội dung bìa, đặt ngay sau bìa (bố cục trong hướng dẫn của khoa). Bìa là section đầu:
+    từ đầu thân tới đoạn mang sectPr đầu tiên. Trả về số phần tử đã chép, 0 nếu đã có phụ bìa."""
+    if sum(1 for p in body.iter(qn("w:p")) if _text(p).strip() == "ĐỒ ÁN CHUYÊN NGÀNH") > 1:
+        return 0
+    bia = []
+    for el in body.iterchildren():
+        bia.append(el)
+        if el.tag == qn("w:p") and el.find(qn("w:pPr") + "/" + qn("w:sectPr")) is not None:
+            break
+    moc = bia[-1]
+    so_id = 9000                                   # id hình (docPr) phải khác bản ở bìa
+    for el in bia:
+        moi = copy.deepcopy(el)
+        for e in moi.iter():
+            for k in [k for k in e.attrib if k.endswith("}paraId") or k.endswith("}textId")]:
+                del e.attrib[k]
+        for d in moi.iter(qn("wp:docPr")):
+            so_id += 1
+            d.set("id", str(so_id))
+        moc.addnext(moi)
+        moc = moi
+    return len(bia)
+
+
 # ====================================================================== tài liệu tham khảo
 # Xếp tài liệu tiếng Việt trước, tiếng nước ngoài sau, mỗi nhóm theo ABC tên tác giả; đánh số lại mọi trích dẫn [n].
 TAC_GIA_VIET = ("Bộ Xây dựng", "Quốc hội")
 
 
-def xep_tai_lieu(body, set_text):
+def khoa_abc(nd):
+    """Khoá xếp theo thứ tự từ điển, bỏ dấu tiếng Việt (Bộ ~ Bo, Quốc ~ Quoc)."""
+    import unicodedata
+    s = unicodedata.normalize("NFD", nd.lower().replace("đ", "d"))
+    return "".join(c for c in s if unicodedata.category(c) != "Mn")
+
+
+def xep_tai_lieu(body, set_text, abc=False):
+    """abc=False: tiếng Việt trước, mỗi nhóm ABC (lượt đầu; các đoạn chèn sau dùng số này).
+    abc=True: một danh sách theo thứ tự từ điển như hướng dẫn của khoa (lượt cuối, trước khi tách phụ lục)."""
     ps = [p for p in body.iter(qn("w:p")) if not _la_muc_luc(p)]
     dau = next(i for i, p in enumerate(ps) if _text(p).strip() == "TÀI LIỆU THAM KHẢO")
     refs = [p for p in ps[dau + 1:] if re.match(r"\[\d+\] ", _text(p))]
@@ -779,7 +815,7 @@ def xep_tai_lieu(body, set_text):
 
     def khoa(so):
         nd = cu[so]
-        return (0 if nd.startswith(TAC_GIA_VIET) else 1, nd.lower())
+        return khoa_abc(nd) if abc else (0 if nd.startswith(TAC_GIA_VIET) else 1, nd.lower())
 
     thu_tu = sorted(cu, key=khoa)
     moi = {old: i + 1 for i, old in enumerate(thu_tu)}
@@ -788,7 +824,9 @@ def xep_tai_lieu(body, set_text):
     for p, old in zip(refs, thu_tu):
         set_text(p, f"[{moi[old]}] {cu[old]}")
     doi = 0
-    for p in ps[:dau]:
+    for p in ps[:dau] + ps[dau + 1:]:          # cả phụ lục còn nằm sau tài liệu tham khảo
+        if p in refs:
+            continue
         t = _text(p)
         n = re.sub(r"\[(\d+)\]", lambda m: f"[{moi.get(int(m.group(1)), int(m.group(1)))}]", t)
         if n != t:

@@ -26,14 +26,16 @@ IMG = sd.IMG
 
 PORTRAIT = (453, 610)     # vùng ảnh tối đa trên trang dọc (pt), chừa chỗ chú thích
 LANDSCAPE = (700, 430)    # vùng ảnh tối đa trên trang ngang (pt): 700 x 468 trừ một dòng chú thích
+# Chú thích của hình mà tên mục + đoạn dẫn ngay trước được kéo lên cùng trang ngang (hình thấp, còn chỗ).
+KEO_LEN_TRANG_NGANG = ("(AS-IS)", "Sơ đồ ngữ cảnh của hệ thống")
 
 FIG_FILE = {
-    "Hình 1.1.": "Hinh 1.1 Quy trinh AS-IS", "Hình 1.4.": "Hinh 1.4 Quy trinh TO-BE",
+    "Hình 1.1.": "Hinh B1 BPMN xu ly su co AS-IS", "Hình 1.4.": "Hinh B2 BPMN xu ly su co TO-BE",
     "Hình 1.5.": "Hinh 1.5 So do trang thai yeu cau su co", "Hình 1.6.": "Hinh 1.6 So do use case tong quat",
     "Hình 3.1.": "Hinh 3.1 Kien truc trien khai", "Hình 3.2.": "Hinh 3.2 Use case UC03 Bao su co",
     "Hình 3.3.": "Hinh 3.3 Use case UC11 Phan cong xu ly su co",
-    "Hình 3.4.": "Hinh 3.4 Use case UC16 Cap nhat tien do xu ly",
-    "Hình 3.5.": "Hinh 3.5 Use case UC06 Xac nhan ket qua xu ly", "Hình 3.6.": "Hinh 3.6 Use case UC20 Xu ly thanh toan",
+    "Hình 3.4.": "Hinh 3.4 Use case UC16 Xu ly su co duoc giao",
+    "Hình 3.5.": "Hinh 3.5 Use case UC06 Xac nhan ket qua xu ly", "Hình 3.6.": "Hinh 3.6 Use case UC20 Doi soat thanh toan",
     "Hình 3.7.": "Hinh 3.7 Hoat dong tiep nhan phan loai",
     "Hình 3.8.": "Hinh 3.8 So do lop tong", "Hình 3.11.": "Hinh 3.11 Tuan tu bao su co AI phan loai",
     "Hình 3.12.": "Hinh 3.12 Tuan tu dieu phoi sau khi luu", "Hình 3.13.": "Hinh 3.13 Tuan tu ky thuat vien hoan tat",
@@ -321,14 +323,29 @@ def landscape_sections():
             cur = [f]
     if cur:
         groups.append(cur)
+
+    def dau_nhom(f):
+        """Hình mở đầu mục mà trước nó chỉ có tên mục và một đoạn dẫn: kéo hai đoạn đó lên trang ngang,
+        nếu không trang dọc chỉ còn hai dòng (mục 1.2.3, 1.4)."""
+        if not any(k in text(f.getnext()) for k in KEO_LEN_TRANG_NGANG):
+            return f
+        doan_dan = f.getprevious()
+        ten_muc = doan_dan.getprevious()
+        assert style_of(doan_dan) == "Noidung" and style_of(ten_muc).startswith("Heading"), text(f.getnext())
+        return ten_muc
+
+    cap_truoc = None
     for i, g in enumerate(groups):
-        brk = docx.oxml.OxmlElement("w:p")
-        ppr = docx.oxml.OxmlElement("w:pPr")
-        brk.append(ppr)
-        # Mục "đánh số lại từ 1" của thân bài nằm ở sectPr cuối; khi thân bài bị chia thành
-        # nhiều mục, nó phải chuyển sang mục đầu tiên, nếu không số trang bắt đầu lại ở mục cuối.
-        ppr.append(sect("portrait", keep_num=(i == 0)))
-        g[0].addprevious(brk)
+        dau = dau_nhom(g[0])
+        cap_truoc_nhom, cap_truoc = cap_truoc, g[-1].getnext()
+        if dau.getprevious() is not cap_truoc_nhom:      # nối tiếp trang ngang trước thì không chen trang dọc rỗng
+            brk = docx.oxml.OxmlElement("w:p")
+            ppr = docx.oxml.OxmlElement("w:pPr")
+            brk.append(ppr)
+            # Mục "đánh số lại từ 1" của thân bài nằm ở sectPr cuối; khi thân bài bị chia thành
+            # nhiều mục, nó phải chuyển sang mục đầu tiên, nếu không số trang bắt đầu lại ở mục cuối.
+            ppr.append(sect("portrait", keep_num=(i == 0)))
+            dau.addprevious(brk)
         for f in g[1:]:
             docx.text.paragraph.Paragraph(f, doc._body).paragraph_format.page_break_before = True
         last_cap = g[-1].getnext()
@@ -367,7 +384,14 @@ REPL = [
 # Câu viết lại cho gọn (so khớp chữ đã qua các phép thay ở trên), rồi mới đổi tên bảng.
 from cau_viet_lai import CAU, TEN_MOI  # noqa: E402
 import bo_sung_tuan8  # noqa: E402
+import cau_truc_mau  # noqa: E402
 import gon_bao_cao  # noqa: E402
+import ra_van  # noqa: E402
+import bo_cuc  # noqa: E402
+import luoc_do_chu  # noqa: E402
+import bo_sung_bang  # noqa: E402
+import dong_bo_ten  # noqa: E402
+import van_tu_nhien  # noqa: E402
 import ten_moi_tuan8  # noqa: E402
 REPL = REPL + CAU + TEN_MOI
 REWRITE = {  # đoạn bắt đầu bằng ... -> nội dung mới
@@ -381,9 +405,9 @@ REWRITE = {  # đoạn bắt đầu bằng ... -> nội dung mới
         "kế dữ liệu dựa trên mô hình quan hệ của Codd [3] và lý thuyết chuẩn hoá trong giáo trình của Elmasri và "
         "Navathe [4]. Phần đặc tả yêu cầu theo hướng dẫn của Wiegers và Beatty [13]; các sơ đồ vẽ theo chuẩn UML [8].",
     "Hình 1.6 là sơ đồ use case tổng quát.":
-        "Hình 1.6 là sơ đồ use case tổng quát, chỉ gồm mục tiêu của người dùng. Cư dân, quản lý BQL và kỹ thuật viên đều "
-        "là người dùng nên cùng dùng UC01; quản trị viên có mọi quyền của quản lý. Mô hình AI và Dịch vụ email là tác nhân "
-        "phụ: AI phân loại khi cư dân báo sự cố (UC03); thư gửi khi mời cư dân (UC10), khi quên mật khẩu (UC01), khi giao "
+        "Hình 1.6 là sơ đồ use case tổng quát, chỉ gồm tác nhân chính và mục tiêu của họ. Cư dân, quản lý BQL và kỹ thuật "
+        "viên đều nối tới UC01; quản trị viên có mọi quyền của quản lý. Tác nhân phụ vẽ ở sơ đồ chi tiết: Mô hình AI phân "
+        "loại khi cư dân báo sự cố (UC03); Dịch vụ email gửi thư khi mời cư dân (UC10), khi quên mật khẩu (UC01), khi giao "
         "việc (UC03, UC11) và khi có kết quả (UC16). Phân loại, điều phối là bước bên trong UC03 nên nằm ở đặc tả. UC22 "
         "mở rộng UC03: mô tả mơ hồ thì cư dân trả lời câu hỏi làm rõ, yêu cầu được phân loại và điều phối lại. UC08, UC17 – "
         "UC21 thuộc phân hệ thu phí; hoá đơn tháng (UC18) còn do tác vụ nền tự lập.",
@@ -581,6 +605,25 @@ def main():
     if con:   # câu nguồn đã bị bước trước đổi mất: dừng, không lưu file thiếu câu sửa
         sys.exit(f"DỪNG: {len(con)} câu thay trong DAN_THAY không còn khớp: {[c[:70] for c in con]}")
     bo_sung_tuan8.them(body, set_text, new_p, new_table)
+    treo_mau = cau_truc_mau.sap_xep(body, set_text, new_p, new_table, new_figure, IMG)
+    if treo_mau:
+        sys.exit(f"DỪNG: tham chiếu treo sau khi sắp theo mẫu: {sorted(treo_mau)}")
+    print("lược đồ dạng chữ:", luoc_do_chu.them(body, new_p, sd.rd_cols), "quan hệ")
+    print("cột Loại của ràng buộc:", bo_sung_bang.them_cot_loai(body, set_text), "dòng")
+    bo_sung_bang.phien_ban_csdl(body, set_text)
+    sot_van = ra_van.ap(body, set_text)
+    if sot_van:   # câu nguồn đã đổi: dừng, không lưu file thiếu câu sửa
+        sys.exit(f"DỪNG: ra_van không gặp câu nguồn: {sot_van}")
+    sot_ten = dong_bo_ten.ap(body, set_text)   # tác nhân "Người dùng" thống nhất với lớp NguoiDung/CuTru
+    if sot_ten:
+        sys.exit(f"DỪNG: dong_bo_ten không gặp: {sot_ten}")
+    sot_tn = ra_van.ap(body, set_text, van_tu_nhien.SUA)   # câu văn tự nhiên, sau khi đã thống nhất tên
+    if sot_tn:
+        sys.exit(f"DỪNG: van_tu_nhien không gặp: {sot_tn}")
+    gon_bao_cao.sua_gach_dau_dong(body)      # gạch đầu dòng thêm sau lần sửa tab đầu (cau_truc_mau, bo_sung_tuan8)
+    print("kiểu phẳng, đoạn treo:", bo_cuc.sua_thut(doc))
+    if bo_cuc.con_chong(doc):
+        sys.exit(f"DỪNG: còn thụt treo chồng thụt dòng đầu: {bo_cuc.con_chong(doc)}")
     print(f"đánh số lại {doi} hình; tham chiếu hình treo: {treo or 'không'}")
     chuong1 = next(p for p in paras() if style_of(p) == "Heading11")
     for tbl in [t for t in chuong1.itersiblings(qn("w:tbl"))]:      # bỏ đoạn trống giữa bảng và đề mục (đề mục đã có khoảng cách)
@@ -593,6 +636,11 @@ def main():
         if nxt is not None and nxt.tag == qn("w:p") and style_of(nxt) == "Noidung" and text(nxt).strip():
             docx.text.paragraph.Paragraph(nxt, doc._body).paragraph_format.space_before = Pt(8)
     groups, nland = landscape_sections()
+    # 16/12: lượt cuối xếp tài liệu theo thứ tự từ điển (hướng dẫn của khoa), đánh lại mọi [n] kể cả phần phụ lục
+    print(f"tài liệu tham khảo (ABC): đánh số lại ở {gon_bao_cao.xep_tai_lieu(body, set_text, abc=True)} đoạn")
+    print("trang phụ bìa:", gon_bao_cao.them_phu_bia(body), "phần tử")
+    tep_pl, so_pl = cau_truc_mau.tach_phu_luc(doc, OUT, new_p)
+    print(f"phụ lục tách ra {tep_pl.name}: {so_pl} phụ lục")
     doc.save(str(OUT))
     if "BAOCAO_OUT" not in os.environ:   # mốc cho bản vừa ghi; cap_nhat_word.ps1 lưu lại sau khi Word cập nhật mục lục
         import kiem_loi_bao_cao as kl

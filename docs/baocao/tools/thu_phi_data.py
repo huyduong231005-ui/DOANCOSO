@@ -19,7 +19,7 @@ DD_THU_PHI = {
         ("DaThanhToan", "numeric(18,0)", "NOT NULL, CHECK ≥ 0", "Tổng thanh toán thành công trừ phần đã hoàn"),
         ("ConLai", "numeric(18,0)", "NOT NULL, CHECK 0 ≤ ConLai ≤ TongTien", "TongTien − DaThanhToan"),
         ("TrangThai", "integer", "NOT NULL", "0 Bản nháp, 1 Đã phát hành, 2 Trả một phần, 3 Đã thanh toán, 4 Quá hạn, "
-                                             "5 Đã huỷ, 6 Đã hoàn tiền"),
+                                             "5 Đã huỷ, 6 Đã hoàn tiền (không còn dùng)"),
         ("DonViTienTe", "varchar(8)", "NOT NULL", "VND"),
         ("GhiChu", "text", "NULL", "Ghi chú, lý do huỷ"),
     ],

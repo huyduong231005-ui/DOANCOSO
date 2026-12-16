@@ -93,7 +93,7 @@ YEU_CAU = [   # mã, bằng chứng, kết luận
     ["NFR-04", "Bảng 4.9, mục 4.8", "Đạt về thời gian AI; thời gian gửi kể cả thư mới đo một lần (12 giây)"],
     ["NFR-05", "Mục 3.1, 4.1", "Đạt"],
     ["NFR-06", "Mục 4.2, Bảng 4.5", "Đạt"],
-    ["NFR-07", "Giao diện tiếng Việt, lỗi hiện dưới từng ô", "Chưa đánh giá với người dùng (tuần 9)"],
+    ["NFR-07", "Giao diện tiếng Việt, lỗi hiện dưới từng ô", "Chưa đánh giá với người dùng"],
 ]
 
 
@@ -208,7 +208,6 @@ def them(body, set_text, new_p, new_table):
              "CSAT ≥ 4,0. Kết quả của thành phần AI trên bốn bộ thử ở Bảng 4.9.")
     thay("Chương này là sản phẩm tuần 4, gồm bộ mô hình", "Chương này là sản phẩm tuần 4, gồm bộ mô hình thiết kế", "Chương này trình bày bộ mô hình thiết kế")
     o("Thành phần kiến trúc", "Tầng nghiệp vụ", 2, "BR-SC-03 đến BR-SC-07, BR-SC-13;", "BR-SC-03 đến BR-SC-07, BR-SC-11 đến BR-SC-15;")
-    o("Kế hoạch thực hiện theo tuần", "8", 3, "Kế hoạch", "Đang thực hiện")
 
     rows, n_that, n_train, n_val, so = ket_qua_ai()
     nham = f"chỉ thêm {so['nham']} báo động giả" if so["nham"] else "không thêm báo động giả nào"
@@ -233,7 +232,7 @@ def them(body, set_text, new_p, new_table):
                  "thử và đúng trên dữ liệu thử của nhóm. Danh sách ca thử và kết quả kiểm thử tự động nằm trong "
                  "hồ sơ kiểm thử kèm theo."),
             new_p("ChuthichBang", "Bảng 4.10. Đối chiếu yêu cầu với kết quả kiểm thử"),
-            new_table(["Mã", "Bằng chứng", "Kết luận"], YEU_CAU, [1.3, 5.2, 3.5]),
+            new_table(["Mã", "Bằng chứng", "Kết luận"], YEU_CAU, [1.1, 6.0, 2.9]),
             doan("Với các KPI sự cố, số trên báo cáo mới phản ánh dữ liệu thử (3 yêu cầu trong tháng 11) nên chưa đủ để kết luận "
                  "mục tiêu ở mục 1.6; nhóm chỉ khẳng định cách tính đúng vì khớp với SQL (Bảng 4.7)."))
     set_text(cu, "4.10. Kết quả tuần 5–7 và việc tiếp theo")

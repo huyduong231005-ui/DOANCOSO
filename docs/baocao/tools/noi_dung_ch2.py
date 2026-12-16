@@ -303,7 +303,7 @@ def rbtv_blocks():
       [1.0, 3.6, 1.1, 1.1, 4.4])
     B.append(("h3", "2.5.3. Trigger và hàm"))
     p("Ba trigger và một hàm ở Bảng 2.6 chỉ kiểm tra rồi chấp nhận hoặc từ chối lệnh ghi, không tự ghi thêm dữ liệu; "
-      "mỗi cái đã được thử bằng lệnh vi phạm cố ý. Ngoài ra, một khung nhìn tính lại tiền phí và số đã thu của từng hoá "
+      "mỗi cái đã được thử bằng lệnh vi phạm cố ý. Một khung nhìn còn tính lại tiền phí và số đã thu của từng hoá "
       "đơn từ các dòng chi tiết và các lần thanh toán để phát hiện chênh lệch (ngày 25/11/2026: không hoá đơn nào lệch).")
     T("Bảng 2.6. Trigger và hàm ở tầng cơ sở dữ liệu",
       ["Mã", "Chạy khi", "Kiểm tra", "Khi vi phạm", "Ràng buộc"], [

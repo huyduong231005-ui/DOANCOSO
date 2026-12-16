@@ -19,7 +19,7 @@ MUC_4_6 = (
     "tính lại từng con số bằng truy vấn riêng trên cơ sở dữ liệu và đều khớp với báo cáo.")
 # Chỗ còn nhắc tới phần đã bỏ: (đoạn hoặc ô chứa, chữ cũ, chữ mới)
 # Đoạn chỉ nhắc tới phần đã bỏ thì xoá hẳn (ô Ngoại lệ của UC16 là nhiều đoạn).
-XOA_DOAN = ("Hai người cùng sửa một yêu cầu: người lưu sau được yêu cầu tải lại (mục 4.5.4).",)
+XOA_DOAN = ()   # câu "Hai người cùng sửa…" đã bỏ khỏi đặc tả UC16 nguồn (gon_bao_cao, 08/12)
 SUA = [("2.4, 2.5, 4.5.4", "2.4, 2.5"),
        ("nhóm chỉ khẳng định cách tính đúng vì khớp với SQL (Bảng 4.7).", "nhóm chỉ khẳng định cách tính đúng vì khớp với truy vấn trên cơ sở dữ liệu (mục 4.6)."),
        ("Bảng 4.7: KPI sự cố khớp SQL", "Mục 4.6: KPI sự cố khớp truy vấn trên cơ sở dữ liệu"),

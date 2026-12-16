@@ -14,15 +14,17 @@ OUT = Path(__file__).resolve().parent.parent / "images_v2"
 QUAN_LY = ("quanly@luxehaven.vn", "Quanly@123")
 CU_DAN = ("renter@luxehaven.vn", "Renter@123")
 
-# (số hình, tên file, tài khoản, đường dẫn, cách chụp: "trang" | "khung" | selector chứa chữ)
+# (số hình, tên file, tài khoản, đường dẫn, cách chụp: "trang" | "khung" | selector chứa chữ, chữ phải có trên trang
+#  để chắc đúng bản ghi mà chú thích hình nêu, [chiều rộng khung])
 HINH = [
-    ("4.1", "Trang chi tiet can ho", QUAN_LY, "/Admin/Apartments/Details/93", "trang", 1700),  # bảng hoá đơn đủ cột
-    ("4.2", "Hoa don qua han co phi tre", QUAN_LY, "/Admin/Invoices/Details/211", "trang"),
-    ("4.3", "Cu dan theo doi yeu cau", CU_DAN, "/Tenant/Maintenance/Details/6", "trang"),
-    ("4.4", "Lich su xu ly ngoai le", QUAN_LY, "/Admin/Maintenance/Details/7", "Lịch sử xử lý"),
-    ("4.5", "Bang dieu khien", QUAN_LY, "/Admin/Dashboard", "khung"),
-    ("4.6", "Cong no phan tuoi", QUAN_LY, "/Admin/Reports/Arrears", "khung"),
-    ("4.7", "Bao cao KPI su co", QUAN_LY, "/Admin/Reports/Maintenance?from=2026-11-01&to=2026-11-25", "trang", 1900),
+    ("4.1", "Trang chi tiet can ho", QUAN_LY, "/Admin/Apartments/Details/93", "trang", "A-12.05", 1700),  # bảng hoá đơn đủ cột
+    ("4.2", "Hoa don qua han co phi tre", QUAN_LY, "/Admin/Invoices/Details/211", "trang", "B-16.02"),
+    ("4.3", "Cu dan theo doi yeu cau", CU_DAN, "/Tenant/Maintenance/Details/6", "trang", "YC-202611-0001"),
+    ("4.4", "Lich su xu ly ngoai le", QUAN_LY, "/Admin/Maintenance/Details/7", "Lịch sử xử lý", "YC-202611-0002"),
+    ("4.5", "Bang dieu khien", QUAN_LY, "/Admin/Dashboard", "khung", "Bảng điều khiển"),
+    ("4.6", "Cong no phan tuoi", QUAN_LY, "/Admin/Reports/Arrears", "khung", "Công nợ phân tuổi"),
+    ("4.7", "Bao cao KPI su co", QUAN_LY, "/Admin/Reports/Maintenance?from=2026-11-01&to=2026-11-25", "trang",
+     "Báo cáo sự cố", 1900),
 ]
 
 AN_TEN = """() => {
@@ -51,13 +53,16 @@ def main(chon):
     with sync_playwright() as p:
         browser = p.chromium.launch(channel="chromium", args=["--lang=vi-VN"])   # ô ngày hiện dd/mm/yyyy
         ctx = {}
-        for so, ten, tk, url, cach, *rong in HINH:
+        for so, ten, tk, url, cach, phai_co, *rong in HINH:
             rong = rong[0] if rong else 1440   # bảng hai cột của báo cáo KPI cần khung rộng hơn
             if chon and so not in chon:
                 continue
             if (tk, rong) not in ctx:
                 c = browser.new_context(viewport={"width": rong, "height": 900}, device_scale_factor=2,
                                         locale="vi-VN", timezone_id="Asia/Ho_Chi_Minh")
+                # Ảnh in trên giấy trắng: luôn chụp giao diện sáng, thanh bên mở, mật độ bảng mặc định.
+                c.add_init_script("localStorage.setItem('theme','light');localStorage.setItem('sidebar','expanded');"
+                                  "localStorage.removeItem('density');")
                 pg = c.new_page()
                 dang_nhap(pg, tk)
                 ctx[(tk, rong)] = pg
@@ -66,11 +71,13 @@ def main(chon):
             page.wait_for_load_state("networkidle")
             if page.url.rstrip("/").endswith(("Login", "AccessDenied")) or "403" in page.title():
                 raise SystemExit(f"{so}: không vào được {url} ({page.url})")
+            if phai_co not in page.inner_text("main"):
+                raise SystemExit(f"{so}: trang {url} không có '{phai_co}' như chú thích hình")
             page.evaluate(AN_TEN)
             page.wait_for_timeout(600)            # biểu đồ vẽ xong
             f = OUT / f"Hinh {so} {ten}.png"
             # Chỉ chụp vùng nội dung (thanh trên + trang), bỏ thanh bên trái và ngăn kéo ẩn.
-            main = page.locator(".admin-main").first
+            main = page.locator(".app-main").first
             if cach == "trang":
                 main.screenshot(path=str(f))
             elif cach == "khung":

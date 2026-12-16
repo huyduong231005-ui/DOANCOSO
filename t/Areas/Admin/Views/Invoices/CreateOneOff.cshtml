@@ -1,14 +1,17 @@
 @model t.Areas.Admin.Models.OneOffInvoiceVm
 @{
-    ViewData["Title"] = "Tạo hoá đơn bổ sung";
+    ViewData["Title"] = "Tạo hoá đơn phát sinh";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
 
 <section class="page-header">
-    <div><h1>Tạo hoá đơn bổ sung</h1><p class="subtitle">Phí dọn nhà, sửa chữa, đền bù, v.v.</p></div>
-    <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
+    <div>
+        <h1>Tạo hoá đơn phát sinh</h1>
+        <p class="subtitle">Khoản thu ngoài phí tháng: sửa chữa theo yêu cầu, dọn nhà, thẻ xe mới… Hoá đơn được phát hành ngay khi tạo.</p>
+    </div>
 </section>
 
-<form asp-action="CreateOneOff" method="post">
+<form asp-action="CreateOneOff" method="post" class="form-page">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="All" class="alert alert-danger"></div>
 
@@ -16,116 +19,70 @@
         <div class="card-header"><h2>Thông tin chung</h2></div>
         <div class="card-body">
             <div class="form-grid">
-                <div class="form-field span-6">
+                <div class="form-field span-8">
                     <label asp-for="ApartmentId">Căn hộ</label>
                     <select asp-for="ApartmentId">
-                        <option value="0">— Chọn căn —</option>
+                        <option value="0">Chọn căn…</option>
                         @foreach (var a in Model.Apartments) { <option value="@a.Id">@a.Label</option> }
                     </select>
+                    <span class="err" asp-validation-for="ApartmentId"></span>
                 </div>
                 <div class="form-field span-4">
-                    <label asp-for="DueDate">Ngày đến hạn</label>
+                    <label asp-for="DueDate">Hạn thanh toán</label>
                     <input asp-for="DueDate" type="date" />
-                </div>
-                <div class="form-field span-2">
-                    <label asp-for="Title">Tiêu đề (log)</label>
-                    <input asp-for="Title" placeholder="Phí dọn nhà..." />
+                    <span class="err" asp-validation-for="DueDate"></span>
                 </div>
                 <div class="form-field span-12">
-                    <label asp-for="Note">Ghi chú</label>
+                    <label asp-for="Title">Tiêu đề <span class="opt">(ghi vào nhật ký)</span></label>
+                    <input asp-for="Title" placeholder="Phí dọn nhà, thay khoá cửa…" />
+                    <span class="err" asp-validation-for="Title"></span>
+                </div>
+                <div class="form-field span-12">
+                    <label asp-for="Note">Ghi chú <span class="opt">(không bắt buộc)</span></label>
                     <textarea asp-for="Note" rows="2"></textarea>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="card mt-3">
-        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
-            <h2>Dòng hoá đơn</h2>
-            <button type="button" class="btn btn-ghost btn-sm" id="addLineBtn"><span class="material-symbols-outlined">add</span>Thêm dòng</button>
+    <div class="card">
+        <div class="card-header">
+            <h2>Các khoản</h2>
+            <button type="button" class="btn btn-outline btn-sm" id="addLineBtn"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm dòng</button>
         </div>
         <div class="table-wrap">
-            <table class="data-table" id="linesTable">
+            <table class="data-table line-table" data-lines-table>
                 <thead>
-                    <tr><th>Loại dịch vụ</th><th class="num" style="width:100px;">Số lượng</th><th class="num" style="width:160px;">Đơn giá</th><th class="num" style="width:160px;">Thành tiền</th><th style="width:40px;"></th></tr>
+                    <tr><th>Loại dịch vụ</th><th class="num col-sm">Số lượng</th><th class="num col-md">Đơn giá (đ)</th><th class="num col-md">Thành tiền (đ)</th><th class="col-xs"><span class="sr-only">Xoá dòng</span></th></tr>
                 </thead>
                 <tbody>
                     @for (var i = 0; i < Model.Lines.Count; i++)
                     {
                         <tr class="line-row">
-                            <td><select name="Lines[@i].UtilityTypeId" class="svc"><option value="0">— Chọn dịch vụ —</option>@foreach (var t in Model.Services) { <option value="@t.Id" data-rate="@t.DefaultRate" selected="@(t.Id == Model.Lines[i].UtilityTypeId)">@t.Name (@t.Unit)</option> }</select></td>
-                            <td><input name="Lines[@i].Quantity" value="@Model.Lines[i].Quantity.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="0.01" class="qty num" /></td>
-                            <td><input name="Lines[@i].UnitPrice" value="@Model.Lines[i].UnitPrice.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="1000" class="price num" /></td>
+                            <td><select name="Lines[@i].UtilityTypeId" class="svc" aria-label="Loại dịch vụ"><option value="0">Chọn dịch vụ…</option>@foreach (var t in Model.Services) { <option value="@t.Id" data-rate="@t.DefaultRate.ToString(inv)" selected="@(t.Id == Model.Lines[i].UtilityTypeId)">@t.Name (@t.Unit)</option> }</select></td>
+                            <td class="num"><input name="Lines[@i].Quantity" value="@Model.Lines[i].Quantity.ToString("0.##", inv)" type="number" step="0.01" min="0" class="qty" aria-label="Số lượng" /></td>
+                            <td class="num"><input name="Lines[@i].UnitPrice" value="@Model.Lines[i].UnitPrice.ToString("0", inv)" type="number" step="1" min="0" class="price" aria-label="Đơn giá" /></td>
                             <td class="num lineTotal">0</td>
-                            <td><button type="button" class="btn btn-ghost btn-sm rm"><span class="material-symbols-outlined">delete</span></button></td>
+                            <td><button type="button" class="btn btn-ghost btn-sm btn-icon-only rm" aria-label="Xoá dòng" title="Xoá dòng"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button></td>
                         </tr>
                     }
                 </tbody>
-                <tfoot>
-                    <tr><td colspan="3" class="num"><strong>Tổng cộng</strong></td><td class="num"><strong id="grandTotal">0</strong></td><td></td></tr>
-                </tfoot>
             </table>
         </div>
+        <p class="text-muted text-sm m-0 card-body" data-lines-empty hidden>Chưa có dòng nào. Bấm “Thêm dòng” để thêm khoản thu.</p>
+        <dl class="totals">
+            <dt class="strong">Tổng cộng (đ)</dt><dd class="strong" data-lines-total>0</dd>
+        </dl>
     </div>
 
-    <div class="hstack mt-3" style="justify-content:flex-end;">
+    <div class="form-actions">
         <a class="btn btn-ghost" asp-action="Index">Huỷ</a>
-        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined">receipt_long</span>Tạo hoá đơn</button>
+        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Tạo và phát hành</button>
     </div>
 </form>
 
-<template id="svcTpl"><select class="svc"><option value="0">— Chọn dịch vụ —</option>@foreach (var t in Model.Services) { <option value="@t.Id" data-rate="@t.DefaultRate">@t.Name (@t.Unit)</option> }</select></template>
+<template id="svcTpl"><select class="svc" aria-label="Loại dịch vụ"><option value="0">Chọn dịch vụ…</option>@foreach (var t in Model.Services) { <option value="@t.Id" data-rate="@t.DefaultRate.ToString(inv)">@t.Name (@t.Unit)</option> }</select></template>
 
 @section Scripts {
-    <script>
-        (function () {
-            const tbody = document.querySelector('#linesTable tbody');
-            function recompute() {
-                let total = 0;
-                tbody.querySelectorAll('.line-row').forEach(row => {
-                    const q = parseFloat(row.querySelector('.qty').value) || 0;
-                    const p = parseFloat(row.querySelector('.price').value) || 0;
-                    const lt = Math.round(q * p);
-                    row.querySelector('.lineTotal').textContent = lt.toLocaleString('vi-VN');
-                    total += lt;
-                });
-                document.getElementById('grandTotal').textContent = total.toLocaleString('vi-VN');
-            }
-            function bindRow(row) {
-                row.querySelectorAll('input').forEach(i => i.addEventListener('input', recompute));
-                // Chọn loại dịch vụ thì điền sẵn đơn giá của bảng giá (vẫn sửa được).
-                row.querySelector('.svc').addEventListener('change', e => {
-                    const rate = e.target.selectedOptions[0]?.dataset.rate;
-                    if (rate) row.querySelector('.price').value = Math.round(parseFloat(rate));
-                    recompute();
-                });
-                row.querySelector('.rm').addEventListener('click', () => { row.remove(); reindex(); recompute(); });
-            }
-            function reindex() {
-                tbody.querySelectorAll('.line-row').forEach((row, idx) => {
-                    row.querySelectorAll('input,select').forEach(inp => {
-                        inp.name = inp.name.replace(/Lines\[\d+\]/, `Lines[${idx}]`);
-                    });
-                });
-            }
-            tbody.querySelectorAll('.line-row').forEach(bindRow);
-            document.getElementById('addLineBtn').addEventListener('click', () => {
-                const idx = tbody.querySelectorAll('.line-row').length;
-                const tr = document.createElement('tr');
-                tr.className = 'line-row';
-                tr.innerHTML = `
-                    <td class="svc-cell"></td>
-                    <td><input name="Lines[${idx}].Quantity" type="number" step="0.01" class="qty num" value="1" /></td>
-                    <td><input name="Lines[${idx}].UnitPrice" type="number" step="1000" class="price num" value="0" /></td>
-                    <td class="num lineTotal">0</td>
-                    <td><button type="button" class="btn btn-ghost btn-sm rm"><span class="material-symbols-outlined">delete</span></button></td>`;
-                const sel = document.getElementById('svcTpl').content.firstElementChild.cloneNode(true);
-                sel.name = `Lines[${idx}].UtilityTypeId`;
-                tr.querySelector('.svc-cell').appendChild(sel);
-                tbody.appendChild(tr);
-                bindRow(tr);
-            });
-            recompute();
-        })();
-    </script>
+    <script src="~/js/invoice-lines.js" asp-append-version="true"></script>
 }

@@ -9,7 +9,7 @@
 
 <form asp-action="Index" method="post">
     @Html.AntiForgeryToken()
-    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.IsValid ? "none" : "flex");"></div>
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
         <div class="card-header"><h2>Thông tin cá nhân</h2></div>
@@ -22,9 +22,9 @@
                 </div>
                 <div class="form-field span-6">
                     <label asp-for="Email">Email</label>
-                    <input asp-for="Email" readonly style="background:var(--admin-soft);" />
+                    <input asp-for="Email" readonly aria-describedby="email-hint" />
                     <span class="err" asp-validation-for="Email"></span>
-                    <span class="hint">Liên hệ ban quản lý nếu cần đổi email</span>
+                    <span class="hint" id="email-hint">Liên hệ ban quản lý nếu cần đổi email</span>
                 </div>
                 <div class="form-field span-6">
                     <label asp-for="Phone">Số điện thoại</label>
@@ -35,7 +35,7 @@
         </div>
     </div>
 
-    <div class="hstack mt-3" style="justify-content:flex-end;">
+    <div class="form-actions">
         <button type="submit" class="btn btn-primary">Lưu</button>
     </div>
 </form>

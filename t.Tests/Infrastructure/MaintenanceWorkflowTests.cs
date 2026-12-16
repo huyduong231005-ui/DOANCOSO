@@ -111,8 +111,8 @@ public class MaintenanceWorkflowTests
     [Fact]
     public void PhotosFrom_SplitsCommaListIntoRows()
     {
-        var photos = MaintenanceWorkflow.PhotosFrom(" /a.jpg, /b.jpg ,,/a.jpg", MaintenancePhotoStage.Report, "u").ToList();
-        Assert.Equal(new[] { "/a.jpg", "/b.jpg" }, photos.Select(p => p.Url));
+        var photos = MaintenanceWorkflow.PhotosFrom(" /uploads/a.jpg, /uploads/b.jpg ,,/uploads/a.jpg", MaintenancePhotoStage.Report, "u").ToList();
+        Assert.Equal(new[] { "/uploads/a.jpg", "/uploads/b.jpg" }, photos.Select(p => p.Url));
         Assert.All(photos, p => Assert.Equal(MaintenancePhotoStage.Report, p.Stage));
     }
 }

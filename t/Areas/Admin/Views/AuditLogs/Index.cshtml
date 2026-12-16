@@ -25,30 +25,28 @@
     <div><h1>Nhật ký hệ thống</h1><p class="subtitle">@pager.TotalCount sự kiện</p></div>
 </section>
 
+<div class="card">
 <form method="get" class="filter-bar">
-    <select name="entity">
-        <option value="">— Đối tượng —</option>
+    <select name="entity" aria-label="Đối tượng">
+        <option value="">Đối tượng</option>
         @foreach (var e in entities) { <option value="@e" selected="@(entity == e)">@t.Infrastructure.Localization.VietnameseLabels.EntityVi(e)</option> }
     </select>
-    <select name="action">
-        <option value="">— Hành động —</option>
+    <select name="action" aria-label="Hành động">
+        <option value="">Hành động</option>
         @foreach (var a in Enum.GetValues<AuditAction>()) { <option value="@((int)a)" selected="@(action == a)">@a.Vi()</option> }
     </select>
-    <input type="text" name="user" value="@user" placeholder="Tên tài khoản chứa..." />
-    <input type="date" name="from" value="@(from?.ToString("yyyy-MM-dd"))" />
-    <input type="date" name="to" value="@(to?.ToString("yyyy-MM-dd"))" />
-    <button type="submit" class="btn btn-primary">Lọc</button>
-    <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
+    <input type="search" name="user" value="@user" placeholder="Tên tài khoản…" aria-label="Tài khoản" />
+    <input type="date" name="from" value="@(from?.ToString("yyyy-MM-dd"))" aria-label="Từ ngày" />
+    <input type="date" name="to" value="@(to?.ToString("yyyy-MM-dd"))" aria-label="Đến ngày" />
+    <button type="submit" class="btn btn-outline">Lọc</button>
 </form>
-
-<div class="card">
     <div class="table-wrap">
         <table class="data-table">
             <thead><tr><th>Lúc</th><th>Hành động</th><th>Đối tượng</th><th>Khoá</th><th>Người dùng</th><th>IP</th><th></th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="7"><div class="empty-state"><span class="material-symbols-outlined">history</span><h3>Không có log</h3></div></td></tr>
+                <tr><td colspan="7"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">history</span><h3>Không có sự kiện nào khớp</h3><p>Nhật ký ghi lại mọi thao tác thêm, sửa, xoá và đăng nhập. Thử nới khoảng ngày hoặc bỏ bớt điều kiện lọc.</p></div></td></tr>
             }
             else
             {
@@ -61,7 +59,7 @@
                         <td>@(l.EntityKey ?? "—")</td>
                         <td>@(l.UserName ?? "—")</td>
                         <td class="text-muted">@(l.IpAddress ?? "—")</td>
-                        <td class="actions-cell"><a class="btn btn-ghost btn-sm" asp-action="Details" asp-route-id="@l.Id"><span class="material-symbols-outlined">visibility</span></a></td>
+                        <td class="actions-cell"><a class="btn btn-ghost btn-sm btn-icon-only" asp-action="Details" asp-route-id="@l.Id" title="Xem chi tiết" aria-label="Xem chi tiết sự kiện #@l.Id"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></a></td>
                     </tr>
                 }
             }

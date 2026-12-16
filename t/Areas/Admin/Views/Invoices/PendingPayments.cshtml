@@ -3,7 +3,7 @@
 @{
     ViewData["Title"] = "Thanh toán chờ duyệt";
     string Money(decimal v) => v.ToString("N0");
-    // Group by invoice so multiple pending submissions on the same invoice stick together.
+    // Gộp theo hoá đơn để các lần gửi cùng một hoá đơn nằm cạnh nhau, tránh duyệt trùng.
     var groups = Model
         .GroupBy(p => new { p.InvoiceNumber, p.UnitCode })
         .OrderByDescending(g => g.Count())
@@ -12,35 +12,42 @@
 }
 
 <section class="page-header">
-    <div><h1>Hoá đơn &amp; công nợ</h1><p class="subtitle">@Model.Count thanh toán chờ duyệt · @groups.Count hoá đơn</p></div>
+    <div>
+        <h1>Hoá đơn &amp; công nợ</h1>
+        <p class="subtitle">@Model.Count thanh toán chờ duyệt trên @groups.Count hoá đơn. Đối chiếu mã giao dịch với sao kê ngân hàng trước khi duyệt.</p>
+    </div>
 </section>
 
 @{ ViewBag.PendingPaymentsCount = Model.Count; }
 <partial name="_BillingTabs" />
 
 <div class="card">
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Mã thanh toán</th>
-                    <th>Hoá đơn</th>
-                    <th>Căn</th>
-                    <th class="num">Số tiền</th>
-                    <th>Phương thức</th>
-                    <th>Mã giao dịch</th>
-                    <th>Gửi lúc</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-            @if (!Model.Any())
-            {
-                <tr><td colspan="8"><div class="empty-state"><span class="material-symbols-outlined">inbox</span><h3>Không có thanh toán nào đang chờ</h3></div></td></tr>
-            }
-            else
-            {
-                foreach (var g in groups)
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <span class="material-symbols-outlined" aria-hidden="true">inbox</span>
+            <h3>Không có thanh toán nào đang chờ</h3>
+            <p>Khi cư dân gửi xác nhận chuyển khoản trên cổng cư dân, thanh toán sẽ hiện ở đây để duyệt hoặc từ chối.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Mã thanh toán</th>
+                        <th>Hoá đơn</th>
+                        <th>Căn</th>
+                        <th class="num">Số tiền (đ)</th>
+                        <th>Phương thức</th>
+                        <th>Mã giao dịch</th>
+                        <th>Gửi lúc</th>
+                        <th class="num"><span class="sr-only">Thao tác</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var g in groups)
                 {
                     var items = g.OrderBy(x => x.PaidAt).ToList();
                     var isMulti = items.Count > 1;
@@ -52,38 +59,43 @@
                         <tr>
                             <td class="row-title">@p.PaymentNumber</td>
                             <td>
-                                <a asp-action="Details" asp-route-id="@p.Id">@p.InvoiceNumber</a>
+                                <a class="link" asp-action="Details" asp-route-id="@p.Id">@p.InvoiceNumber</a>
                                 @if (isMulti)
                                 {
-                                    <span class="pill pill-warning" style="margin-left:.4rem;" title="Có @items.Count lần gửi cùng hoá đơn — tổng @Money(groupTotal). Tránh duyệt trùng.">@idx/@items.Count</span>
+                                    <span class="pill pill-warning" title="Có @items.Count lần gửi cùng hoá đơn, tổng @Money(groupTotal) đ. Tránh duyệt trùng.">Lần @idx/@items.Count</span>
                                 }
                             </td>
                             <td>@p.UnitCode</td>
                             <td class="num"><strong>@Money(p.Amount)</strong></td>
                             <td>@p.Method.Vi()</td>
                             <td>@(p.TransactionRef ?? "—")</td>
-                            <td>@(p.PaidAt is { } paid ? t.Infrastructure.Time.VnTime.FromUtc(paid).ToString("HH:mm dd/MM") : "—")</td>
+                            <td class="no-wrap">@(p.PaidAt is { } paid ? t.Infrastructure.Time.VnTime.FromUtc(paid).ToString("HH:mm dd/MM") : "—")</td>
                             <td class="actions-cell">
-                                <form asp-action="ApprovePayment" method="post" style="display:inline;" onsubmit="@(isMulti ? "return confirm('Hoá đơn này có nhiều xác nhận chờ duyệt — duyệt riêng cái này?');" : null)">
+                                <div class="hstack gap-1">
+                                    <form asp-action="ApprovePayment" method="post" class="d-inline"
+                                          data-confirm="@(isMulti ? $"Hoá đơn {p.InvoiceNumber} có {items.Count} lần gửi chờ duyệt (tổng {Money(groupTotal)} đ). Chỉ duyệt lần {idx} ({Money(p.Amount)} đ)?" : null)"
+                                          data-confirm-title="Duyệt riêng lần này" data-confirm-ok="Duyệt @Money(p.Amount) đ" data-confirm-tone="info">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="paymentId" value="@p.Id" />
+                                        <button class="btn btn-outline btn-sm"><span class="material-symbols-outlined" aria-hidden="true">check</span>Duyệt</button>
+                                    </form>
+                                    <button type="button" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="rej_@p.Id"
+                                            data-toggle-target="rej_@p.Id">
+                                        Từ chối
+                                    </button>
+                                </div>
+                                <form asp-action="RejectPayment" method="post" id="rej_@p.Id" class="inline-reject" hidden>
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="paymentId" value="@p.Id" />
-                                    <button class="btn btn-success btn-sm"><span class="material-symbols-outlined">check</span>Duyệt</button>
-                                </form>
-                                <button type="button" class="btn btn-danger btn-sm" onclick="document.getElementById('rej_@p.Id').style.display='inline-flex';">
-                                    <span class="material-symbols-outlined">close</span>Từ chối
-                                </button>
-                                <form asp-action="RejectPayment" method="post" id="rej_@p.Id" style="display:none;gap:.3rem;align-items:center;">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="paymentId" value="@p.Id" />
-                                    <input type="text" name="reason" placeholder="Lý do" style="padding:.3rem;" />
-                                    <button class="btn btn-danger btn-sm">OK</button>
+                                    <input type="text" name="reason" maxlength="500" placeholder="Lý do từ chối (cư dân sẽ thấy)" aria-label="Lý do từ chối" />
+                                    <button class="btn btn-danger btn-sm">Từ chối thanh toán</button>
                                 </form>
                             </td>
                         </tr>
                     }
                 }
-            }
-            </tbody>
-        </table>
-    </div>
+                </tbody>
+            </table>
+        </div>
+    }
 </div>

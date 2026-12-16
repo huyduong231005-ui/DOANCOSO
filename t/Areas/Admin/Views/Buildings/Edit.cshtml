@@ -9,10 +9,10 @@
     <div class="actions"><a class="btn btn-ghost" href="@(Model.Id == 0 ? Url.Action("Index", "Projects") : Url.Action("Details", new { id = Model.Id }))">Quay lại</a></div>
 </section>
 
-<form asp-action="Edit" method="post">
+<form asp-action="Edit" method="post" class="form-page">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
-    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.IsValid ? "none" : "flex");"></div>
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
         <div class="card-header"><h2>Thông tin toà nhà</h2></div>
@@ -37,7 +37,7 @@
                 <div class="form-field span-4">
                     <label asp-for="ProjectId">Thuộc khu</label>
                     <select asp-for="ProjectId">
-                        <option value="">— Chọn khu —</option>
+                        <option value="">Chọn khu…</option>
                         @foreach (var p in Model.Projects) { <option value="@p.Id">@p.Name</option> }
                     </select>
                     <span class="err" asp-validation-for="ProjectId"></span>
@@ -57,7 +57,7 @@
     <div class="card">
         <div class="card-header"><h2>Thu phí dịch vụ</h2></div>
         <div class="card-body">
-            <p class="text-muted" style="font-size:13px;margin-top:0;">
+            <p class="text-muted text-sm mt-0">
                 Hằng tháng vào ngày chốt kỳ, hệ thống tự phát hành hoá đơn cho các căn đã bàn giao:
                 phí quản lý = diện tích × đơn giá, cộng điện nước theo chỉ số và các dịch vụ căn đăng ký (gửi xe…).
                 Đơn giá lấy từ bảng giá ở mục Điện / Nước → Loại dịch vụ.
@@ -77,8 +77,8 @@
                 </div>
                 <div class="form-field span-4">
                     <label asp-for="DefaultLateFeePercent">Phí trễ (%)</label>
-                    <input asp-for="DefaultLateFeePercent" type="number" min="0" max="100" />
-                    <span class="hint">Tính trên số tiền còn nợ</span>
+                    <input asp-for="DefaultLateFeePercent" type="number" min="0" max="8" />
+                    <span class="hint">Tính một lần trên số tiền còn nợ, tối đa 8%</span>
                     <span class="err" asp-validation-for="DefaultLateFeePercent"></span>
                 </div>
             </div>
@@ -90,7 +90,7 @@
         <div class="card">
             <div class="card-header"><h2>Tạo sẵn căn hộ</h2></div>
             <div class="card-body">
-                <p class="text-muted" style="font-size:13px;margin-top:0;">
+                <p class="text-muted text-sm mt-0">
                     Sinh sẵn căn cho mọi tầng với mã dạng <b>{Mã toà}-{Tầng}.{Số căn}</b> (vd A-12.05), trạng thái "Chưa bàn giao".
                     Để 0 nếu muốn tự thêm từng căn.
                 </p>
@@ -104,7 +104,6 @@
                         <label asp-for="DefaultUnitArea">Diện tích mặc định (m²)</label>
                         <input asp-for="DefaultUnitArea" type="number" min="0" step="0.1" />
                         <span class="err" asp-validation-for="DefaultUnitArea"></span>
-                        <span class="hint">Sửa từng căn sau khi tạo</span>
                     </div>
                 </div>
             </div>
@@ -115,15 +114,16 @@
         <input type="hidden" asp-for="UnitsPerFloor" value="0" />
     }
 
-    <div class="hstack mt-3" style="justify-content:space-between;">
+    <div class="form-actions between">
         <span>
             @if (Model.Id > 0)
             {
-                <button type="submit" form="delete-building" class="btn btn-ghost"><span class="material-symbols-outlined">delete</span>Xoá toà</button>
+                <button type="submit" form="delete-building" class="btn btn-ghost text-attn"><span class="material-symbols-outlined" aria-hidden="true">delete</span>Xoá toà</button>
             }
         </span>
         <span class="hstack">
-        <button type="submit" class="btn btn-primary">Lưu</button>
+            <a class="btn btn-ghost" href="@(Model.Id == 0 ? Url.Action("Index", "Projects") : Url.Action("Details", new { id = Model.Id }))">Huỷ</a>
+            <button type="submit" class="btn btn-primary">@(Model.Id == 0 ? "Thêm toà" : "Lưu thay đổi")</button>
         </span>
     </div>
 </form>
@@ -131,7 +131,7 @@
 @if (Model.Id > 0)
 {
     <form id="delete-building" asp-action="Delete" asp-route-id="@Model.Id" method="post"
-          data-confirm="Chỉ xoá được toà không còn căn hộ. Tiếp tục?" data-confirm-title="Xoá toà" data-confirm-ok="Xoá" data-confirm-tone="danger">
+          data-confirm="Chỉ xoá được toà không còn căn hộ. Thao tác này không hoàn tác được." data-confirm-title="Xoá toà @Model.Code" data-confirm-ok="Xoá toà" data-confirm-tone="danger">
         @Html.AntiForgeryToken()
     </form>
 }

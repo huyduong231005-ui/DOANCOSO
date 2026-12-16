@@ -46,33 +46,36 @@
     <div>
         <h1>@Model.RequestNumber</h1>
         <p class="subtitle">@Model.Title · @Model.PlaceLabel@(building != null ? " · " + building.Name : "")</p>
+        <div class="hstack wrap mt-2">
+            <span class="@StatusPill(Model.Status)">@Model.Status.Vi()</span>
+            <span class="@PrioPill(Model.Priority)">@Model.Priority.Vi()</span>
+            @if (overdue) { <span class="pill pill-danger">Quá hạn</span> }
+        </div>
     </div>
     <div class="actions">
-        <span class="@PrioPill(Model.Priority)">@Model.Priority.Vi()</span>
-        <span class="@StatusPill(Model.Status)">@Model.Status.Vi()</span>
-        @if (overdue) { <span class="pill pill-danger">Quá hạn</span> }
+        <a class="btn btn-ghost" asp-action="Index"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Danh sách</a>
     </div>
 </section>
 
 @if (next.Any(s => s != MaintenanceStatus.Resolved))
 {
     <div class="card">
-        <div class="card-body hstack" style="flex-wrap:wrap;gap:.5rem;">
+        <div class="card-body hstack wrap">
             @foreach (var to in next.Where(s => s != MaintenanceStatus.Resolved))
             {
                 var a = Action(to);
                 if (a == null) { continue; }
-                <form asp-action="ChangeStatus" method="post" class="hstack" style="gap:.35rem;margin:0;"
+                <form asp-action="ChangeStatus" method="post" class="hstack gap-1 m-0"
                       data-confirm="@(to is MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled ? $"{a.Value.Label} yêu cầu {Model.RequestNumber}?" : null)">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@Model.Id" />
                     <input type="hidden" name="status" value="@((int)to)" />
                     @if (a.Value.NeedsNote)
                     {
-                        <input name="note" required placeholder="Lý do @a.Value.Label.ToLowerInvariant()…" style="padding:.45rem .6rem;border:1px solid var(--admin-line);border-radius:9px;min-width:180px;" />
+                        <input name="note" required class="inline-input" aria-label="Lý do @a.Value.Label.ToLowerInvariant()" placeholder="Lý do @a.Value.Label.ToLowerInvariant()…" />
                     }
-                    <button type="submit" class="btn @(to is MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled ? "btn-ghost" : "btn-outline")">
-                        <span class="material-symbols-outlined">@a.Value.Icon</span>@a.Value.Label
+                    <button type="submit" class="btn @(to is MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled ? "btn-ghost text-attn" : "btn-outline")">
+                        <span class="material-symbols-outlined" aria-hidden="true">@a.Value.Icon</span>@a.Value.Label
                     </button>
                 </form>
             }
@@ -80,16 +83,16 @@
     </div>
 }
 
-<div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(280px,1fr);gap:1.2rem;align-items:start;">
-    <div class="vstack" style="gap:1.2rem;">
+<div class="grid-2 wide-left">
+    <div class="section-gap">
         <div class="card">
             <div class="card-header"><h2>Mô tả</h2></div>
             <div class="card-body">
-                <p style="white-space:pre-wrap;margin-top:0;">@Model.Description</p>
+                <p class="prewrap mt-0">@Model.Description</p>
                 @if (reportPhotos.Any())
                 {
-                    <div class="hstack mt-2" style="flex-wrap:wrap;">
-                        @foreach (var p in reportPhotos) { <a href="@p.Url" target="_blank"><img src="@p.Url" alt="Ảnh hiện trạng" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--admin-line);" /></a> }
+                    <div class="hstack wrap mt-2">
+                        @foreach (var p in reportPhotos) { <a href="@p.Url" target="_blank"><img src="@p.Url" alt="Ảnh hiện trạng" class="photo-thumb" /></a> }
                     </div>
                 }
             </div>
@@ -105,12 +108,12 @@
                         <input type="hidden" name="Id" value="@Model.Id" />
                         <label>Giao cho
                             <select name="AssignedToId" required>
-                                <option value="">— Chọn người —</option>
+                                <option value="">Chọn người</option>
                                 @foreach (var s in staff) { <option value="@s.Id" selected="@(s.Id == Model.AssignedToId)">@s.Label</option> }
                             </select>
                         </label>
                         <label>Ghi chú<input name="Note" maxlength="500" /></label>
-                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined">person_add</span>@(Model.AssignedToId == null ? "Giao việc" : "Giao lại")</button></div>
+                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined" aria-hidden="true">person_add</span>@(Model.AssignedToId == null ? "Giao việc" : "Giao lại")</button></div>
                     </form>
                 </div>
             </details>
@@ -125,18 +128,18 @@
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="Id" value="@Model.Id" />
                         <label class="full">Nguyên nhân và cách xử lý<textarea name="ResolutionNote" rows="3" required></textarea></label>
-                        <label>Chi phí thực tế (VND)<input type="number" name="ActualCost" value="0" min="0" step="10000" /></label>
+                        <label>Chi phí thực tế (VND)<input type="number" name="ActualCost" value="0" min="0" step="1" inputmode="numeric" /></label>
                         @if (Model.ApartmentId != null)
                         {
                             <label class="check"><input type="checkbox" name="ChargeToTenant" value="true" /> Lập hoá đơn phát sinh cho căn (lỗi thuộc phần riêng của căn)</label>
                         }
                         <label class="full">Ảnh nghiệm thu
                             <input type="file" multiple accept="image/*" data-upload="maintenance" data-target="#result-photos" />
-                            <span data-upload-preview class="hstack" style="flex-wrap:wrap;"></span>
+                            <span data-upload-preview class="hstack wrap"></span>
                             <span class="hint" data-upload-status></span>
-                            <textarea id="result-photos" name="PhotoUrls" style="display:none;"></textarea>
+                            <textarea id="result-photos" name="PhotoUrls" hidden></textarea>
                         </label>
-                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined">task_alt</span>Đánh dấu hoàn tất</button></div>
+                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Đánh dấu hoàn tất</button></div>
                     </form>
                 </div>
             </details>
@@ -150,8 +153,8 @@
                 <div class="card-body">
                     <form asp-action="Charge" asp-route-id="@Model.Id" method="post" class="inline-form">
                         @Html.AntiForgeryToken()
-                        <label>Chi phí thực tế (VND)<input type="number" name="cost" min="1000" step="1000" required /></label>
-                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined">receipt_long</span>Lập hoá đơn cho căn</button></div>
+                        <label>Chi phí thực tế (VND)<input type="number" name="cost" min="1000" step="1" inputmode="numeric" required /></label>
+                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Lập hoá đơn cho căn</button></div>
                     </form>
                 </div>
             </details>
@@ -162,11 +165,11 @@
             <div class="card">
                 <div class="card-header"><h2>Kết quả xử lý</h2></div>
                 <div class="card-body">
-                    <p style="white-space:pre-wrap;margin-top:0;">@Model.ResolutionNote</p>
+                    <p class="prewrap mt-0">@Model.ResolutionNote</p>
                     @if (resultPhotos.Any())
                     {
-                        <div class="hstack" style="flex-wrap:wrap;">
-                            @foreach (var p in resultPhotos) { <a href="@p.Url" target="_blank"><img src="@p.Url" alt="Ảnh nghiệm thu" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--admin-line);" /></a> }
+                        <div class="hstack wrap">
+                            @foreach (var p in resultPhotos) { <a href="@p.Url" target="_blank"><img src="@p.Url" alt="Ảnh nghiệm thu" class="photo-thumb" /></a> }
                         </div>
                     }
                     @if (Model.ActualCost > 0)
@@ -176,7 +179,7 @@
                     }
                     @if (Model.Rating != null)
                     {
-                        <p class="text-muted" style="margin-bottom:0;">Cư dân đánh giá: <strong>@Model.Rating/5</strong> @(Model.RatingComment != null ? "· " + Model.RatingComment : "")</p>
+                        <p class="text-muted mb-0">Cư dân đánh giá: <strong>@Model.Rating/5</strong> @(Model.RatingComment != null ? "· " + Model.RatingComment : "")</p>
                     }
                 </div>
             </div>
@@ -202,7 +205,7 @@
         </details>
     </div>
 
-    <div class="vstack" style="gap:1.2rem;">
+    <div class="section-gap">
         <div class="card">
             <div class="card-header"><h2>Thông tin</h2></div>
             <div class="card-body">
@@ -219,7 +222,7 @@
                     <dt>Người báo</dt><dd>@(Model.Reporter?.FullName ?? "—")</dd>
                     <dt>Phụ trách</dt><dd>@(Model.AssignedTo?.FullName ?? "—")</dd>
                     <dt>Báo lúc</dt><dd>@Local(Model.ReportedAt)</dd>
-                    @if (Model.DueAt.HasValue) { <dt>Hạn hoàn tất</dt><dd style="@(overdue ? "color:var(--admin-danger);font-weight:600;" : "")">@Local(Model.DueAt.Value)</dd> }
+                    @if (Model.DueAt.HasValue) { <dt>Hạn hoàn tất</dt><dd class="@(overdue ? "text-attn" : null)">@Local(Model.DueAt.Value)@(overdue ? " · quá hạn" : "")</dd> }
                     @if (Model.AcknowledgedAt.HasValue) { <dt>Tiếp nhận</dt><dd>@Local(Model.AcknowledgedAt.Value)</dd> }
                     @if (Model.ResolvedAt.HasValue) { <dt>Hoàn tất</dt><dd>@Local(Model.ResolvedAt.Value)</dd> }
                     @if (Model.ClosedAt.HasValue) { <dt>Đóng</dt><dd>@Local(Model.ClosedAt.Value)</dd> }
@@ -242,10 +245,6 @@
                         </label>
                         <div class="full"><button type="submit" class="btn btn-outline btn-sm">Lưu phân loại</button></div>
                     </form>
-                    @if (Model.AiTriageJson != null)
-                    {
-                        <p class="hint" style="margin-bottom:0;">AI đã đề xuất lúc tiếp nhận; sửa ở đây được lưu để đo độ chính xác của AI.</p>
-                    }
                 </div>
             </details>
         }

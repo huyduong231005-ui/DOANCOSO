@@ -12,38 +12,37 @@
         document.body.appendChild(bar);
         return bar;
     }
+    // Chỉ hiện khi chờ quá ~400ms: chờ dưới 1 giây thì không cần chỉ báo (DESIGN_GUIDE 6.5).
+    // Trang không rời đi (huỷ ở hộp "Rời trang?", tệp tải xuống, mạng rớt) thì tự tắt sau 20 giây, không treo ở 85%.
+    const PROGRESS_GIVE_UP_MS = 20000;
+    let showTimer, giveUpTimer;
     function startProgress() {
         const b = ensureBar();
+        clearTimeout(showTimer);
+        clearTimeout(giveUpTimer);
+        giveUpTimer = setTimeout(stopProgress, PROGRESS_GIVE_UP_MS);
         b.style.transition = 'none';
-        b.style.width = '0%';
-        b.style.opacity = '1';
-        requestAnimationFrame(() => {
-            b.style.transition = 'width 8s cubic-bezier(.1,.7,.1,1)';
-            b.style.width = '85%';
-        });
+        b.style.transform = 'scaleX(0)';
+        b.style.opacity = '0';
+        showTimer = setTimeout(() => {
+            b.style.opacity = '1';
+            requestAnimationFrame(() => {
+                b.style.transition = 'transform 8s cubic-bezier(.1,.7,.1,1)';
+                b.style.transform = 'scaleX(0.85)';
+            });
+        }, 400);
     }
     function stopProgress() {
+        clearTimeout(showTimer);
+        clearTimeout(giveUpTimer);
         if (!bar) return;
-        bar.style.transition = 'width .2s ease, opacity .3s ease .2s';
-        bar.style.width = '100%';
-        setTimeout(() => { bar.style.opacity = '0'; bar.style.width = '0%'; }, 250);
+        bar.style.transition = 'transform .2s ease, opacity .3s ease .2s';
+        bar.style.transform = 'scaleX(1)';
+        bar.style.opacity = '0';
+        setTimeout(() => { bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; }, 500);
     }
     window.addEventListener('pageshow', stopProgress);
     window.uxProgress = { start: startProgress, stop: stopProgress };
-
-    // ─────────────────────────────────────────────────────────────────
-    // Disable submit button + spinner while form posts
-    // ─────────────────────────────────────────────────────────────────
-    function disableSubmit(form) {
-        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(b => {
-            if (b.disabled) return;
-            b.disabled = true;
-            b.dataset.uxOriginal = b.innerHTML;
-            const hasText = b.textContent.trim().length > 0;
-            b.innerHTML = '<span class="material-symbols-outlined ux-spin">progress_activity</span>'
-                + (hasText ? '<span>Đang xử lý...</span>' : '');
-        });
-    }
 
     // ─────────────────────────────────────────────────────────────────
     // Modal confirm (replaces window.confirm)
@@ -55,36 +54,45 @@
             const tone = opts.tone === 'info' ? 'info' : 'danger';
             const overlay = document.createElement('div');
             overlay.className = 'ux-modal-overlay';
+            const opener = document.activeElement;
             overlay.innerHTML =
-                '<div class="ux-modal" role="dialog" aria-modal="true">' +
-                  '<div class="ux-modal-icon ' + tone + '">' +
-                    '<span class="material-symbols-outlined">' + (tone === 'danger' ? 'warning' : 'help') + '</span>' +
+                '<div class="ux-modal" role="alertdialog" aria-modal="true" aria-labelledby="ux-modal-title" aria-describedby="ux-modal-msg">' +
+                  '<div class="ux-modal-head">' +
+                    '<div class="ux-modal-icon ' + tone + '" aria-hidden="true">' +
+                      '<span class="material-symbols-outlined">' + (tone === 'danger' ? 'warning' : 'help') + '</span>' +
+                    '</div>' +
+                    '<div>' +
+                      '<h3 class="ux-modal-title" id="ux-modal-title">' + escapeHtml(opts.title || 'Xác nhận') + '</h3>' +
+                      '<p class="ux-modal-msg" id="ux-modal-msg">' + escapeHtml(opts.message || '') + '</p>' +
+                    '</div>' +
                   '</div>' +
-                  '<h3 class="ux-modal-title">' + escapeHtml(opts.title || 'Xác nhận') + '</h3>' +
-                  '<p class="ux-modal-msg">' + escapeHtml(opts.message || '') + '</p>' +
                   '<div class="ux-modal-actions">' +
-                    '<button type="button" class="btn btn-ghost" data-ux-cancel>' + escapeHtml(opts.cancelText || 'Huỷ') + '</button>' +
+                    '<button type="button" class="btn btn-outline" data-ux-cancel>' + escapeHtml(opts.cancelText || 'Huỷ') + '</button>' +
                     '<button type="button" class="btn ' + (tone === 'danger' ? 'btn-danger' : 'btn-primary') + '" data-ux-ok>' + escapeHtml(opts.okText || 'Xác nhận') + '</button>' +
                   '</div>' +
                 '</div>';
             document.body.appendChild(overlay);
             requestAnimationFrame(() => overlay.classList.add('ux-modal-show'));
+            const release = window.appUi ? window.appUi.trapFocus(overlay) : null;
 
             const close = (val) => {
                 overlay.classList.remove('ux-modal-show');
                 setTimeout(() => overlay.remove(), 200);
-                document.removeEventListener('keydown', onKey);
+                document.removeEventListener('keydown', onKey, true);
+                if (release) release();
+                if (!val && opener && opener.focus) opener.focus();
                 resolve(val);
             };
+            // Esc huỷ. Enter chỉ bấm nút đang được focus (không tự xác nhận, tránh lỡ tay xoá).
             const onKey = (ev) => {
-                if (ev.key === 'Escape') close(false);
-                if (ev.key === 'Enter')  close(true);
+                if (ev.key === 'Escape') { ev.stopPropagation(); close(false); }
             };
             overlay.querySelector('[data-ux-ok]').addEventListener('click', () => close(true));
             overlay.querySelector('[data-ux-cancel]').addEventListener('click', () => close(false));
             overlay.addEventListener('click', e => { if (e.target === overlay) close(false); });
-            document.addEventListener('keydown', onKey);
-            setTimeout(() => overlay.querySelector('[data-ux-ok]').focus(), 50);
+            document.addEventListener('keydown', onKey, true);
+            // Hành động nguy hiểm: focus nút Huỷ trước; hành động thường: focus nút xác nhận.
+            setTimeout(() => overlay.querySelector(tone === 'danger' ? '[data-ux-cancel]' : '[data-ux-ok]').focus(), 50);
         });
     }
     function escapeHtml(s) {
@@ -115,10 +123,14 @@
             return;
         }
 
-        // 2) start progress + disable button (skip filter-bar, handled below)
+        // 2) Thanh tiến trình + khoá nút (bỏ qua thanh lọc). Đợi một nhịp: kiểm tra dữ liệu phía trình duyệt (jQuery
+        //    validate) chạy sau lớp capture này; nếu nó chặn gửi thì không khoá nút, không chạy thanh tiến trình.
         if (!form.classList.contains('filter-bar') && form.dataset.uxNoDisable === undefined) {
-            startProgress();
-            setTimeout(() => disableSubmit(form), 0);
+            setTimeout(() => {
+                if (e.defaultPrevented) return;
+                startProgress();
+                window.appBusy?.set(form);
+            }, 0);
         }
     }, true);
 
@@ -270,6 +282,8 @@
     document.addEventListener('click', function (e) {
         const tr = e.target.closest('tr[data-href]');
         if (!tr) return;
+        // Hàng có ngăn trượt do admin-bql.js lo: bấm mở ngăn trượt, Ctrl + bấm mở trang ở tab mới.
+        if (tr.hasAttribute('data-drawer-url')) return;
         // Don't hijack clicks meant for interactive children
         if (e.target.closest('a, button, input, label, select, textarea, form, .actions-cell, .no-row-click')) return;
         const href = tr.dataset.href;

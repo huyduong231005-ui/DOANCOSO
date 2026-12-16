@@ -15,28 +15,31 @@
 <section class="page-header">
     <div>
         <h1>@ViewData["Title"]</h1>
-        <p class="subtitle">@Model.Count yêu cầu được giao cho bạn@(done ? "" : " · khẩn cấp và gần hạn ở trên cùng")</p>
+        <p class="subtitle">@Model.Count yêu cầu được giao cho bạn</p>
     </div>
 </section>
 
 <div class="card">
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Yêu cầu</th><th>Nơi xảy ra</th><th>Mức độ</th><th>Hạn</th><th>Trạng thái</th></tr></thead>
+            <thead><tr><th>Yêu cầu</th><th>Nơi xảy ra</th><th class="hide-sm">Mức độ</th><th>Hạn</th><th class="hide-sm">Trạng thái</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="5"><div class="empty-state"><span class="material-symbols-outlined">task_alt</span><h3>@(done ? "Chưa có việc đã xong" : "Không có việc nào đang chờ bạn")</h3></div></td></tr>
+                <tr><td colspan="5"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span><h3>@(done ? "Chưa có việc đã xong" : "Không có việc nào đang chờ bạn")</h3>
+                    <p>@(done ? "Việc bạn báo hoàn tất sẽ được lưu ở đây." : "Khi ban quản lý giao việc, yêu cầu sẽ hiện ở đây kèm hạn xử lý.")</p>
+                    @if (!done) { <a class="btn btn-outline" asp-action="Index" asp-route-done="true">Xem việc đã xong</a> }
+                </div></td></tr>
             }
             @foreach (var r in Model)
             {
                 var overdue = r.DueAt != null && r.DueAt < now && MaintenanceRequest.ActiveStatuses.Contains(r.Status);
-                <tr data-href="@Url.Action("Details", new { id = r.Id })" style="cursor:pointer;" onclick="location.href=this.dataset.href">
-                    <td><span class="row-title">@r.RequestNumber</span><div class="row-meta">@r.Title</div></td>
+                <tr data-href="@Url.Action("Details", new { id = r.Id })">
+                    <td><span class="row-title">@r.Title</span><div class="row-meta">@r.RequestNumber</div></td>
                     <td>@r.PlaceLabel<div class="row-meta">@((r.Apartment?.Building ?? r.CommonBuilding)?.Name)</div></td>
-                    <td><span class="@PrioPill(r.Priority)">@r.Priority.Vi()</span></td>
-                    <td class="no-wrap" style="@(overdue ? "color:var(--admin-danger);font-weight:600;" : "")">@(r.DueAt?.ToLocalTime().ToString("HH:mm dd/MM") ?? "—")</td>
-                    <td>@r.Status.Vi()</td>
+                    <td class="hide-sm"><span class="@PrioPill(r.Priority)">@r.Priority.Vi()</span></td>
+                    <td class="no-wrap @(overdue ? "text-attn" : null)">@(r.DueAt?.ToLocalTime().ToString("HH:mm") ?? "—")@if (overdue) { <span class="sr-only"> (quá hạn)</span> }<div class="row-meta">@r.DueAt?.ToLocalTime().ToString("dd/MM")</div></td>
+                    <td class="hide-sm"><span class="pill pill-neutral">@r.Status.Vi()</span></td>
                 </tr>
             }
             </tbody>

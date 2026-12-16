@@ -9,7 +9,10 @@
 }
 
 <section class="page-header">
-    <div><h1>Tình trạng căn hộ theo toà</h1><p class="subtitle">Tỉ lệ có người ở, cho thuê lại, căn trống và công nợ</p></div>
+    <div>
+        <h1>Tình trạng căn hộ theo toà</h1>
+        @if (Model.Any()) { <p class="subtitle">@totalUnits căn · đang ở @rate%</p> }
+    </div>
 </section>
 
 <partial name="_ReportTabs" />
@@ -17,11 +20,16 @@
 <div class="card">
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Toà</th><th class="num">Tổng</th><th class="num">Đang ở</th><th class="num">Cho thuê</th><th class="num">Trống</th><th class="num">Chưa bàn giao</th><th class="num">Sửa chữa</th><th style="min-width:200px;">Phân bổ</th><th class="num">Còn phải thu</th></tr></thead>
+            <thead><tr><th>Toà</th><th class="num">Tổng</th><th class="num">Đang ở</th><th class="num">Cho thuê</th><th class="num">Trống</th><th class="num">Chưa bàn giao</th><th class="num">Sửa chữa</th><th class="col-md">Phân bổ</th><th class="num">Còn phải thu</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="9"><div class="empty-state"><span class="material-symbols-outlined">domain</span><h3>Chưa có toà</h3></div></td></tr>
+                <tr><td colspan="9"><div class="empty-state">
+                    <span class="material-symbols-outlined" aria-hidden="true">domain</span>
+                    <h3>Chưa có toà nào</h3>
+                    <p>Thêm khu và toà nhà để theo dõi tình trạng căn hộ.</p>
+                    <a class="btn btn-primary" asp-controller="Projects" asp-action="Index">Đến Khu &amp; toà nhà</a>
+                </div></td></tr>
             }
             @foreach (var r in Model)
             {
@@ -35,21 +43,21 @@
                     <td class="num">@r.NotHandedOver</td>
                     <td class="num">@r.UnderMaintenance</td>
                     <td>
-                        <div class="occ-bar" title="Đang ở · Trống · Chưa bàn giao · Sửa chữa">
-                            <span style="width:@Pct(P(r.Occupied))%;background:var(--st-occupied)"></span>
-                            <span style="width:@Pct(P(r.Vacant))%;background:#cbd5e1"></span>
-                            <span style="width:@Pct(P(r.NotHandedOver))%;background:#e2e8f0"></span>
-                            <span style="width:@Pct(P(r.UnderMaintenance))%;background:#f59e0b"></span>
+                        <div class="occ-bar" role="img" aria-label="Đang ở @r.Occupied, trống @r.Vacant, chưa bàn giao @r.NotHandedOver, sửa chữa @r.UnderMaintenance">
+                            <span class="occ" style="width:@Pct(P(r.Occupied))%"></span>
+                            <span class="vac" style="width:@Pct(P(r.Vacant))%"></span>
+                            <span class="nho" style="width:@Pct(P(r.NotHandedOver))%"></span>
+                            <span class="maint" style="width:@Pct(P(r.UnderMaintenance))%"></span>
                         </div>
                     </td>
-                    <td class="num" style="@(r.Outstanding > 0 ? "color:var(--st-debt);font-weight:600;" : "")">@Money(r.Outstanding)</td>
+                    <td class="num @(r.Outstanding > 0 ? "text-attn" : null)">@Money(r.Outstanding)</td>
                 </tr>
             }
             </tbody>
             @if (Model.Any())
             {
                 <tfoot>
-                    <tr style="font-weight:700;">
+                    <tr class="total-row">
                         <td>Tổng</td>
                         <td class="num">@totalUnits</td>
                         <td class="num">@totalOcc <span class="text-muted">(@rate%)</span></td>
@@ -58,10 +66,19 @@
                         <td class="num">@Model.Sum(x => x.NotHandedOver)</td>
                         <td class="num">@Model.Sum(x => x.UnderMaintenance)</td>
                         <td></td>
-                        <td class="num" style="color:var(--st-debt);">@Money(Model.Sum(x => x.Outstanding))</td>
+                        <td class="num text-attn">@Money(Model.Sum(x => x.Outstanding))</td>
                     </tr>
                 </tfoot>
             }
         </table>
     </div>
+    @if (Model.Any())
+    {
+        <div class="card-footer chart-legend">
+            <span><span class="legend-dot occ"></span>Đang ở</span>
+            <span><span class="legend-dot vac"></span>Trống</span>
+            <span><span class="legend-dot nho"></span>Chưa bàn giao</span>
+            <span><span class="legend-dot maint"></span>Sửa chữa</span>
+        </div>
+    }
 </div>

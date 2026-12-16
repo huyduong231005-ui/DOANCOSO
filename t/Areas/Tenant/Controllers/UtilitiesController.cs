@@ -13,9 +13,14 @@ public class UtilitiesController : TenantBaseController
         SetActiveNav("utilities");
         SetBreadcrumb(("Điện / Nước", null));
 
+        // Hoá đơn phí tháng của các căn nạp một lần (EF gắn vào Apartment.Invoices cho cờ "đã tính tiền"),
+        // không Include cho từng dòng chỉ số.
+        await Db.Invoices.Where(i => MyApartmentIds().Contains(i.ApartmentId)
+                                     && i.Kind == t.Models.Entities.InvoiceKind.Monthly
+                                     && i.Status != t.Models.Entities.InvoiceStatus.Cancelled).LoadAsync();
         var rows = await Db.UtilityReadings
             .Include(r => r.UtilityType)
-            .Include(r => r.Apartment.Invoices)
+            .Include(r => r.Apartment)
             .Where(r => MyApartmentIds().Contains(r.ApartmentId))
             .OrderByDescending(r => r.BillingMonth).ThenBy(r => r.UtilityType.Name)
             .ToListAsync();

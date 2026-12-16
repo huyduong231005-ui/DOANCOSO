@@ -116,9 +116,10 @@ public class MaintenanceTriageService
         {
             using var client = _httpFactory.CreateClient("ollama");
             // Đo trên GTX 1650: khoảng 4 giây mỗi yêu cầu khi mô hình đã nạp, 10-15 giây khi Ollama phải nạp
-            // mô hình vào VRAM. keep_alive bên dưới giữ mô hình sẵn để chỉ lần gọi đầu sau khi bật Ollama bị chậm;
-            // Ollama:TimeoutSeconds phải đủ dài cho lần đó, nếu không yêu cầu rơi về lựa chọn của cư dân.
-            client.Timeout = TimeSpan.FromSeconds(_config.GetValue("Ollama:TimeoutSeconds", 5));
+            // mô hình vào VRAM, 30-40 giây khi GPU 4 GB đang giữ mô hình khác. Phân loại chạy nền
+            // (MaintenanceTriageWorker), cư dân không phải chờ, nên chờ được lâu: quá Ollama:TimeoutSeconds thì
+            // yêu cầu giữ lựa chọn của cư dân.
+            client.Timeout = TimeSpan.FromSeconds(_config.GetValue("Ollama:TimeoutSeconds", 90));
             using var response = await client.PostAsJsonAsync(baseUrl.TrimEnd('/') + "/api/chat", new
             {
                 model = _config["Ollama:Model"],

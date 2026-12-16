@@ -390,6 +390,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // ================== Invoice ==================
         b.Entity<Invoice>(e =>
         {
+            e.Property(x => x.Xmin).IsRowVersion(); // cột hệ thống xmin, không phải cột của bảng
             e.ToTable("HoaDon", t =>
             {
                 t.HasCheckConstraint("CK_HoaDon_SoTien", "\"TienPhi\" >= 0 AND \"PhiTreHan\" >= 0 AND \"DaThu\" >= 0");
@@ -490,6 +491,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
         // ================== Payment ==================
         b.Entity<Payment>(e =>
         {
+            e.Property(x => x.Xmin).IsRowVersion();
             e.ToTable("ThanhToan", t =>
             {
                 t.HasCheckConstraint("CK_ThanhToan_SoTien", "\"SoTien\" > 0");

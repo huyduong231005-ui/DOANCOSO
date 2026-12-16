@@ -239,13 +239,17 @@ public class MaintenanceDispatcher
         return staff.OrderBy(s => load.GetValueOrDefault(s.Id)).ThenBy(s => s.Id).First();
     }
 
-    private Task<List<AppUser>> UsersInRoleAsync(string role, CancellationToken ct) =>
-        (from u in _db.Users
-         join ur in _db.UserRoles on u.Id equals ur.UserId
-         join r in _db.Roles on ur.RoleId equals r.Id
-         where r.Name == role
-         orderby u.Email
-         select u).ToListAsync(ct);
+    // Tài khoản đang bị khoá (thợ nghỉ việc…) không được giao việc, không nhận thư.
+    private Task<List<AppUser>> UsersInRoleAsync(string role, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return (from u in _db.Users
+                join ur in _db.UserRoles on u.Id equals ur.UserId
+                join r in _db.Roles on ur.RoleId equals r.Id
+                where r.Name == role && (u.LockoutEnd == null || u.LockoutEnd < now)
+                orderby u.Email
+                select u).ToListAsync(ct);
+    }
 
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 

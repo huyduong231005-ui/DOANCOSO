@@ -197,6 +197,7 @@ public class InvoiceGenerator
     {
         var due = await _db.Invoices
             .Include(i => i.Apartment).ThenInclude(a => a.Building)
+            .Include(i => i.Payments.Where(p => p.Status == PaymentStatus.Pending))
             .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue)
                         && i.Balance > 0
                         && i.DueDate < asOf
@@ -208,6 +209,11 @@ public class InvoiceGenerator
         {
             var building = inv.Apartment.Building;
             if ((asOf - inv.DueDate).TotalDays < building.DefaultLateFeeAfterDays) continue;
+            // Cư dân đã gửi thanh toán trước ngày bắt đầu tính phí trễ mà quản lý chưa duyệt: chưa phạt.
+            // Lần chạy sau sẽ xét lại: được duyệt đủ thì hết nợ, bị từ chối thì cộng phí như thường.
+            var firstFeeDay = inv.DueDate.Date.AddDays(Math.Max(building.DefaultLateFeeAfterDays, 1));
+            // Lọc lại trạng thái: Include có lọc không bỏ các thanh toán context đã theo dõi từ trước.
+            if (inv.Payments.Any(p => p.Status == PaymentStatus.Pending && VnTime.FromUtc(p.CreatedAt).Date < firstFeeDay)) continue;
 
             var fee = Math.Round(inv.Balance * building.DefaultLateFeePercent / 100m, 0);
             // LateFee lives in its own column, not as an InvoiceItem — otherwise EditItems

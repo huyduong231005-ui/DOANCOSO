@@ -102,7 +102,7 @@ VIET_LAI = {
         "mức trung bình và 7 lỗi mức thấp, trong đó 1 lỗi sau đó được xác định không phải lỗi (địa chỉ của toà, mục 2.4). Phần lớn lỗi ở phân quyền, tài khoản và thu phí.",
     "Tuần 5: đăng nhập, phân quyền bốn nhóm":
         "Đến tuần 7, mọi phân hệ chạy trọn nghiệp vụ trên CSDL của nhóm, kể cả sự cố khi không có AI: đăng nhập và phân quyền theo VaiTro_Quyen; khu, toà, căn hộ và cư dân; thu phí; sự cố từ lúc "
-        "báo đến nghiệm thu; báo cáo theo khoảng thời gian. Ràng buộc và ngoại lệ được chặn ở máy chủ, số trên báo cáo khớp SQL, 157 kiểm thử tự động đều đạt. Mô hình AI đã được đánh giá (mục "
+        "báo đến nghiệm thu; báo cáo theo khoảng thời gian. Ràng buộc và ngoại lệ được chặn ở máy chủ, số trên báo cáo khớp SQL, 189 kiểm thử tự động đều đạt. Mô hình AI đã được đánh giá (mục "
         "4.8), từng yêu cầu đã được đối chiếu (mục 4.9). Việc tiếp theo:",
     "4.10. Kết quả tuần 5–7": "4.10. Kết quả đạt được và việc tiếp theo",
 }

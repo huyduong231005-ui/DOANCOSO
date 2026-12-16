@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:bioc="http://bpmn.io/schema/bpmn/biocolor/1.0" xmlns:color="http://www.omg.org/spec/BPMN/non-normative/color/1.0" id="Defs_AsIs" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:collaboration id="Col_AsIs">
+<bpmn:participant id="Pool_AsIs_bql" name="Xử lý sự cố hiện tại (AS-IS)" processRef="Process_AsIs_bql"/>
+</bpmn:collaboration>
+<bpmn:process id="Process_AsIs_bql" isExecutable="false">
+<bpmn:laneSet id="LS_AsIs_bql">
+<bpmn:lane id="Lane_AsIs_cd" name="Cư dân">
+<bpmn:flowNodeRef>s</bpmn:flowNodeRef>
+<bpmn:flowNodeRef>goi</bpmn:flowNodeRef>
+</bpmn:lane>
+<bpmn:lane id="Lane_AsIs_lt" name="Lễ tân">
+<bpmn:flowNodeRef>ghi</bpmn:flowNodeRef>
+<bpmn:flowNodeRef>bao</bpmn:flowNodeRef>
+<bpmn:flowNodeRef>cn</bpmn:flowNodeRef>
+<bpmn:flowNodeRef>e</bpmn:flowNodeRef>
+</bpmn:lane>
+<bpmn:lane id="Lane_AsIs_ktt" name="Kỹ thuật trưởng">
+<bpmn:flowNodeRef>dg</bpmn:flowNodeRef>
+<bpmn:flowNodeRef>g</bpmn:flowNodeRef>
+<bpmn:flowNodeRef>giao</bpmn:flowNodeRef>
+<bpmn:flowNodeRef>hen</bpmn:flowNodeRef>
+</bpmn:lane>
+<bpmn:lane id="Lane_AsIs_ktv" name="Kỹ thuật viên">
+<bpmn:flowNodeRef>sua</bpmn:flowNodeRef>
+<bpmn:flowNodeRef>xong</bpmn:flowNodeRef>
+</bpmn:lane>
+</bpmn:laneSet>
+<bpmn:startEvent id="s" name="Phát hiện sự cố"><bpmn:outgoing>F_0</bpmn:outgoing></bpmn:startEvent>
+<bpmn:task id="goi" name="Gọi hotline, nhắn Zalo hoặc đến quầy"><bpmn:incoming>F_0</bpmn:incoming><bpmn:outgoing>F_1</bpmn:outgoing></bpmn:task>
+<bpmn:task id="ghi" name="Ghi sổ tiếp nhận hoặc Excel"><bpmn:incoming>F_1</bpmn:incoming><bpmn:outgoing>F_2</bpmn:outgoing></bpmn:task>
+<bpmn:task id="bao" name="Gọi điện báo kỹ thuật trưởng"><bpmn:incoming>F_2</bpmn:incoming><bpmn:outgoing>F_3</bpmn:outgoing></bpmn:task>
+<bpmn:task id="dg" name="Đánh giá mức độ theo kinh nghiệm"><bpmn:incoming>F_3</bpmn:incoming><bpmn:outgoing>F_4</bpmn:outgoing></bpmn:task>
+<bpmn:exclusiveGateway id="g" name="Có thợ phù hợp đang rảnh?"><bpmn:incoming>F_4</bpmn:incoming><bpmn:outgoing>F_10</bpmn:outgoing><bpmn:outgoing>F_11</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:task id="giao" name="Gọi điện giao thợ"><bpmn:incoming>F_5</bpmn:incoming><bpmn:incoming>F_10</bpmn:incoming><bpmn:outgoing>F_6</bpmn:outgoing></bpmn:task>
+<bpmn:task id="hen" name="Hẹn lại hoặc gọi nhà thầu ngoài"><bpmn:incoming>F_11</bpmn:incoming><bpmn:outgoing>F_5</bpmn:outgoing></bpmn:task>
+<bpmn:task id="sua" name="Đến căn hộ kiểm tra, sửa chữa"><bpmn:incoming>F_6</bpmn:incoming><bpmn:outgoing>F_7</bpmn:outgoing></bpmn:task>
+<bpmn:task id="xong" name="Báo miệng hoặc nhắn tin đã xong"><bpmn:incoming>F_7</bpmn:incoming><bpmn:outgoing>F_8</bpmn:outgoing></bpmn:task>
+<bpmn:task id="cn" name="Cập nhật sổ (không nghiệm thu, không báo cư dân)"><bpmn:incoming>F_8</bpmn:incoming><bpmn:outgoing>F_9</bpmn:outgoing></bpmn:task>
+<bpmn:endEvent id="e" name="Kết thúc"><bpmn:incoming>F_9</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="F_0" name="" sourceRef="s" targetRef="goi"/>
+<bpmn:sequenceFlow id="F_1" name="" sourceRef="goi" targetRef="ghi"/>
+<bpmn:sequenceFlow id="F_2" name="" sourceRef="ghi" targetRef="bao"/>
+<bpmn:sequenceFlow id="F_3" name="" sourceRef="bao" targetRef="dg"/>
+<bpmn:sequenceFlow id="F_4" name="" sourceRef="dg" targetRef="g"/>
+<bpmn:sequenceFlow id="F_5" name="" sourceRef="hen" targetRef="giao"/>
+<bpmn:sequenceFlow id="F_6" name="" sourceRef="giao" targetRef="sua"/>
+<bpmn:sequenceFlow id="F_7" name="" sourceRef="sua" targetRef="xong"/>
+<bpmn:sequenceFlow id="F_8" name="" sourceRef="xong" targetRef="cn"/>
+<bpmn:sequenceFlow id="F_9" name="" sourceRef="cn" targetRef="e"/>
+<bpmn:sequenceFlow id="F_10" name="Có" sourceRef="g" targetRef="giao"/>
+<bpmn:sequenceFlow id="F_11" name="Không" sourceRef="g" targetRef="hen"/>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="D_AsIs"><bpmndi:BPMNPlane id="P_AsIs" bpmnElement="Col_AsIs">
+<bpmndi:BPMNShape id="Pool_AsIs_bql_di" bpmnElement="Pool_AsIs_bql" isHorizontal="true"><dc:Bounds x="0" y="0" width="2230" height="680"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Lane_AsIs_cd_di" bpmnElement="Lane_AsIs_cd" isHorizontal="true"><dc:Bounds x="30" y="0" width="2200" height="140"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Lane_AsIs_lt_di" bpmnElement="Lane_AsIs_lt" isHorizontal="true"><dc:Bounds x="30" y="140" width="2200" height="140"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Lane_AsIs_ktt_di" bpmnElement="Lane_AsIs_ktt" isHorizontal="true"><dc:Bounds x="30" y="280" width="2200" height="260"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="Lane_AsIs_ktv_di" bpmnElement="Lane_AsIs_ktv" isHorizontal="true"><dc:Bounds x="30" y="540" width="2200" height="140"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="s_di" bpmnElement="s" bioc:stroke="#62A716" bioc:fill="#E6FF97" color:border-color="#62A716" color:background-color="#E6FF97"><dc:Bounds x="197" y="52" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="155" y="92" width="120" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="goi_di" bpmnElement="goi" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="337" y="28" width="136" height="84"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="ghi_di" bpmnElement="ghi" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="527" y="168" width="136" height="84"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="bao_di" bpmnElement="bao" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="717" y="168" width="136" height="84"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="dg_di" bpmnElement="dg" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="907" y="308" width="136" height="84"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="g_di" bpmnElement="g" bioc:stroke="#A6A61E" bioc:fill="#FFFFCC" color:border-color="#A6A61E" color:background-color="#FFFFCC"><dc:Bounds x="1140" y="325" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1105" y="301" width="120" height="20"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="giao_di" bpmnElement="giao" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1287" y="308" width="136" height="84"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="hen_di" bpmnElement="hen" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1287" y="428" width="136" height="84"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="sua_di" bpmnElement="sua" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1477" y="568" width="136" height="84"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="xong_di" bpmnElement="xong" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1667" y="568" width="136" height="84"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="cn_di" bpmnElement="cn" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1857" y="168" width="136" height="84"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="e_di" bpmnElement="e" bioc:stroke="#A20000" bioc:fill="#EEA9A9" color:border-color="#A20000" color:background-color="#EEA9A9"><dc:Bounds x="2097" y="192" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="2055" y="232" width="120" height="28"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="F_0_di" bpmnElement="F_0"><di:waypoint x="233" y="70"/><di:waypoint x="337" y="70"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_1_di" bpmnElement="F_1"><di:waypoint x="473" y="70"/><di:waypoint x="505" y="70"/><di:waypoint x="505" y="210"/><di:waypoint x="527" y="210"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_2_di" bpmnElement="F_2"><di:waypoint x="663" y="210"/><di:waypoint x="717" y="210"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_3_di" bpmnElement="F_3"><di:waypoint x="853" y="210"/><di:waypoint x="885" y="210"/><di:waypoint x="885" y="350"/><di:waypoint x="907" y="350"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_4_di" bpmnElement="F_4"><di:waypoint x="1043" y="350"/><di:waypoint x="1140" y="350"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_5_di" bpmnElement="F_5"><di:waypoint x="1355" y="428"/><di:waypoint x="1355" y="392"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_6_di" bpmnElement="F_6"><di:waypoint x="1423" y="350"/><di:waypoint x="1455" y="350"/><di:waypoint x="1455" y="610"/><di:waypoint x="1477" y="610"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_7_di" bpmnElement="F_7"><di:waypoint x="1613" y="610"/><di:waypoint x="1667" y="610"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_8_di" bpmnElement="F_8"><di:waypoint x="1803" y="610"/><di:waypoint x="1835" y="610"/><di:waypoint x="1835" y="210"/><di:waypoint x="1857" y="210"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_9_di" bpmnElement="F_9"><di:waypoint x="1993" y="210"/><di:waypoint x="2097" y="210"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_10_di" bpmnElement="F_10"><di:waypoint x="1190" y="350"/><di:waypoint x="1287" y="350"/><bpmndi:BPMNLabel><dc:Bounds x="1130" y="328" width="150" height="18"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="F_11_di" bpmnElement="F_11"><di:waypoint x="1165" y="375"/><di:waypoint x="1165" y="470"/><di:waypoint x="1287" y="470"/><bpmndi:BPMNLabel><dc:Bounds x="1116" y="448" width="150" height="18"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>

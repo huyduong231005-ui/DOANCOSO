@@ -8,10 +8,10 @@
     <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
 </section>
 
-<form asp-action="Edit" method="post">
+<form asp-action="Edit" method="post" class="form-page">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
-    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.IsValid ? "none" : "flex");"></div>
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
         <div class="card-header"><h2>Thông tin</h2></div>
@@ -39,22 +39,23 @@
     <div class="card mt-3">
         <div class="card-header"><h2>Vai trò</h2></div>
         <div class="card-body">
-            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:.5rem;">
+            <fieldset class="choice-grid">
+                <legend class="sr-only">Chọn vai trò cho tài khoản</legend>
                 @foreach (var role in Model.AllRoles)
                 {
                     var checkedAttr = Model.SelectedRoles.Contains(role) ? "checked" : null;
-                    <label class="hstack" style="border:1px solid var(--admin-line);padding:.6rem .9rem;border-radius:10px;cursor:pointer;">
+                    <label class="choice">
                         <input type="checkbox" name="SelectedRoles" value="@role" checked="@checkedAttr" />
-                        <span><strong>@role</strong></span>
+                        <span>@t.Infrastructure.Localization.VietnameseLabels.RoleVi(role)<span class="row-meta">@role</span></span>
                     </label>
                 }
-            </div>
+            </fieldset>
         </div>
     </div>
 
-    <div class="hstack mt-3" style="justify-content:flex-end;">
+    <div class="form-actions">
         <a class="btn btn-ghost" asp-action="Index">Huỷ</a>
-        <button type="submit" class="btn btn-primary">Lưu</button>
+        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
     </div>
 </form>
 

@@ -9,10 +9,10 @@
     <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
 </section>
 
-<form asp-action="EditReading" method="post">
+<form asp-action="EditReading" method="post" class="form-page">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
-    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.IsValid ? "none" : "flex");"></div>
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
         <div class="card-body">
@@ -57,7 +57,7 @@
         </div>
     </div>
 
-    <div class="hstack mt-3" style="justify-content:flex-end;">
+    <div class="form-actions">
         <a class="btn btn-ghost" asp-action="Index">Huỷ</a>
         <button type="submit" class="btn btn-primary">Lưu</button>
     </div>

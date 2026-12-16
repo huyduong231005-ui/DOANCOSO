@@ -1,62 +1,56 @@
 @model List<t.Models.ViewModels.LandingProjectVm>
 @{
     ViewData["Title"] = "Trang chủ";
-    ViewData["BodyClass"] = "luxe-landing";
     ViewData["ActiveNav"] = "home";
 }
 
 <partial name="_LuxeTopbar" />
 
-<main class="lh-main">
+<main>
     <section class="hero">
-        <div class="hero-slideshow" aria-hidden="true">
-            <img class="hero-slide is-active" src="~/img/hero-1.jpg" alt="">
-            <img class="hero-slide" src="~/img/hero-2.jpg" alt="">
-            <img class="hero-slide" src="~/img/hero-3.jpg" alt="">
-            <img class="hero-slide" src="~/img/hero-4.jpg" alt="">
-        </div>
-        <div class="hero-overlay"></div>
-
-        <div class="shell hero-content intro-strong">
-            <span class="hero-eyebrow">Ban quản lý vận hành khu căn hộ</span>
-            <h1>
-                SỐNG AN TÂM<br>
-                <span class="script">trong từng</span>
-                TOÀ NHÀ
-            </h1>
-            <div class="landing-cta">
-                <a class="button-primary" asp-controller="Home" asp-action="Login">
-                    <span class="material-symbols-outlined">login</span> Đăng nhập cổng cư dân
+        <img src="~/img/hero-1.jpg" alt="" fetchpriority="high" />
+        <div class="site-shell">
+            <h1>Ban quản lý vận hành khu căn hộ</h1>
+            <p>Thu phí minh bạch theo từng căn, tiếp nhận và điều phối sự cố, nắm rõ cư dân của mỗi toà — trên một hệ thống.</p>
+            <div class="cta">
+                <a class="btn btn-primary" asp-controller="Home" asp-action="Login">
+                    <span class="material-symbols-outlined" aria-hidden="true">login</span>Đăng nhập
                 </a>
-                <a class="landing-ghost" href="#khu">Các khu đang vận hành</a>
+                <a class="btn btn-outline" href="#khu">Các khu đang vận hành</a>
             </div>
         </div>
     </section>
 
-    <section class="section" id="khu">
-        <div class="shell">
-            <div class="center-head reveal-item fx-pop">
-                <h2 class="section-title solid">KHU ĐANG VẬN HÀNH</h2>
-                <p>Mỗi khu gồm nhiều toà, quản lý thống nhất từ một Ban quản lý</p>
+    <section class="site-section" id="khu" aria-labelledby="khu-title">
+        <div class="site-shell">
+            <div class="section-head">
+                <div>
+                    <h2 id="khu-title">Khu đang vận hành</h2>
+                    <p>@Model.Count khu · @Model.Sum(p => p.BuildingCount) toà · @Model.Sum(p => p.ApartmentCount) căn hộ</p>
+                </div>
             </div>
 
             @if (!Model.Any())
             {
-                <p class="landing-empty">Chưa có khu nào được thiết lập.</p>
+                <div class="empty-state">
+                    <span class="material-symbols-outlined" aria-hidden="true">location_city</span>
+                    <h3>Chưa có khu nào</h3>
+                    <p>Ban quản lý chưa thiết lập khu căn hộ. Khu mới sẽ hiện ở đây sau khi được tạo trong trang quản trị.</p>
+                </div>
             }
             else
             {
-                <div class="landing-projects">
+                <div class="project-grid">
                     @foreach (var p in Model)
                     {
-                        <article class="landing-project reveal-item fx-up">
-                            <img src="/img/hero-2.jpg" alt="@p.Name" loading="lazy" />
-                            <div class="landing-project-body">
+                        <article class="project-card">
+                            <img src="~/img/hero-2.jpg" alt="" loading="lazy" />
+                            <div class="body">
                                 <h3>@p.Name</h3>
-                                <p class="landing-project-addr"><span class="material-symbols-outlined">location_on</span>@p.Address</p>
-                                <div class="landing-project-stats">
-                                    <span><strong>@p.BuildingCount</strong> toà</span>
-                                    <span><strong>@p.ApartmentCount</strong> căn hộ</span>
+                                <p class="addr"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>@p.Address</p>
+                                <div class="stats">
+                                    <span><b>@p.BuildingCount</b> toà</span>
+                                    <span><b>@p.ApartmentCount</b> căn hộ</span>
                                 </div>
                             </div>
                         </article>
@@ -66,51 +60,53 @@
         </div>
     </section>
 
-    <section class="section services-section">
-        <div class="shell services-grid">
-            <article class="service-item reveal-item fx-flip" data-reveal-delay="0">
-                <div class="icon"><span class="material-symbols-outlined">receipt_long</span></div>
-                <h3>Phí dịch vụ minh bạch</h3>
-                <p>Phí quản lý, điện, nước, gửi xe tính theo từng căn; cư dân xem hoá đơn và chuyển khoản bằng mã QR.</p>
-            </article>
-            <article class="service-item reveal-item fx-flip" data-reveal-delay="120">
-                <div class="icon"><span class="material-symbols-outlined">build</span></div>
-                <h3>Báo sự cố 24/7</h3>
-                <p>Gửi yêu cầu sửa chữa ngay trên cổng cư dân, hệ thống tự phân loại và chuyển đúng tổ kỹ thuật.</p>
-            </article>
-            <article class="service-item reveal-item fx-flip" data-reveal-delay="240">
-                <div class="icon"><span class="material-symbols-outlined">groups</span></div>
-                <h3>Quản lý cư dân</h3>
-                <p>Ban quản lý nắm rõ từng căn: chủ hộ, thành viên, người thuê và lịch sử chi phí.</p>
-            </article>
+    <section class="site-section" aria-labelledby="dichvu-title">
+        <div class="site-shell">
+            <div class="section-head"><h2 id="dichvu-title">Cư dân dùng được gì</h2></div>
+            <div class="feature-grid">
+                <article class="feature">
+                    <span class="icon" aria-hidden="true"><span class="material-symbols-outlined">receipt_long</span></span>
+                    <h3>Phí dịch vụ minh bạch</h3>
+                    <p>Phí quản lý, điện, nước, gửi xe tính theo từng căn; cư dân xem hoá đơn và chuyển khoản bằng mã QR.</p>
+                </article>
+                <article class="feature">
+                    <span class="icon" aria-hidden="true"><span class="material-symbols-outlined">build</span></span>
+                    <h3>Báo sự cố</h3>
+                    <p>Gửi yêu cầu sửa chữa trên cổng cư dân; hệ thống gợi ý loại sự cố và chuyển đúng tổ kỹ thuật.</p>
+                </article>
+                <article class="feature">
+                    <span class="icon" aria-hidden="true"><span class="material-symbols-outlined">groups</span></span>
+                    <h3>Quản lý cư dân</h3>
+                    <p>Ban quản lý nắm rõ từng căn: chủ hộ, thành viên, người thuê và lịch sử chi phí.</p>
+                </article>
+            </div>
         </div>
     </section>
 </main>
 
-<footer class="lh-footer">
-    <div class="shell footer-grid reveal-item fx-up">
-        <div class="footer-brand">
-            <h4>Luxe Haven</h4>
-            <p>Ban quản lý vận hành khu căn hộ: thu phí, kỹ thuật, an ninh và chăm sóc cư dân.</p>
+<footer class="site-footer">
+    <div class="site-shell">
+        <div class="footer-grid">
+            <div>
+                <h4>Luxe Haven</h4>
+                <p class="m-0">Ban quản lý vận hành khu căn hộ: thu phí, kỹ thuật, an ninh và chăm sóc cư dân.</p>
+            </div>
+            <div>
+                <h4>Cư dân</h4>
+                <ul>
+                    <li><a asp-controller="Home" asp-action="Login">Đăng nhập</a></li>
+                    <li><a asp-controller="Home" asp-action="Privacy">Chính sách bảo mật</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>Liên hệ Ban quản lý</h4>
+                <ul>
+                    <li><span class="material-symbols-outlined" aria-hidden="true">mail</span>bql@luxehaven.vn</li>
+                    <li><span class="material-symbols-outlined" aria-hidden="true">call</span>1900 6789 (24/7)</li>
+                    <li><span class="material-symbols-outlined" aria-hidden="true">location_on</span>Sảnh toà A, TP. Thủ Đức, TP. HCM</li>
+                </ul>
+            </div>
         </div>
-
-        <div class="footer-col">
-            <h6>Cư dân</h6>
-            <ul>
-                <li><a asp-controller="Home" asp-action="Login">Đăng nhập</a></li>
-                <li><a asp-controller="Home" asp-action="Privacy">Chính sách bảo mật</a></li>
-            </ul>
-        </div>
-
-        <div class="footer-col">
-            <h6>Liên hệ Ban quản lý</h6>
-            <ul class="contact-list">
-                <li><span class="material-symbols-outlined">mail</span> bql@luxehaven.vn</li>
-                <li class="phone"><span class="material-symbols-outlined">phone</span> 1900 6789 (24/7)</li>
-                <li><span class="material-symbols-outlined">location_on</span> Sảnh toà A, TP. Thủ Đức, TP. HCM</li>
-            </ul>
-        </div>
+        <div class="footer-bottom">© @DateTime.Now.Year Luxe Haven · Ban quản lý khu căn hộ.</div>
     </div>
-
-    <div class="shell footer-bottom">© @DateTime.Now.Year Luxe Haven · Ban quản lý khu căn hộ.</div>
 </footer>

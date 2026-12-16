@@ -13,25 +13,23 @@
 
 <partial name="_AccountTabs" />
 
+<div class="card">
 <form method="get" class="filter-bar">
     <input type="search" name="q" value="@q" placeholder="Email, tên, SĐT..."
        data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="person" />
-    <select name="role">
-        <option value="">— Vai trò —</option>
+    <select name="role" aria-label="Vai trò">
+        <option value="">Vai trò</option>
         @foreach (var r in roles) { <option value="@r" selected="@(role == r)">@t.Infrastructure.Localization.VietnameseLabels.RoleVi(r)</option> }
     </select>
-    <button type="submit" class="btn btn-primary">Lọc</button>
-    <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
+    <button type="submit" class="btn btn-outline">Lọc</button>
 </form>
-
-<div class="card">
     <div class="table-wrap">
         <table class="data-table">
             <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>SĐT</th><th>Căn đang ở</th><th>Trạng thái</th><th></th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined">group</span><h3>Không có người dùng</h3></div></td></tr>
+                <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">group</span><h3>Không có tài khoản khớp</h3><p>Thử tìm theo tên, email hoặc số điện thoại khác.</p><a class="btn btn-outline" asp-action="Index">Xoá lọc</a></div></td></tr>
             }
             else
             {
@@ -42,7 +40,7 @@
                         <td>
                             @if (u.Roles.Any())
                             {
-                                foreach (var r in u.Roles) { <span class="pill pill-neutral" style="margin-right:.25rem;">@t.Infrastructure.Localization.VietnameseLabels.RoleVi(r)</span> }
+                                foreach (var r in u.Roles) { <span class="pill pill-neutral no-dot mr-1">@t.Infrastructure.Localization.VietnameseLabels.RoleVi(r)</span> }
                             }
                             else { <span class="text-muted">—</span> }
                         </td>
@@ -54,11 +52,11 @@
                         <td class="actions-cell">
                             @if (ViewBag.CanManage == true)
                             {
-                            <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@u.Id" title="Sửa"><span class="material-symbols-outlined">edit</span></a>
-                            <form asp-action="ToggleLock" asp-route-id="@u.Id" method="post" style="display:inline;" data-confirm="@(u.LockedOut ? "Mở khoá" : "Khoá") tài khoản này?" data-confirm-title="@(u.LockedOut ? "Mở khoá tài khoản" : "Khoá tài khoản")" data-confirm-ok="@(u.LockedOut ? "Mở khoá" : "Khoá")">
+                            <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@u.Id" title="Sửa"><span class="material-symbols-outlined" aria-hidden="true">edit</span></a>
+                            <form asp-action="ToggleLock" asp-route-id="@u.Id" method="post" class="d-inline" data-confirm="@(u.LockedOut ? "Mở khoá" : "Khoá") tài khoản này?" data-confirm-title="@(u.LockedOut ? "Mở khoá tài khoản" : "Khoá tài khoản")" data-confirm-ok="@(u.LockedOut ? "Mở khoá" : "Khoá")">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-ghost btn-sm" title="@(u.LockedOut ? "Mở khoá" : "Khoá")">
-                                    <span class="material-symbols-outlined">@(u.LockedOut ? "lock_open" : "lock")</span>
+                                    <span class="material-symbols-outlined" aria-hidden="true">@(u.LockedOut ? "lock_open" : "lock")</span>
                                 </button>
                             </form>
                             }

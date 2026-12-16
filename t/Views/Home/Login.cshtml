@@ -1,91 +1,70 @@
 @model t.Models.ViewModels.LoginViewModel
 @{
     ViewData["Title"] = "Đăng nhập";
-    ViewData["BodyClass"] = "luxe-auth auth-login";
 }
 
-<main class="auth-layout">
-    <section class="auth-visual auth-fx-left">
-        <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuApxNRj6ncVwgl0FBDfvARjYIIz4pHVHbXEJiFtwSs6Ed49vAeRpupmQ7slehRKDQsZnd2F1mF31N384RJ9mM6UZjGv4rsdD0zAbOxHeoWYwiOb7AhuMh7AyY4jRlx8nqZIpmwP0rzfG9Mf_RjL_Eg7UXMRKjNRhC9vvykpleMgnIFeJnGRs8_BpJFvFp4FwqUppneK_pMleBuWdIE3jsmLgc9uGUvkpOG3wWaISkn1k9EAG4lk6LUfAipYbkZdCLQwXRlBYdHCOkM-" alt="Không gian nội thất cao cấp" />
-        <div class="auth-visual-content">
-            <span class="auth-brand">Luxe Haven</span>
-            <div>
-                <h1 class="auth-visual-title">Sống an tâm, mọi việc của căn hộ trong một nơi.</h1>
-                <p class="auth-visual-subtitle">Cư dân xem phí dịch vụ, thanh toán và báo sự cố; Ban quản lý vận hành từng toà, từng căn.</p>
+<main class="auth-page">
+    <a class="auth-brand" asp-controller="Home" asp-action="Index">
+        <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">apartment</span></span>
+        Luxe Haven
+    </a>
+
+    <section class="auth-card" aria-labelledby="login-title">
+        <header class="auth-head">
+            <h1 id="login-title">Đăng nhập</h1>
+            <p>Cổng cư dân, Ban quản lý và kỹ thuật viên dùng chung một trang đăng nhập.</p>
+        </header>
+
+        <form asp-action="Login" asp-route-returnUrl="@(ViewData["ReturnUrl"] as string)" method="post" class="auth-form" novalidate>
+            @Html.AntiForgeryToken()
+            @if (TempData["AuthInfo"] is string info)
+            {
+                <div class="alert alert-success" role="status"><span class="material-symbols-outlined" aria-hidden="true">check_circle</span><span>@info</span></div>
+            }
+            @if (TempData["AuthError"] is string err)
+            {
+                <div class="alert alert-danger" role="alert"><span class="material-symbols-outlined" aria-hidden="true">error</span><span>@err</span></div>
+            }
+            <div asp-validation-summary="ModelOnly"></div>
+
+            <div class="form-field">
+                <label asp-for="Email">Email</label>
+                <input asp-for="Email" type="email" autocomplete="username" placeholder="ten@congty.com" autofocus />
+                <span asp-validation-for="Email"></span>
             </div>
-            <p class="auth-visual-subtitle">Cổng cư dân &amp; Ban quản lý</p>
-        </div>
+
+            <div class="form-field">
+                <div class="label-row">
+                    <label for="login-password">Mật khẩu</label>
+                    <a class="link text-xs" asp-controller="Home" asp-action="ForgotPassword">Quên mật khẩu?</a>
+                </div>
+                <div class="input-wrap">
+                    <input asp-for="Password" id="login-password" autocomplete="current-password" />
+                    <button class="input-action" type="button" data-password-toggle="login-password" aria-label="Hiện mật khẩu" aria-pressed="false">
+                        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+                    </button>
+                </div>
+                <span asp-validation-for="Password"></span>
+            </div>
+
+            <label class="check-row">
+                <input asp-for="RememberMe" />
+                <span>Ghi nhớ đăng nhập trên máy này</span>
+            </label>
+
+            <button class="btn btn-primary btn-block" type="submit">Đăng nhập</button>
+        </form>
+
+        <p class="auth-foot text-sm">Chưa có tài khoản? Ban quản lý gửi thư mời tới email bạn đăng ký khi nhận căn.</p>
     </section>
 
-    <section class="auth-form-side">
-        <div class="auth-panel auth-fx-up">
-            <div class="auth-mobile-brand">Luxe Haven</div>
+    <nav class="auth-legal" aria-label="Thông tin">
+        <a asp-controller="Home" asp-action="Privacy">Chính sách bảo mật</a>
+        <a asp-controller="Home" asp-action="Privacy">Điều khoản sử dụng</a>
+    </nav>
 
-            <header class="auth-header">
-                <h2>Chào mừng trở lại</h2>
-                <p>Đăng nhập bằng email đã đăng ký với Ban quản lý.</p>
-            </header>
-
-            <div class="auth-social-grid">
-                <button class="auth-social-btn" type="button">
-                    <span class="material-symbols-outlined">public</span>
-                    Google
-                </button>
-                <button class="auth-social-btn" type="button">
-                    <span class="material-symbols-outlined">groups</span>
-                    Facebook
-                </button>
-            </div>
-
-            <div class="auth-divider">
-                <span>Hoặc với email</span>
-            </div>
-
-            <form asp-action="Login" asp-route-returnUrl="@(ViewData["ReturnUrl"] as string)" method="post" class="auth-form" novalidate>
-                @Html.AntiForgeryToken()
-                @if (TempData["AuthInfo"] is string info) { <div class="auth-success">@info</div> }
-                @if (TempData["AuthError"] is string err) { <div class="auth-validation-summary">@err</div> }
-                <div asp-validation-summary="ModelOnly" class="auth-validation-summary"></div>
-
-                <div class="auth-field">
-                    <label asp-for="Email">Địa chỉ email</label>
-                    <input asp-for="Email" class="auth-input" placeholder="ten@domain.com" />
-                    <p class="auth-help">Vui lòng nhập đúng định dạng email. Ví dụ: ten@domain.com</p>
-                    <span asp-validation-for="Email" class="auth-error"></span>
-                </div>
-
-                <div class="auth-field">
-                    <div class="auth-inline">
-                        <label asp-for="Password">Mật khẩu</label>
-                        <a asp-controller="Home" asp-action="ForgotPassword" data-soft-nav="true" class="auth-link">Quên mật khẩu?</a>
-                    </div>
-                    <div class="auth-input-wrap">
-                        <input asp-for="Password" class="auth-input with-action" id="login-password" placeholder="Nhập mật khẩu" />
-                        <button class="auth-input-action" type="button" data-password-toggle="login-password">
-                            <span class="material-symbols-outlined">visibility</span>
-                        </button>
-                    </div>
-                    <p class="auth-help">Mật khẩu phải có ít nhất 6 ký tự.</p>
-                    <span asp-validation-for="Password" class="auth-error"></span>
-                </div>
-
-                <label class="auth-checkbox">
-                    <input asp-for="RememberMe" />
-                    <span>Ghi nhớ đăng nhập</span>
-                </label>
-
-                <button class="auth-primary-btn" type="submit">Đăng nhập</button>
-            </form>
-
-            <p class="auth-cta-text">
-                Chưa có tài khoản? Ban quản lý sẽ gửi thư mời tạo tài khoản tới email bạn đăng ký khi nhận căn.
-            </p>
-
-            <div class="auth-footer-links">
-                <a href="#">Trợ giúp</a>
-                <a asp-controller="Home" asp-action="Privacy">Bảo mật</a>
-                <a asp-controller="Home" asp-action="Privacy">Điều khoản</a>
-            </div>
-        </div>
-    </section>
+    <button type="button" class="icon-btn theme-fab" data-theme-toggle aria-label="Đổi giao diện sáng / tối" title="Đổi giao diện sáng / tối">
+        <span class="material-symbols-outlined theme-icon-light" aria-hidden="true">dark_mode</span>
+        <span class="material-symbols-outlined theme-icon-dark" aria-hidden="true">light_mode</span>
+    </button>
 </main>

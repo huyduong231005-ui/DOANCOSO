@@ -8,6 +8,7 @@
     var projectId = (int?)ViewBag.ProjectId;
     var buildingId = (int?)ViewBag.BuildingId;
     var debt = (bool)ViewBag.Debt;
+    var filtered = !string.IsNullOrEmpty(ViewBag.Q as string) || occupancy != null || projectId != null || buildingId != null || debt;
     string Money(decimal v) => v.ToString("N0");
     string Pill(ApartmentOccupancy o) => o switch
     {
@@ -22,57 +23,73 @@
 <section class="page-header">
     <div>
         <h1>Căn hộ</h1>
-        <p class="subtitle">@pager.TotalCount căn khớp bộ lọc · bấm một dòng để xem nhanh</p>
+        <p class="subtitle">@pager.TotalCount căn @(filtered ? "khớp bộ lọc" : "trong hệ thống"). Bấm một dòng để xem nhanh, Ctrl + bấm để mở trang chi tiết.</p>
     </div>
     <div class="actions">
-        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined">add</span>Thêm căn</a>
+        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm căn</a>
     </div>
 </section>
 
-<form method="get" class="filter-bar">
-    <input type="search" name="q" value="@ViewBag.Q" placeholder="Mã căn, tên hoặc SĐT cư dân…"
-           data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="door_front" />
-    <select name="projectId">
-        <option value="">— Tất cả khu —</option>
-        @foreach (var p in projects) { <option value="@p.Id" selected="@(projectId == p.Id)">@p.Name</option> }
-    </select>
-    <select name="buildingId">
-        <option value="">— Tất cả toà —</option>
-        @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
-    </select>
-    <select name="occupancy">
-        <option value="">— Tình trạng —</option>
-        @foreach (var o in Enum.GetValues<ApartmentOccupancy>()) { <option value="@((int)o)" selected="@(occupancy == o)">@o.Vi()</option> }
-    </select>
-    <label class="hstack" style="font-size:14px;"><input type="checkbox" name="debt" value="true" checked="@debt" /> Chỉ căn nợ quá hạn</label>
-    <button type="submit" class="btn btn-primary">Lọc</button>
-    <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
-</form>
-
 <div class="card">
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead><tr><th>Căn</th><th>Toà · Khu</th><th class="num">Tầng</th><th class="num">Diện tích</th><th>Đại diện</th><th class="num">Cư dân</th><th>Tình trạng</th><th class="num">Còn phải thu</th></tr></thead>
-            <tbody>
-            @if (!Model.Any())
+    <form method="get" class="filter-bar" role="search" aria-label="Lọc căn hộ">
+        <input type="search" name="q" value="@ViewBag.Q" placeholder="Mã căn, tên hoặc SĐT cư dân…" aria-label="Tìm"
+               data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="door_front" />
+        <select name="projectId" aria-label="Khu">
+            <option value="">Tất cả khu</option>
+            @foreach (var p in projects) { <option value="@p.Id" selected="@(projectId == p.Id)">@p.Name</option> }
+        </select>
+        <select name="buildingId" aria-label="Toà">
+            <option value="">Tất cả toà</option>
+            @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
+        </select>
+        <select name="occupancy" aria-label="Tình trạng">
+            <option value="">Mọi tình trạng</option>
+            @foreach (var o in Enum.GetValues<ApartmentOccupancy>()) { <option value="@((int)o)" selected="@(occupancy == o)">@o.Vi()</option> }
+        </select>
+        <label class="check-row"><input type="checkbox" name="debt" value="true" checked="@debt" aria-label="Nợ quá hạn" /> Chỉ căn nợ quá hạn</label>
+        <button type="submit" class="btn btn-outline">Lọc</button>
+    </form>
+
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <span class="material-symbols-outlined" aria-hidden="true">door_front</span>
+            @if (filtered)
             {
-                <tr><td colspan="8"><div class="empty-state"><span class="material-symbols-outlined">door_front</span><h3>Không có căn nào khớp</h3></div></td></tr>
+                <h3>Không có căn nào khớp bộ lọc</h3>
+                <p>Thử bỏ bớt điều kiện hoặc tìm theo mã căn khác.</p>
+                <a class="btn btn-outline btn-sm" asp-action="Index">Xoá lọc</a>
             }
-            @foreach (var a in Model)
+            else
             {
-                <tr data-drawer-url="@Url.Action("Panel", new { id = a.Id })" data-href="@Url.Action("Details", new { id = a.Id })" style="cursor:pointer;">
-                    <td><span class="row-title">@a.UnitCode</span><div class="row-meta">@a.Bedrooms PN</div></td>
-                    <td>@a.BuildingName<div class="row-meta">@a.ProjectName</div></td>
-                    <td class="num">@a.FloorNumber</td>
-                    <td class="num">@a.Area.ToString("0.#") m²</td>
-                    <td>@(a.RepresentativeName ?? "—")</td>
-                    <td class="num">@a.ResidentCount</td>
-                    <td><span class="@Pill(a.Occupancy)">@a.Occupancy.Vi()</span></td>
-                    <td class="num" style="@(a.Balance > 0 ? "color:var(--st-debt);font-weight:600;" : "")">@Money(a.Balance)</td>
-                </tr>
+                <h3>Chưa có căn hộ nào</h3>
+                <p>Thêm căn cho từng toà để bắt đầu quản lý cư dân và thu phí.</p>
+                <a class="btn btn-primary btn-sm" asp-action="Create">Thêm căn đầu tiên</a>
             }
-            </tbody>
-        </table>
-    </div>
-    @await Html.PartialAsync("_Pagination", pager)
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Căn</th><th>Toà · Khu</th><th class="num">Tầng</th><th class="num">Diện tích</th><th>Đại diện</th><th class="num">Cư dân</th><th>Tình trạng</th><th class="num">Còn phải thu (đ)</th></tr></thead>
+                <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr data-drawer-url="@Url.Action("Panel", new { id = a.Id })" data-href="@Url.Action("Details", new { id = a.Id })">
+                        <td><span class="row-title">@a.UnitCode</span><div class="row-meta">@a.Bedrooms phòng ngủ</div></td>
+                        <td>@a.BuildingName<div class="row-meta">@a.ProjectName</div></td>
+                        <td class="num">@a.FloorNumber</td>
+                        <td class="num">@a.Area.ToString("0.0") m²</td>
+                        <td>@(a.RepresentativeName ?? "—")</td>
+                        <td class="num">@a.ResidentCount</td>
+                        <td><span class="@Pill(a.Occupancy)">@a.Occupancy.Vi()</span></td>
+                        <td class="num @(a.Balance > 0 ? "text-attn" : "")">@Money(a.Balance)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @await Html.PartialAsync("_Pagination", pager)
+    }
 </div>

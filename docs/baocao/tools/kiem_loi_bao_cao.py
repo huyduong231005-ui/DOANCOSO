@@ -20,6 +20,8 @@ from pathlib import Path
 from docx import Document
 from docx.oxml.ns import qn
 
+from gon_bao_cao import khoa_abc
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 APP = ROOT / "t"
@@ -40,7 +42,6 @@ CAM = [
     (r"\bCREATE |\bSELECT |RAISE |plpgsql", "B6: mã SQL trong bài"),
     (r"giảng viên.*nhận xét|theo góp ý của|Claude", "A1: nội dung trao đổi nội bộ"),
 ]
-TAC_GIA_VIET = ("Bộ Xây dựng", "Quốc hội")
 KHONG_PHAI_TEN_CSDL = {"StarUML", "ASP", "NET", "PostgreSQL", "VietQR", "GitHub", "JavaScript", "QLoRA", "LoRA", "Qwen3",
                        "Ollama", "Npgsql", "NeurIPS", "Unsloth", "Kaggle", "LichSu", "MoSCoW", "TrangThaiYeuCau",
                        "LoaiSuCo", "TrangThaiHoaDon", "TrangThaiThanhToan", "CachTinh", "ToaNha", "CanHo", "IoT"}
@@ -193,8 +194,9 @@ def kiem_chu(loi):
                 dinh_nghia.add(r[0])
     sys.path.insert(0, str(HERE))
     import so_do_v2 as sd   # noqa: E402
-    uc = {re.match(r"(UC\d+b?)", n["name"]).group(1) for n in sd.use_case_overview()["nodes"]
-          if n.get("kind") == "usecase"}
+    # UC ở sơ đồ tổng quát và ở sơ đồ chi tiết (UC15 chỉ vẽ trong sơ đồ chi tiết UC16)
+    uc = {m.group(1) for f in (sd.use_case_overview, sd.uc03, sd.uc16) for n in f()["nodes"]
+          if n.get("kind") == "usecase" and (m := re.match(r"(UC\d+b?) ", n["name"]))}
     dinh_nghia |= uc
     for t in than:
         for m in re.finditer(r"\b(BR-[A-Z]+-\d+|FR-\d+|NFR-\d+|RB\d+|LB\d+|TG\d+|FN\d+|UC\d+b?)\b", t):
@@ -215,9 +217,9 @@ def kiem_chu(loi):
     so = [int(re.match(r"\[(\d+)\]", t).group(1)) for t in refs]
     if so != list(range(1, len(refs) + 1)):
         loi.them("Tài liệu", "danh sách", "số thứ tự không liên tục", "gon_bao_cao.xep_tai_lieu")
-    khoa = [(0 if t.split("] ", 1)[1].startswith(TAC_GIA_VIET) else 1, t.split("] ", 1)[1].lower()) for t in refs]
+    khoa = [khoa_abc(t.split("] ", 1)[1]) for t in refs]  # thứ tự từ điển (hướng dẫn của khoa)
     if khoa != sorted(khoa):
-        loi.them("Tài liệu", "danh sách", "chưa xếp tiếng Việt trước, ABC", "gon_bao_cao.xep_tai_lieu")
+        loi.them("Tài liệu", "danh sách", "chưa xếp theo thứ tự từ điển", "gon_bao_cao.xep_tai_lieu")
     trich = {int(x) for x in re.findall(r"\[(\d+)\]", noi)}
     for n in range(1, len(refs) + 1):
         if n not in trich:

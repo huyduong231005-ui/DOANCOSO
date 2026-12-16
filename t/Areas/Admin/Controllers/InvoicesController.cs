@@ -31,7 +31,7 @@ public class InvoicesController : AdminBaseController
             .AsSplitQuery()
             .FirstOrDefaultAsync(i => i.Id == id);
         if (inv == null) return NotFound();
-        var bytes = _pdfGen.Generate(inv);
+        var bytes = await _pdfGen.GenerateAsync(inv, HttpContext.RequestAborted);
         return File(bytes, "application/pdf", $"{inv.InvoiceNumber}.pdf");
     }
 
@@ -44,7 +44,7 @@ public class InvoicesController : AdminBaseController
         var query = Db.Invoices.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(i => i.InvoiceNumber.Contains(q) || i.Apartment.UnitCode.Contains(q));
+            query = query.Where(i => i.InvoiceNumber.ToLower().Contains(q.ToLower()) || i.Apartment.UnitCode.ToLower().Contains(q.ToLower()));
         if (buildingId.HasValue) query = query.Where(i => i.Apartment.BuildingId == buildingId.Value);
         if (status.HasValue) query = query.Where(i => i.Status == status.Value);
         if (kind.HasValue) query = query.Where(i => i.Kind == kind.Value);
@@ -94,7 +94,7 @@ public class InvoicesController : AdminBaseController
         if (string.IsNullOrWhiteSpace(q)) return Json(Array.Empty<object>());
         q = q.Trim();
         var raw = await Db.Invoices
-            .Where(i => i.InvoiceNumber.Contains(q) || i.Apartment.UnitCode.Contains(q))
+            .Where(i => i.InvoiceNumber.ToLower().Contains(q.ToLower()) || i.Apartment.UnitCode.ToLower().Contains(q.ToLower()))
             .OrderByDescending(i => i.IssueDate)
             .Take(limit)
             .Select(i => new { i.Id, i.InvoiceNumber, i.Apartment.UnitCode, i.Total, i.Balance, i.Status })
@@ -157,6 +157,13 @@ public class InvoicesController : AdminBaseController
             TempData["Danger"] = "Hoá đơn đã có thanh toán thành công — vui lòng hoàn tiền trước khi huỷ.";
             return RedirectToAction(nameof(Details), new { id });
         }
+        var note = string.IsNullOrWhiteSpace(reason) ? inv.Note
+            : string.IsNullOrEmpty(inv.Note) ? reason.Trim() : inv.Note + "\nLý do huỷ: " + reason.Trim();
+        if (note?.Length > MaxNote)
+        {
+            TempData["Danger"] = $"Ghi chú hoá đơn sau khi thêm lý do dài quá {MaxNote} ký tự, vui lòng ghi ngắn lại.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
 
         // Reject any Pending payments tied to this invoice
         foreach (var p in inv.Payments.Where(p => p.Status == PaymentStatus.Pending))
@@ -168,10 +175,8 @@ public class InvoicesController : AdminBaseController
         }
 
         inv.Status = InvoiceStatus.Cancelled;
-        if (!string.IsNullOrWhiteSpace(reason))
-            inv.Note = string.IsNullOrEmpty(inv.Note) ? reason : inv.Note + "\nLý do huỷ: " + reason;
-        await Db.SaveChangesAsync();
-        TempData["Success"] = "Đã huỷ hoá đơn.";
+        inv.Note = note;
+        if (await TrySaveAsync()) TempData["Success"] = "Đã huỷ hoá đơn.";
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -184,6 +189,11 @@ public class InvoicesController : AdminBaseController
         if (inv.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled or InvoiceStatus.Paid or InvoiceStatus.Refunded)
         {
             TempData["Danger"] = $"Không thể ghi nhận thanh toán cho hoá đơn ở trạng thái {inv.Status.Vi()}.";
+            return RedirectToAction(nameof(Details), new { id = inv.Id });
+        }
+        if (!ModelState.IsValid)
+        {
+            TempData["Danger"] = string.Join(" · ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
             return RedirectToAction(nameof(Details), new { id = inv.Id });
         }
         if (input.Amount <= 0)
@@ -212,14 +222,22 @@ public class InvoicesController : AdminBaseController
 
         ApplyPaymentSuccess(inv, input.Amount);
 
-        try { await Db.SaveChangesAsync(); }
+        try
+        {
+            await Db.SaveChangesAsync();
+            TempData["Success"] = "Đã ghi nhận thanh toán.";
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            Db.ChangeTracker.Clear();
+            TempData["Danger"] = "Hoá đơn vừa được người khác cập nhật. Tải lại trang rồi ghi nhận lại.";
+        }
         catch (DbUpdateException ex) when (BillingNumberGenerator.IsUniqueConstraintError(ex))
         {
             payment.PaymentNumber = await BillingNumberGenerator.NextPaymentNumberAsync(Db);
-            await Db.SaveChangesAsync();
+            if (await TrySaveAsync()) TempData["Success"] = "Đã ghi nhận thanh toán.";
         }
-        TempData["Success"] = "Đã ghi nhận thanh toán.";
-        return RedirectToAction(nameof(Details), new { id = inv.Id });
+        return RedirectToAction(nameof(Details), new { id = input.InvoiceId });
     }
 
     /// <summary>Approve a Pending payment submitted by tenant.</summary>
@@ -250,9 +268,9 @@ public class InvoicesController : AdminBaseController
         payment.PaidAt = DateTime.UtcNow;
         ApplyPaymentSuccess(inv, payment.Amount);
 
-        await Db.SaveChangesAsync();
-        TempData["Success"] = $"Đã duyệt thanh toán {payment.PaymentNumber}.";
-        return RedirectToAction(nameof(Details), new { id = inv.Id });
+        var invoiceId = inv.Id;
+        if (await TrySaveAsync()) TempData["Success"] = $"Đã duyệt thanh toán {payment.PaymentNumber}.";
+        return RedirectToAction(nameof(Details), new { id = invoiceId });
     }
 
     /// <summary>Reject a Pending payment.</summary>
@@ -267,12 +285,18 @@ public class InvoicesController : AdminBaseController
             return RedirectToAction(nameof(Details), new { id = payment.InvoiceId });
         }
 
+        var note = string.IsNullOrWhiteSpace(reason) ? payment.Note
+            : string.IsNullOrEmpty(payment.Note) ? "Từ chối: " + reason.Trim() : payment.Note + "\nTừ chối: " + reason.Trim();
+        var invoiceId = payment.InvoiceId;
+        if (note?.Length > MaxNote)
+        {
+            TempData["Danger"] = $"Lý do từ chối dài quá, ghi chú thanh toán chỉ chứa {MaxNote} ký tự.";
+            return RedirectToAction(nameof(Details), new { id = invoiceId });
+        }
         payment.Status = PaymentStatus.Failed;
-        if (!string.IsNullOrWhiteSpace(reason))
-            payment.Note = string.IsNullOrEmpty(payment.Note) ? "Từ chối: " + reason : payment.Note + "\nTừ chối: " + reason;
-        await Db.SaveChangesAsync();
-        TempData["Success"] = $"Đã từ chối thanh toán {payment.PaymentNumber}.";
-        return RedirectToAction(nameof(Details), new { id = payment.InvoiceId });
+        payment.Note = note;
+        if (await TrySaveAsync()) TempData["Success"] = $"Đã từ chối thanh toán {payment.PaymentNumber}.";
+        return RedirectToAction(nameof(Details), new { id = invoiceId });
     }
 
     /// <summary>Inbox view for Pending payments awaiting approval.</summary>
@@ -375,6 +399,11 @@ public class InvoicesController : AdminBaseController
             TempData["Danger"] = $"Không thể sửa hoá đơn ở trạng thái {inv.Status.Vi()}.";
             return RedirectToAction(nameof(Details), new { id = inv.Id });
         }
+        if (input.Note?.Length > MaxNote)
+        {
+            TempData["Danger"] = $"Ghi chú dài quá {MaxNote} ký tự.";
+            return RedirectToAction(nameof(Details), new { id = inv.Id });
+        }
         var serviceIds = (await ServicesAsync()).Select(t => t.Id).ToHashSet();
         var merged = InvoiceGenerator.MergeLines(ValidLines(input.Lines).Where(l => serviceIds.Contains(l.utilityTypeId)));
 
@@ -407,9 +436,9 @@ public class InvoicesController : AdminBaseController
             return RedirectToAction(nameof(Details), new { id = inv.Id });
         }
 
-        await Db.SaveChangesAsync();
-        TempData["Success"] = "Đã cập nhật dòng và tính lại tổng.";
-        return RedirectToAction(nameof(Details), new { id = inv.Id });
+        var invoiceId = inv.Id;
+        if (await TrySaveAsync()) TempData["Success"] = "Đã cập nhật dòng và tính lại tổng.";
+        return RedirectToAction(nameof(Details), new { id = invoiceId });
     }
 
     // ── Bulk action: mark Overdue manually for selected ──
@@ -421,8 +450,10 @@ public class InvoicesController : AdminBaseController
             TempData["Danger"] = "Chưa chọn hoá đơn.";
             return RedirectToAction(nameof(Index));
         }
+        var today = VnTime.Today;
         var rows = await Db.Invoices.Where(i => ids.Contains(i.Id) &&
-            (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid)).ToListAsync();
+            (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid) &&
+            i.Balance > 0 && i.DueDate < today).ToListAsync();
         foreach (var inv in rows) inv.Status = InvoiceStatus.Overdue;
         await Db.SaveChangesAsync();
         TempData["Success"] = $"Đã đánh dấu quá hạn {rows.Count} hoá đơn.";
@@ -431,25 +462,20 @@ public class InvoicesController : AdminBaseController
 
     // ── Helpers ──
 
+    /// <summary>Khớp độ dài cột GhiChu của HoaDon và ThanhToan.</summary>
+    private const int MaxNote = 1000;
+
+    // Trả một phần cho hoá đơn đã qua hạn thì vẫn là Quá hạn (không tạm "hết quá hạn" tới lần chạy tiến trình sau).
     private static void ApplyPaymentSuccess(Invoice inv, decimal amount)
     {
         inv.AmountPaid += amount;
-        inv.Balance = Math.Max(0, inv.Total - inv.AmountPaid);
-        // Trả một phần cho hoá đơn đã qua hạn thì vẫn là Quá hạn (không tạm "hết quá hạn" tới lần chạy tiến trình sau).
-        inv.Status = inv.Balance == 0 ? InvoiceStatus.Paid
-                    : inv.DueDate.Date < VnTime.Today ? InvoiceStatus.Overdue
-                    : inv.AmountPaid > 0 ? InvoiceStatus.PartiallyPaid
-                    : inv.Status;
+        inv.RefreshPaymentStatus(VnTime.Today);
     }
 
     private static void RecomputeTotals(Invoice inv)
     {
         inv.SubTotal = inv.Items.Sum(x => x.LineTotal);
-        inv.Total = inv.SubTotal + inv.LateFee; // CSDL tự tính lại khi lưu; gán ở đây để kiểm tra ngay
-        inv.Balance = Math.Max(0, inv.Total - inv.AmountPaid);
-        if (inv.Balance == 0 && inv.AmountPaid > 0) inv.Status = InvoiceStatus.Paid;
-        else if (inv.AmountPaid > 0) inv.Status = InvoiceStatus.PartiallyPaid;
-        else if (inv.Status == InvoiceStatus.Paid) inv.Status = InvoiceStatus.Issued;
+        inv.RefreshPaymentStatus(VnTime.Today);
     }
 
     private static IEnumerable<(int utilityTypeId, decimal qty, decimal unitPrice)> ValidLines(IEnumerable<OneOffInvoiceLine>? lines) =>

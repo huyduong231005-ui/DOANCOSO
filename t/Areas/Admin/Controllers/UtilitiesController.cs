@@ -334,6 +334,10 @@ public class UtilitiesController : AdminBaseController
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> EditType(UtilityTypeEditVm input)
     {
+        input.Code = input.Code?.Trim() ?? string.Empty;
+        // Chỉ mục duy nhất MaLoaiDichVu tính cả dòng đã xoá mềm.
+        if (await Db.UtilityTypes.IgnoreQueryFilters().AnyAsync(x => x.Code == input.Code && x.Id != input.Id))
+            ModelState.AddModelError(nameof(input.Code), "Mã loại dịch vụ đã tồn tại.");
         if (!ModelState.IsValid) return View(input);
         UtilityType t;
         if (input.Id == 0)
@@ -356,11 +360,14 @@ public class UtilitiesController : AdminBaseController
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteType(int id)
     {
-        var t = await Db.UtilityTypes.Include(x => x.Readings).FirstOrDefaultAsync(x => x.Id == id);
+        var t = await Db.UtilityTypes.FirstOrDefaultAsync(x => x.Id == id);
         if (t == null) return NotFound();
-        if (t.Readings.Any())
+        // Xoá mềm loại đang được dùng làm dòng hoá đơn cũ biến mất (bộ lọc xoá mềm) và tổng hoá đơn lệch với các dòng.
+        if (await Db.UtilityReadings.AnyAsync(r => r.UtilityTypeId == id)
+            || await Db.InvoiceItems.IgnoreQueryFilters().AnyAsync(i => i.UtilityTypeId == id)
+            || await Db.RecurringCharges.AnyAsync(c => c.UtilityTypeId == id))
         {
-            TempData["Danger"] = "Không thể xoá vì còn chỉ số tham chiếu.";
+            TempData["Danger"] = "Không thể xoá vì loại dịch vụ đã có chỉ số, đăng ký của căn hoặc dòng hoá đơn.";
             return RedirectToAction(nameof(Types));
         }
         Db.UtilityTypes.Remove(t);

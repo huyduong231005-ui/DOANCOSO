@@ -296,24 +296,29 @@ def check_activity(d):
 # ------------------------------------------------------------------ tuần tự
 def check_sequence(d):
     msgs = [e for e in d["edges"] if e["kind"] == "message"]
-    acts = []          # (lifeline, y bắt đầu, y kết thúc)
+    # Tác nhân (tên không có ":") không có thanh kích hoạt: được mở lời gọi mới, vd quản lý duyệt sau khi người dùng gửi.
+    tac_nhan = {n["key"] for n in d["nodes"] if n["kind"] == "lifeline" and not n["name"].startswith(":")}
+    acts = []          # (lifeline, y bắt đầu, y kết thúc, là lời gọi không chờ)
     for i, m in enumerate(msgs):
         a, c, y = m["from"], m["to"], m["y"]
-        if i > 0:
-            active = any(l == a and y0 <= y <= y1 + 1 for l, y0, y1 in acts)
+        if i > 0 and a not in tac_nhan:
+            active = any(l == a and y0 <= y <= y1 + 1 for l, y0, y1, _ in acts)
             if not active:
                 err(d, f"thông điệp {i + 1} '{m['name']}' không đi ra từ thanh kích hoạt của {a}")
-        if m.get("sort", "synchCall") != "reply" and a != c:
+        sort = m.get("sort", "synchCall")
+        if sort != "reply" and a != c:
             h = m.get("activationHeight")
             if not h:
-                err(d, f"lời gọi {i + 1} '{m['name']}' không có thông điệp trả về")
+                loi = "không có thông điệp trả về" if sort != "asynchCall" else "không có thanh kích hoạt"
+                err(d, f"lời gọi {i + 1} '{m['name']}' {loi}")
                 h = 20
-            acts.append((c, y, y + h))
+            acts.append((c, y, y + h, sort == "asynchCall"))
         elif a == c:
-            acts.append((c, y, y + 30))
-    for l, y0, y1 in acts:
-        for l2, z0, z1 in acts:
-            if l != l2 and z0 < y0 < z1 and y1 > z1 + 1:
+            acts.append((c, y, y + 30, False))
+    # Bên nhận lời gọi không chờ chạy tiếp sau khi bên gọi đã xong, nên thanh của nó được dài hơn thanh bên gọi.
+    for l, y0, y1, khong_cho in acts:
+        for l2, z0, z1, _ in acts:
+            if l != l2 and not khong_cho and z0 < y0 < z1 and y1 > z1 + 1:
                 err(d, f"thanh kích hoạt của {l} ({y0}-{y1}) kết thúc sau thanh của bên gọi {l2} ({z0}-{z1})")
 
 

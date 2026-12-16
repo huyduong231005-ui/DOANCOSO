@@ -7,6 +7,7 @@
     var status = (InvoiceStatus?)ViewBag.Status;
     var kind = (InvoiceKind?)ViewBag.Kind;
     var month = (int?)ViewBag.Month;
+    var filtered = !string.IsNullOrEmpty(q) || status != null || kind != null || month != null;
     var sumTotal = (decimal)(ViewBag.SumTotal ?? 0m);
     var sumPaid = (decimal)(ViewBag.SumPaid ?? 0m);
     var sumBalance = (decimal)(ViewBag.SumBalance ?? 0m);
@@ -26,71 +27,85 @@
 <section class="page-header">
     <div>
         <h1>Hoá đơn &amp; công nợ</h1>
-        <p class="summary-line">
+        <p class="summary-line mt-2">
             <span><b>@pager.TotalCount</b> hoá đơn</span>
-            <span>Tổng <b>@Money(sumTotal)</b></span>
-            <span>Đã thu <b>@Money(sumPaid)</b></span>
-            <span class="debt">Còn nợ <b class="debt">@Money(sumBalance)</b></span>
+            <span>Tổng <b>@Money(sumTotal)</b> đ</span>
+            <span>Đã thu <b>@Money(sumPaid)</b> đ</span>
+            <span class="debt">Còn nợ <b class="debt">@Money(sumBalance)</b> đ</span>
         </p>
     </div>
     <div class="actions">
-        <a class="btn btn-primary" asp-action="CreateOneOff"><span class="material-symbols-outlined">add</span>Tạo hoá đơn bổ sung</a>
+        <a class="btn btn-primary" asp-action="CreateOneOff"><span class="material-symbols-outlined" aria-hidden="true">add</span>Tạo hoá đơn phát sinh</a>
     </div>
 </section>
 
 <partial name="_BillingTabs" />
 
-<form method="get" class="filter-bar">
-    <input type="search" name="q" value="@q" placeholder="Số hoá đơn hoặc mã căn…"
-       data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="receipt_long" />
-    <select name="status">
-        <option value="">— Trạng thái —</option>
-        @foreach (var s in Enum.GetValues<InvoiceStatus>()) { <option value="@((int)s)" selected="@(status == s)">@s.Vi()</option> }
-    </select>
-    <select name="kind">
-        <option value="">— Loại —</option>
-        @foreach (var k in Enum.GetValues<InvoiceKind>()) { <option value="@((int)k)" selected="@(kind == k)">@k.Vi()</option> }
-    </select>
-    <input type="number" name="month" value="@month" placeholder="Kỳ (YYYYMM)" min="200000" max="299912" />
-    <button type="submit" class="btn btn-primary">Lọc</button>
-    <a class="btn btn-ghost" asp-action="Index">Xoá lọc</a>
-</form>
+<div class="card">
+    <form method="get" class="filter-bar" role="search" aria-label="Lọc hoá đơn">
+        <input type="search" name="q" value="@q" placeholder="Số hoá đơn hoặc mã căn…" aria-label="Tìm"
+               data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="receipt_long" />
+        <select name="status" aria-label="Trạng thái">
+            <option value="">Mọi trạng thái</option>
+            @foreach (var s in Enum.GetValues<InvoiceStatus>()) { <option value="@((int)s)" selected="@(status == s)">@s.Vi()</option> }
+        </select>
+        <select name="kind" aria-label="Loại">
+            <option value="">Mọi loại</option>
+            @foreach (var k in Enum.GetValues<InvoiceKind>()) { <option value="@((int)k)" selected="@(kind == k)">@k.Vi()</option> }
+        </select>
+        <input type="number" name="month" value="@month" placeholder="Kỳ, vd 202612" min="200000" max="299912" aria-label="Kỳ" />
+        <button type="submit" class="btn btn-outline">Lọc</button>
+    </form>
 
-<form asp-action="BulkMarkOverdue" method="post" id="bulkForm"
-      data-confirm="Đánh dấu các hoá đơn đã chọn là Quá hạn?" data-confirm-title="Đánh dấu Quá hạn" data-confirm-ok="Đánh dấu" data-confirm-tone="info">
-    @Html.AntiForgeryToken()
-    <div class="card">
-        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
-            <div class="hstack">
-                <button type="submit" class="btn btn-outline btn-sm" disabled id="bulkBtn">
-                    <span class="material-symbols-outlined">flag</span>Đánh dấu Quá hạn (đã chọn)
-                </button>
-            </div>
+    @if (!Model.Any())
+    {
+        <div class="empty-state">
+            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+            @if (filtered)
+            {
+                <h3>Không có hoá đơn nào khớp bộ lọc</h3>
+                <p>Thử bỏ bớt điều kiện, hoặc tìm theo mã căn.</p>
+                <a class="btn btn-outline btn-sm" asp-action="Index">Xoá lọc</a>
+            }
+            else
+            {
+                <h3>Chưa có hoá đơn</h3>
+                <p>Hoá đơn phí tháng được phát hành theo từng toà vào ngày chốt kỳ. Có thể phát hành ngay ở trang sơ đồ toà.</p>
+                <a class="btn btn-outline btn-sm" asp-controller="Projects" asp-action="Index">Đến khu &amp; toà nhà</a>
+            }
         </div>
-        <div class="table-wrap">
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th style="width:30px;"><input type="checkbox" id="chkAll" /></th>
-                        <th>Số hoá đơn</th><th>Căn</th>
-                        <th>Phát hành</th><th>Đến hạn</th>
-                        <th class="num">Tổng</th><th class="num">Đã trả</th><th class="num">Còn lại</th>
-                        <th>Trạng thái</th>
-                    </tr>
-                </thead>
-                <tbody>
-                @if (!Model.Any())
-                {
-                    <tr><td colspan="10"><div class="empty-state"><span class="material-symbols-outlined">receipt_long</span><h3>Chưa có hoá đơn</h3></div></td></tr>
-                }
-                else
-                {
-                    foreach (var i in Model)
+    }
+    else
+    {
+        <form asp-action="BulkMarkOverdue" method="post" id="bulkForm" data-no-unsaved
+              data-confirm="Đánh dấu các hoá đơn đã chọn là Quá hạn? Phí trễ sẽ được tính theo quy định của toà."
+              data-confirm-title="Đánh dấu quá hạn" data-confirm-ok="Đánh dấu quá hạn" data-confirm-tone="info">
+            @Html.AntiForgeryToken()
+            <div class="bulk-bar" id="bulkBar" hidden aria-live="polite">
+                <span>Đã chọn <b id="bulkCount">0</b> hoá đơn</span>
+                <button type="submit" class="btn btn-outline btn-sm"><span class="material-symbols-outlined" aria-hidden="true">flag</span>Đánh dấu quá hạn</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="bulkClear">Bỏ chọn</button>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="col-xs"><input type="checkbox" id="chkAll" aria-label="Chọn mọi hoá đơn chưa thanh toán trên trang" /></th>
+                            <th>Số hoá đơn</th><th>Căn</th>
+                            <th>Phát hành</th><th>Đến hạn</th>
+                            <th class="num">Tổng (đ)</th><th class="num">Đã trả (đ)</th><th class="num">Còn lại (đ)</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var i in Model)
                     {
                         var canBulk = i.Status is InvoiceStatus.Issued or InvoiceStatus.PartiallyPaid;
-                        <tr data-href="@Url.Action("Details", new { id = i.Id })" title="Bấm để xem chi tiết">
-                            <td class="no-row-click">@(canBulk ? Html.Raw($"<input type=\"checkbox\" name=\"ids\" value=\"{i.Id}\" class=\"chkRow\" />") : Html.Raw(""))</td>
-                            <td><a class="row-title" asp-action="Details" asp-route-id="@i.Id">@i.InvoiceNumber</a><div class="row-meta">@i.Kind.Vi() · @(i.BillingMonth > 0 ? $"{i.BillingMonth%100}/{i.BillingMonth/100}" : "")</div></td>
+                        <tr data-href="@Url.Action("Details", new { id = i.Id })">
+                            <td class="no-row-click">
+                                @if (canBulk) { <input type="checkbox" name="ids" value="@i.Id" class="chkRow" aria-label="Chọn hoá đơn @i.InvoiceNumber" /> }
+                            </td>
+                            <td><a class="row-title" asp-action="Details" asp-route-id="@i.Id">@i.InvoiceNumber</a><div class="row-meta">@i.Kind.Vi()@(i.BillingMonth > 0 ? $" · kỳ {i.BillingMonth % 100}/{i.BillingMonth / 100}" : "")</div></td>
                             <td><div class="row-title">@i.UnitCode</div><div class="row-meta">@i.BuildingName</div></td>
                             <td>@i.IssueDate.ToString("dd/MM/yyyy")</td>
                             <td>@i.DueDate.ToString("dd/MM/yyyy")</td>
@@ -100,25 +115,10 @@
                             <td><span class="@Pill(i.Status)">@i.Status.Vi()</span></td>
                         </tr>
                     }
-                }
-                </tbody>
-            </table>
-        </div>
+                    </tbody>
+                </table>
+            </div>
+        </form>
         @await Html.PartialAsync("_Pagination", pager)
-    </div>
-</form>
-
-@section Scripts {
-    <script>
-        (function () {
-            const chkAll = document.getElementById('chkAll');
-            const rows = document.querySelectorAll('.chkRow');
-            const btn = document.getElementById('bulkBtn');
-            function refresh() {
-                btn.disabled = ![...rows].some(c => c.checked);
-            }
-            chkAll?.addEventListener('change', () => { rows.forEach(c => c.checked = chkAll.checked); refresh(); });
-            rows.forEach(c => c.addEventListener('change', refresh));
-        })();
-    </script>
-}
+    }
+</div>

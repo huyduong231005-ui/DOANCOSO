@@ -7,18 +7,17 @@
 <section class="page-header">
     <div>
         <h1>@(Model.Id == 0 ? "Thêm khu" : Model.Name)</h1>
-        <p class="subtitle">@(Model.Id == 0 ? "Khu gồm nhiều toà, quản lý chung một Ban quản lý." : "Cập nhật thông tin khu.")</p>
     </div>
     <div class="actions">
         <a class="btn btn-ghost" href="@(Model.Id == 0 ? Url.Action("Index") : Url.Action("Details", new { id = Model.Id }))">Quay lại</a>
     </div>
 </section>
 
-<form asp-action="Edit" method="post">
+<form asp-action="Edit" method="post" class="form-page">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
 
-    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.IsValid ? "none" : "flex");"></div>
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
         <div class="card-header"><h2>Thông tin khu</h2></div>
@@ -40,7 +39,7 @@
         </div>
     </div>
 
-    <div class="hstack mt-3" style="justify-content:flex-end;">
+    <div class="form-actions">
         <a class="btn btn-ghost" href="@(Model.Id == 0 ? Url.Action("Index") : Url.Action("Details", new { id = Model.Id }))">Huỷ</a>
         <button type="submit" class="btn btn-primary">Lưu</button>
     </div>

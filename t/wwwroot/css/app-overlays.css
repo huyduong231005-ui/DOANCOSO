@@ -1,0 +1,161 @@
+/* ==========================================================
+   Lớp nổi: ngăn trượt, hộp thoại xác nhận, bảng lệnh (Ctrl K),
+   toast, gợi ý tìm kiếm, thanh tiến trình, khung xương khi tải.
+   Vào chậm hơn ra một chút; chỉ animate transform/opacity.
+   ========================================================== */
+
+/* ── Thanh tiến trình khi chuyển trang ── */
+.ux-progress {
+    position: fixed; top: 0; left: 0; height: 2px; z-index: 9999;
+    width: 100%; transform-origin: left; transform: scaleX(0);
+    background: var(--primary); opacity: 0; pointer-events: none;
+}
+.ux-spin { display: inline-block; animation: ux-spin 0.9s linear infinite; }
+@keyframes ux-spin { to { transform: rotate(360deg); } }
+
+/* ── Ngăn trượt bên phải (chi tiết căn) ── */
+.drawer-backdrop {
+    position: fixed; inset: 0; z-index: 60; background: var(--overlay);
+    opacity: 0; pointer-events: none; transition: opacity var(--duration-base) ease;
+}
+.drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 61;
+    width: min(30rem, 100vw);
+    background: var(--popover); color: var(--popover-foreground);
+    border-left: 1px solid var(--border); box-shadow: var(--shadow-dialog);
+    transform: translateX(100%); visibility: hidden;
+    transition: transform var(--duration-base) var(--ease-drawer), visibility 0s linear var(--duration-base);
+    display: flex; flex-direction: column;
+}
+body.drawer-open .drawer { transform: none; visibility: visible; transition: transform var(--duration-slow) var(--ease-drawer), visibility 0s; }
+body.drawer-open .drawer-backdrop { opacity: 1; pointer-events: auto; }
+.drawer-body { padding: 1rem 1.25rem 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1.25rem; flex: 1; }
+.drawer-loading { padding: 3rem 1rem; text-align: center; color: var(--muted-foreground); }
+
+/* ── Khung xương: giống bố cục thật ── */
+.skeleton { display: flex; flex-direction: column; gap: 0.75rem; }
+.sk { background: var(--skeleton); border-radius: var(--radius-sm); animation: sk-pulse 1.4s ease-in-out infinite; }
+.sk-title { height: 1.5rem; width: 55%; }
+.sk-line { height: 0.75rem; width: 100%; }
+.sk-line.short { width: 40%; }
+.sk-block { height: 4.5rem; border-radius: var(--radius-md); }
+.sk-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+@keyframes sk-pulse { 50% { opacity: 0.55; } }
+
+/* ── Hộp thoại xác nhận ── */
+.ux-modal-overlay {
+    position: fixed; inset: 0; z-index: 10000;
+    background: var(--overlay);
+    display: flex; align-items: center; justify-content: center; padding: 1rem;
+    opacity: 0; transition: opacity var(--duration-base) ease;
+}
+.ux-modal-overlay.ux-modal-show { opacity: 1; }
+.ux-modal {
+    width: 100%; max-width: 27.5rem;
+    background: var(--popover); color: var(--popover-foreground);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 1.5rem; box-shadow: var(--shadow-dialog);
+    transform: scale(0.95); opacity: 0;
+    transition: transform var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out);
+}
+.ux-modal-overlay.ux-modal-show .ux-modal { transform: none; opacity: 1; }
+.ux-modal-head { display: flex; gap: 0.875rem; align-items: flex-start; }
+.ux-modal-icon {
+    width: 2.5rem; height: 2.5rem; flex: none; border-radius: var(--radius-full);
+    display: grid; place-items: center;
+}
+.ux-modal-icon.danger { background: var(--destructive-soft); color: var(--destructive); }
+.ux-modal-icon.info { background: var(--info-soft); color: var(--info); }
+.ux-modal-title { font-size: var(--text-base); line-height: var(--lh-base); font-weight: var(--weight-semibold); margin: 0 0 0.25rem; }
+.ux-modal-msg { color: var(--muted-foreground); margin: 0; }
+.ux-modal-actions { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1.5rem; flex-wrap: wrap; }
+
+/* ── Bảng lệnh Ctrl K ── */
+dialog.cmdk {
+    width: min(40rem, calc(100vw - 2rem)); max-height: min(30rem, calc(100vh - 6rem));
+    margin: 12vh auto auto; padding: 0;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--popover); color: var(--popover-foreground);
+    box-shadow: var(--shadow-dialog);
+    overflow: hidden; display: none; flex-direction: column;
+}
+dialog.cmdk[open] { display: flex; animation: cmdk-in var(--duration-fast) var(--ease-out); }
+dialog.cmdk::backdrop { background: var(--overlay); animation: fade-in var(--duration-fast) ease; }
+@keyframes cmdk-in { from { opacity: 0; transform: scale(0.97); } }
+@keyframes fade-in { from { opacity: 0; } }
+.cmdk-head { display: flex; align-items: center; gap: 0.625rem; padding: 0 1rem; border-bottom: 1px solid var(--border); }
+.cmdk-head .material-symbols-outlined { color: var(--muted-foreground); }
+.cmdk-input { flex: 1; height: 3.25rem; border: 0; background: transparent; outline: none; font-size: var(--text-base); color: var(--foreground); }
+.cmdk-input:focus-visible { box-shadow: none; }
+.cmdk-list { overflow-y: auto; padding: 0.375rem; flex: 1; }
+.cmdk-group { padding: 0.5rem 0.625rem 0.25rem; font-size: var(--text-xs); color: var(--muted-foreground); font-weight: var(--weight-medium); }
+.cmdk-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    min-height: 2.5rem; padding: 0.375rem 0.625rem; border-radius: var(--radius-md);
+    cursor: pointer; color: var(--foreground);
+}
+.cmdk-item .material-symbols-outlined { color: var(--muted-foreground); font-size: 1.125rem; }
+.cmdk-item .cmdk-sub { margin-left: auto; color: var(--muted-foreground); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.cmdk-item[aria-selected="true"] { background: var(--accent); }
+.cmdk-item[aria-selected="true"] .material-symbols-outlined { color: var(--primary); }
+.cmdk-item mark { background: none; color: var(--primary); font-weight: var(--weight-semibold); }
+.cmdk-empty { padding: 2rem 1rem; text-align: center; color: var(--muted-foreground); }
+.cmdk-foot { display: flex; gap: 1rem; padding: 0.5rem 1rem; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: var(--text-xs); background: var(--muted); }
+.cmdk-foot span { display: inline-flex; align-items: center; gap: 0.25rem; }
+
+/* ── Toast: góc dưới phải, tự ẩn ── */
+.toast-stack {
+    position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 10001;
+    display: flex; flex-direction: column-reverse; gap: 0.5rem;
+    pointer-events: none; max-width: calc(100vw - 2.5rem);
+}
+.toast {
+    display: flex; align-items: flex-start; gap: 0.625rem;
+    width: 22.5rem; max-width: 100%; padding: 0.75rem 0.75rem 0.75rem 1rem;
+    background: var(--popover); color: var(--popover-foreground);
+    border: 1px solid var(--border); border-radius: var(--radius-md);
+    box-shadow: var(--shadow-pop); pointer-events: auto;
+    opacity: 0; transform: translateY(0.5rem) scale(0.98);
+    transition: opacity 400ms var(--ease-out), transform 400ms var(--ease-out);
+}
+.toast-show { opacity: 1; transform: none; }
+.toast-hide { opacity: 0; transform: translateX(0.75rem); transition-duration: var(--duration-base); }
+.toast-icon { font-size: 1.25rem; margin-top: 0.0625rem; }
+.toast-msg { flex: 1; overflow-wrap: anywhere; }
+.toast-close {
+    width: 1.5rem; height: 1.5rem; flex: none; border: 0; border-radius: var(--radius-sm);
+    background: transparent; color: var(--muted-foreground); cursor: pointer; display: grid; place-items: center;
+}
+.toast-close:hover { background: var(--accent); color: var(--foreground); }
+.toast-close .material-symbols-outlined { font-size: 1rem; }
+.toast-success .toast-icon { color: var(--success); }
+.toast-danger .toast-icon { color: var(--destructive); }
+.toast-warning .toast-icon { color: var(--warning); }
+.toast-info .toast-icon { color: var(--info); }
+@media (max-width: 480px) { .toast-stack { left: 0.75rem; right: 0.75rem; bottom: 0.75rem; } .toast { width: 100%; } }
+
+/* ── Gợi ý khi gõ ở ô tìm ── */
+.ux-suggest-wrap { position: relative; display: inline-block; flex: 1; min-width: 15rem; }
+.ux-suggest-wrap > input { width: 100%; }
+.ux-suggest-dd {
+    position: absolute; top: calc(100% + 0.375rem); left: 0; right: 0; z-index: 200;
+    background: var(--popover); border: 1px solid var(--border); border-radius: var(--radius-md);
+    box-shadow: var(--shadow-pop); max-height: 23.75rem; overflow-y: auto; padding: 0.25rem;
+    display: none; transform-origin: top;
+}
+.ux-suggest-dd.open { display: block; animation: cmdk-in var(--duration-fast) var(--ease-out); }
+.ux-suggest-item { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.625rem; border-radius: var(--radius-sm); color: inherit; }
+.ux-suggest-item:hover, .ux-suggest-item.active { background: var(--accent); }
+.ux-suggest-icon { color: var(--muted-foreground); font-size: 1.25rem !important; }
+.ux-suggest-item.active .ux-suggest-icon { color: var(--primary); }
+.ux-suggest-thumb { width: 2.25rem; height: 2.25rem; border-radius: var(--radius-sm); object-fit: cover; background: var(--muted); flex: none; }
+.ux-suggest-body { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; flex: 1; }
+.ux-suggest-title { font-weight: var(--weight-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ux-suggest-sub { color: var(--muted-foreground); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ux-suggest-empty { padding: 1rem; text-align: center; color: var(--muted-foreground); }
+
+/* Giảm chuyển động: bỏ trượt, giữ mờ */
+@media (prefers-reduced-motion: reduce) {
+    .drawer, .toast, .ux-modal, .sidebar { transform: none !important; }
+    .sk { animation: none; }
+}

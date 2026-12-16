@@ -3,16 +3,25 @@
     const body = document.body;
     const drawer = document.getElementById('admin-drawer');
     const content = drawer && drawer.querySelector('[data-drawer-content]');
-    let lastTrigger = null;
+    let lastTrigger = null, releaseTrap = null;
+
+    // Khung xương giống bố cục ngăn trượt thật: tiêu đề, dải số liệu, danh sách người ở.
+    const SKELETON =
+        '<div class="skeleton" aria-busy="true" aria-label="Đang tải">' +
+        '<div class="sk sk-title"></div><div class="sk sk-line short"></div>' +
+        '<div class="sk-row"><div class="sk sk-block"></div><div class="sk sk-block"></div><div class="sk sk-block"></div></div>' +
+        '<div class="sk sk-line"></div><div class="sk sk-line"></div><div class="sk sk-line short"></div>' +
+        '<div class="sk sk-block"></div><div class="sk sk-block"></div></div>';
 
     async function openDrawer(url, trigger) {
         if (!drawer) { window.location.href = url; return; }
         document.querySelectorAll('.unit.selected').forEach(u => u.classList.remove('selected'));
         if (trigger) trigger.classList.add('selected');
         lastTrigger = trigger;
-        content.innerHTML = '<div class="drawer-loading">Đang tải…</div>';
+        content.innerHTML = SKELETON;
         body.classList.add('drawer-open');
         drawer.setAttribute('aria-hidden', 'false');
+        if (!releaseTrap && window.appUi) releaseTrap = window.appUi.trapFocus(drawer);
         try {
             const res = await fetch(url, { headers: { 'X-Requested-With': 'fetch' } });
             if (!res.ok) throw new Error(res.status);
@@ -20,13 +29,20 @@
             const focusable = content.querySelector('[data-drawer-close], a, button');
             if (focusable) focusable.focus();
         } catch (e) {
-            content.innerHTML = '<div class="drawer-loading">Không tải được thông tin căn hộ.</div>';
+            content.innerHTML =
+                '<div class="empty-state"><span class="material-symbols-outlined">cloud_off</span>' +
+                '<h3>Không tải được thông tin căn hộ</h3><p>Kiểm tra kết nối rồi thử lại.</p>' +
+                '<button type="button" class="btn btn-outline" data-drawer-retry>Thử lại</button></div>';
+            const retry = content.querySelector('[data-drawer-retry]');
+            retry.addEventListener('click', () => openDrawer(url, trigger));
+            retry.focus();
         }
     }
 
     function closeDrawer() {
         body.classList.remove('drawer-open');
         if (drawer) drawer.setAttribute('aria-hidden', 'true');
+        if (releaseTrap) { releaseTrap(); releaseTrap = null; }
         document.querySelectorAll('.unit.selected').forEach(u => u.classList.remove('selected'));
         if (lastTrigger) lastTrigger.focus();
     }
@@ -67,9 +83,14 @@
         }
 
         chips.forEach(function (chip) {
+            chip.setAttribute('aria-pressed', 'false');
             chip.addEventListener('click', function () {
                 filter = filter === chip.dataset.planFilter ? '' : chip.dataset.planFilter;
-                chips.forEach(c => c.classList.toggle('active', c.dataset.planFilter === filter && !!filter));
+                chips.forEach(c => {
+                    const on = c.dataset.planFilter === filter && !!filter;
+                    c.classList.toggle('active', on);
+                    c.setAttribute('aria-pressed', String(on));
+                });
                 apply();
             });
         });
@@ -103,4 +124,24 @@
         input.addEventListener('input', update);
         update();
     });
+
+    // Danh sách hoá đơn: thanh thao tác hàng loạt chỉ hiện khi đã chọn ít nhất một hoá đơn.
+    (function () {
+        const bar = document.getElementById('bulkBar');
+        if (!bar) return;
+        const chkAll = document.getElementById('chkAll');
+        const rows = Array.from(document.querySelectorAll('.chkRow'));
+        const count = document.getElementById('bulkCount');
+        if (!rows.length && chkAll) chkAll.disabled = true;
+        function refresh() {
+            const n = rows.filter(c => c.checked).length;
+            bar.hidden = n === 0;
+            count.textContent = n;
+            if (chkAll) { chkAll.checked = n > 0 && n === rows.length; chkAll.indeterminate = n > 0 && n < rows.length; }
+        }
+        chkAll?.addEventListener('change', () => { rows.forEach(c => c.checked = chkAll.checked); refresh(); });
+        rows.forEach(c => c.addEventListener('change', refresh));
+        document.getElementById('bulkClear').addEventListener('click', () => { rows.forEach(c => c.checked = false); refresh(); });
+        refresh();
+    })();
 })();

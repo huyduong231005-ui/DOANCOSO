@@ -20,8 +20,8 @@ public class ResidentsController : AdminBaseController
         const int pageSize = 30;
         var query = Db.ApartmentResidents.Where(r => r.MoveOutDate == null);
         if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(r => r.User.FullName.Contains(q) || (r.User.PhoneNumber != null && r.User.PhoneNumber.Contains(q))
-                                     || (r.User.Email != null && r.User.Email.Contains(q)) || r.Apartment.UnitCode.Contains(q));
+            query = query.Where(r => r.User.FullName.ToLower().Contains(q.ToLower()) || (r.User.PhoneNumber != null && r.User.PhoneNumber.ToLower().Contains(q.ToLower()))
+                                     || (r.User.Email != null && r.User.Email.ToLower().Contains(q.ToLower())) || r.Apartment.UnitCode.ToLower().Contains(q.ToLower()));
         if (buildingId.HasValue) query = query.Where(r => r.Apartment.BuildingId == buildingId);
         if (role.HasValue) query = query.Where(r => r.Role == role);
 
@@ -34,7 +34,8 @@ public class ResidentsController : AdminBaseController
             {
                 Id = r.Id, ApartmentId = r.ApartmentId,
                 FullName = r.User.FullName, Phone = r.User.PhoneNumber, Email = r.User.Email,
-                Role = r.Role, IsPrimary = r.IsPrimary, HasAccount = r.UserId != null,
+                // Mọi người cư trú đều có bản ghi NguoiDung; "đã liên kết" = đã đặt mật khẩu và xác nhận thư mời của căn này.
+                Role = r.Role, IsPrimary = r.IsPrimary, HasAccount = r.User.PasswordHash != null && r.ConfirmedAt != null,
                 UnitCode = r.Apartment.UnitCode, BuildingName = "Toà " + r.Apartment.Building.Code,
                 MoveInDate = r.MoveInDate
             })

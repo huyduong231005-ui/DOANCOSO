@@ -24,15 +24,18 @@
 }
 
 <section class="page-header">
-    <div><h1>@Model.InvoiceNumber</h1><p class="subtitle">Căn @Model.Apartment.UnitCode · @Model.Apartment.Building.Name</p></div>
+    <div>
+        <h1>@Model.InvoiceNumber</h1>
+        <p class="subtitle">Căn @Model.Apartment.UnitCode · @Model.Apartment.Building.Name</p>
+        <div class="hstack wrap mt-2"><span class="@Pill(Model.Status)">@Model.Status.Vi()</span></div>
+    </div>
     <div class="actions">
-        <span class="@Pill(Model.Status)">@Model.Status.Vi()</span>
-        <a class="btn btn-outline" asp-action="Pdf" asp-route-id="@Model.Id" target="_blank"><span class="material-symbols-outlined">picture_as_pdf</span>Tải PDF</a>
-        <a class="btn btn-ghost" asp-action="Index">Quay lại</a>
+        <a class="btn btn-ghost" asp-action="Index"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Danh sách</a>
+        <a class="btn btn-outline" asp-action="Pdf" asp-route-id="@Model.Id" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>Tải PDF</a>
     </div>
 </section>
 
-<div class="grid-2" style="--cols:1.4fr 1fr">
+<div class="grid-2 lean-left">
     <div class="vstack">
         <div class="card">
             <div class="card-header"><h2>Chi tiết</h2></div>
@@ -64,7 +67,7 @@
                     <tbody>
                     @if (!Model.Payments.Any())
                     {
-                        <tr><td colspan="5"><div class="empty-state"><span class="material-symbols-outlined">payments</span><h3>Chưa có thanh toán</h3></div></td></tr>
+                        <tr><td colspan="5"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">payments</span><h3>Chưa có thanh toán</h3><p>Thanh toán bạn gửi sẽ hiện ở đây kèm trạng thái xác nhận.</p></div></td></tr>
                     }
                     else
                     {
@@ -101,7 +104,7 @@
         @if (pendingTotal > 0)
         {
             <div class="alert alert-warning">
-                <span class="material-symbols-outlined">hourglass_top</span>
+                <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
                 <div>Đang chờ ban quản lý xác nhận <strong>@Money(pendingTotal) VNĐ</strong>.</div>
             </div>
         }
@@ -110,34 +113,46 @@
             if (daysToDue < 0)
             {
                 <div class="alert alert-danger">
-                    <span class="material-symbols-outlined">warning</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">warning</span>
                     <div>Đã trễ hạn <strong>@Math.Abs(daysToDue) ngày</strong> — vui lòng thanh toán sớm.</div>
                 </div>
             }
             else if (daysToDue <= 3)
             {
                 <div class="alert alert-warning">
-                    <span class="material-symbols-outlined">schedule</span>
+                    <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
                     <div>Còn <strong>@daysToDue ngày</strong> đến hạn (@Model.DueDate.ToString("dd/MM/yyyy")).</div>
                 </div>
             }
             var bank = Qr.GetBank();
-            var qrUrl = Qr.BuildQrImageUrl(Model.Balance, "TT " + Model.InvoiceNumber);
+            var memo = t.Infrastructure.Payments.VietQrService.MemoFor(Model.InvoiceNumber);
+            var qrPayload = Qr.BuildPayload(Model.Balance, memo);
             if (bank != null)
             {
                 <div class="card">
                     <div class="card-header"><h2>Quét VietQR</h2></div>
-                    <div class="card-body" style="text-align:center;">
-                        @if (qrUrl != null)
+                    <div class="card-body text-center">
+                        @if (qrPayload != null)
                         {
-                            <img src="@qrUrl" alt="VietQR" style="max-width:240px;width:100%;border:1px solid var(--admin-line);border-radius:8px;" loading="lazy" />
+                            @* SVG do QRCoder sinh từ chuỗi đã lọc (chỉ chữ, số), không chứa dữ liệu người dùng nhập. *@
+                            <figure class="qr-tile">
+                                @Html.Raw(t.Infrastructure.Payments.VietQrService.Svg(qrPayload, $"Mã VietQR chuyển {Money(Model.Balance)} VNĐ cho hoá đơn {Model.InvoiceNumber}"))
+                                <figcaption>Mở app ngân hàng, chọn quét QR</figcaption>
+                            </figure>
+                            @* Đang xem trên chính điện thoại dùng để chuyển khoản: lưu ảnh rồi quét từ thư viện ảnh trong app ngân hàng. *@
+                            <a class="btn btn-outline btn-sm mt-2" asp-action="Qr" asp-route-id="@Model.Id" download>
+                                <span class="material-symbols-outlined" aria-hidden="true">download</span>Lưu ảnh QR
+                            </a>
                         }
-                        <dl class="dl-pairs mt-2" style="text-align:left;">
+                        <dl class="dl-pairs mt-2 text-left">
                             <dt>Ngân hàng</dt><dd>@bank.BankName</dd>
-                            <dt>STK</dt><dd><strong>@bank.AccountNumber</strong></dd>
+                            <dt>STK</dt>
+                            <dd class="copy-row"><strong>@bank.AccountNumber</strong><button type="button" class="icon-btn copy-btn" data-copy="@bank.AccountNumber" aria-label="Sao chép số tài khoản"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button></dd>
                             <dt>Chủ TK</dt><dd>@bank.AccountName</dd>
-                            <dt>Số tiền</dt><dd><strong>@Money(Model.Balance) VNĐ</strong></dd>
-                            <dt>Nội dung</dt><dd><code>TT @Model.InvoiceNumber</code></dd>
+                            <dt>Số tiền</dt>
+                            <dd class="copy-row"><strong>@Money(Model.Balance) VNĐ</strong><button type="button" class="icon-btn copy-btn" data-copy="@Model.Balance.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" aria-label="Sao chép số tiền"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button></dd>
+                            <dt>Nội dung</dt>
+                            <dd class="copy-row"><code>@memo</code><button type="button" class="icon-btn copy-btn" data-copy="@memo" aria-label="Sao chép nội dung chuyển khoản"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button></dd>
                         </dl>
                     </div>
                 </div>
@@ -145,31 +160,31 @@
             <div class="card">
                 <div class="card-header"><h2>Gửi thông tin thanh toán</h2></div>
                 <div class="card-body">
-                    <p class="text-muted" style="font-size:13px;">Sau khi chuyển khoản, gửi thông tin để ban quản lý xác nhận.</p>
+                    <p class="text-muted text-sm">Sau khi chuyển khoản, gửi thông tin để ban quản lý xác nhận.</p>
                     <form asp-action="SubmitPayment" method="post">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="InvoiceId" value="@Model.Id" />
                         <div class="form-grid">
                             <div class="form-field span-12">
-                                <label>Số tiền đã chuyển</label>
-                                <input type="number" name="Amount" value="@Model.Balance" step="1000" />
+                                <label for="pay-amount">Số tiền đã chuyển (VNĐ)</label>
+                                <input id="pay-amount" type="number" name="Amount" value="@Model.Balance.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" min="1" step="1" inputmode="numeric" required />
                             </div>
                             <div class="form-field span-12">
-                                <label>Phương thức</label>
-                                <select name="Method">
+                                <label for="pay-method">Phương thức</label>
+                                <select id="pay-method" name="Method">
                                     @foreach (var m in Enum.GetValues<PaymentMethod>()) { <option value="@((int)m)" selected="@(m == PaymentMethod.BankTransfer)">@m.Vi()</option> }
                                 </select>
                             </div>
                             <div class="form-field span-12">
-                                <label>Mã giao dịch / nội dung CK</label>
-                                <input type="text" name="TransactionRef" />
+                                <label for="pay-ref">Mã giao dịch / nội dung CK <span class="opt">(không bắt buộc)</span></label>
+                                <input id="pay-ref" type="text" name="TransactionRef" />
                             </div>
                             <div class="form-field span-12">
-                                <label>Ghi chú</label>
-                                <textarea name="Note" rows="2"></textarea>
+                                <label for="pay-note">Ghi chú <span class="opt">(không bắt buộc)</span></label>
+                                <textarea id="pay-note" name="Note" rows="2"></textarea>
                             </div>
                         </div>
-                        <button type="submit" class="btn btn-accent mt-3" style="width:100%;"><span class="material-symbols-outlined">send</span>Gửi xác nhận</button>
+                        <button type="submit" class="btn btn-primary btn-block mt-3"><span class="material-symbols-outlined" aria-hidden="true">send</span>Gửi xác nhận</button>
                     </form>
                 </div>
             </div>

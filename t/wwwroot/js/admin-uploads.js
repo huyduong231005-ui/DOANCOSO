@@ -36,7 +36,8 @@
                     urls.forEach(function (u) {
                         var img = document.createElement('img');
                         img.src = u;
-                        img.style.cssText = 'width:90px;height:70px;object-fit:cover;border-radius:6px;border:1px solid var(--admin-line);margin:2px;';
+                        img.className = 'photo-thumb sm';
+                        img.alt = 'Ảnh vừa tải lên';
                         preview.appendChild(img);
                     });
                 }

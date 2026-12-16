@@ -1,53 +1,33 @@
+@* Thanh bên cổng cư dân: một nút bắt đầu rõ ràng (báo sự cố), các mục dùng nhiều ở trên. *@
 @{
     var nav = (ViewData["ActiveNav"] as string ?? string.Empty).ToLowerInvariant();
-    string Cls(string key) => nav == key ? "active" : string.Empty;
+    void Item(string key, string icon, string label, string? href)
+    {
+        <li>
+            <a class="nav-item" href="@href" data-tip="@label" aria-current="@(nav == key ? "page" : null)">
+                <span class="material-symbols-outlined" aria-hidden="true">@icon</span>
+                <span class="nav-label">@label</span>
+            </a>
+        </li>
+    }
 }
-<aside class="admin-sidebar">
-    <a class="brand" asp-area="Tenant" asp-controller="Dashboard" asp-action="Index">
-        <span class="brand-mark">L</span>
-        <span class="brand-name">Cổng cư dân</span>
-    </a>
-
-    <div>
-        <div class="sidebar-section">Tổng quan</div>
-        <nav>
-            <a class="@Cls("dashboard")" asp-area="Tenant" asp-controller="Dashboard" asp-action="Index">
-                <span class="material-symbols-outlined">dashboard</span><span>Trang chính</span>
-            </a>
-        </nav>
+<nav class="sidebar-content" aria-label="Điều hướng chính">
+    <div class="sidebar-cta">
+        <a class="btn btn-primary" href="@Url.Action("Create", "Maintenance", new { area = "Tenant" })" data-tip="Báo sự cố mới">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span><span class="nav-label">Báo sự cố mới</span>
+        </a>
     </div>
-
-    <div>
-        <div class="sidebar-section">Căn hộ của tôi</div>
-        <nav>
-            <a class="@Cls("invoices")" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">
-                <span class="material-symbols-outlined">receipt_long</span><span>Phí &amp; hoá đơn</span>
-            </a>
-            <a class="@Cls("utilities")" asp-area="Tenant" asp-controller="Utilities" asp-action="Index">
-                <span class="material-symbols-outlined">bolt</span><span>Điện / Nước</span>
-            </a>
-        </nav>
+    <div class="nav-group">
+        <ul class="nav-list">
+            @{ Item("dashboard", "space_dashboard", "Trang chính", Url.Action("Index", "Dashboard", new { area = "Tenant" })); }
+            @{ Item("invoices", "receipt_long", "Phí & hoá đơn", Url.Action("Index", "Invoices", new { area = "Tenant" })); }
+            @{ Item("maintenance", "build", "Yêu cầu sửa chữa", Url.Action("Index", "Maintenance", new { area = "Tenant" })); }
+            @{ Item("utilities", "bolt", "Điện / nước", Url.Action("Index", "Utilities", new { area = "Tenant" })); }
+        </ul>
     </div>
-
-    <div>
-        <div class="sidebar-section">Hỗ trợ</div>
-        <nav>
-            <a class="@Cls("maintenance")" asp-area="Tenant" asp-controller="Maintenance" asp-action="Index">
-                <span class="material-symbols-outlined">build</span><span>Báo sự cố</span>
-            </a>
-        </nav>
-    </div>
-
-    <div>
-        <div class="sidebar-section">Tài khoản</div>
-        <nav>
-            <a class="@Cls("profile")" asp-area="Tenant" asp-controller="Profile" asp-action="Index">
-                <span class="material-symbols-outlined">person</span><span>Hồ sơ</span>
-            </a>
-        </nav>
-    </div>
-
-    <div class="sidebar-footer">
-        <span>© Luxe Haven · @DateTime.Now.Year</span>
-    </div>
-</aside>
+</nav>
+<div class="sidebar-links">
+    <ul class="nav-list" aria-label="Tài khoản">
+        @{ Item("profile", "person", "Hồ sơ của tôi", Url.Action("Index", "Profile", new { area = "Tenant" })); }
+    </ul>
+</div>

@@ -7,17 +7,16 @@
 <section class="page-header">
     <div>
         <h1>@(isNew ? "Thêm căn hộ" : "Căn " + Model.UnitCode)</h1>
-        <p class="subtitle">Mã căn theo quy ước {Mã toà}-{Tầng}.{Số căn}, ví dụ A-12.05.</p>
     </div>
     <div class="actions">
         <a class="btn btn-ghost" href="@(isNew ? Url.Action("Index") : Url.Action("Details", new { id = Model.Id }))">Quay lại</a>
     </div>
 </section>
 
-<form asp-action="Edit" method="post">
+<form asp-action="Edit" method="post" class="form-page">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
-    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.IsValid ? "none" : "flex");"></div>
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
         <div class="card-header"><h2>Vị trí</h2></div>
@@ -74,26 +73,12 @@
         </div>
     </div>
 
-    <div class="hstack mt-3" style="justify-content:flex-end;">
-        <button type="submit" class="btn btn-primary">Lưu</button>
+    <div class="form-actions">
+        <a class="btn btn-ghost" href="@(isNew ? Url.Action("Index") : Url.Action("Details", new { id = Model.Id }))">Huỷ</a>
+        <button type="submit" class="btn btn-primary">@(isNew ? "Thêm căn" : "Lưu thay đổi")</button>
     </div>
 </form>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script>
-        // Đổi toà thì nạp lại danh sách tầng của toà đó.
-        (function () {
-            const src = document.querySelector('[data-floor-source]');
-            const target = document.querySelector('[data-floor-target]');
-            if (!src || !target) return;
-            src.addEventListener('change', async function () {
-                const res = await fetch(src.dataset.floorSource + '?buildingId=' + encodeURIComponent(src.value));
-                if (!res.ok) return;
-                const floors = await res.json();
-                target.innerHTML = '';
-                floors.forEach(f => target.add(new Option(f.label, f.id)));
-            });
-        })();
-    </script>
 }

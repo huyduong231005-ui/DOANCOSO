@@ -76,8 +76,8 @@ CAU = [
      "Vòng đời hoá đơn đơn giản hơn. Hoá đơn tháng và hoá đơn phát sinh lập ra ở trạng thái Đã phát hành. Ghi nhận "
      "hoặc duyệt thanh toán chuyển hoá đơn sang Trả một phần hoặc Đã thanh toán. Quá hạn mà còn nợ thì tác vụ nền "
      "chuyển sang Quá hạn và cộng phí trễ (BR-TP-04). Quản lý chỉ huỷ được hoá đơn chưa có thanh toán thành công "
-     "(BR-TP-05). Hoàn tiền làm số đã trả giảm: hoá đơn lùi về Trả một phần hoặc Đã phát hành, và thành Đã hoàn tiền "
-     "khi mọi thanh toán đều đã hoàn."),
+     "(BR-TP-05). Hoàn tiền làm số đã trả giảm: hoá đơn lùi về Trả một phần, Đã phát hành hoặc Quá hạn; hoá đơn "
+     "lập sai thì hoàn hết rồi huỷ."),
     ("Riêng thành phần AI đã có số đo sơ bộ trên bộ 120 ca kiểm thử tự xây dựng (mô hình qwen3-suco4): đúng loại 93%, "
      "bắt được 21/22 sự cố nguy hiểm, đúng mức ưu tiên 72% (99% lệch tối đa một bậc), đúng nhóm xử lý 39/47 so với "
      "30/47 của mô hình gốc chưa tinh chỉnh.",

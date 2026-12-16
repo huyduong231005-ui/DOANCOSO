@@ -28,10 +28,10 @@
 
 <section class="page-header">
     <div>
-        <span class="eyebrow"><span class="material-symbols-outlined" style="font-size:16px;">door_front</span>@a.Building.Name · Tầng @a.FloorNumber</span>
+        <span class="eyebrow"><span class="material-symbols-outlined">door_front</span>@a.Building.Name · Tầng @a.FloorNumber</span>
         <h1>Căn @a.UnitCode</h1>
         <p class="subtitle">@a.Area.ToString("0.#") m² · @a.Bedrooms phòng ngủ</p>
-        <div class="hstack" style="margin-top:.45rem;flex-wrap:wrap;">
+        <div class="hstack wrap mt-2">
             <span class="@Pill(a.Occupancy)">@a.Occupancy.Vi()</span>
             @if (rented) { <span class="pill pill-info">Cho thuê</span> }
             @if (Model.OverdueBalance > 0) { <span class="pill pill-danger">Nợ quá hạn @Money(Model.OverdueBalance) đ</span> }
@@ -41,7 +41,7 @@
         <form asp-action="ChangeStatus" asp-route-id="@a.Id" method="post" class="quick-status-form">
             @Html.AntiForgeryToken()
             <input type="hidden" name="returnUrl" value="@returnUrl" />
-            <select name="status" onchange="this.form.submit()" aria-label="Đổi tình trạng căn">
+            <select name="status" data-autosubmit aria-label="Đổi tình trạng căn">
                 @foreach (var o in Enum.GetValues<ApartmentCondition>())
                 {
                     <option value="@o" selected="@(o == a.Condition)">@o.Vi()</option>
@@ -50,23 +50,22 @@
         </form>
         <form asp-action="GenerateInvoice" asp-route-id="@a.Id" method="post">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-accent"><span class="material-symbols-outlined">receipt_long</span>Lập hoá đơn tháng</button>
+            <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Lập hoá đơn tháng</button>
         </form>
-        <a class="btn btn-outline" asp-action="Edit" asp-route-id="@a.Id"><span class="material-symbols-outlined">edit</span>Sửa</a>
+        <a class="btn btn-outline" asp-action="Edit" asp-route-id="@a.Id"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Sửa</a>
     </div>
 </section>
 
 <div class="detail-grid">
-    <div class="vstack" style="gap:1.2rem;">
+    <div class="section-gap">
         <details class="card fold" data-fold="residents" open>
             <summary class="card-header">
-                <h2>Cư dân <span class="text-muted" style="font-weight:500;">(@living.Count)</span></h2>
-                <span class="text-muted" style="font-size:13px;">Người đại diện nhận thông báo phí và email nhắc nợ</span>
+                <h2>Cư dân <span class="text-muted">(@living.Count)</span></h2>
             </summary>
-            <div class="card-body vstack" style="gap:.8rem;">
+            <div class="card-body vstack gap-3">
                 @if (!living.Any())
                 {
-                    <p class="text-muted" style="margin:0;">Căn chưa có cư dân. Thêm người vào ở bên dưới.</p>
+                    <p class="text-muted m-0">Căn chưa có cư dân. Thêm chủ hộ hoặc người thuê bên dưới; có email thì hệ thống gửi thư mời tạo tài khoản.</p>
                 }
                 <div class="people">
                     @foreach (var r in living)
@@ -85,31 +84,31 @@
                             <span class="tag">@r.Role.Vi()</span>
                             @if (r.UserId == null && r.User.Email != null)
                             {
-                                <form asp-action="ResendInvite" method="post" style="margin:0;">
+                                <form asp-action="ResendInvite" method="post" class="m-0">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="residentId" value="@r.Id" />
-                                    <button type="submit" class="btn btn-ghost btn-sm" title="Chưa có tài khoản: gửi (lại) thư mời tạo tài khoản tới @r.User.Email"><span class="material-symbols-outlined">forward_to_inbox</span></button>
+                                    <button type="submit" class="btn btn-ghost btn-sm" title="Chưa có tài khoản: gửi (lại) thư mời tạo tài khoản tới @r.User.Email"><span class="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span></button>
                                 </form>
                             }
                             @if (!r.IsPrimary)
                             {
-                                <form asp-action="SetPrimary" method="post" style="margin:0;">
+                                <form asp-action="SetPrimary" method="post" class="m-0">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="residentId" value="@r.Id" />
-                                    <button type="submit" class="btn btn-ghost btn-sm" title="Đặt làm đại diện"><span class="material-symbols-outlined">star</span></button>
+                                    <button type="submit" class="btn btn-ghost btn-sm" title="Đặt làm đại diện" aria-label="Đặt @r.User.FullName làm đại diện"><span class="material-symbols-outlined" aria-hidden="true">star</span></button>
                                 </form>
                             }
-                            <form asp-action="MoveOut" method="post" style="margin:0;" data-confirm="Ghi nhận @r.User.FullName đã chuyển đi khỏi căn @a.UnitCode?" data-confirm-title="Chuyển đi" data-confirm-ok="Xác nhận">
+                            <form asp-action="MoveOut" method="post" class="m-0" data-confirm="Ghi nhận @r.User.FullName đã chuyển đi khỏi căn @a.UnitCode?" data-confirm-title="Ghi nhận chuyển đi" data-confirm-ok="Ghi nhận chuyển đi" data-confirm-tone="info">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="residentId" value="@r.Id" />
-                                <button type="submit" class="btn btn-ghost btn-sm" title="Chuyển đi"><span class="material-symbols-outlined">logout</span></button>
+                                <button type="submit" class="btn btn-ghost btn-sm" title="Ghi nhận chuyển đi" aria-label="Ghi nhận @r.User.FullName chuyển đi"><span class="material-symbols-outlined" aria-hidden="true">logout</span></button>
                             </form>
                         </div>
                     }
                 </div>
 
                 <details class="reveal">
-                    <summary class="btn btn-outline btn-sm"><span class="material-symbols-outlined">person_add</span>Thêm cư dân</summary>
+                    <summary class="btn btn-outline btn-sm"><span class="material-symbols-outlined" aria-hidden="true">person_add</span>Thêm cư dân</summary>
                     <form asp-action="AddResident" method="post" class="inline-form">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="ApartmentId" value="@a.Id" />
@@ -135,7 +134,7 @@
                 @if (moved.Any())
                 {
                     <details class="reveal">
-                        <summary class="text-muted" style="font-size:13px;">Đã chuyển đi (@moved.Count)</summary>
+                        <summary class="text-muted text-sm">Đã chuyển đi (@moved.Count)</summary>
                         <div class="people">
                             @foreach (var r in moved)
                             {
@@ -153,29 +152,28 @@
         <details class="card fold" data-fold="invoices" open>
             <summary class="card-header">
                 <h2>Hoá đơn
-                    @if (Model.Balance > 0) { <span style="color:var(--st-debt);font-size:14px;font-weight:600;">· còn nợ @Money(Model.Balance) đ</span> }
+                    @if (Model.Balance > 0) { <span class="text-attn text-sm">· còn nợ @Money(Model.Balance) đ</span> }
                 </h2>
                 <div class="hstack">
                     <a class="btn btn-ghost btn-sm" asp-controller="Invoices" asp-action="Index" asp-route-q="@a.UnitCode">Tất cả</a>
-                    <a class="btn btn-outline btn-sm" asp-controller="Invoices" asp-action="CreateOneOff" asp-route-apartmentId="@a.Id"><span class="material-symbols-outlined">add</span>Phát sinh</a>
+                    <a class="btn btn-outline btn-sm" asp-controller="Invoices" asp-action="CreateOneOff" asp-route-apartmentId="@a.Id"><span class="material-symbols-outlined" aria-hidden="true">add</span>Phát sinh</a>
                 </div>
             </summary>
             <div class="table-wrap">
                 <table class="data-table nowrap">
-                    <thead><tr><th>Số HĐ</th><th>Loại</th><th>Kỳ</th><th>Hạn</th><th class="num">Tổng</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead>
+                    <thead><tr><th>Hoá đơn</th><th>Kỳ</th><th>Hạn</th><th class="num hide-sm">Tổng</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead>
                     <tbody>
                     @if (!Model.Invoices.Any())
                     {
-                        <tr><td colspan="7"><div class="empty-state"><span class="material-symbols-outlined">receipt_long</span><h3>Chưa có hoá đơn</h3></div></td></tr>
+                        <tr><td colspan="6"><div class="empty-state compact"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span><h3>Chưa có hoá đơn</h3><p>Dùng nút “Lập hoá đơn tháng” ở đầu trang để lập hoá đơn kỳ này.</p></div></td></tr>
                     }
                     @foreach (var i in Model.Invoices)
                     {
                         <tr data-href="@Url.Action("Details", "Invoices", new { id = i.Id })">
-                            <td><span class="row-title">@i.InvoiceNumber</span></td>
-                            <td>@i.Kind.Vi()</td>
+                            <td><span class="row-title">@i.InvoiceNumber</span><div class="row-meta">@i.Kind.Vi()</div></td>
                             <td>@(i.BillingMonth % 100)/@(i.BillingMonth / 100)</td>
                             <td>@i.DueDate.ToString("dd/MM/yyyy")</td>
-                            <td class="num">@Money(i.Total)</td>
+                            <td class="num hide-sm">@Money(i.Total)</td>
                             <td class="num">@Money(i.Balance)</td>
                             <td><span class="@InvPill(i.Status)">@i.Status.Vi()</span></td>
                         </tr>
@@ -187,8 +185,8 @@
 
         <details class="card fold" data-fold="readings">
             <summary class="card-header">
-                <h2>Chỉ số điện / nước <span class="text-muted" style="font-weight:500;">(@Model.Readings.Count)</span></h2>
-                <a class="btn btn-outline btn-sm" asp-controller="Utilities" asp-action="CreateReading" asp-route-apartmentId="@a.Id"><span class="material-symbols-outlined">add</span>Nhập chỉ số</a>
+                <h2>Chỉ số điện / nước <span class="text-muted">(@Model.Readings.Count)</span></h2>
+                <a class="btn btn-outline btn-sm" asp-controller="Utilities" asp-action="CreateReading" asp-route-apartmentId="@a.Id"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nhập chỉ số</a>
             </summary>
             <div class="table-wrap">
                 <table class="data-table nowrap">
@@ -196,7 +194,7 @@
                     <tbody>
                     @if (!Model.Readings.Any())
                     {
-                        <tr><td colspan="7" class="text-muted" style="text-align:center;padding:1rem;">Chưa có chỉ số.</td></tr>
+                        <tr><td colspan="7"><div class="empty-state compact"><h3>Chưa có chỉ số</h3><p>Nhập chỉ số điện, nước của căn để tính tiền khi lập hoá đơn.</p></div></td></tr>
                     }
                     @foreach (var r in Model.Readings)
                     {
@@ -216,23 +214,23 @@
         </details>
     </div>
 
-    <div class="vstack" style="gap:1.2rem;">
+    <div class="section-gap">
         <details class="card fold" data-fold="charges" open>
             <summary class="card-header"><h2>Phí cố định hằng tháng</h2></summary>
-            <div class="card-body vstack" style="gap:.6rem;">
+            <div class="card-body vstack gap-3">
                 <div class="mini-list">
                     <div class="row"><span>@(Model.ManagementType?.Name ?? "Phí quản lý") (@a.Area.ToString("0.#") m² × @Money(Model.ManagementType?.DefaultRate ?? 0))</span><b>@Money(Model.ManagementFee)</b></div>
                     @foreach (var c in a.RecurringCharges)
                     {
                         <div class="row">
                             <span>@c.UtilityType.Name × @c.Quantity</span>
-                            <span class="hstack" style="gap:.2rem;">
+                            <span class="hstack gap-1">
                                 <b>@Money(c.Quantity * c.UtilityType.DefaultRate)</b>
-                                <form asp-action="DeleteCharge" method="post" style="margin:0;" data-confirm="Huỷ đăng ký @c.UtilityType.Name?" data-confirm-ok="Huỷ đăng ký" data-confirm-tone="danger">
+                                <form asp-action="DeleteCharge" method="post" class="m-0" data-confirm="Huỷ đăng ký @c.UtilityType.Name?" data-confirm-ok="Huỷ đăng ký" data-confirm-tone="danger">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="apartmentId" value="@a.Id" />
                                     <input type="hidden" name="utilityTypeId" value="@c.UtilityTypeId" />
-                                    <button type="submit" class="btn btn-ghost btn-sm" title="Huỷ đăng ký"><span class="material-symbols-outlined">delete</span></button>
+                                    <button type="submit" class="btn btn-ghost btn-sm" title="Huỷ đăng ký" aria-label="Huỷ đăng ký @c.UtilityType.Name"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button>
                                 </form>
                             </span>
                         </div>
@@ -242,7 +240,7 @@
                     <div class="row"><span>Tổng/tháng <small class="muted">(chưa gồm điện nước)</small></span><b>@Money(Model.MonthlyFixed)</b></div>
                 </div>
                 <details class="reveal">
-                <summary class="btn btn-outline btn-sm"><span class="material-symbols-outlined">add</span>Đăng ký dịch vụ</summary>
+                <summary class="btn btn-outline btn-sm"><span class="material-symbols-outlined" aria-hidden="true">add</span>Đăng ký dịch vụ</summary>
                 <form asp-action="AddCharge" method="post" class="inline-form">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="ApartmentId" value="@a.Id" />
@@ -260,13 +258,13 @@
 
         <details class="card fold" data-fold="maintenance" open>
             <summary class="card-header">
-                <h2>Sự cố <span class="text-muted" style="font-weight:500;">(@Model.Maintenance.Count)</span></h2>
-                <a class="btn btn-outline btn-sm" asp-controller="Maintenance" asp-action="Create" asp-route-apartmentId="@a.Id"><span class="material-symbols-outlined">add</span>Ghi sự cố</a>
+                <h2>Sự cố <span class="text-muted">(@Model.Maintenance.Count)</span></h2>
+                <a class="btn btn-outline btn-sm" asp-controller="Maintenance" asp-action="Create" asp-route-apartmentId="@a.Id"><span class="material-symbols-outlined" aria-hidden="true">add</span>Ghi sự cố</a>
             </summary>
             <div class="card-body">
                 @if (!Model.Maintenance.Any())
                 {
-                    <p class="text-muted" style="margin:0;">Chưa có sự cố.</p>
+                    <p class="text-muted m-0">Chưa có sự cố nào được ghi nhận cho căn này.</p>
                 }
                 <div class="mini-list">
                     @foreach (var m in Model.Maintenance)
@@ -281,9 +279,9 @@
         </details>
 
 
-        <form asp-action="Delete" asp-route-id="@a.Id" method="post" data-confirm="Chỉ xoá được căn chưa có cư dân và hoá đơn. Xoá căn @a.UnitCode?" data-confirm-title="Xoá căn" data-confirm-ok="Xoá" data-confirm-tone="danger">
+        <form asp-action="Delete" asp-route-id="@a.Id" method="post" data-confirm="Chỉ xoá được căn chưa có cư dân và hoá đơn. Xoá căn @a.UnitCode?" data-confirm-title="Xoá căn @a.UnitCode" data-confirm-ok="Xoá căn @a.UnitCode" data-confirm-tone="danger">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-ghost btn-sm"><span class="material-symbols-outlined">delete</span>Xoá căn</button>
+            <button type="submit" class="btn btn-ghost btn-sm text-attn"><span class="material-symbols-outlined" aria-hidden="true">delete</span>Xoá căn</button>
         </form>
     </div>
 </div>

@@ -48,4 +48,23 @@ public class Invoice : BaseEntity
 
     public ICollection<InvoiceItem> Items { get; set; } = new List<InvoiceItem>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
+
+    /// <summary>Khoá lạc quan: cột hệ thống xmin của PostgreSQL, chặn hai người cùng ghi nhận tiền một hoá đơn.</summary>
+    public uint Xmin { get; set; }
+
+    /// <summary>
+    /// Tính lại tổng, còn nợ và trạng thái sau khi thu tiền, hoàn tiền hoặc sửa dòng (CSDL cũng tự tính tổng và còn nợ
+    /// khi lưu; gán ở đây để kiểm tra ngay). Hoàn tiền đưa hoá đơn về trạng thái còn nợ để thu lại hoặc huỷ, không
+    /// để hoá đơn kẹt ở "Đã hoàn". Nháp và Đã huỷ giữ nguyên.
+    /// </summary>
+    public void RefreshPaymentStatus(DateTime today)
+    {
+        Total = SubTotal + LateFee;
+        Balance = Math.Max(0, Total - AmountPaid);
+        if (Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled) return;
+        Status = Balance == 0 && Total > 0 ? InvoiceStatus.Paid
+            : DueDate.Date < today ? InvoiceStatus.Overdue
+            : AmountPaid > 0 ? InvoiceStatus.PartiallyPaid
+            : InvoiceStatus.Issued;
+    }
 }

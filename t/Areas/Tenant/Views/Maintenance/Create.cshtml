@@ -12,16 +12,16 @@
 
 <form asp-action="Create" method="post">
     @Html.AntiForgeryToken()
-    <div asp-validation-summary="All" class="alert alert-danger" style="display:@(ViewData.ModelState.IsValid ? "none" : "flex");"></div>
+    <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
         <div class="card-body">
             <div class="form-grid">
                 <div class="form-field span-12">
                     <label>Sự cố ở đâu?</label>
-                    <div class="hstack" style="gap:1.2rem;flex-wrap:wrap;">
-                        <label class="hstack"><input type="radio" name="CommonArea" value="false" checked="@(!Model.CommonArea)" onchange="document.getElementById('loc-field').hidden=true" /> Trong căn @apartment.UnitCode</label>
-                        <label class="hstack"><input type="radio" name="CommonArea" value="true" checked="@Model.CommonArea" onchange="document.getElementById('loc-field').hidden=false" /> Khu vực chung của @apartment.Building.Name</label>
+                    <div class="hstack wrap gap-4">
+                        <label class="hstack"><input type="radio" name="CommonArea" value="false" checked="@(!Model.CommonArea)" data-reveal="loc-field" data-reveal-on="true" /> Trong căn @apartment.UnitCode</label>
+                        <label class="hstack"><input type="radio" name="CommonArea" value="true" checked="@Model.CommonArea" data-reveal="loc-field" data-reveal-on="true" /> Khu vực chung của @apartment.Building.Name</label>
                     </div>
                 </div>
                 <div class="form-field span-12" id="loc-field" hidden="@(!Model.CommonArea)">
@@ -30,12 +30,12 @@
                     <span class="err" asp-validation-for="Location"></span>
                 </div>
                 <div class="form-field span-12">
-                    <label asp-for="Title">Tiêu đề ngắn gọn</label>
+                    <label asp-for="Title">Tiêu đề</label>
                     <input asp-for="Title" placeholder="Ví dụ: Bóng đèn phòng khách bị cháy" />
                     <span class="err" asp-validation-for="Title"></span>
                 </div>
                 <div class="form-field span-12">
-                    <label asp-for="Description">Mô tả chi tiết</label>
+                    <label asp-for="Description">Mô tả</label>
                     <textarea asp-for="Description" rows="5" placeholder="Mô tả triệu chứng, thời gian phát hiện, đã thử cách xử lý gì..."></textarea>
                     <span class="err" asp-validation-for="Description"></span>
                 </div>
@@ -54,19 +54,19 @@
                     <span class="err" asp-validation-for="Priority"></span>
                 </div>
                 <div class="form-field span-12">
-                    <label asp-for="PhotoUrls">Ảnh kèm theo (chụp hiện trạng nếu có)</label>
+                    <label asp-for="PhotoUrls">Ảnh hiện trạng</label>
                     <input type="file" multiple accept="image/*" data-upload="maintenance" data-target="#tenant-mt-photos" />
-                    <div data-upload-preview class="hstack mt-2" style="flex-wrap:wrap;"></div>
+                    <div data-upload-preview class="hstack wrap mt-2"></div>
                     <p class="hint" data-upload-status></p>
-                    <textarea id="tenant-mt-photos" asp-for="PhotoUrls" rows="2" style="display:none;"></textarea>
+                    <textarea id="tenant-mt-photos" asp-for="PhotoUrls" rows="2" hidden></textarea>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="hstack mt-3" style="justify-content:flex-end;">
+    <div class="form-actions">
         <a class="btn btn-ghost" asp-action="Index">Huỷ</a>
-        <button type="submit" class="btn btn-accent"><span class="material-symbols-outlined">send</span>Gửi yêu cầu</button>
+        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">send</span>Gửi yêu cầu</button>
     </div>
 </form>
 

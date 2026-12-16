@@ -24,7 +24,7 @@ NHOM_TU_DONG = {"HighSeverityFixTests": "Sửa lỗi mức cao", "BqlFlowTests":
                 "MaintenanceKpiTests": "KPI sự cố", "ResidentInviteTests": "Thư mời cư dân",
                 "HazardRulesTests": "Luật từ khoá nguy hiểm",
                 "AdminSecurityHardeningTests": "Phân quyền, bảo mật", "PlannedFlowTests": "Tài khoản",
-                "PlannedEndpointsTests": "Mở trang theo vai trò"}
+                "PlannedEndpointsTests": "Mở trang theo vai trò", "VietQrTests": "Mã VietQR"}
 
 
 def chu(el):

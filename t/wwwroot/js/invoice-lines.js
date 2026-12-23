@@ -9,14 +9,37 @@
     const fmt = n => n.toLocaleString('vi-VN');
 
     function recompute() {
-        let total = 0;
+        // Dùng phần trăm đơn vị và đồng nguyên để không làm tròn trên số dấu phẩy động.
+        let total = 0n;
+        const groups = new Map();
         tbody.querySelectorAll('.line-row').forEach(row => {
-            const q = parseFloat(row.querySelector('.qty').value) || 0;
-            const p = parseFloat(row.querySelector('.price').value) || 0;
-            const lt = Math.round(q * p);
-            row.querySelector('.lineTotal').textContent = fmt(lt);
-            total += lt;
+            const id = row.querySelector('.svc').value;
+            const q = row.querySelector('.qty').value;
+            const p = row.querySelector('.price').value;
+            const cell = row.querySelector('.lineTotal');
+            if (!id || id === '0' || !/^\d*\.?\d{0,2}$/.test(q) || !/^\d+$/.test(p)) {
+                cell.textContent = '—';
+                return;
+            }
+            const [whole, fraction = ''] = q.split('.');
+            const qty = BigInt(whole || '0') * 100n + BigInt(fraction.padEnd(2, '0'));
+            const price = BigInt(p);
+            if (!groups.has(id)) groups.set(id, []);
+            groups.get(id).push({ raw: qty * price, price, cell });
         });
+        for (const lines of groups.values()) {
+            // Cùng dịch vụ và đơn giá: gộp số lượng trước khi làm tròn như MergeLines.
+            const sameRate = lines.every(x => x.price === lines[0].price);
+            let subtotal = 0n;
+            for (const line of lines) {
+                const rounded = (line.raw + 50n) / 100n;
+                subtotal += sameRate ? line.raw : rounded;
+                line.cell.textContent = sameRate && lines.length > 1 ? 'Gộp cùng dịch vụ' : fmt(rounded);
+            }
+            const amount = sameRate ? (subtotal + 50n) / 100n : subtotal;
+            if (sameRate && lines.length > 1) lines[0].cell.textContent = fmt(amount) + ' (gộp)';
+            total += amount;
+        }
         if (totalEl) totalEl.textContent = fmt(total);
         const empty = document.querySelector('[data-lines-empty]');
         if (empty) empty.hidden = tbody.querySelectorAll('.line-row').length > 0;
@@ -31,7 +54,7 @@
         // Chọn loại dịch vụ thì điền sẵn đơn giá của bảng giá (vẫn sửa được).
         row.querySelector('.svc').addEventListener('change', e => {
             const rate = e.target.selectedOptions[0] && e.target.selectedOptions[0].dataset.rate;
-            if (rate) row.querySelector('.price').value = Math.round(parseFloat(rate));
+            if (rate) row.querySelector('.price').value = rate.split('.')[0];
             recompute();
         });
         row.querySelector('.rm').addEventListener('click', () => {

@@ -131,7 +131,7 @@
 @if (Model.Id > 0)
 {
     <form id="delete-building" asp-action="Delete" asp-route-id="@Model.Id" method="post"
-          data-confirm="Chỉ xoá được toà không còn căn hộ. Thao tác này không hoàn tác được." data-confirm-title="Xoá toà @Model.Code" data-confirm-ok="Xoá toà" data-confirm-tone="danger">
+          data-confirm="Chỉ xoá được toà chưa có hồ sơ căn hộ. Thao tác này không hoàn tác được." data-confirm-title="Xoá toà @Model.Code" data-confirm-ok="Xoá toà" data-confirm-tone="danger">
         @Html.AntiForgeryToken()
     </form>
 }

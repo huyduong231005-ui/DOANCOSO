@@ -222,7 +222,9 @@ public static class SeedData
 
             var apt = apartments.First(a => a.UnitCode == unit);
             var existing = await ctx.ApartmentResidents.Where(r => r.ApartmentId == apt.Id).ToListAsync();
+            await using var tx = ctx.Database.IsNpgsql() ? await ctx.Database.BeginTransactionAsync() : null;
             existing.ForEach(r => r.IsPrimary = false);
+            if (existing.Count != 0) await ctx.SaveChangesAsync();
             if (existing.Count == 0)
                 ctx.RecurringCharges.Add(new RecurringCharge { ApartmentId = apt.Id, UtilityTypeId = TypeOf(ctx, "XEMAY").Id, Quantity = 1 });
             apt.Condition = ApartmentCondition.HandedOver;
@@ -232,8 +234,9 @@ public static class SeedData
                 ApartmentId = apt.Id, UserId = user.Id, ConfirmedAt = DateTime.UtcNow.Date.AddMonths(-14),
                 Role = role, IsPrimary = true, MoveInDate = DateTime.UtcNow.Date.AddMonths(-14)
             });
+            await ctx.SaveChangesAsync();
+            if (tx != null) await tx.CommitAsync();
         }
-        await ctx.SaveChangesAsync();
     }
 
     /// <summary>
@@ -269,7 +272,7 @@ public static class SeedData
                 var area = (decimal)a.Area;
                 var items = new List<InvoiceItem>
                 {
-                    new() { UtilityTypeId = fee.Id, Quantity = area, UnitPrice = fee.DefaultRate, LineTotal = Math.Round(area * fee.DefaultRate, 0) },
+                    new() { UtilityTypeId = fee.Id, Quantity = area, UnitPrice = fee.DefaultRate, LineTotal = t.Infrastructure.Billing.BillingRules.RoundDong(area * fee.DefaultRate) },
                     new() { UtilityTypeId = water.Id, Quantity = used, UnitPrice = WaterRate, LineTotal = used * WaterRate }
                 };
                 foreach (var c in charges[a.Id])

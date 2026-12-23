@@ -26,8 +26,9 @@ public class MaintenanceController : TenantBaseController
     /// <summary>Trang chi tiết hỏi định kỳ khi yêu cầu còn chờ AI phân loại; xong thì tải lại để hiện kết quả.</summary>
     public async Task<IActionResult> TriageStatus(int id)
     {
-        if (!await MyRequests().AnyAsync(x => x.Id == id)) return NotFound();
-        return Json(new { pending = _queue.IsPending(id) });
+        var pending = await MyRequests().Where(x => x.Id == id).Select(x => (bool?)x.AiPending).FirstOrDefaultAsync();
+        if (!pending.HasValue) return NotFound();
+        return Json(new { pending = pending.Value || _queue.IsPending(id) });
     }
 
     public async Task<IActionResult> Index(MaintenanceStatus? status, int page = 1)
@@ -74,7 +75,7 @@ public class MaintenanceController : TenantBaseController
         SetBreadcrumb(("Báo sự cố", Url.Action(nameof(Index))), (r.RequestNumber, null));
         ViewBag.NextStatuses = MaintenanceWorkflow.NextStatuses(r, WorkflowActor.Resident, CurrentUserId);
         ViewBag.PendingQuestion = PendingQuestion(r);
-        ViewBag.Triaging = _queue.IsPending(r.Id);
+        ViewBag.Triaging = r.AiPending || _queue.IsPending(r.Id);
         return View(r);
     }
 
@@ -114,7 +115,10 @@ public class MaintenanceController : TenantBaseController
         var since = DateTime.UtcNow - DuplicateWindow;
         var duplicateId = await Db.MaintenanceRequests
             .Where(m => m.ReporterId == CurrentUserId && m.ReportedAt >= since && m.Status != MaintenanceStatus.Cancelled
-                        && m.Title == input.Title && m.Description == input.Description)
+                        && m.Title == input.Title && m.Description == input.Description
+                        && m.Priority >= input.Priority
+                        && (input.CommonArea ? m.CommonBuildingId == apartment.BuildingId && m.Location == input.Location!.Trim()
+                                             : m.ApartmentId == apartment.Id))
             .Select(m => (int?)m.Id).FirstOrDefaultAsync();
         if (duplicateId != null)
         {
@@ -123,7 +127,7 @@ public class MaintenanceController : TenantBaseController
         }
 
         // Lưu ngay theo lựa chọn của cư dân (đã nâng mức nếu có dấu hiệu nguy hiểm); AI phân loại và giao thợ chạy nền.
-        var (category, priority) = MaintenanceTriageWorker.Classify(input.Description, input.Category, input.Priority, null);
+        var (category, priority) = HazardRules.Apply(input.Category, input.Priority, input.Category, HazardRules.DetectReport(input.Title, input.Description));
 
         var req = new MaintenanceRequest
         {
@@ -136,9 +140,17 @@ public class MaintenanceController : TenantBaseController
             Description = input.Description,
             Category = category,
             Priority = priority,
+            AiPending = true,
             Status = MaintenanceStatus.Open,
             ReportedAt = DateTime.UtcNow
         };
+        req.Decisions.Add(new MaintenanceDecision
+        {
+            Kind = MaintenanceDecisionKind.Intake, ActorId = CurrentUserId,
+            BeforeCategory = input.Category, BeforePriority = input.Priority,
+            FinalCategory = category, FinalPriority = priority,
+            Detail = $"Cư dân chọn loại / ưu tiên ban đầu. Quy tắc nguy hiểm: {HazardRules.DetectReport(input.Title, input.Description)}."
+        });
         req.Photos.AddRange(MaintenanceWorkflow.PhotosFrom(input.PhotoUrls, MaintenancePhotoStage.Report, CurrentUserId));
         await _workflow.InitializeNewAsync(req, CurrentUserId);
         Db.MaintenanceRequests.Add(req);
@@ -149,7 +161,7 @@ public class MaintenanceController : TenantBaseController
             await Db.SaveChangesAsync();
         }
 
-        _queue.Enqueue(req.Id);
+        _queue.Enqueue(req.Id, req.Priority == MaintenancePriority.Urgent);
         TempData["Success"] = "Đã gửi yêu cầu. Ban quản lý sẽ phản hồi sớm.";
         return RedirectToAction(nameof(Details), new { id = req.Id });
     }
@@ -173,9 +185,17 @@ public class MaintenanceController : TenantBaseController
             r.Description = text;
             // Bỏ câu hỏi cũ để cư dân không trả lời lần nữa trong lúc AI phân loại lại trên mô tả đầy đủ.
             r.AiTriageJson = null;
-            (r.Category, r.Priority) = MaintenanceTriageWorker.Classify(text, r.Category, r.Priority, null);
+            var (category, priority) = HazardRules.Apply(r.Category, r.Priority, r.Category, HazardRules.DetectReport(r.Title, text));
+            r.Decisions.Add(new MaintenanceDecision
+            {
+                Kind = MaintenanceDecisionKind.AdditionalInfo, ActorId = CurrentUserId,
+                BeforeCategory = r.Category, BeforePriority = r.Priority, FinalCategory = category, FinalPriority = priority,
+                Detail = $"Cư dân bổ sung mô tả, đánh giá lại. Quy tắc nguy hiểm: {HazardRules.DetectReport(r.Title, text)}."
+            });
+            (r.Category, r.Priority) = (category, priority);
+            r.AiPending = true;
             error = await _workflow.SaveAddedInfoAsync(r, CurrentUserId);
-            if (error == null) _queue.Enqueue(r.Id);
+            if (error == null) _queue.Enqueue(r.Id, r.Priority == MaintenancePriority.Urgent);
         }
         if (error == null) TempData["Success"] = "Đã gửi thông tin bổ sung.";
         else TempData["Danger"] = error;
@@ -184,7 +204,7 @@ public class MaintenanceController : TenantBaseController
 
     /// <summary>Câu hỏi đang chờ cư dân trả lời; null khi đã giao thợ, đã xử lý hoặc sự cố nguy hiểm cần quản lý ngay.</summary>
     private static string? PendingQuestion(MaintenanceRequest r) =>
-        r.Status == MaintenanceStatus.Open && r.AssignedToId == null && !HazardRules.NeedsManager(HazardRules.Detect(r.Description))
+        r.Status == MaintenanceStatus.Open && r.AssignedToId == null && r.Priority != MaintenancePriority.Urgent && !HazardRules.NeedsManager(HazardRules.DetectReport(r.Title, r.Description))
             ? MaintenanceTriageService.Parse(r.AiTriageJson)?.FollowUpQuestion
             : null;
 

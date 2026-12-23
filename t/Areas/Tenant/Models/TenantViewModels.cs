@@ -55,7 +55,7 @@ public class CreateMaintenanceVm
 public class SubmitPaymentVm
 {
     public int InvoiceId { get; set; }
-    [Range(1, double.MaxValue)] public decimal Amount { get; set; }
+    [Range(1, double.MaxValue, ErrorMessage = "Số tiền phải lớn hơn 0.")] public decimal Amount { get; set; }
     public PaymentMethod Method { get; set; } = PaymentMethod.BankTransfer;
     [StringLength(120)] public string? TransactionRef { get; set; }
     [StringLength(1000)] public string? Note { get; set; }

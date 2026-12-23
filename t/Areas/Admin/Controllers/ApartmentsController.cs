@@ -1,3 +1,4 @@
+using Npgsql;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -188,39 +189,119 @@ public class ApartmentsController : AdminBaseController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(ApartmentEditVm input)
+    public async Task<IActionResult> Edit(ApartmentEditVm input) =>
+        input.Id == 0 ? await CreateApartmentAsync(input) : await UpdateApartmentAsync(input);
+
+    private async Task<IActionResult> CreateApartmentAsync(ApartmentEditVm input)
     {
         input.UnitCode = input.UnitCode?.Trim() ?? string.Empty;
-        if (!await Db.Buildings.AnyAsync(b => b.Id == input.BuildingId))
+        var buildingExists = await Db.Buildings.AnyAsync(b => b.Id == input.BuildingId);
+        if (!buildingExists)
             ModelState.AddModelError(nameof(input.BuildingId), "Toà không tồn tại.");
-        // Mã căn duy nhất toàn hệ thống (khớp chỉ mục duy nhất của CanHo), không chỉ trong một toà.
-        if (await Db.Apartments.AnyAsync(a => a.UnitCode == input.UnitCode && a.Id != input.Id))
+
+        var existing = await Db.Apartments.IgnoreQueryFilters().IgnoreAutoIncludes().AsNoTracking()
+            .SingleOrDefaultAsync(a => a.UnitCode == input.UnitCode);
+        if (existing is { IsDeleted: true })
+        {
+            if (buildingExists && existing.BuildingId == input.BuildingId && existing.FloorNumber == input.FloorNumber)
+            {
+                input.RestoreApartmentId = existing.Id;
+                ModelState.AddModelError(nameof(input.UnitCode), "Mã này thuộc về căn đã xoá tại vị trí đã chọn. Bạn có thể khôi phục căn bên dưới.");
+            }
+            else
+                ModelState.AddModelError(nameof(input.UnitCode), "Mã này thuộc về căn đã xoá tại toà hoặc tầng khác.");
+        }
+        else if (existing != null)
             ModelState.AddModelError(nameof(input.UnitCode), "Mã căn đã tồn tại.");
-        if (input.Id != 0 && await ConditionConflictAsync(input.Id, input.Condition) is { } conflict)
+
+        if (!ModelState.IsValid) return await ShowEditAsync(input);
+
+        var apt = new Apartment
+        {
+            UnitCode = input.UnitCode,
+            BuildingId = input.BuildingId,
+            FloorNumber = input.FloorNumber,
+            Area = input.Area,
+            Bedrooms = input.Bedrooms,
+            Condition = input.Condition
+        };
+        Db.Apartments.Add(apt);
+        try
+        {
+            await Db.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (AppDbContext.IsApartmentUnitCodeConflict(exception))
+        {
+            ModelState.AddModelError(nameof(input.UnitCode), "Mã căn đã được lưu trong lúc bạn thao tác. Kiểm tra lại mã và vị trí.");
+            return await ShowEditAsync(input);
+        }
+
+        TempData["Success"] = $"Đã thêm căn {apt.UnitCode}.";
+        return RedirectToAction(nameof(Details), new { id = apt.Id });
+    }
+
+    private Task<IActionResult> UpdateApartmentAsync(ApartmentEditVm input) =>
+        WithApartmentLockAsync(input.Id, () => UpdateApartmentLockedAsync(input));
+
+    private async Task<IActionResult> UpdateApartmentLockedAsync(ApartmentEditVm input)
+    {
+        var apt = await Db.Apartments.FirstOrDefaultAsync(a => a.Id == input.Id);
+        if (apt == null) return NotFound();
+
+        if (!string.Equals(apt.UnitCode, input.UnitCode, StringComparison.Ordinal))
+            ModelState.AddModelError(nameof(input.UnitCode), "Mã căn đã được cố định khi tạo.");
+        if (apt.BuildingId != input.BuildingId)
+            ModelState.AddModelError(nameof(input.BuildingId), "Toà của căn đã được cố định khi tạo.");
+        if (apt.FloorNumber != input.FloorNumber)
+            ModelState.AddModelError(nameof(input.FloorNumber), "Tầng của căn đã được cố định khi tạo.");
+        if (await ConditionConflictAsync(input.Id, input.Condition) is { } conflict)
             ModelState.AddModelError(nameof(input.Condition), conflict);
+
         if (!ModelState.IsValid)
         {
-            await PopulateLookupsAsync(input);
-            return View(input);
+            input.UnitCode = apt.UnitCode;
+            input.BuildingId = apt.BuildingId;
+            input.FloorNumber = apt.FloorNumber;
+            return await ShowEditAsync(input);
         }
 
-        Apartment apt;
-        if (input.Id == 0)
-        {
-            apt = new Apartment();
-            Db.Apartments.Add(apt);
-        }
-        else
-        {
-            if ((apt = (await Db.Apartments.FirstOrDefaultAsync(a => a.Id == input.Id))!) is null) return NotFound(); // Id gửi lên không tồn tại
-        }
+        apt.Area = input.Area;
+        apt.Bedrooms = input.Bedrooms;
+        apt.Condition = input.Condition;
+        if (!await TrySaveAsync()) return RedirectToAction(nameof(Index));
 
-        apt.UnitCode = input.UnitCode; apt.BuildingId = input.BuildingId; apt.FloorNumber = input.FloorNumber;
-        apt.Area = input.Area; apt.Bedrooms = input.Bedrooms; apt.Condition = input.Condition;
-
-        await Db.SaveChangesAsync();
-        TempData["Success"] = input.Id == 0 ? $"Đã thêm căn {apt.UnitCode}." : $"Đã cập nhật căn {apt.UnitCode}.";
+        TempData["Success"] = $"Đã cập nhật căn {apt.UnitCode}.";
         return RedirectToAction(nameof(Details), new { id = apt.Id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Restore(ApartmentRestoreVm input)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+
+        var apt = await Db.Apartments.IgnoreQueryFilters()
+            .SingleOrDefaultAsync(a => a.Id == input.Id && a.IsDeleted && a.UnitCode == input.UnitCode
+                && a.BuildingId == input.BuildingId && a.FloorNumber == input.FloorNumber && !a.Building.IsDeleted);
+        if (apt == null)
+        {
+            TempData["Danger"] = "Chỉ có thể khôi phục căn đã xoá khi mã căn, toà và tầng đều khớp.";
+            return RedirectToAction(nameof(Create), new { buildingId = input.BuildingId, floor = input.FloorNumber });
+        }
+
+        apt.IsDeleted = false;
+        apt.DeletedAt = null;
+        apt.DeletedBy = null;
+        if (!await TrySaveAsync()) return RedirectToAction(nameof(Index));
+
+        TempData["Success"] = $"Đã khôi phục căn {apt.UnitCode}.";
+        return RedirectToAction(nameof(Details), new { id = apt.Id });
+    }
+
+    private async Task<IActionResult> ShowEditAsync(ApartmentEditVm input)
+    {
+        SetActiveNav("apartments");
+        await PopulateLookupsAsync(input);
+        return View(nameof(Edit), input);
     }
 
     /// <summary>Căn còn cư dân đang ở thì không thể là Chưa bàn giao.</summary>
@@ -233,7 +314,10 @@ public class ApartmentsController : AdminBaseController
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> ChangeStatus(int id, ApartmentCondition status, string? returnUrl)
+    public Task<IActionResult> ChangeStatus(int id, ApartmentCondition status, string? returnUrl) =>
+        WithApartmentLockAsync(id, () => ChangeStatusLockedAsync(id, status, returnUrl));
+
+    private async Task<IActionResult> ChangeStatusLockedAsync(int id, ApartmentCondition status, string? returnUrl)
     {
         // Giá trị enum không hợp lệ bị model binding đổi thành 0 kèm lỗi, nên phải xem ModelState.
         if (!ModelState.IsValid || !Enum.IsDefined(status)) return BadRequest();
@@ -245,22 +329,31 @@ public class ApartmentsController : AdminBaseController
             return RedirectToLocalOrDefault(returnUrl, Url.Action(nameof(Details), new { id })!);
         }
         apt.Condition = status;
-        await Db.SaveChangesAsync();
+        if (!await TrySaveAsync()) return RedirectToAction(nameof(Index));
         TempData["Success"] = $"Căn {apt.UnitCode} → {status.Vi()}.";
         return RedirectToLocalOrDefault(returnUrl, Url.Action(nameof(Details), new { id })!);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     [t.Infrastructure.Security.Permission("invoices.issue")]
-    public async Task<IActionResult> GenerateInvoice(int id)
+    public async Task<IActionResult> GenerateInvoice(int id, string? period = null)
     {
-        var result = await _invoiceGen.GenerateMonthlyInvoiceAsync(id, VnTime.Today);
+        var today = VnTime.Today;
+        if (!BillingRules.TryPeriod(period, today, out var month))
+        {
+            TempData["Danger"] = "Kỳ dịch vụ không hợp lệ.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        var result = await _invoiceGen.GenerateMonthlyInvoiceAsync(id, today, servicePeriod: month);
         TempData[result.Success ? "Success" : "Warning"] = result.Message;
         return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete(int id)
+    public Task<IActionResult> Delete(int id) =>
+        WithApartmentLockAsync(id, () => DeleteLockedAsync(id));
+
+    private async Task<IActionResult> DeleteLockedAsync(int id)
     {
         var apt = await Db.Apartments.FindAsync(id);
         if (apt == null) return NotFound();
@@ -271,7 +364,7 @@ public class ApartmentsController : AdminBaseController
         }
         var buildingId = apt.BuildingId;
         Db.Apartments.Remove(apt);
-        await Db.SaveChangesAsync();
+        if (!await TrySaveAsync()) return RedirectToAction("Details", "Buildings", new { id = buildingId });
         TempData["Success"] = $"Đã xoá căn {apt.UnitCode}.";
         return RedirectToAction("Details", "Buildings", new { id = buildingId });
     }
@@ -282,61 +375,74 @@ public class ApartmentsController : AdminBaseController
     [t.Infrastructure.Security.Permission("residents.manage")]
     public async Task<IActionResult> AddResident(ResidentEditVm input)
     {
-        var apt = await Db.Apartments.Include(a => a.Residents).FirstOrDefaultAsync(a => a.Id == input.ApartmentId);
-        if (apt == null) return NotFound();
-        // Ngày chuyển đi ghi bằng hôm nay, phải không trước ngày vào ở (CK_CuTru_NgayChuyenDi).
-        if (input.MoveInDate.Date > VnTime.Today)
-            ModelState.AddModelError(nameof(input.MoveInDate), "Ngày vào ở không được sau hôm nay.");
-        if (!ModelState.IsValid)
+        ApartmentResident? added = null;
+        string? unit = null;
+        return await WithApartmentLockAsync(input.ApartmentId, async () =>
         {
-            TempData["Danger"] = string.Join(" · ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
-            return RedirectToAction(nameof(Details), new { id = input.ApartmentId });
-        }
+            var apt = await Db.Apartments.Include(a => a.Residents).FirstOrDefaultAsync(a => a.Id == input.ApartmentId);
+            if (apt == null) return NotFound();
+            // Ngày chuyển đi ghi bằng hôm nay, phải không trước ngày vào ở (CK_CuTru_NgayChuyenDi).
+            if (input.MoveInDate.Date > VnTime.Today)
+                ModelState.AddModelError(nameof(input.MoveInDate), "Ngày vào ở không được sau hôm nay.");
+            if (!ModelState.IsValid)
+            {
+                TempData["Danger"] = string.Join(" · ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+                return RedirectToAction(nameof(Details), new { id = input.ApartmentId });
+            }
 
-        var email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
-        var active = apt.Residents.Where(r => r.IsActive).ToList();
-        var phone = input.Phone?.Trim();
-        var idNumber = string.IsNullOrWhiteSpace(input.IdNumber) ? null : input.IdNumber.Trim();
-        var duplicate = active.FirstOrDefault(r =>
-            (email != null && string.Equals(r.User.Email, email, StringComparison.OrdinalIgnoreCase))
-            || (idNumber != null && r.User.IdNumber == idNumber)
-            || (string.Equals(r.User.FullName.Trim(), input.FullName.Trim(), StringComparison.OrdinalIgnoreCase) && r.User.PhoneNumber == phone));
-        if (duplicate != null)
-        {
-            TempData["Danger"] = $"{duplicate.User.FullName} đã có trong danh sách cư dân đang ở của căn {apt.UnitCode}.";
+            var email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
+            var active = apt.Residents.Where(r => r.IsActive).ToList();
+            var phone = input.Phone?.Trim();
+            var idNumber = string.IsNullOrWhiteSpace(input.IdNumber) ? null : input.IdNumber.Trim();
+            var duplicate = active.FirstOrDefault(r =>
+                (email != null && string.Equals(r.User.Email, email, StringComparison.OrdinalIgnoreCase))
+                || (idNumber != null && r.User.IdNumber == idNumber)
+                || (string.Equals(r.User.FullName.Trim(), input.FullName.Trim(), StringComparison.OrdinalIgnoreCase) && r.User.PhoneNumber == phone));
+            if (duplicate != null)
+            {
+                TempData["Danger"] = $"{duplicate.User.FullName} đã có trong danh sách cư dân đang ở của căn {apt.UnitCode}.";
+                return RedirectToAction(nameof(Details), new { id = apt.Id });
+            }
+
+            // Người và tài khoản là một (NguoiDung): email đã có tài khoản thì dùng lại tài khoản đó, chưa có thì tạo
+            // tài khoản chưa đặt mật khẩu. Cư trú chỉ có hiệu lực trên cổng cư dân khi chủ hộp thư bấm thư mời xác nhận
+            // (ConfirmedAt), nên BQL gõ nhầm email của người khác cũng không làm lộ căn (BR-CD-02).
+            var person = email == null ? null
+                : await _userManager.FindByEmailAsync(email);
+            person ??= PendingAccounts.New(input.FullName, phone, email, idNumber);
+            if (person.IdNumber == null && idNumber != null) person.IdNumber = idNumber;
+
+            var resident = new ApartmentResident
+            {
+                ApartmentId = apt.Id,
+                User = person,
+                Role = input.Role,
+                IsPrimary = input.IsPrimary || active.Count == 0,
+                MoveInDate = input.MoveInDate
+            };
+            if (resident.IsPrimary && active.Count > 0)
+            {
+                foreach (var previous in active.Where(r => r.IsPrimary)) previous.IsPrimary = false;
+                await Db.SaveChangesAsync();
+            }
+            Db.ApartmentResidents.Add(resident);
+
+            // Có người vào ở thì căn chắc chắn đã bàn giao; "Đang ở" tự suy ra từ CuTru.
+            if (apt.Condition == ApartmentCondition.NotHandedOver)
+                apt.Condition = ApartmentCondition.HandedOver;
+
+            await Db.SaveChangesAsync();
+            added = resident;
+            unit = apt.UnitCode;
             return RedirectToAction(nameof(Details), new { id = apt.Id });
-        }
-
-        // Người và tài khoản là một (NguoiDung): email đã có tài khoản thì dùng lại tài khoản đó, chưa có thì tạo
-        // tài khoản chưa đặt mật khẩu. Cư trú chỉ có hiệu lực trên cổng cư dân khi chủ hộp thư bấm thư mời xác nhận
-        // (ConfirmedAt), nên BQL gõ nhầm email của người khác cũng không làm lộ căn (BR-CD-02).
-        var person = email == null ? null
-            : await _userManager.FindByEmailAsync(email);
-        person ??= PendingAccounts.New(input.FullName, phone, email, idNumber);
-        if (person.IdNumber == null && idNumber != null) person.IdNumber = idNumber;
-
-        var resident = new ApartmentResident
+        }, async () =>
         {
-            ApartmentId = apt.Id,
-            User = person,
-            Role = input.Role,
-            IsPrimary = input.IsPrimary || active.Count == 0,
-            MoveInDate = input.MoveInDate
-        };
-        if (resident.IsPrimary) active.ForEach(r => r.IsPrimary = false);
-        Db.ApartmentResidents.Add(resident);
-
-        // Có người vào ở thì căn chắc chắn đã bàn giao; "Đang ở" tự suy ra từ CuTru.
-        if (apt.Condition == ApartmentCondition.NotHandedOver)
-            apt.Condition = ApartmentCondition.HandedOver;
-
-        await Db.SaveChangesAsync();
-
-        // Có email thì gửi thư mời xác nhận: tài khoản mới đặt mật khẩu, tài khoản đã có bấm để nhận căn.
-        var invited = email != null && await SendInviteAsync(resident, apt.UnitCode);
-        TempData["Success"] = $"Đã thêm {person.FullName} vào căn {apt.UnitCode}"
-            + (invited ? $" và gửi thư mời tới {email}." : ".");
-        return RedirectToAction(nameof(Details), new { id = apt.Id });
+            if (added == null || unit == null) return;
+            var email = added.User.Email;
+            var invited = email != null && await SendInviteAsync(added, unit);
+            TempData["Success"] = $"Đã thêm {added.User.FullName} vào căn {unit}"
+                + (invited ? $" và gửi thư mời tới {email}." : ".");
+        });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -361,35 +467,89 @@ public class ApartmentsController : AdminBaseController
 
     [HttpPost, ValidateAntiForgeryToken]
     [t.Infrastructure.Security.Permission("residents.manage")]
-    public async Task<IActionResult> MoveOut(int residentId)
-    {
-        var r = await Db.ApartmentResidents.Include(x => x.Apartment).ThenInclude(a => a.Residents)
-            .FirstOrDefaultAsync(x => x.Id == residentId && x.MoveOutDate == null);
-        if (r == null) return NotFound();
-        r.MoveOutDate = VnTime.Today;
-        var stillLiving = r.Apartment.Residents.Where(x => x.Id != r.Id && x.IsActive).ToList();
-        if (r.IsPrimary)
-        {
-            r.IsPrimary = false;
-            var next = stillLiving.OrderBy(x => x.Role).FirstOrDefault();
-            if (next != null) next.IsPrimary = true;
-        }
-        await Db.SaveChangesAsync();
-        TempData["Success"] = $"Đã ghi nhận {r.User.FullName} chuyển đi.";
-        return RedirectToAction(nameof(Details), new { id = r.ApartmentId });
-    }
+    public Task<IActionResult> MoveOut(int residentId) =>
+        ChangeResidentAsync(residentId, movingOut: true);
 
     [HttpPost, ValidateAntiForgeryToken]
     [t.Infrastructure.Security.Permission("residents.manage")]
-    public async Task<IActionResult> SetPrimary(int residentId)
+    public Task<IActionResult> SetPrimary(int residentId) =>
+        ChangeResidentAsync(residentId, movingOut: false);
+
+    private async Task<IActionResult> ChangeResidentAsync(int residentId, bool movingOut)
     {
-        var r = await Db.ApartmentResidents.Include(x => x.Apartment).ThenInclude(a => a.Residents)
-            .FirstOrDefaultAsync(x => x.Id == residentId && x.MoveOutDate == null);
-        if (r == null) return NotFound();
-        foreach (var x in r.Apartment.Residents) x.IsPrimary = x.Id == r.Id;
-        await Db.SaveChangesAsync();
-        TempData["Success"] = $"{r.User.FullName} là người đại diện căn.";
-        return RedirectToAction(nameof(Details), new { id = r.ApartmentId });
+        // Chỉ lấy khoá căn ở đây. Đọc lại trạng thái và danh sách sau khi lấy khoá.
+        var id = await Db.ApartmentResidents.IgnoreAutoIncludes().AsNoTracking()
+            .Where(r => r.Id == residentId).Select(r => (int?)r.ApartmentId).SingleOrDefaultAsync();
+        if (!id.HasValue) return NotFound();
+        var apartmentId = id.Value;
+        return await WithApartmentLockAsync(apartmentId, async () =>
+        {
+            var living = await Db.ApartmentResidents
+                .Where(r => r.ApartmentId == apartmentId && r.MoveOutDate == null)
+                .OrderBy(r => r.Role).ThenBy(r => r.MoveInDate).ThenBy(r => r.Id).ToListAsync();
+            var target = living.SingleOrDefault(r => r.Id == residentId);
+            if (target == null)
+            {
+                TempData["Warning"] = "Cư dân đã chuyển đi hoặc hồ sơ vừa thay đổi. Vui lòng kiểm tra lại.";
+                return RedirectToAction(nameof(Details), new { id = apartmentId });
+            }
+
+            var old = living.SingleOrDefault(r => r.IsPrimary);
+            if (movingOut)
+            {
+                target.MoveOutDate = VnTime.Today;
+                target.IsPrimary = false;
+            }
+            var next = movingOut
+                ? (old != target && old != null ? old : living.FirstOrDefault(r => r.Id != target.Id))
+                : target;
+
+            // UNIQUE có điều kiện kiểm tra ngay mỗi lệnh, nên luôn gỡ cờ cũ trước.
+            // Cả hai lần lưu cùng giao dịch, kể cả nhật ký thay đổi.
+            if (old != null && old != next) old.IsPrimary = false;
+            await Db.SaveChangesAsync();
+            if (next != null && !next.IsPrimary)
+            {
+                next.IsPrimary = true;
+                await Db.SaveChangesAsync();
+            }
+            TempData["Success"] = movingOut
+                ? $"Đã ghi nhận {target.User.FullName} chuyển đi." +
+                  (old == target && next != null ? $" Đại diện mới là {next.User.FullName}." : "")
+                : $"{target.User.FullName} là người đại diện căn.";
+            return RedirectToAction(nameof(Details), new { id = apartmentId });
+        });
+    }
+
+    private async Task<IActionResult> WithApartmentLockAsync(int apartmentId,
+        Func<Task<IActionResult>> action, Func<Task>? afterCommit = null)
+    {
+        IActionResult result;
+        try
+        {
+            await using var tx = Db.Database.IsNpgsql()
+                ? await Db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted) : null;
+            if (tx != null)
+            {
+                await Db.Database.ExecuteSqlInterpolatedAsync(
+                    $"""/* resident-apartment-lock */ SELECT 1 FROM "CanHo" WHERE "CanHoId"={apartmentId} FOR NO KEY UPDATE""");
+            }
+            result = await action();
+            if (tx != null) await tx.CommitAsync();
+        }
+        catch (Exception ex) when (ex is DbUpdateConcurrencyException ||
+            ex.GetBaseException() is PostgresException pg &&
+            (pg.SqlState is PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure ||
+             pg.ConstraintName is "CK_CuTru_DungMotDaiDien" or "UX_CuTru_DaiDien" or "UX_CuTru_DangO" or "UserNameIndex" or "EmailIndex"))
+        {
+            Db.ChangeTracker.Clear();
+            TempData.Remove("Success");
+            TempData["Danger"] = "Không lưu được thay đổi cư trú. Kiểm tra lại danh sách cư dân và người đại diện.";
+            return RedirectToAction(nameof(Details), new { id = apartmentId });
+        }
+        // Không giữ khoá trong khi gửi thư, không gửi nếu giao dịch đã huỷ.
+        if (afterCommit != null) await afterCommit();
+        return result;
     }
 
     // ───────────── Dịch vụ căn đăng ký (gửi xe…) ─────────────

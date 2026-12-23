@@ -136,10 +136,9 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
     }
 
     // Hai người cùng ghi tiền một hoá đơn: người lưu sau phải bị chặn, không ghi đè số đã thu của người trước.
-    [Fact]
+    [PgFact]
     public async Task L12_ConcurrentInvoiceUpdate_IsRejected()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TEST_PG"))) return;
         int invId;
         using (var scope = _factory.Services.CreateScope())
         {
@@ -242,10 +241,9 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
     }
 
     // L9: dữ liệu dài hơn cột CSDL phải bị chặn ở form, không thành lỗi 500 (chỉ thấy khi chạy trên PostgreSQL).
-    [Fact]
+    [PgFact]
     public async Task L9_TooLongInput_IsRejectedNotServerError()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TEST_PG"))) return;
         int aptId;
         using (var scope = _factory.Services.CreateScope())
             aptId = (await NewApartmentAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>())).Id;
@@ -259,10 +257,9 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
     }
 
     // L10: mã căn trùng với căn ở toà khác phải báo lỗi trên form, không thành lỗi 500 (chỉ mục duy nhất toàn hệ thống).
-    [Fact]
+    [PgFact]
     public async Task L10_DuplicateUnitCodeInOtherBuilding_IsRejectedNotServerError()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TEST_PG"))) return;
         int otherBuilding; string code;
         using (var scope = _factory.Services.CreateScope())
         {
@@ -295,6 +292,7 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
         var url = Regex.Match(await up.Content.ReadAsStringAsync(), "\"url\":\"([^\"]+)\"").Groups[1].Value;
 
         var get = await admin.GetAsync(url);
+        File.Delete(Path.Combine(_factory.Services.GetRequiredService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>().WebRootPath, url.TrimStart('/')));
         Assert.Equal(HttpStatusCode.OK, get.StatusCode);
     }
 

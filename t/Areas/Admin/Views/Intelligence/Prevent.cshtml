@@ -1,0 +1,83 @@
+@model PreventionPage
+@{
+    var today = DateOnly.FromDateTime(VnTime.FromUtc(Model.Now));
+    string Place(int b, int? floor) => "Toà " + Model.Buildings.GetValueOrDefault(b, "—") + (floor == null ? " · Khu chung" : " · Tầng " + floor);
+    var signals = Model.Zones.Where(x => x.Rising || x.Repeat).ToList();
+    var open = Model.Plans.Where(p=>p.CompletedAt==null).ToList();
+    var categories = Enum.GetValues<MaintenanceCategory>();
+}
+@section Head { <link rel="stylesheet" href="~/css/intelligence.css" asp-append-version="true" /> }
+<partial name="_Tabs" />
+<div class="insights section-gap">
+<form class="filter-bar card" asp-action="Prevent" method="get">
+    <select name="buildingId" aria-label="Toà nhà"><option value="">Tất cả toà nhà</option>
+    @foreach(var b in Model.Buildings){<option value="@b.Key" selected="@(Model.BuildingId==b.Key)">Toà @b.Value</option>}</select>
+    <button class="btn btn-primary">Cập nhật</button>
+    <span class="text-muted">Tính lúc @VnTime.FromUtc(Model.Now).ToString("HH:mm dd/MM/yyyy")</span>
+</form>
+<div class="kpi-grid">
+    <a class="kpi-card" href="#zones"><div class="kpi-label">Điểm cần kiểm tra</div><div class="kpi-value">@signals.Count</div><div class="kpi-meta">Theo khu vực và loại trong 7 ngày</div></a>
+    <a class="kpi-card" href="#risk"><div class="kpi-label">Gần hoặc quá hạn SLA</div><div class="kpi-value">@Model.WarningCount</div><div class="kpi-meta">Hạn trong 2 giờ tới hoặc đã qua</div></a>
+    <a class="kpi-card" href="#plans"><div class="kpi-label">Lịch chưa hoàn tất</div><div class="kpi-value">@open.Count</div><div class="kpi-meta">@open.Count(p=>p.Scheduled < today) lịch trễ</div></a>
+</div>
+<section class="card" id="risk">
+    <div class="card-header"><h2>Ưu tiên xử lý theo hạn</h2></div>
+    <div class="card-body">Hiện @Model.Warnings.Count/@Model.WarningCount phiếu đến hạn sớm nhất. Loại các phiếu đang tạm dừng hoặc đã xử lý.</div>
+    @if (Model.Warnings.Any()){
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Phiếu</th><th>Ưu tiên</th><th>Người phụ trách</th><th>Hạn xử lý</th><th>Trạng thái</th></tr></thead><tbody>
+    @foreach(var w in Model.Warnings){
+        <tr><td><a asp-controller="Maintenance" asp-action="Details" asp-route-id="@w.Id">@w.Number</a></td><td>@w.Priority.Vi()</td>
+        <td>@(w.Assignee ?? "Chưa phân công")</td><td>@VnTime.FromUtc(w.Due).ToString("HH:mm dd/MM")</td>
+        <td>@if(w.Due<Model.Now){<span class="pill pill-danger">Quá hạn</span>}else{<span class="pill pill-warning">Còn @Math.Ceiling((w.Due-Model.Now).TotalMinutes) phút</span>}</td></tr>
+    }
+    </tbody></table></div>}
+</section>
+<section class="card" id="zones">
+    <div class="card-header"><h2>Sự cố lặp lại và tăng nhanh</h2></div>
+    <div class="card-body">So sánh 7 ngày gần đây với 7 ngày liền trước. Cảnh báo lặp khi có ít nhất 3 sự cố trong ít nhất 2 ngày. Tăng nhanh khi có ít nhất 3 sự cố, gấp đôi kỳ trước và tăng ít nhất 2. Đây là ngưỡng thống kê cần quản lý xác minh.</div>
+    @if(!signals.Any()){<div class="card-body">Chưa có khu vực vượt ngưỡng.</div>}
+    else {
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Vị trí</th><th>Loại</th><th>Kỳ trước → nay</th><th>Dấu hiệu</th><th>Đặt lịch kiểm tra</th></tr></thead><tbody>
+    @foreach(var z in signals){
+        <tr><td>@Place(z.BuildingId,z.Floor)</td><td><a asp-controller="Maintenance" asp-action="Details" asp-route-id="@z.LastId">@z.Category.Vi()</a></td>
+        <td>@z.Previous → @z.Current · @z.Days ngày</td><td>@if(z.Repeat){<span class="pill pill-warning">Lặp lại</span>} @if(z.Rising){<span class="pill pill-info">Tăng nhanh</span>}</td>
+        <td>@if(open.Any(p=>p.BuildingId==z.BuildingId && p.Floor==z.Floor && p.Category==z.Category)){<a href="#plans">Đã lên lịch</a>}else{
+            <form asp-action="Schedule" method="post" class="hstack wrap">
+                <input type="hidden" name="buildingId" value="@z.BuildingId"/><input type="hidden" name="floor" value="@z.Floor"/><input type="hidden" name="category" value="@z.Category"/>
+                <input type="date" aria-label="Ngày kiểm tra" name="scheduled" min="@today.ToString("yyyy-MM-dd")" max="@today.AddDays(90).ToString("yyyy-MM-dd")" value="@today.AddDays(1).ToString("yyyy-MM-dd")" required/>
+                <button class="btn btn-outline btn-sm">Lên lịch</button>
+            </form>}</td></tr>
+    }</tbody></table></div>}
+</section>
+<section class="card" id="plans">
+    <div class="card-header"><h2>Lịch kiểm tra và 10 kết quả gần nhất</h2></div>
+    <div class="card-body">
+    @if(!Model.Plans.Any()){<p>Chưa có lịch kiểm tra.</p>}
+    @foreach(var plan in Model.Plans){
+        <div class="hstack wrap plan-row">
+            <strong>@plan.Scheduled.ToString("dd/MM/yyyy") · @Place(plan.BuildingId,plan.Floor) · @plan.Category.Vi()</strong>
+            @if(plan.CompletedAt==null){
+                @if(plan.Scheduled<today){<span class="pill pill-danger">Trễ lịch</span>}
+                <form asp-action="Complete" method="post" class="hstack wrap">
+                    <input type="hidden" name="id" value="@plan.Id"/><input type="hidden" name="version" value="@plan.Xmin"/>
+                    <input name="result" required minlength="3" maxlength="500" placeholder="Kết quả kiểm tra" aria-label="Kết quả kiểm tra"/>
+                    <button class="btn btn-primary btn-sm">Hoàn tất</button>
+                </form>
+            }else{<span>@VnTime.FromUtc(plan.CompletedAt.Value).ToString("dd/MM") · @plan.Result</span>}
+        </div>
+    }
+    </div>
+</section>
+<section class="card">
+    <div class="card-header"><h2>Bản đồ nhiệt sự cố trong 7 ngày</h2></div>
+    <div class="card-body">Chỉ hiện khu vực phát sinh sự cố. Mỗi nhóm đã liên kết tính một lần trong cùng khu vực và loại, theo lần báo đầu trong 14 ngày. Bỏ qua phiếu huỷ, bị từ chối hoặc chờ AI. Màu đậm hơn cho biết số lần cao hơn.</div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Khu vực</th>@foreach(var c in categories){<th>@c.Vi()</th>}</tr></thead><tbody>
+    @foreach(var g in Model.Zones.GroupBy(x=>new{x.BuildingId,x.Floor}).OrderBy(x=>x.Key.BuildingId).ThenBy(x=>x.Key.Floor)){
+        <tr><th scope="row">@Place(g.Key.BuildingId,g.Key.Floor)</th>
+        @foreach(var c in categories){
+            var n=g.FirstOrDefault(x=>x.Category==c)?.Current??0;
+            <td class="heat-@Math.Min(3,n)">@n</td>
+        }</tr>
+    }</tbody></table></div>
+</section>
+</div>

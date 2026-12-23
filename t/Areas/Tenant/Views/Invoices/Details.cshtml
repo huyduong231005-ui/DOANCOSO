@@ -53,7 +53,7 @@
                         @if (Model.LateFee > 0) { <tr><td colspan="3" class="num">Phí trễ</td><td class="num">@Money(Model.LateFee)</td></tr> }
                         <tr><td colspan="3" class="num"><strong>Tổng cộng</strong></td><td class="num"><strong>@Money(Model.Total)</strong></td></tr>
                         <tr><td colspan="3" class="num">Đã thanh toán</td><td class="num">@Money(Model.AmountPaid)</td></tr>
-                        <tr><td colspan="3" class="num"><strong>Còn lại</strong></td><td class="num"><strong>@Money(Model.Balance)</strong></td></tr>
+                        <tr><td colspan="3" class="num"><strong>Còn lại</strong></td><td class="num"><strong>@(Model.Status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded ? "—" : Money(Model.Balance))</strong></td></tr>
                     </tfoot>
                 </table>
             </div>
@@ -74,7 +74,10 @@
                         foreach (var p in Model.Payments.OrderByDescending(x => x.PaidAt ?? x.CreatedAt))
                         {
                             <tr>
-                                <td class="row-title">@p.PaymentNumber</td>
+                                <td class="row-title">@p.PaymentNumber
+                                    @* Lý do ban quản lý từ chối nằm trong ghi chú của khoản thanh toán. *@
+                                    @if (p.Status == PaymentStatus.Failed && !string.IsNullOrEmpty(p.Note)) { <div class="row-meta prewrap">@p.Note</div> }
+                                </td>
                                 <td class="num">@Money(p.Amount)</td>
                                 <td>@p.Method.Vi()</td>
                                 <td>@t.Infrastructure.Time.VnTime.FromUtc(p.PaidAt ?? p.CreatedAt).ToString("HH:mm dd/MM")</td>
@@ -108,7 +111,7 @@
                 <div>Đang chờ ban quản lý xác nhận <strong>@Money(pendingTotal) VNĐ</strong>.</div>
             </div>
         }
-        @if (Model.Balance > 0 && Model.Status is not (InvoiceStatus.Cancelled or InvoiceStatus.Draft))
+        @if (Model.Balance > 0 && Model.Status is not (InvoiceStatus.Cancelled or InvoiceStatus.Draft or InvoiceStatus.Refunded))
         {
             if (daysToDue < 0)
             {

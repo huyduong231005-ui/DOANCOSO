@@ -19,7 +19,7 @@ public class UtilityReading : BaseEntity
     public decimal Consumption => CurrentReading - PreviousReading;
 
     /// <summary>Tạm tính theo đơn giá hiện hành (cần nạp UtilityType); số tiền chốt nằm ở dòng hoá đơn.</summary>
-    public decimal EstimatedAmount => Math.Round(Consumption * UtilityType.DefaultRate, 0);
+    public decimal EstimatedAmount => t.Infrastructure.Billing.BillingRules.RoundDong(Consumption * UtilityType.DefaultRate);
 
     public DateTime? ReadAt { get; set; }
 

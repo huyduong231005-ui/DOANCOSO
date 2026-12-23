@@ -21,7 +21,8 @@
         _ => "pill"
     };
     var isDraft = Model.Status == InvoiceStatus.Draft;
-    var canRecord = Model.Balance > 0 && Model.Status != InvoiceStatus.Cancelled;
+    var collectible = Model.Status is InvoiceStatus.Issued or InvoiceStatus.PartiallyPaid or InvoiceStatus.Overdue;
+    var canRecord = Model.Balance > 0 && collectible;
 }
 
 <section class="page-header">
@@ -31,7 +32,7 @@
         <p class="subtitle">Căn @Model.Apartment.UnitCode · @Model.Apartment.Building.Name · @(Model.Apartment.PrimaryResident?.User.FullName ?? "chưa có người đại diện")</p>
         <div class="hstack wrap mt-2">
             <span class="@Pill(Model.Status)">@Model.Status.Vi()</span>
-            @if (Model.Balance > 0 && Model.Status != InvoiceStatus.Cancelled) { <span class="pill pill-neutral">Còn lại @Money(Model.Balance) đ</span> }
+            @if (canRecord) { <span class="pill pill-neutral">Còn lại @Money(Model.Balance) đ</span> }
         </div>
     </div>
     <div class="actions">
@@ -79,7 +80,7 @@
                 @if (Model.LateFee > 0) { <dt>Phí trễ hạn</dt><dd>@Money(Model.LateFee)</dd> }
                 <dt class="strong">Tổng cộng</dt><dd class="strong">@Money(Model.Total)</dd>
                 <dt>Đã thanh toán</dt><dd>@Money(Model.AmountPaid)</dd>
-                <dt class="strong">Còn lại</dt><dd class="strong @(Model.Balance > 0 && Model.Status != InvoiceStatus.Cancelled ? "text-attn" : "")">@Money(Model.Balance)</dd>
+                <dt class="strong">Còn lại</dt><dd class="strong @(canRecord ? "text-attn" : "")">@(collectible || Model.Status == InvoiceStatus.Paid ? Money(Model.Balance) : "—")</dd>
             </dl>
         </div>
 
@@ -106,7 +107,14 @@
                                     @if (!string.IsNullOrEmpty(p.Note)) { <div class="row-meta prewrap">@p.Note</div> }
                                 </td>
                                 <td>@p.Method.Vi()</td>
-                                <td class="num">@Money(p.Amount)</td>
+                                <td class="num">
+                                    @Money(p.Amount)
+                                    @if (p.RefundedAmount > 0)
+                                    {
+                                        <div class="row-meta">Đã hoàn @Money(p.RefundedAmount) đ</div>
+                                        <div class="row-meta">Thực thu @Money(p.Amount - p.RefundedAmount) đ</div>
+                                    }
+                                </td>
                                 <td class="no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(p.PaidAt ?? p.CreatedAt).ToString(p.PaidAt != null ? "HH:mm dd/MM/yyyy" : "HH:mm dd/MM")</td>
                                 <td>@(p.TransactionRef ?? "—")</td>
                                 <td><span class="@PayPill(p.Status)">@p.Status.Vi()</span></td>
@@ -129,13 +137,15 @@
                                             <button class="btn btn-danger btn-sm">Từ chối thanh toán</button>
                                         </form>
                                     }
-                                    else if (p.Status == PaymentStatus.Succeeded && p.RefundedAmount < p.Amount)
+                                    else if ((p.Status is PaymentStatus.Succeeded or PaymentStatus.PartiallyRefunded) && p.RefundedAmount < p.Amount)
                                     {
                                         <form asp-controller="Payments" asp-action="Refund" method="post" class="d-inline"
-                                              data-confirm="Hoàn toàn bộ @Money(p.Amount - p.RefundedAmount) đ của thanh toán @p.PaymentNumber? Hoá đơn sẽ quay về còn nợ."
-                                              data-confirm-title="Hoàn tiền" data-confirm-ok="Hoàn @Money(p.Amount - p.RefundedAmount) đ" data-confirm-tone="danger">
+                                              data-confirm="Xác nhận hoàn số tiền đã nhập cho thanh toán @p.PaymentNumber? Công nợ sẽ tăng đúng số tiền hoàn."
+                                              data-confirm-title="Hoàn tiền" data-confirm-ok="Xác nhận hoàn" data-confirm-tone="danger">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@p.Id" />
+                                            <input style="width: 9rem" aria-label="Số tiền hoàn (đ)" type="number" name="amount" required step="1" min="1"
+                                                   max="@((p.Amount - p.RefundedAmount).ToString("0"))" value="@((p.Amount - p.RefundedAmount).ToString("0"))" />
                                             <button class="btn btn-ghost btn-sm"><span class="material-symbols-outlined" aria-hidden="true">undo</span>Hoàn tiền</button>
                                         </form>
                                     }

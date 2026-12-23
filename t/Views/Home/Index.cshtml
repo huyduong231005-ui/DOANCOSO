@@ -8,7 +8,11 @@
 
 <main>
     <section class="hero">
-        <img src="~/img/hero-1.jpg" alt="" fetchpriority="high" />
+        <picture>
+            <source media="(max-width: 767.98px)" srcset="@Url.Content("~/img/giao-dien-v3/hero-riverside-mobile.jpg")" />
+            <img src="~/img/giao-dien-v3/hero-riverside.jpg" asp-append-version="true" width="1942" height="809"
+                 alt="" fetchpriority="high" />
+        </picture>
         <div class="site-shell">
             <h1>Ban quản lý vận hành khu căn hộ</h1>
             <p>Thu phí minh bạch theo từng căn, tiếp nhận và điều phối sự cố, nắm rõ cư dân của mỗi toà — trên một hệ thống.</p>
@@ -32,7 +36,7 @@
 
             @if (!Model.Any())
             {
-                <div class="empty-state">
+                <div class="empty-state empty-illustrated">
                     <span class="material-symbols-outlined" aria-hidden="true">location_city</span>
                     <h3>Chưa có khu nào</h3>
                     <p>Ban quản lý chưa thiết lập khu căn hộ. Khu mới sẽ hiện ở đây sau khi được tạo trong trang quản trị.</p>
@@ -44,7 +48,7 @@
                     @foreach (var p in Model)
                     {
                         <article class="project-card">
-                            <img src="~/img/hero-2.jpg" alt="" loading="lazy" />
+                            <img src="~/img/hero-2.jpg" alt="" loading="lazy" decoding="async" />
                             <div class="body">
                                 <h3>@p.Name</h3>
                                 <p class="addr"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>@p.Address</p>

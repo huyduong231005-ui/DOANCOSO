@@ -6,16 +6,17 @@
     var sidebar = ViewData["Sidebar"] as string ?? "_Sidebar";
     var homeUrl = ViewData["HomeUrl"] as string ?? "/";
     var displayName = User?.Identity?.Name ?? string.Empty;
-    var initial = string.IsNullOrEmpty(displayName) ? "?" : displayName.Trim().Substring(0, 1).ToUpperInvariant();
+    var initial = string.IsNullOrWhiteSpace(displayName) ? "?" : displayName.Trim().Substring(0, 1).ToUpperInvariant();
     var roleLabel = ViewData["RoleLabel"] as string
         ?? (User?.IsInRole("Admin") == true ? "Quản trị viên" : User?.IsInRole("Manager") == true ? "Quản lý" : "Người dùng");
     var crumbs = ViewData["Breadcrumbs"] as List<(string Text, string? Url)>;
+    var hasBottomNav = sidebar is "_TenantSidebar" or "_StaffSidebar";
 }
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>@pageTitle · @portal</title>
     <partial name="_HeadBoot" />
     <link rel="stylesheet" href="~/css/app.css" asp-append-version="true" />
@@ -23,7 +24,7 @@
     <link rel="stylesheet" href="~/css/app-overlays.css" asp-append-version="true" />
     @await RenderSectionAsync("Head", required: false)
 </head>
-<body class="app">
+<body class="app @(hasBottomNav ? "has-bottom-nav" : null)">
 <a class="skip-link" href="#main">Bỏ qua tới nội dung</a>
 <div class="app-shell">
     <aside class="sidebar" id="app-sidebar" aria-label="Thanh bên">
@@ -51,12 +52,6 @@
                 <span class="material-symbols-outlined chev" aria-hidden="true">unfold_more</span>
             </button>
             <div class="menu-pop" id="user-menu" role="menu" aria-label="Tài khoản">
-                <div class="menu-label">Giao diện</div>
-                <div class="seg" role="group" aria-label="Giao diện">
-                    <button type="button" data-theme-set="light" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">light_mode</span>Sáng</button>
-                    <button type="button" data-theme-set="dark" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>Tối</button>
-                    <button type="button" data-theme-set="system" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">contrast</span>Hệ thống</button>
-                </div>
                 <div class="menu-label">Mật độ bảng</div>
                 <div class="seg" role="group" aria-label="Mật độ bảng">
                     <button type="button" data-density-set="comfortable" aria-pressed="true">Thoáng</button>
@@ -105,10 +100,6 @@
                 <button type="button" class="icon-btn" data-cmdk-open aria-label="Tìm kiếm (Ctrl+K)" title="Tìm kiếm (Ctrl+K)">
                     <span class="material-symbols-outlined" aria-hidden="true">search</span>
                 </button>
-                <button type="button" class="icon-btn" data-theme-toggle aria-label="Đổi giao diện sáng / tối" title="Đổi giao diện sáng / tối">
-                    <span class="material-symbols-outlined theme-icon-light" aria-hidden="true">dark_mode</span>
-                    <span class="material-symbols-outlined theme-icon-dark" aria-hidden="true">light_mode</span>
-                </button>
             </div>
         </header>
 
@@ -117,6 +108,10 @@
         </main>
     </div>
 </div>
+@if (hasBottomNav)
+{
+    @await Html.PartialAsync(sidebar, new ViewDataDictionary(ViewData) { ["CompactNavigation"] = true })
+}
 <div class="sidebar-backdrop" data-sidebar-close aria-hidden="true"></div>
 
 @* Ngăn trượt dùng chung: phần tử có data-drawer-url sẽ nạp nội dung vào đây. *@

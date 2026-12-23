@@ -53,8 +53,8 @@
     <button type="submit" class="btn btn-outline">Lọc</button>
 </form>
     <div class="table-wrap">
-        <table class="data-table nowrap">
-            <thead><tr><th>Số</th><th class="hide-sm">Loại</th><th class="hide-sm">Kỳ</th><th>Đến hạn</th><th class="num hide-sm">Tổng</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead>
+        <table class="data-table nowrap recent-invoices">
+            <thead><tr><th>Số</th><th class="hide-sm">Loại</th><th class="hide-sm">Kỳ</th><th class="hide-sm">Đến hạn</th><th class="num hide-sm">Tổng</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
@@ -79,10 +79,10 @@
                 {
                     var due = DueText(i.DueDate, i.Status);
                     <tr data-href="@Url.Action("Details", new { id = i.Id })">
-                        <td><a class="row-title" asp-action="Details" asp-route-id="@i.Id">@i.InvoiceNumber</a></td>
+                        <td><a class="row-title" asp-action="Details" asp-route-id="@i.Id">@i.InvoiceNumber</a><div class="row-meta only-sm">Hạn: <span class="@due.Cls">@due.Text</span></div></td>
                         <td class="hide-sm">@i.Kind.Vi()</td>
                         <td class="hide-sm">@(i.BillingMonth > 0 ? $"{i.BillingMonth%100}/{i.BillingMonth/100}" : "—")</td>
-                        <td class="@due.Cls">@due.Text</td>
+                        <td class="hide-sm @due.Cls">@due.Text</td>
                         <td class="num hide-sm">@Money(i.Total)</td>
                         <td class="num @(i.Balance > 0 ? null : "text-muted")">@(i.Status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded ? "—" : Money(i.Balance))</td>
                         <td><span class="@Pill(i.Status)">@i.Status.Vi()</span></td>

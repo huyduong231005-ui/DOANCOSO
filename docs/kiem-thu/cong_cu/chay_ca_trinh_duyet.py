@@ -23,7 +23,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import psycopg2
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import Error, sync_playwright
 
 from dong_goi import ma_bam
 
@@ -123,7 +123,10 @@ class Phien:
 
     def mo(self, ten, url):
         p = self.vai(ten)
-        p.goto(self.m.goc + url)
+        try:
+            p.goto(self.m.goc + url)
+        except Error:  # trang chờ AI tự tải lại đúng lúc này sẽ huỷ lượt mở đầu
+            p.goto(self.m.goc + url)
         p.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
         return p
 

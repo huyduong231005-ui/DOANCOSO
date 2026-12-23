@@ -27,7 +27,7 @@
     {
         var occPct = p.ApartmentCount == 0 ? 0 : p.OccupiedCount * 100.0 / p.ApartmentCount;
         <a class="entity-card" asp-action="Details" asp-route-id="@p.Id">
-            <div class="cover" style="background-image:url('/img/hero-2.jpg')">
+            <div class="cover cover-list">
                 <div class="cover-title">
                     <h3>@p.Name</h3>
                     <small><span class="material-symbols-outlined" aria-hidden="true">location_on</span> @p.Address</small>

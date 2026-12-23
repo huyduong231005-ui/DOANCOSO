@@ -5,8 +5,7 @@
 
 <main class="status-page">
     <section class="status-card" aria-labelledby="error-title">
-        <div class="empty-state p-0"><span class="material-symbols-outlined" aria-hidden="true">error</span></div>
-        <span class="code">LỖI HỆ THỐNG</span>
+        <div class="status-emblem" aria-hidden="true"><span class="material-symbols-outlined">error</span></div>
         <h1 id="error-title">Không xử lý được yêu cầu</h1>
         <p>Hệ thống gặp lỗi khi xử lý yêu cầu của bạn. Thử tải lại trang; nếu vẫn lỗi, báo Ban quản lý kèm mã bên dưới.</p>
         @if (Model.ShowRequestId)

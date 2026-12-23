@@ -32,11 +32,13 @@
 
 <section class="kpi-grid" aria-label="Chỉ số chính">
     <a class="kpi-card" asp-controller="Projects" asp-action="Index">
+        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">apartment</span>
         <span class="kpi-label">Căn hộ có người ở</span>
         <span class="kpi-value">@Model.OccupancyRate<span class="kpi-unit">%</span></span>
         <span class="kpi-meta">@Model.UnitsOccupied/@Model.UnitsTotal căn · @Model.BuildingsTotal toà · @Model.ResidentsTotal cư dân</span>
     </a>
-    <div class="kpi-card">
+    <div class="kpi-card kpi-featured">
+        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
         <span class="kpi-label">Đã thu tháng này</span>
         <span class="kpi-value" title="@Money(Model.RevenueThisMonth) đ">@Short(Model.RevenueThisMonth)</span>
         <span class="kpi-meta">
@@ -45,13 +47,15 @@
         </span>
     </div>
     <a class="kpi-card" asp-controller="Payments" asp-action="Index">
+        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">receipt_long</span>
         <span class="kpi-label">Công nợ phải thu</span>
         <span class="kpi-value" title="@Money(Model.ArrearsTotal) đ">@Short(Model.ArrearsTotal)</span>
         <span class="kpi-meta">@Model.InvoicesUnpaid hoá đơn chưa thu</span>
     </a>
     <a class="kpi-card" asp-controller="Maintenance" asp-action="Index">
+        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">handyman</span>
         <span class="kpi-label">Sự cố đang mở</span>
-        <span class="kpi-value">@Model.MaintenanceOpen</span>
+        <span class="kpi-value" data-kpi-count="@Model.MaintenanceOpen">@Model.MaintenanceOpen</span>
         @if (Model.MaintenanceOverdue > 0)
         {
             <span class="kpi-meta"><span class="attn"><span class="material-symbols-outlined" aria-hidden="true">schedule</span> @Model.MaintenanceOverdue quá hạn SLA</span></span>
@@ -63,7 +67,7 @@
     </a>
 </section>
 
-<section class="grid-2 wide-left">
+<section class="dashboard-grid" aria-label="Doanh thu">
     <details class="card fold" data-fold="revenue" open>
         <summary class="card-header">
             <h2>Tiền thu theo tháng</h2>
@@ -72,7 +76,7 @@
         <div class="card-body">
             @if (maxMonth == 0)
             {
-                <div class="empty-state compact">
+                <div class="empty-state compact empty-illustrated">
                     <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
                     <h3>Chưa có khoản thu nào</h3>
                     <p>Biểu đồ hiện khi có thanh toán được duyệt. Lập hoá đơn tháng ở trang toà nhà để bắt đầu thu.</p>
@@ -110,7 +114,7 @@
     </details>
 </section>
 
-<section class="grid-2 lean-left">
+<section class="dashboard-grid" aria-label="Sự cố và công nợ">
     <details class="card fold" data-fold="maintenance" open>
         <summary class="card-header">
             <h2>Sự cố cần xử lý</h2>
@@ -126,14 +130,14 @@
         }
         else
         {
-            <div class="table-wrap">
+            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="Danh sách sự cố cần xử lý">
                 <table class="data-table">
                     <thead><tr><th>Yêu cầu</th><th>Căn</th><th>Ưu tiên</th><th>Trạng thái</th><th>Báo lúc</th></tr></thead>
                     <tbody>
                     @foreach (var m in Model.RecentMaintenance)
                     {
                         <tr data-href="@Url.Action("Details", "Maintenance", new { id = m.Id })">
-                            <td><span class="row-title">@m.Title</span><div class="row-meta">@m.RequestNumber</div></td>
+                            <td><a class="row-title" asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber</div></td>
                             <td class="no-wrap">@m.UnitCode</td>
                             <td><span class="@PriPill(m.Priority)">@m.Priority.Vi()</span></td>
                             <td>@m.Status.Vi()</td>
@@ -148,7 +152,7 @@
 
     <details class="card fold" data-fold="debt-by-building" open>
         <summary class="card-header"><h2>Công nợ theo toà</h2></summary>
-        <div class="table-wrap">
+        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="Danh sách công nợ theo toà">
             <table class="data-table">
                 <thead><tr><th>Toà</th><th class="num">Đang ở</th><th class="num">Còn phải thu (đ)</th></tr></thead>
                 <tbody>
@@ -156,7 +160,7 @@
                 {
                     var rate = b.Units == 0 ? 0 : Math.Round(b.Occupied * 100.0 / b.Units, 0);
                     <tr data-href="@Url.Action("Details", "Buildings", new { id = b.Id })">
-                        <td><span class="row-title">@b.Name</span></td>
+                        <td><a class="row-title" asp-controller="Buildings" asp-action="Details" asp-route-id="@b.Id">@b.Name</a></td>
                         <td class="num">@b.Occupied/@b.Units <span class="text-muted">(@rate%)</span></td>
                         <td class="num @(b.MonthlyRevenue > 0 ? "text-attn" : "")">@Money(b.MonthlyRevenue)</td>
                     </tr>

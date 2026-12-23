@@ -16,15 +16,15 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE.parents[1] / "bpmn"
 IMG = HERE.parents[1] / "images_v2"
 
-COL, X0, POOL_HDR, LANE_HDR, POOL_GAP = 190, 120, 30, 30, 70
-ROW0, ROW_GAP, LANE_H1 = 70, 120, 140
-SIZE = {"start": (36, 36), "end": (36, 36), "task": (136, 84), "service": (136, 84), "user": (136, 84),
-        "xor": (50, 50)}
+COL, X0, POOL_HDR, LANE_HDR, POOL_GAP = 158, 66, 30, 30, 70
+ROW0, ROW_GAP, LANE_H1 = 82, 132, 160
+SIZE = {"start": (36, 36), "end": (36, 36), "task": (142, 98), "service": (142, 98), "user": (142, 98),
+        "xor": (50, 50), "timer": (32, 32)}
 TAG = {"start": "startEvent", "end": "endEvent", "task": "task", "service": "serviceTask", "user": "userTask",
-       "xor": "exclusiveGateway"}
+       "xor": "exclusiveGateway", "timer": "boundaryEvent"}
 # Màu kiểu Bizagi như bản của nhóm khác cùng GVHD: bắt đầu xanh lá, kết thúc đỏ, cổng vàng, tác vụ xanh nhạt.
 MAU = {"start": ("#62A716", "#E6FF97"), "end": ("#A20000", "#EEA9A9"), "xor": ("#A6A61E", "#FFFFCC"),
-       "task": ("#1F6FAE", "#E8EEFF"), "service": ("#1F6FAE", "#E8EEFF"), "user": ("#1F6FAE", "#E8EEFF")}
+       "task": ("#1F6FAE", "#E8EEFF"), "service": ("#1F6FAE", "#E8EEFF"), "user": ("#1F6FAE", "#E8EEFF"), "timer": ("#A6A61E", "#FFFFFF")}
 
 
 class Bpmn:
@@ -38,13 +38,22 @@ class Bpmn:
         self.nodes: dict[str, dict] = {}
         self.flows: list[dict] = []
 
-    def n(self, key, kind, name, lane, col, row=0):
-        self.nodes[key] = {"kind": kind, "name": name, "lane": lane, "col": col, "row": row}
+    def n(self, key, kind, name, lane, col, row=0, nhan="tren"):
+        """nhan: câu hỏi của cổng đặt "tren" hay "duoi" hình thoi, chọn phía không có đường đi ra."""
+        self.nodes[key] = {"kind": kind, "name": name, "lane": lane, "col": col, "row": row, "nhan": nhan}
 
-    def f(self, a, b, name="", off=0, off_a=0, tren=False):
+    def hen_gio(self, key, name, host, dx=0):
+        """Sự kiện hẹn giờ gắn trên cạnh dưới của một công việc."""
+        h = self.nodes[host]
+        self.nodes[key] = {"kind": "timer", "name": name, "lane": h["lane"], "col": h["col"], "row": h["row"],
+                           "host": host, "dx": dx, "nhan": "tren"}
+
+    def f(self, a, b, name="", off=0, off_a=0, tren=False, qua=None):
         """off/off_a: dời đoạn đứng ở nút đích/nguồn để hai đường cùng chạm một nút không chồng nhau.
-        tren: đường quay ngược đi theo mép trên làn của nút nguồn (khi phía dưới đã có nút)."""
-        self.flows.append({"a": a, "b": b, "name": name, "off": off, "off_a": off_a, "tren": tren})
+        tren: đường quay ngược đi theo mép trên làn của nút nguồn (khi phía dưới đã có nút).
+        qua: đường tự vạch (cạnh ra, các bước, cạnh vào); mỗi bước là ("x", cột, lệch) hoặc ("y", làn, lệch), lệch âm
+        ở "y" tính từ mép dưới làn. off dời điểm vào trên cạnh trên/dưới của nút đích."""
+        self.flows.append({"a": a, "b": b, "name": name, "off": off, "off_a": off_a, "tren": tren, "qua": qua})
 
     def _msg(self, fl):
         return self.pool_of[self.nodes[fl["a"]]["lane"]] != self.pool_of[self.nodes[fl["b"]]["lane"]]
@@ -69,9 +78,33 @@ class Bpmn:
             cx = X0 + COL * v["col"] + COL // 2
             cy = self.lane_box[v["lane"]][0] + ROW0 + ROW_GAP * v["row"]
             v.update(w=w, h=h, cx=cx, cy=cy, x=cx - w // 2, y=cy - h // 2)
+        for v in self.nodes.values():
+            if v["kind"] == "timer":
+                h = self.nodes[v["host"]]
+                cx, cy = h["cx"] + v["dx"], h["cy"] + h["h"] // 2
+                v.update(cx=cx, cy=cy, x=cx - v["w"] // 2, y=cy - v["h"] // 2)
+
+    @staticmethod
+    def _canh(v, canh, off=0):
+        return {"L": (v["cx"] - v["w"] // 2, v["cy"]), "R": (v["cx"] + v["w"] // 2, v["cy"]),
+                "T": (v["cx"] + off, v["cy"] - v["h"] // 2), "B": (v["cx"] + off, v["cy"] + v["h"] // 2)}[canh]
 
     def _route(self, fl):
         a, b = self.nodes[fl["a"]], self.nodes[fl["b"]]
+        if fl["qua"]:
+            ra, buoc, vao = fl["qua"]
+            pts, dich = [self._canh(a, ra, fl["off_a"])], self._canh(b, vao, fl["off"])
+            for truc, cho, lech in buoc:
+                x, y = pts[-1]
+                if truc == "x":
+                    pts.append((X0 + COL * cho + COL // 2 + lech, y))
+                else:
+                    top, h = self.lane_box[cho]
+                    pts.append((x, top + lech if lech > 0 else top + h + lech))
+            x, y = pts[-1]
+            if x != dich[0] and y != dich[1]:
+                pts.append((x, dich[1]) if vao in "LR" else (dich[0], y))
+            return pts + [dich]
         if self._msg(fl):                                          # thông điệp: đi đứng, rẽ ở khe giữa hai pool
             down = b["cy"] > a["cy"]
             ya = a["cy"] + (a["h"] if down else -a["h"]) // 2
@@ -93,7 +126,7 @@ class Bpmn:
             if a["kind"] == "xor":                                 # nhánh của cổng: ra từ đỉnh dưới/trên rồi đi ngang
                 down = b["cy"] > a["cy"]
                 return [(a["cx"], a["cy"] + (a["h"] if down else -a["h"]) // 2), (a["cx"], b["cy"]), (ex, b["cy"])]
-            mx = ex - 22 - fl["off"]                                # rẽ ngay trước nút đích
+            mx = max(ex - 22, (sx + ex) // 2) - fl["off"]            # rẽ ngay trước nút đích, giữa khe nếu khe hẹp
             return [(sx, a["cy"]), (mx, a["cy"]), (mx, b["cy"]), (ex, b["cy"])]
         # quay ngược: đi theo mép dưới (hoặc trên) làn của nút nguồn rồi vào nút đích từ trên hoặc dưới
         top, h = self.lane_box[a["lane"]]
@@ -140,7 +173,10 @@ class Bpmn:
             for nk, v in mine.items():
                 inc = "".join(f"<bpmn:incoming>F_{i}</bpmn:incoming>" for i, fl in seq if fl["b"] == nk)
                 og = "".join(f"<bpmn:outgoing>F_{i}</bpmn:outgoing>" for i, fl in seq if fl["a"] == nk)
-                out.append(f'<bpmn:{TAG[v["kind"]]} id="{nk}" name="{escape(v["name"])}">{inc}{og}</bpmn:{TAG[v["kind"]]}>')
+                host = f' attachedToRef="{v["host"]}"' if v["kind"] == "timer" else ""
+                gio = f'<bpmn:timerEventDefinition id="{nk}_def"/>' if host else ""
+                out.append(f'<bpmn:{TAG[v["kind"]]} id="{nk}" name="{escape(v["name"])}"{host}>{inc}{og}{gio}'
+                           f'</bpmn:{TAG[v["kind"]]}>')
             for i, fl in seq:
                 if fl["a"] in mine:
                     out.append(f'<bpmn:sequenceFlow id="F_{i}" name="{escape(fl["name"])}" sourceRef="{fl["a"]}" '
@@ -160,11 +196,16 @@ class Bpmn:
         for nk, v in self.nodes.items():
             lbl = ""
             if v["kind"] in ("start", "end"):                 # nhãn sự kiện nằm dưới hình
-                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 60}" y="{v["y"] + v["h"] + 4}" width="120" '
-                       f'height="28"/></bpmndi:BPMNLabel>')
+                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 74}" y="{v["y"] + v["h"] + 4}" width="148" '
+                       f'height="48"/></bpmndi:BPMNLabel>')
             elif v["kind"] == "xor":                          # câu hỏi của cổng nằm trên hình, nhánh đi xuống không đè
-                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 60}" y="{v["y"] - 24}" width="120" '
-                       f'height="20"/></bpmndi:BPMNLabel>')
+                cao = 24 if len(v["name"]) <= 17 else 46
+                ly = v["y"] - 4 - cao if v["nhan"] == "tren" else v["y"] + v["h"] + 4
+                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 74}" y="{ly}" width="148" '
+                       f'height="{cao}"/></bpmndi:BPMNLabel>')
+            elif v["kind"] == "timer":
+                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] + 6}" y="{v["cy"] + ROW_GAP + 3}" width="110" '
+                       f'height="24"/></bpmndi:BPMNLabel>')
             net, nen = MAU[v["kind"]]
             out.append(f'<bpmndi:BPMNShape id="{nk}_di" bpmnElement="{nk}" bioc:stroke="{net}" bioc:fill="{nen}" '
                        f'color:border-color="{net}" color:background-color="{nen}"><dc:Bounds x="{v["x"]}" '
@@ -175,13 +216,15 @@ class Bpmn:
             lbl = ""
             if fl["name"]:
                 # nhãn đặt cạnh đoạn đầu tiên đủ dài để hai nhánh ra từ cùng một cổng không đè chữ lên nhau
-                nua = int(len(fl["name"]) * 3.6)      # bpmn-js canh giữa chữ trong khung nhãn rộng 150
-                if len(pts) == 3:                     # nhánh cổng đi đứng rồi ngang: chữ trên đoạn ngang
+                nua = int(len(fl["name"]) * 4.8)      # bpmn-js canh giữa chữ trong khung nhãn rộng 150
+                if fl["qua"]:                         # đường tự vạch: chữ cạnh đoạn ra khỏi cổng
+                    (x1, y1), (x2, y2) = pts[0], pts[1]
+                elif len(pts) == 3:                   # nhánh cổng đi đứng rồi ngang: chữ trên đoạn ngang
                     (x1, y1), (x2, y2) = pts[1], pts[2]
                 else:
                     (x1, y1), (x2, y2) = (pts[1], pts[2]) if len(pts) == 4 else (pts[0], pts[1])
-                lx, ly = (x1 + 6 + nua - 75 + 2, (y1 + y2) // 2 - 9) if x1 == x2 else (min(x1, x2) + 8 + nua - 75, y1 - 22)
-                lbl = f'<bpmndi:BPMNLabel><dc:Bounds x="{lx}" y="{ly}" width="150" height="18"/></bpmndi:BPMNLabel>'
+                lx, ly = (x1 + 6 + nua - 75 + 2, (y1 + y2) // 2 - 11) if x1 == x2 else (min(x1, x2) + 8 + nua - 75, y1 - 26)
+                lbl = f'<bpmndi:BPMNLabel><dc:Bounds x="{lx}" y="{ly}" width="150" height="23"/></bpmndi:BPMNLabel>'
             out.append(f'<bpmndi:BPMNEdge id="F_{i}_di" bpmnElement="F_{i}">{wp}{lbl}</bpmndi:BPMNEdge>')
         out.append("</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>")
         return "\n".join(out)
@@ -193,91 +236,102 @@ def su_co_as_is() -> Bpmn:
                        [("cd", "Cư dân"), ("lt", "Lễ tân"), ("ktt", "Kỹ thuật trưởng"), ("ktv", "Kỹ thuật viên")])])
     p.n("s", "start", "Phát hiện sự cố", "cd", 0)
     p.n("goi", "task", "Gọi hotline, nhắn Zalo hoặc đến quầy", "cd", 1)
-    p.n("ghi", "task", "Ghi sổ tiếp nhận hoặc Excel", "lt", 2)
-    p.n("bao", "task", "Gọi điện báo kỹ thuật trưởng", "lt", 3)
-    p.n("dg", "task", "Đánh giá mức độ theo kinh nghiệm", "ktt", 4)
-    p.n("g", "xor", "Có thợ phù hợp đang rảnh?", "ktt", 5)
-    p.n("giao", "task", "Gọi điện giao thợ", "ktt", 6)
-    p.n("hen", "task", "Hẹn lại hoặc gọi nhà thầu ngoài", "ktt", 6, 1)
-    p.n("sua", "task", "Đến căn hộ kiểm tra, sửa chữa", "ktv", 7)
-    p.n("xong", "task", "Báo miệng hoặc nhắn tin đã xong", "ktv", 8)
-    p.n("cn", "task", "Cập nhật sổ (không nghiệm thu, không báo cư dân)", "lt", 9)
-    p.n("e", "end", "Kết thúc", "lt", 10)
-    for a, b in [("s", "goi"), ("goi", "ghi"), ("ghi", "bao"), ("bao", "dg"), ("dg", "g"), ("hen", "giao"),
-                 ("giao", "sua"), ("sua", "xong"), ("xong", "cn"), ("cn", "e")]:
+    p.n("ghi", "task", "Ghi sổ tiếp nhận hoặc Excel", "lt", 1)
+    p.n("bao", "task", "Gọi điện báo kỹ thuật trưởng", "lt", 2)
+    p.n("dg", "task", "Đánh giá mức độ, chọn thợ theo kinh nghiệm", "ktt", 2)
+    p.n("g", "xor", "Có thợ nhận việc?", "ktt", 3)
+    p.n("giao", "task", "Gọi điện giao thợ", "ktt", 4)
+    p.n("hen", "task", "Hẹn lại hoặc liên hệ nhà thầu ngoài", "ktt", 3, 1)
+    p.n("sua", "task", "Đến căn hộ kiểm tra, sửa chữa", "ktv", 4)
+    p.n("xong", "task", "Báo miệng hoặc nhắn tin đã xong", "ktv", 5)
+    p.n("cn", "task", "Cập nhật sổ tiếp nhận", "lt", 5)
+    p.n("e", "end", "Kết thúc", "lt", 6)
+    for a, b in [("s", "goi"), ("goi", "ghi"), ("ghi", "bao"), ("bao", "dg"), ("dg", "g"), ("giao", "sua"),
+                 ("sua", "xong"), ("xong", "cn"), ("cn", "e")]:
         p.f(a, b)
     p.f("g", "giao", "Có")
     p.f("g", "hen", "Không")
+    p.f("hen", "dg", qua=("L", [], "B"))       # hẹn được người rồi chọn lại thợ
     return p
 
 
 def su_co_to_be() -> Bpmn:
-    """Tác nhân và Hệ thống là hai pool; việc tác nhân làm trên hệ thống là luồng thông điệp giữa hai pool. Làn
-    "Người dùng" là tác nhân cư dân, cùng tên với tác nhân ở use case, tuần tự và lớp NguoiDung."""
-    p = Bpmn("ToBe", [("nd", "Tác nhân", [("cd", "Người dùng"), ("ql", "Quản lý BQL"), ("ktv", "Kỹ thuật viên")]),
-                      ("ht", "Hệ thống", [("ht", "Hệ thống")])])
+    """Một pool chia làn theo vai trò như AS-IS để so được từng bước; hệ thống là một làn. Mọi bước nối liền bằng
+    luồng tuần tự. Huỷ và tạm dừng là chuyển trạng thái của yêu cầu, vẽ ở sơ đồ trạng thái."""
+    p = Bpmn("ToBe", [("bql", "Xử lý sự cố đề xuất (TO-BE)",
+                       [("cd", "Người dùng"), ("ht", "Hệ thống"), ("ql", "Quản lý BQL"), ("ktv", "Kỹ thuật viên")])])
     p.n("s", "start", "Phát hiện sự cố", "cd", 0)
     p.n("gui", "user", "Gửi yêu cầu sự cố", "cd", 1)
-    # Lưu ngay theo lựa chọn của người dùng, AI phân loại sau trong tác vụ nền (MaintenanceTriageWorker).
-    p.n("luu", "service", "Lưu yêu cầu, áp luật nguy hiểm, tính hạn", "ht", 1)
-    p.n("ai", "service", "Phân loại bằng AI (chạy nền)", "ht", 2)
-    p.n("kt", "service", "Kiểm tra mô tả, mức nguy hiểm, thợ phù hợp", "ht", 3)
-    p.n("g1", "xor", "Kết quả kiểm tra?", "ht", 4)
-    p.n("hoi", "service", "Gửi câu hỏi làm rõ", "ht", 5, 1)
-    p.n("bs", "user", "Trả lời câu hỏi làm rõ", "cd", 5)
-    p.n("bq", "service", "Báo quản lý phân công", "ht", 6, 2)
-    p.n("pc", "user", "Phân công hoặc điều người", "ql", 6)
-    p.n("tg", "service", "Tự giao thợ, gửi thư giao việc", "ht", 7)
-    p.n("xl", "user", "Xử lý tại hiện trường", "ktv", 7)
-    p.n("kq", "user", "Ghi kết quả, ảnh nghiệm thu", "ktv", 8)
-    p.n("thu", "service", "Cập nhật trạng thái, gửi thư kết quả", "ht", 9)
+    # Lưu ngay theo lựa chọn của người dùng; yêu cầu khẩn cấp không chờ AI (MaintenanceTriageWorker).
+    p.n("luu", "service", "Lưu yêu cầu, áp luật nguy hiểm", "ht", 1)
+    p.n("g0", "xor", "Khẩn cấp hoặc nguy hiểm?", "ht", 2)
+    p.n("ai", "service", "Phân loại bằng AI", "ht", 3)
+    p.n("g1", "xor", "Mô tả đủ rõ?", "ht", 4, nhan="duoi")
+    p.n("bs", "user", "Trả lời câu hỏi làm rõ", "cd", 4)
+    p.n("tim", "service", "Tìm thợ đúng chuyên môn", "ht", 5)
+    p.n("g2", "xor", "Giao được thợ?", "ht", 6)
+    p.n("tg", "service", "Giao thợ, gửi thư giao việc", "ht", 7)
+    p.n("xet", "user", "Xem xét yêu cầu", "ql", 6)
+    p.n("g3", "xor", "Tiếp nhận?", "ql", 6, 1, nhan="duoi")
+    p.n("pc", "user", "Phân công người xử lý", "ql", 7, 1)
+    p.n("tc", "user", "Từ chối, ghi lý do", "ql", 5, 1)
+    p.n("e2", "end", "Yêu cầu bị từ chối", "ql", 4, 1)
+    p.n("xl", "user", "Xử lý tại hiện trường", "ktv", 8)
+    p.n("kq", "user", "Ghi kết quả, ảnh nghiệm thu", "ktv", 9)
+    p.n("thu", "service", "Gửi thư báo kết quả", "ht", 9, 1)
     p.n("ktr", "user", "Kiểm tra kết quả xử lý", "cd", 9)
-    p.n("g2", "xor", "Đã khắc phục?", "cd", 10)
-    p.n("xn", "user", "Xác nhận, đánh giá", "cd", 11)
-    p.n("chua", "user", "Báo chưa khắc phục", "cd", 11, 1)
-    p.n("e", "end", "Yêu cầu đóng", "cd", 12)
-    for a, b in [("s", "gui"), ("gui", "luu"), ("luu", "ai"), ("ai", "kt"), ("kt", "g1"), ("hoi", "bs"),
-                 ("bq", "pc"), ("tg", "xl"), ("pc", "xl"), ("xl", "kq"), ("ktr", "g2"), ("xn", "e"), ("chua", "xl")]:
-        p.f(a, b)
-    p.f("g1", "hoi", "mô tả mơ hồ")
-    p.f("g1", "bq", "nguy hiểm / không có thợ")
-    p.f("g1", "tg", "giao được thợ")
-    p.f("bs", "ai", off_a=34, off=34)
-    p.f("kq", "thu", off=-34)
-    p.f("thu", "ktr", off_a=34, off=34)
-    p.f("g2", "xn", "Có")
-    p.f("g2", "chua", "Không")
+    p.hen_gio("t3", "Quá 3 ngày", "ktr", dx=44)
+    p.n("g4", "xor", "Đã khắc phục?", "cd", 10)
+    p.n("xn", "user", "Xác nhận, đánh giá", "cd", 10, 1)
+    p.n("chua", "user", "Báo chưa khắc phục", "cd", 11)
+    p.n("dong", "service", "Đóng yêu cầu", "ht", 10)
+    p.n("e", "end", "Yêu cầu đã đóng", "ht", 10, 1)
+    for a, b in [("s", "gui"), ("gui", "luu"), ("luu", "g0"), ("ai", "g1"), ("tim", "g2"), ("xet", "g3"), ("tc", "e2"),
+                 ("pc", "xl"), ("xl", "kq"), ("kq", "thu"), ("thu", "ktr"), ("ktr", "g4"), ("xn", "dong"), ("dong", "e")]:
+        p.f(a, b, qua=("L", [], "R") if a == "tc" else None)
+    p.f("g0", "ai", "Không")
+    p.f("g0", "tim", "Có", qua=("B", [("y", "ht", ROW0 + ROW_GAP)], "B"))
+    p.f("g1", "tim", "Có")
+    p.f("g1", "bs", "Không")
+    p.f("bs", "luu", off=40, qua=("L", [("x", 2, -COL // 2 - 2), ("y", "cd", -20)], "T"))
+    p.f("g2", "tg", "Có")
+    p.f("g2", "xet", "Không")
+    p.f("g3", "pc", "Có")
+    p.f("g3", "tc", "Không", qua=("L", [], "R"))
+    p.f("tg", "xl", qua=("R", [("x", 8, 0)], "T"))
+    p.f("g4", "xn", "Có")
+    p.f("g4", "chua", "Không")
+    p.f("t3", "dong", qua=("B", [], "L"))
+    p.f("chua", "xl", qua=("B", [("y", "ktv", -12)], "B"))
     return p
 
 
 def thu_phi() -> Bpmn:
-    p = Bpmn("ThuPhi", [("nd", "Tác nhân", [("cd", "Người dùng"), ("ql", "Quản lý BQL")]),
-                        ("ht", "Hệ thống", [("ht", "Hệ thống")])])
-    p.n("s", "start", "Đến kỳ thu phí", "ql", 0)
+    """Hoá đơn tháng do hệ thống tự lập vào ngày lập phí của toà (InvoiceGenerationService)."""
+    p = Bpmn("ThuPhi", [("bql", "Thu phí và thanh toán", [("cd", "Người dùng"), ("ht", "Hệ thống"),
+                                                           ("ql", "Quản lý BQL")])])
+    p.n("s", "start", "Đến kỳ ghi chỉ số", "ql", 0)
     p.n("cs", "user", "Ghi chỉ số điện nước", "ql", 1)
-    p.n("lap", "service", "Lập hoá đơn tháng", "ht", 1)
-    p.n("nhac", "service", "Gửi thư báo phí", "ht", 2)
-    p.n("xem", "user", "Xem hoá đơn, lấy mã VietQR", "cd", 2)
-    p.n("ck", "task", "Chuyển khoản tại ngân hàng (ngoài hệ thống)", "cd", 3)
-    p.n("gui", "user", "Gửi xác nhận chuyển khoản", "cd", 4)
-    p.n("cho", "service", "Ghi thanh toán Chờ xác nhận", "ht", 4)
-    p.n("dc", "user", "Đối chiếu sao kê", "ql", 5)
-    p.n("g", "xor", "Khớp sao kê?", "ql", 6)
-    p.n("tc", "user", "Từ chối, ghi lý do", "ql", 7)
-    p.n("duyet", "user", "Duyệt thanh toán", "ql", 7, 1)
-    p.n("cn", "service", "Cập nhật số đã trả, trạng thái hoá đơn", "ht", 7)
-    p.n("g2", "xor", "Đã trả đủ?", "ht", 8)
-    p.n("e", "end", "Hoá đơn đã thanh toán", "ht", 9)
-    p.n("e2", "end", "Hoá đơn còn nợ", "ht", 9, 1)
-    for a, b in [("s", "cs"), ("cs", "lap"), ("lap", "nhac"), ("nhac", "xem"), ("xem", "ck"), ("ck", "gui"),
-                 ("gui", "cho"), ("dc", "g"), ("duyet", "cn"), ("cn", "g2")]:
+    p.n("lap", "service", "Lập hoá đơn vào ngày lập phí", "ht", 1)
+    p.n("xem", "user", "Xem hoá đơn, lấy mã VietQR", "cd", 1)
+    p.n("ck", "task", "Chuyển khoản tại ngân hàng", "cd", 2)
+    p.n("gui", "user", "Gửi xác nhận chuyển khoản", "cd", 3)
+    p.n("cho", "service", "Ghi thanh toán Chờ xác nhận", "ht", 3)
+    p.n("dc", "user", "Đối chiếu sao kê", "ql", 3)
+    p.n("g", "xor", "Khớp sao kê?", "ql", 4)
+    p.n("tc", "user", "Từ chối, ghi lý do", "ql", 4, 1)
+    p.n("duyet", "user", "Duyệt thanh toán", "ql", 5)
+    p.n("cn", "service", "Cập nhật số đã thu của hoá đơn", "ht", 5)
+    p.n("g2", "xor", "Đã trả đủ?", "ht", 6, nhan="duoi")
+    p.n("e", "end", "Hoá đơn đã thanh toán", "ht", 7)
+    for a, b in [("s", "cs"), ("cs", "lap"), ("lap", "xem"), ("xem", "ck"), ("ck", "gui"), ("gui", "cho"),
+                 ("cho", "dc"), ("dc", "g"), ("duyet", "cn"), ("cn", "g2")]:
         p.f(a, b)
-    p.f("cho", "dc", off_a=34)
-    p.f("g", "tc", "Không")
     p.f("g", "duyet", "Có")
-    p.f("tc", "xem", off=-34, tren=True)
-    p.f("g2", "e", "Đủ")
-    p.f("g2", "e2", "Còn nợ")
+    p.f("g", "tc", "Không")
+    p.f("tc", "xem", off=40, qua=("L", [("x", 2, 0), ("y", "cd", -14)], "B"))
+    p.f("g2", "e", "Có")
+    p.f("g2", "xem", "Không", qua=("T", [("y", "cd", 14)], "T"))
     return p
 
 

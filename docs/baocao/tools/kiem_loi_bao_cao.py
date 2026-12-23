@@ -195,7 +195,7 @@ def kiem_chu(loi):
     sys.path.insert(0, str(HERE))
     import so_do_v2 as sd   # noqa: E402
     # UC ở sơ đồ tổng quát và ở sơ đồ chi tiết (UC15 chỉ vẽ trong sơ đồ chi tiết UC16)
-    uc = {m.group(1) for f in (sd.use_case_overview, sd.uc03, sd.uc16) for n in f()["nodes"]
+    uc = {m.group(1) for f in (sd.use_case_overview, sd.uc_su_co) for n in f()["nodes"]
           if n.get("kind") == "usecase" and (m := re.match(r"(UC\d+b?) ", n["name"]))}
     dinh_nghia |= uc
     for t in than:

@@ -34,7 +34,8 @@ O_BANG = {
                         "đăng ký; đơn giá lấy từ bảng giá và chốt trên dòng. Hạn thanh toán = ngày lập + 7 ngày."},
         "BR-TP-02": {1: "Chỉ số mới không nhỏ hơn chỉ số cũ; mỗi căn, loại dịch vụ, kỳ một dòng; chỉ số đã lên hoá đơn không được sửa, xoá, tính lại."},
         "BR-TP-03": {1: "Tiền thanh toán lớn hơn 0, không vượt số còn lại. Xác nhận chuyển khoản của cư dân ở trạng thái Chờ xác nhận, BQL duyệt mới cộng vào số đã trả."},
-        "BR-TP-04": {1: "Hoá đơn còn nợ, quá hạn đủ số ngày ân hạn của toà bị cộng phí trễ một lần = tỉ lệ phí trễ của toà × số còn lại."},
+        "BR-TP-04": {1: "Hoá đơn còn nợ, quá hạn đủ số ngày ân hạn của toà bị cộng phí trễ một lần = tỉ lệ phí trễ của toà × số còn lại; "
+                        "xác nhận thanh toán cư dân gửi trong thời gian ân hạn mà BQL chưa duyệt thì chưa bị cộng."},
         "BR-TP-05": {1: "Số hoàn không vượt số đã thu của thanh toán; hoá đơn đã có thanh toán thành công phải hoàn tiền trước khi huỷ; huỷ hoá đơn thì huỷ luôn thanh toán đang chờ."},
         "BR-TP-07": {1: "Cơ sở dữ liệu tự tính: tổng tiền = tiền phí + phí trễ hạn; còn nợ = tổng tiền − đã thu, không âm (mục 2.4)."},
     },

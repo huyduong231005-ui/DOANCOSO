@@ -73,7 +73,7 @@ Kết quả gửi đi là tệp XML đã lược từ TRX, chỉ giữ tên ca, 
 
 ## 6. Phần cần sửa trong Word (bước 8)
 
-Đã đưa hết vào bản sao ở `docs/baocao/ban_giao`; số hiện hành trong Word là 300 lượt từ 205 ca.
+Đã đưa hết vào bản sao ở `D:/Downloads/BaoCao_DACN_sua_tuan8`; số hiện hành trong Word là 300 lượt từ 205 ca.
 
 1. Bảng 5.1 và mục 5.1: thay 189 bằng 296 lượt từ 201 ca, nêu rõ hai lượt gọi AI thật chạy riêng với Ollama.
 2. Bảng 5.2: tách dòng "Phân quyền" thành hai dòng và thêm cột mã lỗi C1–C9, để số dòng khớp số lỗi.

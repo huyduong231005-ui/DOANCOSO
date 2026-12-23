@@ -89,7 +89,8 @@ BR_TP = [
     ("BR-TP-03", "Số tiền thanh toán lớn hơn 0 và không vượt số còn lại của hoá đơn. Xác nhận chuyển khoản của cư dân "
                  "ở trạng thái Chờ xác nhận; chỉ khi BQL duyệt mới cộng vào số đã trả."),
     ("BR-TP-04", "Hoá đơn còn nợ, quá hạn đủ số ngày ân hạn của toà thì được cộng phí trễ một lần = tỉ lệ phí trễ "
-                 "của toà × số còn lại."),
+                 "của toà × số còn lại; xác nhận thanh toán cư dân gửi trong thời gian ân hạn mà BQL chưa duyệt "
+                 "thì chưa bị cộng."),
     ("BR-TP-05", "Số hoàn không vượt số đã thu của thanh toán; hoá đơn đã có thanh toán thành công phải hoàn tiền "
                  "trước khi huỷ; huỷ hoá đơn thì các thanh toán đang chờ bị huỷ theo."),
     ("BR-TP-06", "Số hoá đơn, số thanh toán không trùng."),

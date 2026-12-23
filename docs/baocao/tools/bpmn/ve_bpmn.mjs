@@ -24,8 +24,8 @@ for (let i = 0; i < args.length; i += 2) {
     const v = new window.BpmnJS({
       container: '#c',
       textRenderer: {
-        defaultStyle: { fontFamily: font, fontSize: 15, lineHeight: 1.15 },
-        externalStyle: { fontFamily: font, fontSize: 14, lineHeight: 1.15 }
+        defaultStyle: { fontFamily: font, fontSize: 20, lineHeight: 1.15 },
+        externalStyle: { fontFamily: font, fontSize: 19, lineHeight: 1.15 }
       }
     })
     await v.importXML(xml)

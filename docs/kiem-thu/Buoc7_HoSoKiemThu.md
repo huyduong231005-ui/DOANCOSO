@@ -17,7 +17,7 @@ Lập ngày 22/12/2026, chạy lại ngày 23/12/2026 sau khi thêm 4 ca và s�
 
 ## 2. Kết quả chạy lại
 
-Chạy từ một bản sao sạch của mã nguồn (thư viện tải lại vào thư mục riêng, dựng lại từ đầu), mã băm `a810272c8532`, PostgreSQL 18.4, ngày 23/12/2026.
+Chạy từ một bản sao sạch của mã nguồn (thư viện tải lại vào thư mục riêng, dựng lại từ đầu), mã băm `23d3ccf633c6` (đã có giao diện mới), PostgreSQL 18.4, ngày 23/12/2026.
 
 | Lượt | Kết quả |
 |---|---|
@@ -63,9 +63,11 @@ Ngày 23/12:
 
 Không có migration mới, CSDL chính không bị đụng tới.
 
+Tối 23/12/2026, sau khi gộp giao diện mới, chạy lại toàn bộ và lập lại gói. Lần đầu ca TT-44-04 không đạt vì máy chạy ba bộ cùng lúc, công cụ đếm hoá đơn trước khi tiến trình nền lập xong; ảnh chụp ngay sau đó đủ bốn hoá đơn. Công cụ nay chờ số liệu đứng yên ba lần đọc liền; chạy lại đủ 33 ca, đạt 33.
+
 ## 5. Gói gửi giảng viên
 
-Gói hiện hành nằm ở `out/HoSoKiemThu_20261223.zip`; gói ngày 22/12 giữ lại để tra cứu, không gửi (thư mục `out` không đưa lên kho mã), gồm mã nguồn, bản dựng Windows, hồ sơ Excel, kết quả, ảnh và hướng dẫn. `cong_cu/dong_goi.py` quét gói trước khi nén: tệp `.env`, mật khẩu trong chuỗi kết nối, hộp thư thật, tên máy, đường dẫn trên máy; đồng thời kiểm tra kết quả đúng là của mã nguồn trong gói.
+Gói hiện hành nằm ở `out/HoSoKiemThu_20261223.zip`; gói ngày 22/12 và gói trước khi đổi giao diện (`out/cu`) giữ lại để tra cứu, không gửi (thư mục `out` không đưa lên kho mã), gồm mã nguồn, bản dựng Windows, hồ sơ Excel, kết quả, ảnh và hướng dẫn. `cong_cu/dong_goi.py` quét gói trước khi nén: tệp `.env`, mật khẩu trong chuỗi kết nối, hộp thư thật, tên máy, đường dẫn trên máy; đồng thời kiểm tra kết quả đúng là của mã nguồn trong gói.
 
 Gói bỏ ảnh người dùng tải lên, thư ghi lúc chạy và `t/scripts/e2e_test.ps1`. Tệp cuối là script của phiên bản cũ dùng SQL Server, trong đó ghi thẳng mật khẩu tài khoản `sa` và tên máy. Tệp này đã được xoá khỏi kho GitHub (commit `47e6925`) và tài khoản `sa` trên máy đã khoá. Lịch sử kho vẫn còn mật khẩu của một CSDL Neon trong `t/appsettings.json` cũ, nhóm cho biết đã xoá CSDL đó ngày 23/12.
 

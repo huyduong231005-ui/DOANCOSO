@@ -303,6 +303,12 @@ kbd, .kbd {
 .page-header h1 { font-size: clamp(1.5rem, 2.1vw, 2rem); line-height: 1.23; overflow-wrap: anywhere; }
 .page-header .subtitle { color: var(--muted-foreground); margin: 0.25rem 0 0; max-width: 75ch; }
 .page-header .actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.page-header .actions form { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.page-header .actions label { color: var(--muted-foreground); }
+.page-header .actions input[type="month"] {
+    height: var(--control-h); padding: 0 0.75rem;
+    border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--card);
+}
 .page-header .eyebrow {
     display: inline-flex; align-items: center; gap: 0.25rem;
     font-size: var(--text-sm); color: var(--muted-foreground); margin-bottom: 0.25rem;
@@ -397,7 +403,7 @@ details.fold[open] > :not(summary), details.reveal[open] > :not(summary) { anima
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
 .kpi-card {
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 1rem 1.25rem;
+    padding: 1rem 1.25rem; container-type: inline-size;
     display: flex; flex-direction: column; gap: 0.25rem; min-width: 0;
     box-shadow: var(--shadow-xs);
     transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
@@ -409,6 +415,7 @@ a.kpi-card:not(.kpi-featured):hover .kpi-label { color: var(--foreground); }
     font-size: var(--text-kpi); line-height: var(--lh-kpi); font-weight: var(--weight-semibold);
     letter-spacing: -0.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
 }
+.kpi-value.no-wrap { font-size: min(var(--text-kpi), 12cqi); } /* số tiền đầy đủ: co theo bề rộng thẻ */
 .kpi-value .kpi-unit { font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--muted-foreground); letter-spacing: 0; margin-left: 0.125rem; }
 .kpi-meta { color: var(--muted-foreground); font-size: var(--text-sm); display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
 .kpi-card .kpi-icon {

@@ -20,7 +20,7 @@ python D:\DOANCOSO\docs\demo\cong_cu\demo_bon_phan.py --mo
 
 Cửa sổ lệnh in địa chỉ ứng dụng rồi chờ. Gõ `tat` để AI ngừng trả lời, `ban` để AI bận, `that` để dùng lại AI thật, `sql` cho phần 4, `thoat` để kết thúc.
 
-Mở sẵn bốn cửa sổ trình duyệt riêng (hồ sơ khác nhau hoặc ẩn danh khác trình duyệt), đăng nhập trước: `renter` (căn A-12.05), `tho.nuoc`, `quanly`, `admin`. Mật khẩu ở Bảng 4.1 của báo cáo. Gửi thử một yêu cầu trước giờ bảo vệ để mô hình AI được nạp; lần gọi đầu mất khoảng 12 giây, các lần sau khoảng 2 giây.
+Mở sẵn bốn cửa sổ trình duyệt riêng (hồ sơ khác nhau hoặc ẩn danh khác trình duyệt), đăng nhập trước: `renter` (căn A-12.05), `tho.nuoc`, `quanly`, `admin`. Tên tài khoản ở Bảng 4.1 của báo cáo, mật khẩu ở `t/Data/SeedData.cs`. Gửi thử một yêu cầu trước giờ bảo vệ để mô hình AI được nạp; lần gọi đầu mất khoảng 12 giây, các lần sau khoảng 2 giây.
 
 ## 2. Phần 1: báo và xử lý sự cố đến nghiệm thu (3 phút)
 

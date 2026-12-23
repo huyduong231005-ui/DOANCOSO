@@ -97,3 +97,7 @@ ml/results_suco6/that_500/
 
 ## Tệp tạm khi quay video demo
 docs/demo/_tam/
+
+## Bộ thử mù: phản ánh thô và phiếu có nội dung người dân viết, chỉ giữ trên máy
+ml/bo_mu/*.jsonl
+docs/kiem-thu/BoMu_*.xlsx

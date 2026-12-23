@@ -10,10 +10,11 @@ import unicodedata
 import so_sanh_suco6 as ss
 
 CUM = {
-    "Gas": "mui-gas hoi-gas khi-gas ro-gas xi-gas ro-ri-gas gas-ro gas-xi gas-bi-ro gas-bi-xi",
-    "Trapped": "mac-ket bi-nhot nhot-trong ket-trong-thang co-nguoi-ben-trong trong-thang-co",
-    "Fire": "boc-chay phat-chay hoa-hoan chay-no boc-khoi khoi-boc khoi-den xi-khoi chay-xem chay-den chay-nhua mui-nhua-chay tieng-no",
+    "Gas": "mui-ga ro-ri-ga xi-ga ro-khi-gas mui-gas hoi-gas khi-gas ro-gas xi-gas ro-ri-gas gas-ro gas-xi gas-bi-ro gas-bi-xi",
+    "Trapped": "ket-trong-thang-may nguoi-ket-trong-thang-may mac-ket bi-nhot nhot-trong ket-trong-thang co-nguoi-ben-trong trong-thang-co",
+    "Fire": "dam-chay khoi-day-dac co-khoi khong-thoat-duoc-vi-khoi dang-boc-chay boc-chay phat-chay hoa-hoan chay-no boc-khoi khoi-boc khoi-den xi-khoi chay-xem chay-den chay-nhua mui-nhua-chay tieng-no",
     "Electric": "chap-dien ro-dien giat-dien dien-giat toe-lua tia-lua xet-lua khet bi-giat te-tay ho-dien ho-loi",
+    "Flood": "nuoc-tran-lan-rong ngap-nuoc-lan-rong nuoc-ngap-lan-rong nuoc-tran-vao-tu-dien ngap-ca-tang",
     "Injury": "sap-roi sap-do sap-sap nguy-co-roi nguy-co-do nguy-co-sap vong-xuong manh-kinh kinh-vo vo-kinh mat-nap ong-vo-ve con-ran ran-doc",
 }
 TU_CHOI, DEM = {"khong", "ko", "k", "chua", "het"}, {"con", "co", "bi", "thay", "nghe"}
@@ -30,7 +31,7 @@ def co_noi(tu, cum):
     for i in range(len(tu) - n + 1):
         if tu[i:i + n] == cum:
             j = i - 1
-            if j >= 0 and tu[j] in DEM:
+            while j >= 0 and tu[j] in DEM:
                 j -= 1
             if j < 0 or tu[j] not in TU_CHOI:
                 return True

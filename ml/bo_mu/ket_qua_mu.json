@@ -1,0 +1,131 @@
+{
+ "luc": "2026-12-22T20:44:20",
+ "sha_nhan": "390eb4089d5411d42218c248bd31cb68974e726982a42dbb7d61ad5817a7d5b9",
+ "so_cau": 208,
+ "khong_co_dau_ra": 0,
+ "nguy_hiem": {
+  "luat": {
+   "TP": 11,
+   "FP": 0,
+   "FN": 59,
+   "TN": 132,
+   "precision": {
+    "dung": 11,
+    "tren": 11,
+    "ti_le": 1.0,
+    "ktc95": [
+     0.741,
+     1
+    ]
+   },
+   "recall": {
+    "dung": 11,
+    "tren": 70,
+    "ti_le": 0.157,
+    "ktc95": [
+     0.09,
+     0.26
+    ]
+   },
+   "F1": 0.272
+  },
+  "mo_hinh": {
+   "TP": 47,
+   "FP": 4,
+   "FN": 23,
+   "TN": 128,
+   "precision": {
+    "dung": 47,
+    "tren": 51,
+    "ti_le": 0.922,
+    "ktc95": [
+     0.815,
+     0.969
+    ]
+   },
+   "recall": {
+    "dung": 47,
+    "tren": 70,
+    "ti_le": 0.671,
+    "ktc95": [
+     0.555,
+     0.77
+    ]
+   },
+   "F1": 0.777
+  },
+  "ket_hop": {
+   "TP": 48,
+   "FP": 4,
+   "FN": 22,
+   "TN": 128,
+   "precision": {
+    "dung": 48,
+    "tren": 52,
+    "ti_le": 0.923,
+    "ktc95": [
+     0.818,
+     0.97
+    ]
+   },
+   "recall": {
+    "dung": 48,
+    "tren": 70,
+    "ti_le": 0.686,
+    "ktc95": [
+     0.57,
+     0.782
+    ]
+   },
+   "F1": 0.787
+  }
+ },
+ "loai": {
+  "dung": 187,
+  "tren": 208,
+  "ti_le": 0.899,
+  "ktc95": [
+   0.851,
+   0.933
+  ],
+  "macroF1": 0.769,
+  "so_mau": {
+   "cleaning": 48,
+   "electrical": 61,
+   "other": 45,
+   "plumbing": 21,
+   "structural": 23,
+   "network": 9,
+   "appliance": 1
+  }
+ },
+ "muc": {
+  "dung": 164,
+  "tren": 208,
+  "ti_le": 0.788,
+  "ktc95": [
+   0.728,
+   0.838
+  ],
+  "macroF1": 0.617,
+  "so_mau": {
+   "medium": 137,
+   "low": 21,
+   "high": 41,
+   "urgent": 9
+  },
+  "lech_toi_da_mot_bac": {
+   "dung": 207,
+   "tren": 208,
+   "ti_le": 0.995,
+   "ktc95": [
+    0.973,
+    0.999
+   ]
+  }
+ },
+ "giay": {
+  "p50": 1.93,
+  "p95": 3.48
+ }
+}

@@ -12,7 +12,8 @@ def conn():
     line = next(x for x in (ROOT / "t" / ".env").read_text(encoding="utf8").splitlines()
                 if x.startswith("ConnectionStrings__DefaultConnection="))
     parts = dict(kv.split("=", 1) for kv in line.split("=", 1)[1].split(";") if "=" in kv)
-    return parts
+    # LUOC_DO_DB: đọc từ một CSDL tạm đã chạy đủ migration thay cho CSDL chính.
+    return {**parts, "Database": os.environ.get("LUOC_DO_DB", parts["Database"])}
 
 
 def psql(sql, *flags):

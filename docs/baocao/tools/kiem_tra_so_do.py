@@ -246,7 +246,7 @@ def check_activity(d):
         elif kd == "action":
             if len(inc[k]) != 1 or len(out[k]) != 1:
                 err(d, f"hành động '{name[k]}': {len(inc[k])} vào, {len(out[k])} ra (phải 1 vào, 1 ra)")
-            if sd.F13B.getlength(name[k]) + 10 > rong[k]:
+            if sd.F13B.getlength(name[k]) * d["fontSize"] / 13 + 10 > rong[k]:
                 err(d, f"hành động '{name[k]}' dài hơn hộp: chữ xuống dòng, hộp cao lên đè vào luồng")
             if BAD_ACTION.search(name[k]) or len(name[k].split()) > 6:
                 err(d, f"hành động '{name[k]}' không phải một hành động ngắn gọn")
@@ -340,11 +340,18 @@ def check_usecase(d):
                 err(d, "include/extend không được nối với tác nhân")
     for k, n in ucs.items():
         bare = re.sub(r"^UC\d+b?\s+", "", n)
-        if bare.startswith(INTERNAL):
+        # UC11 là việc quản lý chủ động làm (phân công, giao lại, từ chối), không phải bước tự giao thợ của hệ thống.
+        if bare.startswith(INTERNAL) and k != "uc11":
             err(d, f"use case '{n}' là bước nội bộ của hệ thống, không phải mục tiêu của tác nhân")
         if k not in linked:
             err(d, f"use case '{n}' không nối tới tác nhân hay use case nào")
     check_overlaps(d, ("usecase", "actor"))
+    khung = next((n for n in d["nodes"] if n["kind"] == "subject"), None)
+    for n in d["nodes"]:
+        if khung and n["kind"] == "usecase" and not (
+                khung["x"] + 5 <= n["x"] and n["x"] + n["w"] <= khung["x"] + khung["w"] - 5
+                and khung["y"] + 5 <= n["y"] and n["y"] + n["h"] <= khung["y"] + khung["h"] - 5):
+            err(d, f"use case '{n['name']}' chạm khung hệ thống")
 
 
 # ------------------------------------------------------------------ ERD / lớp so với CSDL
@@ -364,7 +371,7 @@ def fks():
     for t, v in sd.SCHEMA.items():
         for c in v["columns"]:
             if c["fk"] and t not in NN:
-                out.append((c["fk"], t, c["name"], c["null"], c["on_delete"]))
+                out.append((c["fk"], t, c["name"], c["null"], sd.mot_mot(t, c)))
     return out
 
 
@@ -383,13 +390,14 @@ def check_erds(erds):
             rels.append((a, ca, b, cb, d))
         check_overlaps(d, ("class", "nary", "note"))
     used = set()
-    for parent, child, col, nullable, _ in fks():
+    for parent, child, col, nullable, mot in fks():
         ok = False
         for i, (a, ca, b, cb, d) in enumerate(rels):
             if {a, b} != {parent, child} or i in used:
                 continue
             card_child, card_parent = (ca, cb) if a == child else (cb, ca)
-            if card_child.endswith("1)") and card_parent.endswith("n)") and (card_child == "(0,1)") == nullable:
+            if card_child.endswith("1)") and card_parent.endswith("1)" if mot else "n)") \
+                    and (card_child == "(0,1)") == nullable:
                 used.add(i)
                 ok = True
                 break
@@ -418,7 +426,7 @@ def check_attributes(erds, classes):
                     shown[t].add(name)
                     if name not in cols:
                         err(d, f"thuộc tính {n['key']}.{a['name']} không có trong bảng {t}")
-                    elif cols[name]["fk"]:
+                    elif cols[name]["fk"] and not cols[name]["pk"]:   # khoá chính mượn của bảng cha (1 – 1) vẫn ghi
                         err(d, f"ERD không vẽ khoá ngoại: {n['key']}.{a['name']}")
                     elif cols[name].get("generated") != a["name"].startswith("/"):
                         err(d, f"{n['key']}.{a['name']}: dấu / phải đi đúng với cột tự tính")

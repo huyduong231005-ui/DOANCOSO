@@ -147,19 +147,20 @@ def to_be():
 
 # ================================================================ sơ đồ trạng thái
 def states():
-    W, H, X, RX, LX = 160, 44, 420, 760, 110
+    W, H, X, RX, LX = 160, 44, 420, 880, 110
     MY = 125                                # Từ chối, Đã huỷ nằm giữa Mới gửi và Đã tiếp nhận
-    ys = {"open": 60, "ack": 190, "prog": 320, "res": 450, "closed": 580}
+    HP = 84                                 # Đang xử lý, Tạm dừng cao hơn: ba mũi tên qua lại, mỗi mũi một nhãn
+    ys = {"open": 60, "ack": 190, "prog": 320, "res": 490, "closed": 620}
     names = {"open": "Mới gửi", "ack": "Đã tiếp nhận", "prog": "Đang xử lý", "res": "Đã xử lý", "closed": "Đã đóng"}
     # StarUML đặt nút đầu / nút kết thúc lấy (x2, y2) làm góc trên trái, tức lệch đúng một cạnh nút:
     # trừ trước cạnh nút để nút nằm thẳng tâm trạng thái, mũi tên không bị xiên.
     nodes = [{"key": "i", "kind": "pseudo", "x": X + W // 2 - 10 - 20, "y": 25 - 20, "w": 20, "h": 20}]
-    nodes += [{"key": k, "kind": "state", "name": names[k], "x": X, "y": y, "w": W, "h": H} for k, y in ys.items()]
+    nodes += [{"key": k, "kind": "state", "name": names[k], "x": X, "y": y, "w": W, "h": HP if k == "prog" else H} for k, y in ys.items()]
     nodes += [
         {"key": "rej", "kind": "state", "name": "Từ chối", "x": RX, "y": MY, "w": W, "h": H},
         {"key": "can", "kind": "state", "name": "Đã huỷ", "x": LX, "y": MY, "w": W, "h": H},
-        {"key": "hold", "kind": "state", "name": "Tạm dừng", "x": RX, "y": ys["prog"], "w": W, "h": H},
-        {"key": "f1", "kind": "finalstate", "x": X + W // 2 - 13 - 26, "y": 660 - 26, "w": 26, "h": 26},
+        {"key": "hold", "kind": "state", "name": "Tạm dừng", "x": RX, "y": ys["prog"], "w": W, "h": HP},
+        {"key": "f1", "kind": "finalstate", "x": X + W // 2 - 13 - 26, "y": 700 - 26, "w": 26, "h": 26},
         {"key": "f2", "kind": "finalstate", "x": RX + W + 60 - 26, "y": MY + H // 2 - 13 - 26, "w": 26, "h": 26},
         {"key": "f3", "kind": "finalstate", "x": LX - 66 - 26, "y": MY + H // 2 - 13 - 26, "w": 26, "h": 26},
     ]
@@ -179,14 +180,18 @@ def states():
         tr("i", "open", ls=1), tr("open", "ack", "QL/HT: tiếp nhận, giao việc", doc=True),
         tr("ack", "prog", "KTV/QL: bắt đầu [đã giao thợ]", doc=True),
         tr("prog", "res", "KTV/QL: hoàn tất [có kết quả]", doc=True),
-        tr("res", "closed", "ND: xác nhận, đánh giá; QL/HT: đóng", doc=True),
+        tr("res", "closed", "ND: xác nhận; QL: đóng; HT: đóng sau 3 ngày", doc=True),
         dict(tr("res", "prog", "ND/QL: chưa khắc phục [có lý do]",
-                points=[[X, r + 22], [X - 150, r + 22], [X - 150, p + 22], [X, p + 22]]),
+                points=[[X, r + 22], [X - 150, r + 22], [X - 150, p + HP // 2], [X, p + HP // 2]]),
              labelDistance=125, labelAlpha=-1.5708),   # nhãn sang trái đoạn dọc, không đè đường
-        tr("prog", "hold", "KTV/QL: tạm dừng [có lý do]", points=[[X + W, p + 12], [RX, p + 12]]),
-        tr("hold", "prog", "KTV/QL: tiếp tục (dời hạn SLA)", points=[[RX, p + 34], [X + W, p + 34]]),
+        tr("prog", "hold", "KTV/QL: tạm dừng [có lý do, không Khẩn cấp]", points=[[X + W, p + 20], [RX, p + 20]]),
+        dict(tr("hold", "prog", "KTV/QL: tiếp tục / dời hạn", points=[[RX, p + 46], [X + W, p + 46]]), labelAlpha=-1.5708),
+        # Nâng mức khi đang dừng thì hệ thống tự cho chạy lại (MaintenanceWorkflow.ReclassifyAsync).
+        dict(tr("hold", "prog", "QL: nâng lên Khẩn cấp [đã giao thợ] / dời hạn", points=[[RX, p + 72], [X + W, p + 72]]),
+             labelAlpha=-1.5708),
         tr("open", "rej", "QL: từ chối [có lý do]", ls=1), tr("ack", "rej", "QL: từ chối [có lý do]", ls=1),
-        tr("open", "can", "ND/QL: huỷ", ls=1), tr("ack", "can", "ND/QL: huỷ", ls=1),
+        dict(tr("open", "can", "ND/QL: huỷ", ls=1), labelDistance=26),
+        dict(tr("ack", "can", "ND/QL: huỷ", ls=1), labelDistance=26),
         tr("closed", "f1", ls=1), tr("rej", "f2", ls=1), tr("can", "f3", ls=1),
     ]
     return {"kind": "state", "model": "Vòng đời yêu cầu sự cố", "owner": "Vòng đời yêu cầu sự cố",

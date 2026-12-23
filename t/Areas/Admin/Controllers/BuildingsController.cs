@@ -131,10 +131,39 @@ public class BuildingsController : AdminBaseController
     public async Task<IActionResult> Edit(BuildingEditVm input)
     {
         var code = input.Code?.Trim() ?? string.Empty;
+        var isNew = input.Id == 0;
         if (await Db.Buildings.AnyAsync(x => x.Code == code && x.Id != input.Id))
             ModelState.AddModelError(nameof(input.Code), "Mã toà đã tồn tại.");
         if (input.ProjectId is { } pid && !await Db.Projects.AnyAsync(p => p.Id == pid))
             ModelState.AddModelError(nameof(input.ProjectId), "Khu không tồn tại.");
+
+        var apartments = new List<Apartment>();
+        if (ModelState.IsValid && isNew && input.UnitsPerFloor > 0)
+        {
+            for (var floor = 1; floor <= input.FloorCount; floor++)
+                for (var position = 1; position <= input.UnitsPerFloor; position++)
+                    apartments.Add(new Apartment
+                    {
+                        FloorNumber = floor,
+                        UnitCode = $"{code}-{floor:00}.{position:00}",
+                        Area = input.DefaultUnitArea,
+                        Bedrooms = 2,
+                        Condition = ApartmentCondition.NotHandedOver
+                    });
+
+            if (input.DefaultUnitArea <= 0)
+                ModelState.AddModelError(nameof(input.DefaultUnitArea), "Diện tích căn tạo sẵn phải lớn hơn 0.");
+            if (apartments.Any(a => a.UnitCode.Length > Apartment.UnitCodeMaxLength))
+                ModelState.AddModelError(nameof(input.Code), $"Mã toà quá dài để sinh mã căn tối đa {Apartment.UnitCodeMaxLength} ký tự.");
+
+            var codes = apartments.Select(a => a.UnitCode).ToArray();
+            var reservedCode = await Db.Apartments.IgnoreQueryFilters().IgnoreAutoIncludes()
+                .Where(a => codes.Contains(a.UnitCode)).OrderBy(a => a.UnitCode)
+                .Select(a => a.UnitCode).FirstOrDefaultAsync();
+            if (reservedCode != null)
+                ModelState.AddModelError(nameof(input.Code), $"Mã căn {reservedCode} đã được sử dụng. Hãy đổi mã toà hoặc tắt tạo sẵn căn hộ.");
+        }
+
         if (!ModelState.IsValid)
         {
             await PopulateLookupsAsync(input);
@@ -142,10 +171,9 @@ public class BuildingsController : AdminBaseController
         }
 
         Building b;
-        bool isNew = input.Id == 0;
         if (isNew)
         {
-            b = new Building();
+            b = new Building { Apartments = apartments };
             Db.Buildings.Add(b);
         }
         else
@@ -153,46 +181,49 @@ public class BuildingsController : AdminBaseController
             if ((b = (await Db.Buildings.FirstOrDefaultAsync(x => x.Id == input.Id))!) is null) return NotFound(); // Id gửi lên không tồn tại
         }
 
-        b.Code = input.Code?.Trim() ?? string.Empty;
+        b.Code = code;
         b.ProjectId = input.ProjectId!.Value; // [Required] đã kiểm tra
         b.Status = input.Status;
         b.DefaultBillingDay = input.DefaultBillingDay;
         b.DefaultLateFeeAfterDays = input.DefaultLateFeeAfterDays;
         b.DefaultLateFeePercent = input.DefaultLateFeePercent;
-        await Db.SaveChangesAsync();
-
-        // Toà mới: sinh sẵn căn cho từng tầng (tầng không thành bảng, mỗi căn ghi số tầng).
-        if (isNew && input.UnitsPerFloor > 0)
+        try
         {
-            var prefix = string.IsNullOrEmpty(b.Code) ? "" : b.Code + "-";
-            for (var f = 1; f <= input.FloorCount; f++)
-                for (var u = 1; u <= input.UnitsPerFloor; u++)
-                    Db.Apartments.Add(new Apartment
-                    {
-                        BuildingId = b.Id, FloorNumber = f,
-                        UnitCode = $"{prefix}{f:00}.{u:00}",
-                        Area = input.DefaultUnitArea, Bedrooms = 2,
-                        Condition = ApartmentCondition.NotHandedOver
-                    });
+            // Khoá sinh tự động được bổ sung vào nhật ký trong cùng giao dịch tạo toà và căn.
+            await using var transaction = isNew && Db.Database.IsRelational()
+                ? await Db.Database.BeginTransactionAsync() : null;
             await Db.SaveChangesAsync();
+            if (transaction != null) await transaction.CommitAsync();
+        }
+        catch (DbUpdateException exception) when (AppDbContext.IsApartmentUnitCodeConflict(exception))
+        {
+            ModelState.AddModelError(nameof(input.Code), "Mã căn tạo sẵn đã được lưu trong lúc bạn thao tác. Kiểm tra lại mã toà.");
+            await PopulateLookupsAsync(input);
+            return View(input);
         }
 
         TempData["Success"] = isNew
-            ? $"Đã tạo toà {b.Name}" + (input.UnitsPerFloor > 0 ? $" với {input.FloorCount * input.UnitsPerFloor} căn." : ".")
+            ? $"Đã tạo {b.Name}" + (apartments.Count > 0 ? $" với {apartments.Count} căn." : ".")
             : "Đã cập nhật toà nhà.";
         return RedirectToAction(nameof(Details), new { id = b.Id });
     }
 
-    /// <summary>Phát hành hoá đơn phí tháng hiện tại cho mọi căn đã bàn giao của toà.</summary>
+    /// <summary>Phát hành hoá đơn theo kỳ dịch vụ đã chọn cho mọi căn đã bàn giao của toà.</summary>
     [HttpPost, ValidateAntiForgeryToken]
     [t.Infrastructure.Security.Permission("invoices.issue")]
-    public async Task<IActionResult> GenerateInvoices(int id)
+    public async Task<IActionResult> GenerateInvoices(int id, string? period = null)
     {
         if (!await Db.Buildings.AnyAsync(b => b.Id == id)) return NotFound();
-        var count = await _invoiceGen.GenerateForBuildingAsync(id, VnTime.Today);
+        var today = VnTime.Today;
+        if (!BillingRules.TryPeriod(period, today, out var month))
+        {
+            TempData["Danger"] = "Kỳ dịch vụ không hợp lệ.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+        var count = await _invoiceGen.GenerateForBuildingAsync(id, today, servicePeriod: month);
         TempData[count > 0 ? "Success" : "Info"] = count > 0
-            ? $"Đã phát hành {count} hoá đơn phí tháng {VnTime.Today:MM/yyyy}."
-            : "Không có hoá đơn mới (các căn đã có hoá đơn tháng này hoặc chưa có khoản phí).";
+            ? $"Đã phát hành {count} hoá đơn phí tháng {month % 100:00}/{month / 100}."
+            : "Không có hoá đơn mới (kiểm tra kỳ đã chọn và các khoản phí của căn).";
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -201,9 +232,9 @@ public class BuildingsController : AdminBaseController
     {
         var b = await Db.Buildings.FirstOrDefaultAsync(x => x.Id == id);
         if (b == null) return NotFound();
-        if (await Db.Apartments.AnyAsync(a => a.BuildingId == id))
+        if (await Db.Apartments.IgnoreQueryFilters().IgnoreAutoIncludes().AnyAsync(a => a.BuildingId == id))
         {
-            TempData["Danger"] = "Không thể xoá toà nhà còn căn hộ.";
+            TempData["Danger"] = "Toà nhà còn hồ sơ căn hộ, kể cả căn đã xoá, nên chưa thể xoá.";
             return RedirectToAction(nameof(Details), new { id });
         }
         var projectId = b.ProjectId;

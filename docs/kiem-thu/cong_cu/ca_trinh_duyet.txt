@@ -1,0 +1,34 @@
+# 33 ca thử trên trình duyệt: mã | tình huống | thao tác ghi trong báo cáo | kết quả ghi trong báo cáo | khác biệt khi chạy lại (trống nếu không có)
+TT-43-01 | Tạo toà | Khai 2 tầng, mỗi tầng 2 căn, mã toà QA | Sinh đủ 2 tầng, 4 căn QA-01.01 đến QA-02.02 | 
+TT-43-02 | Thông số toà sai | Ngày lập phí 40, phí trễ −5%, số tầng 0 | Bị chặn, lỗi hiện dưới từng ô | 
+TT-43-03 | Thông số căn sai | Mã căn trùng, số tầng 0, diện tích âm | Bị chặn với thông báo tương ứng | 
+TT-43-04 | Xoá khi còn dữ liệu con | Xoá khu còn toà, toà còn căn, căn đã có hoá đơn hoặc cư dân | Bị chặn | Khu còn toà không còn hiện nút xoá; ca gửi thẳng yêu cầu lên máy chủ để kiểm.
+TT-43-05 | Xoá căn trống rồi tạo lại | Xoá căn chưa có dữ liệu, tạo căn mới cùng mã | Xoá mềm; tạo lại cùng mã được | Căn đã xoá nay không tạo mới lại được bằng cùng mã, chỉ khôi phục đúng căn cũ.
+TT-43-06 | Thêm cư dân đầu tiên | Thêm vào căn đang trống | Tự làm người đại diện; căn chuyển Đang ở | 
+TT-43-07 | Thêm trùng cư dân | Cùng họ tên và số điện thoại với người đang ở | Bị chặn | 
+TT-43-08 | Đổi người đại diện | Chọn người khác làm đại diện | Chỉ một người đại diện trong căn | 
+TT-43-09 | Chuyển đi | Cho lần lượt từng người chuyển đi | Đại diện tự chuyển cho người còn ở; người cuối đi thì căn về Để trống; chuyển đi lần hai trả 404 | Ghi nhận chuyển đi lần hai nay trả thông báo trên trang, không còn trả 404.
+TT-43-10 | Đổi trạng thái căn sai | Đổi căn còn người ở sang Để trống | Bị chặn, yêu cầu ghi nhận chuyển đi trước | Tình trạng được thử là Chưa bàn giao; Để trống nay do hệ thống tự suy ra.
+TT-44-01 | Lập hoá đơn tháng | Căn 65 m², phí quản lý 15.000 đ/m², đăng ký 1 xe máy 120.000 đ | Hoá đơn hai dòng: 975.000 + 120.000 = 1.095.000 đ; hạn = ngày lập + 7 | 
+TT-44-02 | Lập trùng kỳ | Lập lần hai cho cùng căn, cùng tháng | Bị chặn: căn đã có hoá đơn tháng này | 
+TT-44-03 | Căn chưa bàn giao | Lập hoá đơn tháng | Bị chặn: chưa bàn giao, chưa thu phí | 
+TT-44-04 | Lập bù kỳ bị lỡ | Khởi động lại ngày 18/11, toà lập phí ngày 1 | Lập bù 493 hoá đơn tháng 11, hạn 25/11 | Số hoá đơn lập bù ghi trong báo cáo là của dữ liệu ngày 18/11; ca chạy lại dùng toà mẫu có sáu căn.
+TT-44-05 | Hoá đơn phát sinh sai hạn | Hạn thanh toán năm 2020 | Bị chặn: hạn không được trước hôm nay | 
+TT-44-06 | Sửa dòng hoá đơn | Bỏ dòng 120.000 đ; sau đó giảm tổng xuống dưới số đã thu | Tổng giảm đúng 120.000 đ; giảm dưới số đã thu bị chặn | 
+TT-44-07 | Ghi nhận thanh toán sai | Số tiền 0; số vượt số còn lại | Bị chặn | 
+TT-44-08 | Thanh toán một phần | Ghi nhận 500.000 đ | Hoá đơn chuyển Trả một phần; huỷ hoá đơn đã có tiền bị chặn | 
+TT-44-09 | Cư dân gửi xác nhận chuyển khoản | Số 0; số vượt; tổng các xác nhận đang chờ vượt số còn lại; gửi cho hoá đơn căn khác | Bị chặn; hoá đơn căn khác trả 404 | 
+TT-44-10 | Quản lý duyệt, từ chối | Duyệt 1.000.000 đ, từ chối khoản sai mã giao dịch, duyệt lại khoản đã xử lý | Số còn lại giảm đúng; khoản bị từ chối có lý do; duyệt lại bị chặn | 
+TT-44-11 | Hoàn tiền | Hoàn một phần rồi hoàn phần còn lại | Hoàn được cả hai lần; hoàn quá số đã thu bị chặn | 
+TT-44-12 | Phí trễ | Toà ân hạn 15 ngày, phí 2% | Chỉ áp sau ân hạn; ngày 18/11 có 237 hoá đơn mang phí trễ, tổng 8.600.430 đ | Số hoá đơn bị tính phí ghi trong báo cáo là của dữ liệu ngày thử; ca chạy lại dùng dữ liệu mẫu và lùi hạn bằng lệnh SQL.
+TT-44-13 | Chỉ số điện nước | Chỉ số mới nhỏ hơn cũ; trùng căn, loại, kỳ; ghi cho kỳ đã lập hoá đơn; sửa chỉ số đã tính tiền | Bị chặn | 
+TT-46-01 | AI không chạy | Cư dân gửi yêu cầu, để loại Khác | Lưu ngay theo lựa chọn của cư dân, chưa phân công, chờ quản lý | 
+TT-46-02 | AI không chạy, cư dân chọn sẵn loại | Gửi yêu cầu loại Điện (YC-202611-0003) | Hệ thống vẫn tự giao thợ điện | 
+TT-46-03 | Quản lý giao tay | Chọn thợ nhôm kính, ghi chú | Mới gửi → Đã tiếp nhận; lịch sử ghi người giao và ghi chú | 
+TT-46-04 | Phân loại lại | Khác → Kết cấu | Lưu loại mới; mức ưu tiên không đổi nên hạn xử lý giữ nguyên | 
+TT-46-05 | Tạm dừng và tiếp tục | Bỏ trống lý do; sau đó ghi lý do chờ vật tư rồi tiếp tục | Thiếu lý do bị chặn; Đang xử lý → Tạm dừng → Đang xử lý | 
+TT-46-06 | Hoàn tất thiếu kết quả | Gửi thẳng lên máy chủ, bỏ trống kết quả | Máy chủ từ chối | 
+TT-46-07 | Báo chưa khắc phục | Cư dân ghi lỗi còn tồn tại | Đã xử lý → Đang xử lý; thợ sửa lần hai, cư dân đóng, đánh giá 3/5 | 
+TT-46-08 | Huỷ | Huỷ khi thợ chưa bắt đầu; gửi thẳng lệnh huỷ khi đang xử lý | Lần đầu Đã tiếp nhận → Đã huỷ; lần sau bị từ chối | 
+TT-46-09 | Quản lý từ chối yêu cầu | Bỏ trống lý do, sau đó ghi lý do và xác nhận | Không có lý do thì không gửi được; có lý do: Mới gửi → Từ chối, cư dân thấy lý do | 
+TT-46-10 | Thao tác trên yêu cầu căn khác | Cư dân gửi lệnh đóng sự cố của căn khác | Mã 404 | 

@@ -173,14 +173,24 @@ public class ApartmentListVm
 public class ApartmentEditVm
 {
     public int Id { get; set; }
-    [Required, StringLength(40)] public string UnitCode { get; set; } = string.Empty;
+    [Required, StringLength(Apartment.UnitCodeMaxLength)] public string UnitCode { get; set; } = string.Empty;
     [Required] public int BuildingId { get; set; }
     [Range(1, 120)] public int FloorNumber { get; set; } = 1;
     [Range(1, 1000)] public decimal Area { get; set; }
     [Range(0, 20)] public int Bedrooms { get; set; }
     public ApartmentCondition Condition { get; set; } = ApartmentCondition.HandedOver;
 
+    [Microsoft.AspNetCore.Mvc.ModelBinding.BindNever]
+    public int? RestoreApartmentId { get; set; }
     public List<Building> Buildings { get; set; } = new();
+}
+
+public class ApartmentRestoreVm
+{
+    [Range(1, int.MaxValue)] public int Id { get; set; }
+    [Required, StringLength(Apartment.UnitCodeMaxLength)] public string UnitCode { get; set; } = string.Empty;
+    [Range(1, int.MaxValue)] public int BuildingId { get; set; }
+    [Range(1, 120)] public int FloorNumber { get; set; }
 }
 
 public class ApartmentDetailVm
@@ -197,7 +207,7 @@ public class ApartmentDetailVm
     public UtilityType? ManagementType { get; set; }
     public List<UtilityType> SubscriptionTypes { get; set; } = new();
 
-    public decimal ManagementFee => Math.Round((decimal)Apartment.Area * (ManagementType?.DefaultRate ?? 0), 0);
+    public decimal ManagementFee => t.Infrastructure.Billing.BillingRules.RoundDong(Apartment.Area * (ManagementType?.DefaultRate ?? 0));
     public decimal MonthlyFixed => ManagementFee + Apartment.RecurringCharges.Sum(c => c.Quantity * c.UtilityType.DefaultRate);
 }
 
@@ -292,7 +302,7 @@ public class InvoiceDetailVm
 public class RecordPaymentVm
 {
     public int InvoiceId { get; set; }
-    [Range(1, double.MaxValue)] public decimal Amount { get; set; }
+    [Range(1, double.MaxValue, ErrorMessage = "Số tiền phải lớn hơn 0.")] public decimal Amount { get; set; }
     public PaymentMethod Method { get; set; } = PaymentMethod.BankTransfer;
     [StringLength(120)] public string? TransactionRef { get; set; }
     [StringLength(1000)] public string? Note { get; set; }
@@ -314,6 +324,7 @@ public class OneOffInvoiceLine
 
 public class OneOffInvoiceVm
 {
+    public string? Period { get; set; }
     public int ApartmentId { get; set; }
     public string? Title { get; set; }
     public DateTime DueDate { get; set; }
@@ -375,7 +386,7 @@ public class UtilityTypeEditVm
     [Required, StringLength(40)] public string Code { get; set; } = string.Empty;
     [Required, StringLength(200)] public string Name { get; set; } = string.Empty;
     [StringLength(20)] public string Unit { get; set; } = string.Empty;
-    [Range(0, double.MaxValue)] public decimal DefaultRate { get; set; }
+    [Range(0, double.MaxValue, ErrorMessage = "Đơn giá không được âm.")] public decimal DefaultRate { get; set; }
     public BillingMethod Method { get; set; } = BillingMethod.ByMeter;
 }
 
@@ -400,8 +411,8 @@ public class UtilityReadingEditVm
     public int ApartmentId { get; set; }
     public int UtilityTypeId { get; set; }
     [Range(202000, 209912)] public int BillingMonth { get; set; }
-    [Range(0, double.MaxValue)] public decimal PreviousReading { get; set; }
-    [Range(0, double.MaxValue)] public decimal CurrentReading { get; set; }
+    [Range(0, double.MaxValue, ErrorMessage = "Chỉ số không được âm.")] public decimal PreviousReading { get; set; }
+    [Range(0, double.MaxValue, ErrorMessage = "Chỉ số không được âm.")] public decimal CurrentReading { get; set; }
 
     public List<ApartmentOption> Apartments { get; set; } = new();
     public List<UtilityType> UtilityTypes { get; set; } = new();
@@ -505,6 +516,8 @@ public class ArrearsRow
 public class MaintenanceListVm
 {
     public int Id { get; set; }
+    public int? IncidentGroupId { get; set; }
+    public bool AiPending { get; set; }
     public string RequestNumber { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public int? ApartmentId { get; set; }
@@ -556,7 +569,7 @@ public class ResolveMaintenanceVm
 {
     public int Id { get; set; }
     [Required, StringLength(2000)] public string ResolutionNote { get; set; } = string.Empty;
-    [Range(0, double.MaxValue)] public decimal ActualCost { get; set; }
+    [Range(0, double.MaxValue, ErrorMessage = "Chi phí không được âm.")] public decimal ActualCost { get; set; }
     public bool ChargeToTenant { get; set; }
     public string? PhotoUrls { get; set; }
 }

@@ -13,7 +13,7 @@ namespace t.Tests.Integration;
 /// Quy trình sự cố đầu-cuối qua giao diện: cư dân báo → hệ thống giao thợ đúng chuyên môn → thợ xử lý trên cổng
 /// kỹ thuật → cư dân xác nhận và đánh giá. Kèm các luồng bị chặn theo quy tắc nghiệp vụ.
 /// </summary>
-public sealed class MaintenanceFlowTests : IClassFixture<TestWebApplicationFactory>
+public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicationFactory>
 {
     private static readonly Regex TokenRegex =
         new("name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"", RegexOptions.Compiled | RegexOptions.IgnoreCase);
@@ -30,6 +30,10 @@ public sealed class MaintenanceFlowTests : IClassFixture<TestWebApplicationFacto
 
         var r = await LoadAsync(id);
         Assert.Equal(MaintenanceStatus.Acknowledged, r.Status);           // hệ thống đã giao
+        Assert.False(r.AiPending);
+        Assert.Contains(r.Decisions, d => d.Kind == MaintenanceDecisionKind.Intake);
+        Assert.Contains(r.Decisions, d => d.Kind == MaintenanceDecisionKind.AiTriage && d.FinalCategory.HasValue);
+        Assert.Contains(r.Decisions, d => d.Kind == MaintenanceDecisionKind.AutoDispatch);
         Assert.NotNull(r.DueAt);                                          // có hạn SLA
         Assert.Equal("tho.nuoc@luxehaven.vn", await EmailOfAsync(r.AssignedToId));
 
@@ -174,6 +178,38 @@ public sealed class MaintenanceFlowTests : IClassFixture<TestWebApplicationFacto
 
     // ── helpers ──
 
+    [Fact]
+    public async Task Admin_can_review_decisions_configure_dispatch_and_confirm_related_incidents()
+    {
+        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        var first = await ReportAsync(resident, "Mất điện hành lang R2", "Mất điện ở hành lang R2.", true, "Hành lang R2", MaintenanceCategory.Electrical);
+        var second = await ReportAsync(resident, "Cúp điện hành lang R2", "Cúp điện cả khu vực hành lang R2.", true, "Hành lang R2", MaintenanceCategory.Electrical);
+        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        var html = await admin.GetStringAsync($"/Admin/Maintenance/Details/{first}");
+        Assert.Contains("Nhật ký quyết định AI", html);
+        Assert.Contains((await LoadAsync(second)).RequestNumber, html);
+        Assert.Contains("Xác nhận liên kết", html);
+        await PostAsync(admin, $"/Admin/Maintenance/Details/{first}", "/Admin/Maintenance/LinkIncident",
+            new() { ["id"] = first.ToString(), ["otherId"] = second.ToString() });
+        var linked = await LoadAsync(first);
+        Assert.NotNull(linked.IncidentGroupId);
+        Assert.Equal(linked.IncidentGroupId, (await LoadAsync(second)).IncidentGroupId);
+        Assert.Contains(linked.RequestNumber, await admin.GetStringAsync($"/Admin/Maintenance?incidentGroupId={linked.IncidentGroupId}"));
+        await PostAsync(admin, $"/Admin/Maintenance/Details/{second}", "/Admin/Maintenance/UnlinkIncident",
+            new() { ["id"] = second.ToString() });
+        Assert.Null((await LoadAsync(second)).IncidentGroupId);
+        var settings = await admin.GetStringAsync("/Admin/Maintenance/DispatchSettings");
+        Assert.Contains("Điều phối kỹ thuật viên", settings);
+        Assert.Contains("Điểm điều phối", settings);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = await db.Users.SingleAsync(x => x.Email == "tho.dien@luxehaven.vn");
+        await PostAsync(admin, "/Admin/Maintenance/DispatchSettings", "/Admin/Maintenance/SaveDispatchProfile",
+            new() { ["userId"] = user.Id, ["available"] = "true", ["start"] = "00:00", ["end"] = "00:00",
+                ["maxActive"] = "100", ["existing"] = "false", ["xmin"] = "0" });
+        Assert.Equal(100, (await db.TechnicianDispatchProfiles.FindAsync(user.Id))?.MaxActive);
+    }
+
     private async Task<int> ReportAsync(HttpClient resident, string title, string description, bool commonArea, string? location = null,
         MaintenanceCategory category = MaintenanceCategory.Plumbing)
     {
@@ -205,7 +241,7 @@ public sealed class MaintenanceFlowTests : IClassFixture<TestWebApplicationFacto
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         return await db.MaintenanceRequests.AsNoTracking()
-            .Include(x => x.History).Include(x => x.Photos)
+            .Include(x => x.History).Include(x => x.Photos).Include(x => x.Decisions)
             .SingleAsync(x => x.Id == id);
     }
 

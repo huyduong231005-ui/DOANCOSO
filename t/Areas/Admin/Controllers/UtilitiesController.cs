@@ -41,7 +41,7 @@ public class UtilitiesController : AdminBaseController
                 Previous = r.PreviousReading, Current = r.CurrentReading,
                 Consumption = r.CurrentReading - r.PreviousReading,
                 // Tạm tính theo đơn giá hiện hành; số tiền chốt nằm ở dòng hoá đơn.
-                Amount = Math.Round((r.CurrentReading - r.PreviousReading) * r.UtilityType.DefaultRate, 0),
+                Amount = t.Infrastructure.Billing.BillingRules.RoundDong((r.CurrentReading - r.PreviousReading) * r.UtilityType.DefaultRate),
                 Billed = r.Apartment.Invoices.Any(i => i.BillingMonth == r.BillingMonth
                                                       && i.Kind == InvoiceKind.Monthly && i.Status != InvoiceStatus.Cancelled)
             }).ToListAsync();

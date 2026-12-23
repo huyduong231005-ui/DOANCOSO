@@ -279,7 +279,7 @@ ngoại nối hai bảng.
 - Bước nạp sẵn mô hình đọc trước phần hướng dẫn: lần gọi đầu sau khi nạp nhanh hơn. Số 6,2–6,5 giây trước đây là lần
   gọi đầu, không phải trung bình.
 - Bài thêm: chốt phạm vi ba mức (1.2.3), 4.8 Đánh giá mô hình AI, 4.9 Mức độ đáp ứng yêu cầu; hồ sơ kiểm thử Excel
-  `docs/kiem-thu/HoSo_KiemThu.xlsx` (dựng bằng `tools/ho_so_kiem_thu.py`).
+  `docs/kiem-thu/HoSo_KiemThu.xlsx` (từ 22/12 dựng bằng `docs/kiem-thu/cong_cu/ho_so_kiem_thu.py`).
 - Luật kiểm mới và lý do sót: xem cuối `QuyTrinh_SuaLoi.md`.
 
 
@@ -587,3 +587,21 @@ Bảng so sánh mẫu/tiêu chí với bản 05/12: `SoSanh_MauBaoCao_TieuChi_20
   10→9, PostgreSQL 11→10, Quốc hội 2→11; Qwen 12, Wiegers 13 giữ. 4.6: "KẾT LUẬN" → "KẾT LUẬN VÀ KIẾN NGHỊ" (cau_truc_mau),
   câu cấu trúc đồ án "kết luận và kiến nghị". PDF 80 → 81 trang chỉ do trang phụ bìa; phần nội dung vẫn đánh số tới
   71, không trang nào dời; phụ lục 21 trang; kiem_loi_bao_cao 0 lỗi.
+- 16/12/2026 (lần 14) BR-TP-04 thêm ngoại lệ theo mã đã sửa (InvoiceGenerator.ApplyLateFeesAsync, test L14): "xác nhận
+  thanh toán cư dân gửi trong thời gian ân hạn mà BQL chưa duyệt thì chưa bị cộng". Sửa tại chỗ trong Word (sao lưu ở
+  scratchpad `BaoCao_DACN_truoc_BR-TP-04_20261216.docx`), đồng bộ o_bang_cuoi và thu_phi_data. PDF 81 → 82 trang: từ
+  Chương 3 trở đi dời một trang; người dùng chấp nhận 82 trang. Không ghi trần 8% vào BR-TP-04 vì RBTV Chương 2 và từ
+  điển ở phụ lục vẫn ghi 0–100% (đúng CHECK trong CSDL; trần 8% chỉ đặt ở form). Phụ lục 21 trang.
+- 22/12/2026 bước 6 bàn giao (use case, sơ đồ), chưa sửa Word. Người dùng chốt: gộp use case, giữ mã cũ (UC06 gồm UC07, UC15 là
+  một bước của UC16, thêm UC23–UC26); đăng nhập bỏ khỏi hình, ghi ở tiền điều kiện; một hình phân hệ sự cố thay hai hình UC03,
+  UC16; tuần 11 có trong cả use case và ERD (25 bảng). BPMN TO-BE đổi từ hai pool sang một pool nhiều làn. Chữ cần sửa trong
+  Word liệt kê ở `Buoc6_TruyVet_UseCase.md` mục 7.
+- 22/12/2026 (tiếp) người dùng yêu cầu đổi cột năm bảng tuần 11 sang tiếng Việt: migration `Tuan11TenCotTiengViet`, Hình 2.1,
+  2.2, 3.8 dựng lại theo tên mới. Bảng tên cũ → mới, khoá ứng viên ở `Buoc6_TruyVet_UseCase.md` mục 8; đối chiếu nhận xét
+  của thầy ở mục 9. Khi sửa Word (bước 8) dùng tên cột mới cho từ điển dữ liệu và phụ thuộc hàm.
+- 22/12/2026 bước 7 bàn giao (hồ sơ kiểm thử, Bảng 5.2), chưa sửa Word. Nguồn số 33, 157, 189, bảng ánh xạ 9 lỗi mức cao với 8 dòng
+  Bảng 5.2 và các câu cần sửa trong Word ở `docs/kiem-thu/Buoc7_HoSoKiemThu.md`. Hồ sơ cũ `HoSo_KiemThu.xlsx` thay bằng bản năm trang.
+- 22/12/2026 bước 8 bàn giao: sửa trên bản sao `D:/Downloads/BaoCao_DACN_sua_tuan8` bằng `tools/sua_buoc8.py`, `sua_buoc8_pl.py` (hai file gốc ở Downloads giữ nguyên;
+  chưa đưa vào `sua_bao_cao_v2.py`, đừng dựng lại từ công cụ cũ). Đánh số lại: Hình 3.2 là phân hệ sự cố, tuần tự 3.4–3.6, hoạt động 3.7–3.8, triển
+  khai 3.9; phụ lục PL.24–28 là năm bảng tuần 11, PL.29 bản số, PL.30 phụ thuộc hàm, PL.31–32 AI, PL.33–34 kiểm thử (Phụ lục 6 mới). Mã trong thân bài
+  dùng dấu nối không ngắt dòng, cột mã và cột tên nới đủ rộng. Người dùng sửa tay bản nào thì sửa tiếp trên bản đó.

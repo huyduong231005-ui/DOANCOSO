@@ -116,23 +116,23 @@ class Boxes:
 # ------------------------------------------------------------------ Hình 3.1 kiến trúc triển khai
 def deployment():
     nodes = [
-        N("web", "node", "Máy người dùng: trình duyệt web (cư dân, quản lý, kỹ thuật viên, quản trị)", 130, 20, 300, 80,
+        N("web", "node", "Máy trạm: trình duyệt web (người dùng, quản lý, kỹ thuật viên, quản trị)", 130, 20, 300, 80,
           stereotype="device"),
         N("app", "node", "Máy chủ ứng dụng: .NET 10, ASP.NET Core MVC", 20, 150, 520, 470, stereotype="executionEnvironment"),
-        N("pres", "component", "Tầng trình bày: giao diện web ba vùng (cư dân, kỹ thuật viên, quản lý – quản trị), đăng nhập ASP.NET Identity",
+        N("pres", "component", "Tầng trình bày: giao diện web ba vùng (người dùng, kỹ thuật viên, quản lý – quản trị), đăng nhập ASP.NET Identity",
           60, 205, 440, 62),
         N("biz", "component", "Tầng nghiệp vụ: quy trình sự cố, điều phối thợ, tính KPI, lập hoá đơn", 40, 315, 190, 80),
         N("aic", "component", "Dịch vụ phân loại AI (gọi mô hình)", 300, 315, 200, 80),
         N("data", "component", "Tầng dữ liệu: ánh xạ đối tượng – bảng (EF Core, Npgsql)", 40, 435, 160, 72),
         N("mail", "component", "Gửi email (SMTP)", 300, 435, 150, 72),
-        N("bg", "component", "Dịch vụ nền: lập hoá đơn tháng, nhắc hạn thanh toán, báo sự cố quá hạn, nạp sẵn mô hình AI", 40, 550, 460, 52),
+        N("bg", "component", "Dịch vụ nền: lập hoá đơn tháng, nhắc hạn thanh toán, phân loại sự cố mới, báo sự cố quá hạn, nạp sẵn mô hình AI", 40, 550, 460, 52),
         N("smtp", "node", "Máy chủ email SMTP (Gmail)", 620, 150, 230, 80, stereotype="device"),
         N("ai", "node", "Máy chủ AI: Ollama (GPU)", 620, 270, 230, 180, stereotype="device"),
         N("model", "artifact", "qwen3-suco7 (Qwen3-4B tinh chỉnh QLoRA, nén 4-bit)", 640, 355, 190, 75),
         N("pg", "node", "Máy chủ CSDL PostgreSQL", 620, 500, 230, 90, stereotype="device"),
     ]
     edges = [
-        E("commpath", "web", "app", name="HTTPS", points=[[280, 100], [280, 150]]),
+        E("commpath", "web", "app", name="HTTPS", points=[[280, 100], [280, 150]], labelAlpha=-1.5708, labelDistance=28),
         E("commpath", "app", "smtp", name="SMTP 587", points=[[540, 190], [620, 190]]),
         E("commpath", "app", "ai", name="HTTP", points=[[540, 360], [620, 360]]),
         E("commpath", "app", "pg", name="TCP 5432", points=[[540, 545], [620, 545]]),

@@ -76,7 +76,7 @@ public sealed class ResidentInviteTests : IClassFixture<TestWebApplicationFactor
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.ApartmentResidents.Add(new ApartmentResident
             {
-                ApartmentId = aptId, User = t.Infrastructure.Residents.PendingAccounts.New("Chủ thật", null, email, null), Role = ResidentRole.Owner, MoveInDate = DateTime.Today
+                ApartmentId = aptId, IsPrimary = true, User = t.Infrastructure.Residents.PendingAccounts.New("Chủ thật", null, email, null), Role = ResidentRole.Owner, MoveInDate = DateTime.Today
             });
             await db.SaveChangesAsync();
         }

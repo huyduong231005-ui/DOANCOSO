@@ -25,7 +25,8 @@ MO_TA = {
         "TiLePhiTre": "Phí trễ hạn, phần trăm số còn nợ, từ 0 đến 100",
         "SoNgayAnHan": "Số ngày sau hạn thanh toán chưa tính phí trễ, không âm"}),
     "CanHo": ("căn hộ", {
-        "CanHoId": "Mã căn", "MaCanHo": "Mã căn người dùng thấy (A-12.05)",
+        "CanHoId": "Mã căn", "MaCanHo": "Mã căn người dùng thấy (A-12.05); mã của căn đã xoá vẫn được giữ, chỉ dùng lại khi khôi phục "
+                                            "chính căn đó",
         "DienTich": "Diện tích (m²), lớn hơn 0; dùng tính phí quản lý",
         "SoPhongNgu": "Số phòng ngủ, không âm",
         "TinhTrangCanHo": "Điều Ban quản lý quyết định: 0 đã bàn giao, 1 chưa bàn giao, 3 đang sửa chữa; không có mã 2 "
@@ -41,7 +42,8 @@ MO_TA = {
         "CuTruId": "Mã lần cư trú", "CanHoId": "Căn được ở; hai khoá duy nhất chỉ xét dòng chưa chuyển đi, chưa xoá: mỗi căn một "
                  "người đại diện, một người không ở một căn hai lần cùng lúc", "NguoiDungId": "Người ở",
         "VaiTroTrongHo": "0 chủ hộ, 1 người thuê, 2 thành viên",
-        "LaDaiDien": "Người đại diện của căn; mỗi căn đang có người ở có đúng một người",
+        "LaDaiDien": "Người đại diện của căn; mỗi căn đang có người ở có đúng một người, trigger kiểm tra lúc kết "
+                     "thúc giao dịch",
         "NgayVaoO": "Ngày bắt đầu ở", "NgayChuyenDi": "Ngày chuyển đi; rỗng khi đang ở, không trước ngày vào ở",
         "NgayXacNhan": "Lúc người dùng xác nhận qua thư mời; rỗng khi chưa xác nhận"}),
     "VaiTro": ("vai trò (nhóm người dùng)", {
@@ -78,7 +80,9 @@ MO_TA = {
         "HanXuLy": "Hạn hoàn tất, không trước ngày báo",
         "NhanXet": "Nhận xét của người báo khi đánh giá",
         "ToaNhaId": "Toà có sự cố khu vực chung; rỗng khi sự cố ở căn",
-        "ViTri": "Vị trí khu vực chung (sảnh tầng 1, thang máy số 2…)"}),
+        "ViTri": "Vị trí khu vực chung (sảnh tầng 1, thang máy số 2…)",
+        "NhomSuCoId": "Nhóm các yêu cầu cùng một sự cố; rỗng khi yêu cầu không thuộc nhóm nào",
+        "ChoPhanLoaiAi": "Đang chờ AI phân loại ở nền"}),
     "AnhYeuCau": ("ảnh của yêu cầu", {
         "AnhYeuCauId": "Mã ảnh", "YeuCauBaoTriId": "Yêu cầu chứa ảnh", "DuongDan": "Đường dẫn tệp ảnh đã tải lên",
         "GiaiDoan": "0 ảnh lúc báo, 1 ảnh nghiệm thu", "NgayTai": "Thời điểm tải ảnh"}),
@@ -109,7 +113,8 @@ MO_TA = {
     "HoaDon": ("giấy báo phí của căn", {
         "HoaDonId": "Mã hoá đơn", "SoHoaDon": "Số hoá đơn người dùng thấy", "CanHoId": "Căn phải trả",
         "LoaiHoaDon": "0 phí tháng, 2 phí trễ hạn, 3 phát sinh (sửa chữa…); mã 1 (tiền cọc) đã gộp vào phát sinh",
-        "Ky": "Kỳ dạng năm và tháng; tháng từ 1 đến 12", "NgayLap": "Ngày lập",
+        "Ky": "Kỳ dùng dịch vụ, dạng năm và tháng; tháng từ 1 đến 12; không suy ra từ ngày lập",
+        "NgayLap": "Ngày phát hành, có thể khác tháng với kỳ khi lập bù",
         "HanThanhToan": "Hạn thanh toán, không trước ngày lập",
         "TienPhi": "Tổng thành tiền các dòng (đồng), không âm", "PhiTreHan": "Phí trễ hạn đã cộng, không âm",
         "DaThu": "Số đã thu thành công trừ phần hoàn, không vượt tổng tiền",
@@ -121,15 +126,46 @@ MO_TA = {
     "ChiTietHoaDon": ("mỗi dịch vụ trên hoá đơn một dòng", {
         "HoaDonId": "Hoá đơn", "LoaiDichVuId": "Dịch vụ",
         "SoLuong": "Số lượng lúc lập (diện tích, lượng tiêu thụ, số đăng ký hoặc 1), lớn hơn 0",
-        "DonGia": "Đơn giá chép từ bảng giá lúc lập, không âm", "ThanhTien": "Số lượng × đơn giá"}),
+        "DonGia": "Đơn giá chép từ bảng giá lúc lập, không âm", "ThanhTien": "Số lượng × đơn giá, làm tròn đến đồng (nửa đồng làm tròn lên)"}),
     "ThanhToan": ("mỗi lần nộp tiền hoặc hoàn tiền", {
         "ThanhToanId": "Mã thanh toán", "SoThanhToan": "Số thanh toán người dùng thấy", "HoaDonId": "Hoá đơn được trả",
         "SoTien": "Số tiền (đồng), lớn hơn 0",
         "PhuongThuc": "0 tiền mặt, 1 chuyển khoản, 2 thẻ, 3 ví điện tử, 4 mã QR",
         "TrangThaiThanhToan": "0 chờ xác nhận, 1 thành công, 2 thất bại, 3 đã hoàn, 4 hoàn một phần, 5 đã huỷ",
         "MaGiaoDich": "Mã giao dịch ngân hàng người dùng khai", "NgayThanhToan": "Lúc thanh toán được ghi nhận",
-        "NgayHoanTien": "Lúc hoàn tiền", "SoTienHoanTra": "Số đã hoàn, không âm và không vượt số tiền",
+        "NgayHoanTien": "Lần hoàn gần nhất", "SoTienHoanTra": "Tổng đã hoàn qua các lần, không âm và không vượt số tiền",
         "GhiChu": "Lý do từ chối, hoàn tiền"}),
+    "CauHinhDieuPhoiTho": ("điều kiện nhận việc của từng kỹ thuật viên", {
+        "NguoiDungId": "Kỹ thuật viên; mỗi người nhiều nhất một cấu hình", "SanSang": "Đang nhận việc hay không",
+        "ToaNhaId": "Toà được ưu tiên giao; rỗng khi nhận việc ở mọi toà như nhau",
+        "PhutVaoCa": "Giờ vào ca, tính bằng phút từ 0 giờ, từ 0 đến 1439",
+        "PhutHetCa": "Giờ hết ca, tính bằng phút từ 0 giờ, từ 0 đến 1440",
+        "SoViecToiDa": "Số việc đang mở nhiều nhất được giao tự động, từ 1 đến 100"}),
+    "NhomSuCoBaoTri": ("nhóm các yêu cầu cùng một sự cố", {
+        "NhomSuCoBaoTriId": "Mã nhóm", "NgayTao": "Lúc quản lý gộp", "NguoiTao": "Người gộp"}),
+    "NhatKyQuyetDinhBaoTri": ("mỗi lần phân loại, giao việc hoặc gộp sự cố", {
+        "NhatKyQuyetDinhBaoTriId": "Mã dòng", "YeuCauBaoTriId": "Yêu cầu",
+        "LoaiQuyetDinh": "0 tiếp nhận, 1 AI phân loại, 2 quản lý chỉnh, 3 tự giao, 4 giao tay, 5 gộp nhóm, "
+                         "6 tách nhóm, 7 bổ sung thông tin, 8 người dùng phản hồi",
+        "ThoiDiem": "Lúc ra quyết định", "NguoiThucHien": "Người quyết định; rỗng khi hệ thống tự làm",
+        "LoaiSuCoTruoc": "Loại trước quyết định", "MucUuTienTruoc": "Mức trước quyết định",
+        "LoaiSuCoAi": "Loại AI đề xuất", "MucUuTienAi": "Mức AI đề xuất",
+        "LoaiSuCoSau": "Loại sau quyết định", "MucUuTienSau": "Mức sau quyết định",
+        "TenMoHinh": "Tên mô hình AI", "KetQuaMoHinh": "Kết quả mô hình trả về (JSON)",
+        "ThoiGianPhanLoaiMs": "Thời gian AI trả lời (mili giây)", "NoiDung": "Diễn giải, lý do"}),
+    "DuyetMauBaoTri": ("kết quả quản lý kiểm định một lần AI phân loại", {
+        "DuyetMauBaoTriId": "Mã lần duyệt", "NhatKyQuyetDinhBaoTriId": "Lần AI phân loại được kiểm định",
+        "DaDuyet": "Mẫu dùng được hay không", "NguoiDuyet": "Người duyệt", "NgayDuyet": "Lúc duyệt",
+        "NoiDungMau": "Mô tả đã bỏ thông tin cá nhân", "TomTatMau": "Tóm tắt của mẫu",
+        "LoaiSuCo": "Loại đúng theo người duyệt", "MucUuTien": "Mức đúng theo người duyệt",
+        "CoNguyHiem": "Có nguy hiểm hay không theo người duyệt", "NhomXuLy": "Nhóm xử lý phù hợp",
+        "CauHoiLai": "Câu nên hỏi lại khi mô tả thiếu"}),
+    "LichKiemTraBaoTri": ("lịch kiểm tra khu vực hay hỏng", {
+        "LichKiemTraBaoTriId": "Mã lịch", "ToaNhaId": "Toà cần kiểm tra",
+        "SoTang": "Tầng cần kiểm tra; rỗng khi là khu vực chung của toà",
+        "LoaiSuCo": "Loại sự cố lặp lại (mã như YeuCauBaoTri)", "NgayKiemTra": "Ngày hẹn kiểm tra",
+        "NguoiHoanThanh": "Người ghi nhận đã kiểm tra", "NgayHoanThanh": "Lúc hoàn thành; rỗng khi lịch còn mở",
+        "KetQua": "Kết quả kiểm tra; bắt buộc khi hoàn thành"}),
 }
 KIEM_TOAN = [
     ("NgayTao", "timestamp", "NOT NULL", "Thời điểm tạo dòng"),
@@ -144,7 +180,9 @@ DANH_TU = {"KHU": "khu", "TOA_NHA": "toà nhà", "CAN_HO": "căn hộ", "NGUOI_D
            "QUYEN": "quyền", "NHAT_KY_HE_THONG": "dòng nhật ký", "YEU_CAU_BAO_TRI": "yêu cầu sự cố",
            "ANH_YEU_CAU": "ảnh", "MUC_UU_TIEN": "mức ưu tiên", "LICH_SU_YEU_CAU": "dòng lịch sử",
            "HOA_DON": "hoá đơn", "CHI_SO_DICH_VU": "dòng chỉ số", "LOAI_DICH_VU": "loại dịch vụ",
-           "THANH_TOAN": "lần thanh toán"}
+           "THANH_TOAN": "lần thanh toán", "CAU_HINH_DIEU_PHOI_THO": "cấu hình nhận việc",
+           "NHOM_SU_CO_BAO_TRI": "nhóm sự cố", "NHAT_KY_QUYET_DINH_BAO_TRI": "quyết định xử lý",
+           "DUYET_MAU_BAO_TRI": "lần duyệt mẫu", "LICH_KIEM_TRA_BAO_TRI": "lịch kiểm tra"}
 RONG = [24, 19, 21, 36]     # Cột, Kiểu dữ liệu, Ràng buộc, Mô tả
 BAN_SO = {"(0,n)": "0 hoặc nhiều", "(1,n)": "ít nhất một", "(1,1)": "đúng một", "(0,1)": "tối đa một"}
 
@@ -154,13 +192,15 @@ def _ten(c):
 
 
 def khoa_ung_vien(table):
-    """Khoá duy nhất là khoá ứng viên: điều kiện lọc chỉ bỏ dòng đã xoá mềm hoặc giá trị rỗng. Chỉ mục có điều kiện
-    nghiệp vụ (mỗi căn một người đại diện, mỗi căn một hoá đơn phí tháng mỗi kỳ…) là ràng buộc, không phải khoá."""
+    """Khoá ứng viên phải duy nhất trên mọi dòng, kể cả dòng đã xoá mềm, và không có cột rỗng. Chỉ mục có điều kiện
+    (mã toà chưa xoá, mỗi căn một người đại diện…) chỉ là ràng buộc trên một phần bảng."""
+    rong = {c["name"] for c in SCHEMA[table]["columns"] if c["null"]}
     out = []
     for u in SCHEMA[table]["unique"]:
-        w = re.sub(r'\("DaXoa" = false\)|\("\w+" IS NOT NULL\)|AND|[() ]', "", u["where"])
-        if not w:
-            out.append([_ten(c) for c in u["cols"]])
+        cols = [_ten(c) for c in u["cols"]]
+        # tên chuẩn hoá của Identity cho phép NULL
+        if not u["where"] and not rong & set(cols) and not set(u["cols"]) & set(DOI_TEN):
+            out.append(cols)
     return out
 
 
@@ -207,17 +247,26 @@ def dong_ban_so():
     return rows
 
 
+# Phụ thuộc hàm có vế trái không phải khoá: worker đọc loại và mức ưu tiên ra từ chính JSON này (MaintenanceTriageWorker).
+NGOAI_LE = {"NhatKyQuyetDinhBaoTri": "KetQuaMoHinh → LoaiSuCoAi, MucUuTienAi"}
+
+
 def dong_phu_thuoc(table):
+    """[quan hệ, khoá ứng viên (khoá chính trước), phụ thuộc hàm, dạng chuẩn]."""
     cols = [c for c in SCHEMA[table]["columns"] if not c["generated"]]
     pk = [c["name"] for c in cols if c["pk"]]
     con = [c["name"] for c in cols if not c["pk"]]
     if not con:
-        return [table, f"Chỉ gồm khoá chính ({', '.join(pk)}), không có phụ thuộc hàm không tầm thường", "BCNF"]
+        return [table, f"({', '.join(pk)})", "Chỉ gồm khoá chính, không có phụ thuộc hàm không tầm thường", "BCNF"]
     fd = [f"{', '.join(pk)} → {', '.join(con)}"]
     for k in khoa_ung_vien(table):
         if k != pk:
             fd.append(f"{', '.join(k)} → {', '.join(pk)}")
-    return [table, "\n".join(fd), "BCNF"]
+    khoa = [pk] + [k for k in khoa_ung_vien(table) if k != pk]
+    ghep = [k[0] if len(k) == 1 else f"({', '.join(k)})" for k in khoa]
+    if table in NGOAI_LE:
+        fd.append(NGOAI_LE[table])
+    return [table, "\n".join(ghep), "\n".join(fd), "2NF" if table in NGOAI_LE else "BCNF"]
 
 
 def them(b, so_do_thu_tu):
@@ -249,8 +298,8 @@ def them(b, so_do_thu_tu):
                       "hoặc CanHoId cùng Ky của HoaDon) chỉ đúng với các dòng thoả điều kiện: một yêu cầu có thể có "
                       "hoá đơn đã huỷ và hoá đơn lập lại. Vì vậy chúng là ràng buộc, không phải phụ thuộc hàm của cả "
                       "quan hệ, và không ghi trong bảng."))
-    els += b.bang("Phụ thuộc hàm và dạng chuẩn của từng quan hệ", ["Quan hệ", "Phụ thuộc hàm", "Dạng chuẩn"],
-                  [dong_phu_thuoc(t) for t in so_do_thu_tu], [22, 66, 12])[1]
+    els += b.bang("Phụ thuộc hàm và dạng chuẩn của từng quan hệ", ["Quan hệ", "Khoá ứng viên", "Phụ thuộc hàm", "Dạng chuẩn"],
+                  [dong_phu_thuoc(t) for t in so_do_thu_tu], [26, 26, 36, 12])[1]
     return els
 
 
@@ -260,7 +309,9 @@ if __name__ == "__main__":
         bang_tu_dien(t)
     assert khoa_ung_vien("HoaDon") == [["SoHoaDon"]], khoa_ung_vien("HoaDon")
     assert khoa_ung_vien("CuTru") == [], khoa_ung_vien("CuTru")
-    assert ["CanHoId", "LoaiDichVuId", "Ky"] in khoa_ung_vien("ChiSoDichVu")
+    assert khoa_ung_vien("ChiSoDichVu") == khoa_ung_vien("ToaNha") == khoa_ung_vien("NguoiDung") == []
+    assert khoa_ung_vien("CanHo") == [["MaCanHo"]] and khoa_ung_vien("LichKiemTraBaoTri") == []
+    assert khoa_ung_vien("DuyetMauBaoTri") == [["NhatKyQuyetDinhBaoTriId"]]
     assert rang_buoc("HoaDon", next(c for c in SCHEMA["HoaDon"]["columns"] if c["name"] == "Ky")) == \
         "NOT NULL"
     assert rang_buoc("HoaDon", next(c for c in SCHEMA["HoaDon"]["columns"] if c["name"] == "CanHoId")) ==         "FK → CanHo (chặn xoá), UNIQUE cùng Ky (có điều kiện), NOT NULL"

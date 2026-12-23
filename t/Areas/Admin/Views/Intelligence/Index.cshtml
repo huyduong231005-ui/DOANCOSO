@@ -1,0 +1,124 @@
+@model EvaluationPage
+@{
+    var report = Model.Report;
+    var run = Model.Selected;
+    var baseline = report.Runs.First();
+    var ops = Model.Metrics;
+    string P(double? value) => value.HasValue ? (value.Value * 100).ToString("0.0") + "%" : "—";
+    string Rate(int n, int count) => count == 0 ? "—" : P((double)n/count);
+    string Label(string key) => Enum.Parse<MaintenanceCategory>(key, true).Vi();
+    string TimeText(double? s) => s.HasValue ? s.Value.ToString("0.00") + " s" : "—";
+}
+@section Head { <link rel="stylesheet" href="~/css/intelligence.css" asp-append-version="true" /> }
+<partial name="_Tabs" />
+<div class="insights section-gap">
+<form class="filter-bar card" asp-action="Index" method="get" data-no-chips>
+    <label>Bộ đánh giá
+        <select name="dataset">
+            <option value="that_500" selected="@(report.Key == "that_500")">500 phản ánh tại Huế</option>
+            <option value="1000" selected="@(report.Key == "1000")">1.000 mô tả mô phỏng</option>
+        </select>
+    </label>
+    <label>Phiên bản
+        <select name="model">@foreach (var item in report.Runs) { <option selected="@(item.Model == run.Model)" value="@item.Model">@item.Model</option> }</select>
+    </label>
+    <button type="submit" class="btn btn-primary">Xem kết quả</button>
+    <a class="btn btn-outline" href="#trial">Thử mô hình đang cài</a>
+</form>
+<section class="card">
+    <div class="card-header"><h2>@run.Model · @report.Count mẫu</h2><span class="pill pill-neutral">Kết quả đã lưu</span></div>
+    <div class="card-body">
+        @if (report.Key == "that_500")
+        {
+            <p>Phản ánh đô thị được giữ riêng từ cổng tương tác Huế. Có @report.Apartments mẫu được đánh dấu liên quan chung cư. Nhãn tham chiếu do luật đề xuất và AI rà soát, chưa được chuyên gia xác minh toàn bộ.</p>
+        }
+        else
+        {
+            <p>250 tình huống chung cư, mỗi tình huống có bốn cách viết. Các biến thể cùng tình huống có liên quan với nhau.</p>
+        }
+        <p class="text-muted">Có @(report.Count - report.Single) mẫu chấp nhận nhiều loại. Chấm đúng khi mô hình chọn một loại được chấp nhận. Kết quả sai cấu trúc tính là sai.</p>
+    </div>
+</section>
+<section class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Đúng loại sự cố</div><div class="kpi-value">@Rate(run.Correct,report.Count)</div><div class="kpi-meta">@run.Correct/@report.Count · Gốc @Rate(baseline.Correct,report.Count)</div></div>
+    <div class="kpi-card"><div class="kpi-label">Đúng mức ưu tiên</div><div class="kpi-value">@Rate(run.Priority,report.Count)</div><div class="kpi-meta">@run.Priority/@report.Count · Gốc @Rate(baseline.Priority,report.Count)</div></div>
+    <div class="kpi-card"><div class="kpi-label">Phát hiện nguy hiểm</div><div class="kpi-value">@Rate(run.Caught,run.Danger)</div><div class="kpi-meta">@run.Caught/@run.Danger · Bỏ sót @(run.Danger-run.Caught)</div></div>
+    <div class="kpi-card"><div class="kpi-label">Thời gian trung bình</div><div class="kpi-value">@TimeText(run.Seconds)</div><div class="kpi-meta">P95 @TimeText(run.P95) · @run.Timed lần đo</div></div>
+</section>
+<section class="card">
+    <div class="card-header"><h2>Đối chiếu trên cùng đầu vào</h2></div>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Mô hình</th><th>Đúng loại</th><th>Macro F1 · một nhãn</th><th>Đúng ưu tiên</th><th>Nhận ra khẩn cấp</th><th>Nhận ra nguy hiểm</th><th>Báo nguy giả</th><th>Đủ trường bắt buộc</th><th>Trung bình</th></tr></thead>
+        <tbody>@foreach (var item in report.Runs)
+        {
+            <tr class="@(item.Model == run.Model ? "selected-run" : "")">
+                <td><a asp-action="Index" asp-route-dataset="@report.Key" asp-route-model="@item.Model">@item.Model</a></td>
+                <td><strong>@Rate(item.Correct,report.Count)</strong><progress max="@report.Count" value="@item.Correct" aria-label="Đúng loại"></progress></td>
+                <td>@P(item.MacroF1)</td><td>@Rate(item.Priority,report.Count)</td><td>@item.Detected/@item.Urgent</td><td>@item.Caught/@item.Danger</td>
+                <td>@item.FalseAlarm/@item.Negatives</td><td>@item.Valid/@report.Count</td><td>@TimeText(item.Seconds)</td>
+            </tr>
+        }</tbody>
+    </table></div>
+    <div class="card-body text-muted">Khẩn cấp là nhãn ưu tiên. Nguy hiểm là cờ riêng của mô hình. Có @(report.Count - run.Danger - run.Negatives) mẫu chưa gắn cờ tham chiếu, được loại khỏi hai chỉ số về nguy hiểm. Mô hình đang xem gắn nhầm mức khẩn cấp cho @run.FalseUrgent/@(report.Count-run.Urgent) mẫu không khẩn cấp.</div>
+</section>
+<section class="card">
+    <div class="card-header"><h2>Độ chính xác theo loại</h2><strong>Macro F1 · @P(run.MacroF1)</strong></div>
+    <div class="card-body">Đúng @(run.Matrix.Select((row,i)=>row[i]).Sum())/@report.Single mẫu có đúng một nhãn. Macro F1 lấy trung bình các loại có mẫu tham chiếu. Dấu “—” biểu thị thiếu mẫu để tính.</div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Loại</th><th>Mẫu chuẩn</th><th>Dự đoán</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead>
+    <tbody>@foreach(var c in run.Classes)
+    {
+        <tr><td>@Label(c.Label)</td><td>@c.Count</td><td>@c.Predicted</td><td>@P(c.Precision)</td><td>@P(c.Recall)</td><td>@P(c.F1)</td></tr>
+    }</tbody></table></div>
+    <details class="card-body"><summary>Ma trận nhầm lẫn · Hàng là nhãn chuẩn, cột là dự đoán</summary>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Loại</th>@foreach(var c in run.Classes){<th>@Label(c.Label)</th>}<th>Lỗi</th></tr></thead>
+        <tbody>@for(int i=0;i<run.Classes.Length;i++){
+            <tr><th scope="row">@Label(run.Classes[i].Label)</th>
+            @for(int j=0;j<run.Matrix[i].Length;j++){
+                var value = run.Matrix[i][j];
+                <td class="@(value == 0 ? "text-muted" : i==j ? "correct-cell" : "miss-cell")">@value</td>
+            }</tr>
+        }</tbody></table></div>
+    </details>
+    <details class="card-body evidence"><summary>Nguồn và cách tái lập</summary>
+        <p>Ghép mã mẫu và đối chiếu nguyên văn đầu vào. Chấm lại dự đoán thô trước luật an toàn. Kết quả phải có loại, mức ưu tiên hợp lệ và cờ nguy hiểm đúng kiểu. Các lần chạy gốc có thể khác cấu hình sinh JSON. Không trùng toàn văn sau chuẩn hoá với tập train và validation suco7. Thời gian lấy từ nhật ký từng lần chạy, có thể khác theo thiết bị và trạng thái nạp mô hình.</p>
+        <p>Nhãn · ml/@report.Source<br/>SHA-256 · @report.Digest</p>
+        <p>Dự đoán · ml/@run.Source<br/>SHA-256 · @run.Digest</p>
+        <code>python t/scripts/evaluate_maintenance.py ml</code>
+    </details>
+</section>
+<section class="card">
+    <div class="card-header"><h2>Vận hành trong 30 ngày qua</h2></div>
+    <div class="card-body">
+        @if (ops.Processed == 0) { <p>Chưa có lượt phân loại được ghi nhận trong kỳ.</p> }
+        else {
+            <p>@ops.Valid/@ops.Processed lượt trả kết quả hợp lệ · @(ops.Processed-ops.Valid) lượt dự phòng hoặc tắt AI · Trung bình @TimeText(ops.MeanMs / 1000)</p>
+            @if(ops.Reviewed>0){
+                <p>@Rate(ops.Changed,ops.Reviewed) (@ops.Changed/@ops.Reviewed) phiếu đã được quản lý xác nhận có phân loại hiện tại khác dự đoán gốc. Chênh lệch có thể do luật an toàn hoặc lựa chọn của cư dân.</p>
+            }else{<p>Chưa có lượt xác nhận của quản lý để tính tỷ lệ khác biệt.</p>}
+        }
+        <a asp-action="Samples" class="btn btn-outline btn-sm">Duyệt phản hồi</a>
+    </div>
+</section>
+<section class="card" id="trial">
+    <div class="card-header"><h2>Thử trực tiếp · @(Model.ConfiguredModel ?? "Chưa cấu hình")</h2></div>
+    <div class="card-body">
+        <form method="post" asp-action="Trial" asp-fragment="trial" class="section-gap">
+            <input type="hidden" name="dataset" value="@report.Key" /><input type="hidden" name="model" value="@run.Model" />
+            <label>Mô tả giả lập, đã loại thông tin cá nhân
+                <textarea name="text" rows="3" minlength="5" maxlength="1000" placeholder="Vòi rửa chén vẫn nhỏ nước dù đã khóa chặt." required>@Model.Trial?.Input</textarea>
+            </label>
+            <div class="hstack wrap"><button type="submit" class="btn btn-primary">Chạy thử</button><span class="text-muted">Tối đa 60 giây · Không tạo phiếu hoặc gửi email</span></div>
+        </form>
+        @if (Model.Trial is { } trial)
+        {
+            @if (trial.Error != null) { <p role="alert">@trial.Error</p> }
+            @if (trial.Prediction is { } raw)
+            {
+                <p><strong>@raw.Category.Vi() · @raw.Priority.Vi()</strong> · @(raw.IsDangerous ? "Có nguy hiểm" : "Không gắn cờ nguy hiểm") · @trial.Milliseconds ms</p>
+                <p>Sau khi áp dụng luật với đầu vào “Khác / Thấp” · @trial.Applied.Vi() / @trial.Priority.Vi()</p>
+                <details><summary>JSON gốc</summary><pre>@raw.RawJson</pre></details>
+            }
+        }
+    </div>
+</section>
+</div>

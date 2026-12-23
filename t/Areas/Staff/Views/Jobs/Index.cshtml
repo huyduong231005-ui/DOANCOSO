@@ -33,7 +33,7 @@
             }
             @foreach (var r in Model)
             {
-                var overdue = r.DueAt != null && r.DueAt < now && MaintenanceRequest.ActiveStatuses.Contains(r.Status);
+                var overdue = t.Infrastructure.Maintenance.MaintenanceWorkflow.OverdueWithHistory(r, now);
                 <tr data-href="@Url.Action("Details", new { id = r.Id })">
                     <td><span class="row-title">@r.Title</span><div class="row-meta">@r.RequestNumber</div></td>
                     <td>@r.PlaceLabel<div class="row-meta">@((r.Apartment?.Building ?? r.CommonBuilding)?.Name)</div></td>

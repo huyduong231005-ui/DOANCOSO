@@ -82,6 +82,11 @@ public class MaintenanceRequest : BaseEntity
     /// </summary>
     public string? AiTriageJson { get; set; }
 
+    public bool AiPending { get; set; }
+    public int? IncidentGroupId { get; set; }
+    public MaintenanceIncidentGroup? IncidentGroup { get; set; }
+    public List<MaintenanceDecision> Decisions { get; set; } = new();
+
     public decimal ActualCost { get; set; }
     public bool ChargeToTenant { get; set; }
 

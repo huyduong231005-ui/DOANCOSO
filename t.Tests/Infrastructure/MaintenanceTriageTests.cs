@@ -99,18 +99,16 @@ public class MaintenanceTriageTests
         Assert.Equal(MaintenancePriority.Urgent, priority);
     }
 
-    // Gọi Ollama thật. Chỉ chạy khi đặt OLLAMA_LIVE_URL (vd http://127.0.0.1:11434), còn lại bỏ qua
-    // để CI và máy không có GPU vẫn xanh. Chạy lại sau mỗi lần đổi Ollama:Model.
-    [Fact]
+    // Gọi Ollama thật (LUXE_TEST_OLLAMA, vd http://127.0.0.1:11434). Chạy lại sau mỗi lần đổi Ollama:Model.
+    [OllamaFact]
     public async Task TriageAsync_classifies_a_dangerous_report_against_live_ollama()
     {
-        var url = Environment.GetEnvironmentVariable("OLLAMA_LIVE_URL");
-        if (string.IsNullOrEmpty(url)) return;
+        var url = Environment.GetEnvironmentVariable("LUXE_TEST_OLLAMA");
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Ollama:BaseUrl"] = url,
-            ["Ollama:Model"] = Environment.GetEnvironmentVariable("OLLAMA_LIVE_MODEL") ?? "qwen3:4b",
-            ["Ollama:JsonMode"] = Environment.GetEnvironmentVariable("OLLAMA_LIVE_JSON_MODE") ?? "false",
+            ["Ollama:Model"] = "qwen3-suco7",
+            ["Ollama:JsonMode"] = "true",
             ["Ollama:TimeoutSeconds"] = "120",
         }).Build();
         using var services = new ServiceCollection().AddHttpClient().BuildServiceProvider();

@@ -5,7 +5,7 @@
     string Local(DateTime d) => d.ToLocalTime().ToString("HH:mm dd/MM/yyyy");
     var building = Model.Apartment?.Building ?? Model.CommonBuilding;
     var contact = Model.Apartment?.PrimaryResident;
-    var overdue = Model.DueAt != null && Model.DueAt < DateTime.UtcNow && MaintenanceRequest.ActiveStatuses.Contains(Model.Status);
+    var overdue = t.Infrastructure.Maintenance.MaintenanceWorkflow.OverdueWithHistory(Model, DateTime.UtcNow);
 }
 
 <section class="page-header">
@@ -101,7 +101,7 @@
                     else if (Model.Reporter != null) { <dt>Người báo</dt><dd>@Model.Reporter.FullName @(Model.Reporter.PhoneNumber != null ? "· " + Model.Reporter.PhoneNumber : "")</dd> }
                     <dt>Loại</dt><dd>@Model.Category.Vi()</dd>
                     <dt>Báo lúc</dt><dd>@Local(Model.ReportedAt)</dd>
-                    @if (Model.DueAt.HasValue) { <dt>Hạn hoàn tất</dt><dd class="@(overdue ? "text-attn" : null)">@Local(Model.DueAt.Value)@(overdue ? " · quá hạn" : "")</dd> }
+                    @if (Model.DueAt.HasValue) { <dt>@(Model.Status == MaintenanceStatus.OnHold ? "Hạn trước khi tạm dừng" : "Hạn hoàn tất")</dt><dd class="@(overdue ? "text-attn" : null)">@Local(Model.DueAt.Value)@(overdue ? " · quá hạn" : "")</dd> }
                 </dl>
             </div>
         </div>

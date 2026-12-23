@@ -6,8 +6,24 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using t.Data;
+using t.Infrastructure.Billing;
 
 namespace t.Tests.Integration;
+
+/// <summary>Ca chỉ có nghĩa trên PostgreSQL thật (khoá dòng, trigger, CHECK, độ dài cột): thiếu TEST_PG thì báo bỏ qua, không báo đạt.</summary>
+public sealed class PgFactAttribute : FactAttribute
+{
+    public PgFactAttribute() => Skip = LyDoBoQua;
+
+    internal static string? LyDoBoQua => string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TEST_PG"))
+        ? "Cần TEST_PG trỏ tới máy chủ PostgreSQL dùng để thử."
+        : null;
+}
+
+public sealed class PgTheoryAttribute : TheoryAttribute
+{
+    public PgTheoryAttribute() => Skip = PgFactAttribute.LyDoBoQua;
+}
 
 public class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
@@ -30,6 +46,9 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.RemoveAll<AppDbContext>();
+            // Tiến trình lập hoá đơn lúc khởi động sửa cùng hoá đơn với ca thử (tranh chấp khoá lạc quan);
+            // ca thử gọi thẳng InvoiceGenerator nên không cần tiến trình này.
+            services.Remove(services.Single(d => d.ImplementationType == typeof(InvoiceGenerationService)));
 
             // Đặt biến môi trường TEST_PG (chuỗi kết nối PostgreSQL) để chạy cả bộ test trên CSDL thật:
             // mỗi factory một CSDL tạm, có đủ migration, ràng buộc CHECK và trigger; xoá khi xong.

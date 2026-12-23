@@ -1,0 +1,27 @@
+.insights { min-width: 0; overflow-wrap: anywhere; }
+.insights .card { min-width: 0; }
+.insights .card-body p:first-child { margin-top: 0; }
+.insights .card-body p:last-child { margin-bottom: 0; }
+.insights .table-wrap { max-width: 100%; overflow-x: auto; }
+.insights .data-table td, .insights .data-table th { font-variant-numeric: tabular-nums; }
+.insights .data-table a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.insights .selected-run { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+.insights progress { display:block; width: 6rem; height: .42rem; margin-top: .35rem; accent-color: var(--primary); }
+.insights .correct-cell, .insights .heat-1 { background: color-mix(in srgb, #13ae91 17%, transparent); }
+.insights .miss-cell, .insights .heat-2 { background: color-mix(in srgb, #e89112 23%, transparent); }
+.insights .heat-3 { background: color-mix(in srgb, #e16034 37%, transparent); font-weight: 700; }
+.insights .heat-0 { opacity: .65; }
+.insights summary { cursor: pointer; font-weight: 600; }
+.insights label { display: grid; gap: .4rem; font-weight: 500; min-width: 0; }
+.insights label:has(input[type=checkbox]) { display: flex; align-items: flex-start; }
+.insights label input:not([type=checkbox]), .insights label select, .insights textarea { width:100%; min-width:0; }
+.insights input[type=checkbox] { flex: none; }
+.insights .plan-row { justify-content: space-between; padding: .85rem 0; border-bottom: 1px solid var(--border); }
+.insights .plan-row:last-child { border-bottom: 0; }
+.insights pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.insights .evidence code { white-space: normal; }
+.insights section[id] { scroll-margin-top: 6rem; }
+@media (max-width: 760px) {
+    .insights.grid-2, .insights .grid-2 { grid-template-columns:minmax(0,1fr); }
+    .insights .filter-bar label { width:100%; }
+}

@@ -143,8 +143,15 @@ public class PaymentsController : AdminBaseController
             return RedirectToAction(nameof(Index));
         }
 
+        // Chỉ khi biểu mẫu không gửi trường amount mới hiểu là hoàn toàn bộ.
+        if (!ModelState.IsValid || (Request.HasFormContentType && Request.Form.TryGetValue("amount", out var values)
+            && (values.Count != 1 || !amount.HasValue)))
+        {
+            TempData["Danger"] = "Không đọc được số tiền hoàn. Chưa ghi nhận hoàn tiền.";
+            return RedirectToAction(nameof(Index));
+        }
         var refundAmount = amount ?? (p.Amount - p.RefundedAmount);
-        if (refundAmount <= 0 || refundAmount > p.Amount - p.RefundedAmount)
+        if (!BillingRules.WholeDong(refundAmount) || refundAmount <= 0 || refundAmount > p.Amount - p.RefundedAmount || refundAmount > p.Invoice.AmountPaid)
         {
             TempData["Danger"] = "Số tiền hoàn không hợp lệ.";
             return RedirectToAction(nameof(Index));
@@ -157,7 +164,7 @@ public class PaymentsController : AdminBaseController
         // Hoá đơn trở lại còn nợ phần đã hoàn (Chưa thanh toán / Một phần / Quá hạn): thu lại được, hoặc huỷ nếu lập sai.
         // Không chuyển sang "Đã hoàn" vì trạng thái đó không thu tiếp, không huỷ, không lập lại hoá đơn tháng được.
         var inv = p.Invoice;
-        inv.AmountPaid = Math.Max(0, inv.AmountPaid - refundAmount);
+        inv.AmountPaid -= refundAmount;
         inv.RefreshPaymentStatus(t.Infrastructure.Time.VnTime.Today);
 
         if (await TrySaveAsync()) TempData["Success"] = $"Đã hoàn {refundAmount:N0} đ.";

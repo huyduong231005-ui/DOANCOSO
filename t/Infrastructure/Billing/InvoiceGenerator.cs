@@ -28,9 +28,10 @@ public class InvoiceGenerator
     /// điện/nước (số lượng = lượng dùng theo chỉ số kỳ này) và dịch vụ căn đăng ký (số lượng = số đăng ký).
     /// Đơn giá lấy từ bảng LoaiDichVu và chốt vào dòng.
     /// </summary>
-    public async Task<InvoiceResult> GenerateMonthlyInvoiceAsync(int apartmentId, DateTime forDate, CancellationToken ct = default)
+    public async Task<InvoiceResult> GenerateMonthlyInvoiceAsync(int apartmentId, DateTime forDate, CancellationToken ct = default, int? servicePeriod = null)
     {
-        var billingMonth = ToBillingMonth(forDate);
+        var billingMonth = servicePeriod ?? ToBillingMonth(forDate);
+        if (!BillingRules.IsPeriod(billingMonth)) return new(false, "Kỳ dịch vụ không hợp lệ.");
         var apt = await _db.Apartments
             .Include(a => a.UtilityReadings.Where(r => r.BillingMonth == billingMonth)).ThenInclude(r => r.UtilityType)
             .Include(a => a.RecurringCharges)
@@ -47,24 +48,30 @@ public class InvoiceGenerator
         var dueDate = forDate.Date.AddDays(PaymentTermDays);
 
         var items = new List<InvoiceItem>();
+        var invalidLine = false;
         void Add(UtilityType type, decimal qty)
         {
+            if (qty > 0 && !BillingRules.ValidLine(qty, type.DefaultRate))
+            {
+                invalidLine = true;
+                return;
+            }
             if (qty > 0)
                 items.Add(new InvoiceItem
                 {
                     UtilityTypeId = type.Id, UtilityType = type, Quantity = qty, UnitPrice = type.DefaultRate,
-                    LineTotal = Math.Round(qty * type.DefaultRate, 0)
+                    LineTotal = BillingRules.RoundDong(qty * type.DefaultRate)
                 });
         }
 
         foreach (var type in await _db.UtilityTypes.Where(t => t.Method == BillingMethod.ByArea).ToListAsync(ct))
             Add(type, (decimal)apt.Area);
-        foreach (var r in apt.UtilityReadings.OrderBy(r => r.UtilityTypeId))
+        foreach (var r in apt.UtilityReadings.Where(r => r.BillingMonth == billingMonth).OrderBy(r => r.UtilityTypeId))
             Add(r.UtilityType, r.Consumption);
         foreach (var c in apt.RecurringCharges.OrderBy(c => c.UtilityTypeId))
             Add(c.UtilityType, c.Quantity);
 
-        if (items.Count == 0) return new(false, $"Căn {apt.UnitCode} không có khoản phí nào trong kỳ.");
+        if (invalidLine || !ValidItems(items)) return new(false, $"Căn {apt.UnitCode} không có khoản phí hợp lệ trong kỳ.");
 
         var subTotal = items.Sum(x => x.LineTotal);
         var invoice = new Invoice
@@ -82,19 +89,16 @@ public class InvoiceGenerator
             Items = items
         };
         _db.Invoices.Add(invoice);
-        try { await _db.SaveChangesAsync(ct); }
-        catch (DbUpdateException ex) when (BillingNumberGenerator.IsUniqueConstraintError(ex))
-        {
-            invoice.InvoiceNumber = await BillingNumberGenerator.NextInvoiceNumberAsync(_db, billingMonth, ct);
-            await _db.SaveChangesAsync(ct);
-        }
+        if (!await BillingRules.SaveNumberedAsync(_db, "IX_HoaDon_SoHoaDon",
+            async () => { invoice.InvoiceNumber = await BillingNumberGenerator.NextInvoiceNumberAsync(_db, billingMonth, ct); }, ct))
+            return new(false, "Hoá đơn vừa được lập hoặc số chứng từ bị trùng. Vui lòng tải lại để kiểm tra.");
 
         _log.LogInformation("Generated invoice {Number} for apartment {ApartmentId} ({Total} VND)", invoice.InvoiceNumber, apt.Id, subTotal);
         return new(true, $"Đã tạo hoá đơn {invoice.InvoiceNumber} ({subTotal:N0} đ).", invoice.Id);
     }
 
     /// <summary>Phát hành phí tháng cho mọi căn đã bàn giao của một toà. Trả về số hoá đơn tạo được.</summary>
-    public async Task<int> GenerateForBuildingAsync(int buildingId, DateTime forDate, CancellationToken ct = default)
+    public async Task<int> GenerateForBuildingAsync(int buildingId, DateTime forDate, CancellationToken ct = default, int? servicePeriod = null)
     {
         var ids = await _db.Apartments
             .Where(a => a.BuildingId == buildingId && a.Condition != ApartmentCondition.NotHandedOver)
@@ -106,7 +110,7 @@ public class InvoiceGenerator
             // Một căn lỗi không được chặn cả toà; bỏ entity lỗi khỏi context rồi làm căn tiếp theo.
             try
             {
-                if ((await GenerateMonthlyInvoiceAsync(id, forDate, ct)).Success) generated++;
+                if ((await GenerateMonthlyInvoiceAsync(id, forDate, ct, servicePeriod)).Success) generated++;
             }
             catch (DbUpdateException ex)
             {
@@ -118,7 +122,7 @@ public class InvoiceGenerator
     }
 
     /// <summary>Hoá đơn phát sinh (sửa chữa, khoản khác): mỗi dòng là một loại dịch vụ, cùng loại thì cộng số lượng.</summary>
-    public async Task<InvoiceResult> GenerateOneOffInvoiceAsync(int apartmentId, string title, IReadOnlyList<(int utilityTypeId, decimal qty, decimal unitPrice)> lines, DateTime dueDate, string? note = null, int? maintenanceRequestId = null, CancellationToken ct = default)
+    public async Task<InvoiceResult> GenerateOneOffInvoiceAsync(int apartmentId, string title, IReadOnlyList<(int utilityTypeId, decimal qty, decimal unitPrice)> lines, DateTime dueDate, string? note = null, int? maintenanceRequestId = null, CancellationToken ct = default, int? servicePeriod = null)
     {
         if (!await _db.Apartments.AnyAsync(a => a.Id == apartmentId, ct)) return new(false, "Không tìm thấy căn hộ.");
         if (maintenanceRequestId != null)
@@ -134,14 +138,20 @@ public class InvoiceGenerator
             return new(false, "Có dòng chọn loại dịch vụ không tồn tại.");
 
         var now = VnTime.Now;
+        var period = servicePeriod ?? ToBillingMonth(now);
+        if (!BillingRules.IsPeriod(period)) return new(false, "Kỳ dịch vụ không hợp lệ.");
+        if (dueDate.Date < now.Date) return new(false, "Hạn thanh toán đã qua.");
+        if (lines.Any(l => !BillingRules.ValidLine(l.qty, l.unitPrice)))
+            return new(false, "Số lượng cần tối đa hai chữ số thập phân và đơn giá phải là số đồng nguyên.");
         var items = MergeLines(lines);
+        if (!ValidItems(items)) return new(false, "Tổng tiền hoặc số lượng vượt giới hạn hoặc bằng 0.");
         var subTotal = items.Sum(x => x.LineTotal);
         var invoice = new Invoice
         {
             InvoiceNumber = await BillingNumberGenerator.NextOneOffInvoiceNumberAsync(_db, ct),
             ApartmentId = apartmentId,
             Kind = InvoiceKind.OneOff,
-            BillingMonth = ToBillingMonth(now),
+            BillingMonth = period,
             IssueDate = now,
             DueDate = dueDate,
             SubTotal = subTotal,
@@ -153,12 +163,9 @@ public class InvoiceGenerator
             Items = items
         };
         _db.Invoices.Add(invoice);
-        try { await _db.SaveChangesAsync(ct); }
-        catch (DbUpdateException ex) when (BillingNumberGenerator.IsUniqueConstraintError(ex))
-        {
-            invoice.InvoiceNumber = await BillingNumberGenerator.NextOneOffInvoiceNumberAsync(_db, ct);
-            await _db.SaveChangesAsync(ct);
-        }
+        if (!await BillingRules.SaveNumberedAsync(_db, "IX_HoaDon_SoHoaDon",
+            async () => { invoice.InvoiceNumber = await BillingNumberGenerator.NextOneOffInvoiceNumberAsync(_db, ct); }, ct))
+            return new(false, "Hoá đơn vừa được lập hoặc số chứng từ bị trùng. Vui lòng tải lại để kiểm tra.");
         _log.LogInformation("Generated OneOff invoice {Number} for apartment {ApartmentId} ({Total} VND, '{Title}')", invoice.InvoiceNumber, apartmentId, subTotal, title);
         return new(true, $"Đã tạo hoá đơn {invoice.InvoiceNumber} ({subTotal:N0} đ).", invoice.Id);
     }
@@ -172,9 +179,13 @@ public class InvoiceGenerator
         {
             var sameRate = g.Select(l => l.unitPrice).Distinct().Count() == 1;
             var qty = sameRate ? g.Sum(l => l.qty) : 1m;
-            var price = sameRate ? g.First().unitPrice : g.Sum(l => Math.Round(l.qty * l.unitPrice, 0));
-            return new InvoiceItem { UtilityTypeId = g.Key, Quantity = qty, UnitPrice = price, LineTotal = Math.Round(qty * price, 0) };
+            var price = sameRate ? g.First().unitPrice : g.Sum(l => BillingRules.RoundDong(l.qty * l.unitPrice));
+            return new InvoiceItem { UtilityTypeId = g.Key, Quantity = qty, UnitPrice = price, LineTotal = BillingRules.RoundDong(qty * price) };
         }).ToList();
+
+    public static bool ValidItems(IReadOnlyList<InvoiceItem> items) =>
+        items.Count > 0 && items.All(x => BillingRules.ValidLine(x.Quantity, x.UnitPrice))
+        && items.Sum(x => x.LineTotal) is > 0 and <= BillingRules.MaxMoney;
 
     public async Task<int> GenerateForBillingDayAsync(DateTime asOf, CancellationToken ct = default)
     {
@@ -193,7 +204,37 @@ public class InvoiceGenerator
         return generated;
     }
 
+    /// <summary>
+    /// Sửa cả lô hoá đơn rồi lưu một lần. Có người thu tiền, sửa hoá đơn trong lúc đó thì cả lô bị từ chối:
+    /// bỏ dữ liệu cũ, đọc lại và tính lại trên số nợ mới, để một hoá đơn không chặn các hoá đơn khác.
+    /// </summary>
+    private async Task<int> SaveBatchAsync(Func<Task<int>> change, CancellationToken ct)
+    {
+        // ponytail: thử tối đa 3 lần rồi để lượt nền kế tiếp làm lại; bận hơn thế thì tách lưu từng hoá đơn.
+        for (var attempt = 1; ; attempt++)
+        {
+            var count = await change();
+            try
+            {
+                if (count > 0) await _db.SaveChangesAsync(ct);
+                return count;
+            }
+            catch (DbUpdateConcurrencyException) when (attempt < 3)
+            {
+                _log.LogWarning("Invoices changed while billing was running, retrying (attempt {Attempt})", attempt);
+                _db.ChangeTracker.Clear();
+            }
+        }
+    }
+
     public async Task<int> ApplyLateFeesAsync(DateTime asOf, CancellationToken ct = default)
+    {
+        var applied = await SaveBatchAsync(() => AddLateFeesAsync(asOf, ct), ct);
+        _log.LogInformation("Applied late fee to {Count} invoices", applied);
+        return applied;
+    }
+
+    private async Task<int> AddLateFeesAsync(DateTime asOf, CancellationToken ct)
     {
         var due = await _db.Invoices
             .Include(i => i.Apartment).ThenInclude(a => a.Building)
@@ -215,22 +256,21 @@ public class InvoiceGenerator
             // Lọc lại trạng thái: Include có lọc không bỏ các thanh toán context đã theo dõi từ trước.
             if (inv.Payments.Any(p => p.Status == PaymentStatus.Pending && VnTime.FromUtc(p.CreatedAt).Date < firstFeeDay)) continue;
 
-            var fee = Math.Round(inv.Balance * building.DefaultLateFeePercent / 100m, 0);
+            var fee = BillingRules.RoundDong(inv.Balance * building.DefaultLateFeePercent / 100m);
             // LateFee lives in its own column, not as an InvoiceItem — otherwise EditItems
             // would double-count it (SubTotal already includes the line + Total adds LateFee again).
+            if (fee <= 0 || fee > BillingRules.MaxMoney - inv.SubTotal) continue;
             inv.LateFee = fee;
             inv.Total += fee;
             inv.Balance += fee;
             inv.Status = InvoiceStatus.Overdue;
             applied++;
         }
-        if (applied > 0) await _db.SaveChangesAsync(ct);
-        _log.LogInformation("Applied late fee to {Count} invoices", applied);
         return applied;
     }
 
     /// <summary>Hoá đơn còn nợ đã qua hạn thanh toán chuyển sang Quá hạn.</summary>
-    public async Task<int> MarkOverdueInvoicesAsync(DateTime asOf, CancellationToken ct = default)
+    public Task<int> MarkOverdueInvoicesAsync(DateTime asOf, CancellationToken ct = default) => SaveBatchAsync(async () =>
     {
         var toMark = await _db.Invoices
             .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid)
@@ -238,7 +278,6 @@ public class InvoiceGenerator
                         && i.DueDate < asOf)
             .ToListAsync(ct);
         foreach (var inv in toMark) inv.Status = InvoiceStatus.Overdue;
-        if (toMark.Count > 0) await _db.SaveChangesAsync(ct);
         return toMark.Count;
-    }
+    }, ct);
 }

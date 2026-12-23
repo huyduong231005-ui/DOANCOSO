@@ -42,6 +42,7 @@ public class JobsController : Controller
             ? query.Where(r => !MaintenanceRequest.ActiveStatuses.Contains(r.Status))
             : query.Where(r => MaintenanceRequest.ActiveStatuses.Contains(r.Status));
         var jobs = await query
+            .Include(r => r.History.Where(h => h.MaintenanceRequest.Status == MaintenanceStatus.OnHold))
             .Include(r => r.Apartment).ThenInclude(a => a!.Building)
             .Include(r => r.CommonBuilding)
             .OrderByDescending(r => r.Priority).ThenBy(r => r.DueAt)

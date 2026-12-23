@@ -26,6 +26,8 @@ public enum ApartmentOccupancy
 /// </summary>
 public class Apartment : BaseEntity
 {
+    public const int UnitCodeMaxLength = 40;
+
     public string UnitCode { get; set; } = string.Empty;
     public decimal Area { get; set; }
     public int Bedrooms { get; set; }

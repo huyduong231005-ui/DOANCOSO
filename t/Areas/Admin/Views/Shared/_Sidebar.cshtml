@@ -32,6 +32,7 @@
     <div class="nav-group">
         <ul class="nav-list">
             @{ Item("dashboard", "space_dashboard", "Bảng điều khiển", Url.Action("Index", "Dashboard", new { area = "Admin" })); }
+            @if (canMaint) { Item("intelligence", "monitoring", "AI & bảo trì chủ động", Url.Action("Index", "Intelligence", new { area = "Admin" })); }
             @if (canMaint) { Item("maintenance", "build", "Sự cố & bảo trì", Url.Action("Index", "Maintenance", new { area = "Admin" }), newRequests, "yêu cầu mới chưa tiếp nhận"); }
             @if (canInvoices) { Item("invoices,payments", "receipt_long", "Hoá đơn & công nợ", Url.Action("Index", "Invoices", new { area = "Admin" }), pendingPayments, "thanh toán chờ duyệt"); }
         </ul>

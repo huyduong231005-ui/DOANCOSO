@@ -36,7 +36,7 @@ public class MaintenanceController : AdminBaseController
     private string? Me => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
     public async Task<IActionResult> Index(string? q, MaintenanceStatus? status, MaintenancePriority? priority,
-        MaintenanceCategory? category, int? buildingId, bool overdue = false, int page = 1)
+        MaintenanceCategory? category, int? buildingId, bool overdue = false, int page = 1, int? incidentGroupId = null)
     {
         SetActiveNav("maintenance");
         SetBreadcrumb(("Bảo trì / Sự cố", null));
@@ -54,6 +54,7 @@ public class MaintenanceController : AdminBaseController
         if (buildingId.HasValue)
             query = query.Where(r => (r.Apartment != null && r.Apartment.BuildingId == buildingId.Value) || r.CommonBuildingId == buildingId.Value);
         if (overdue) query = query.Where(MaintenanceWorkflow.IsOverdue(now));
+        if (incidentGroupId.HasValue) query = query.Where(r => r.IncidentGroupId == incidentGroupId);
 
         var total = await query.CountAsync();
         var rows = await query
@@ -61,7 +62,7 @@ public class MaintenanceController : AdminBaseController
             .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(r => new MaintenanceListVm
             {
-                Id = r.Id, RequestNumber = r.RequestNumber, Title = r.Title,
+                Id = r.Id, RequestNumber = r.RequestNumber, Title = r.Title, IncidentGroupId = r.IncidentGroupId, AiPending = r.AiPending,
                 ApartmentId = r.ApartmentId,
                 UnitCode = r.Apartment != null ? r.Apartment.UnitCode : null,
                 Location = r.Location,
@@ -79,13 +80,14 @@ public class MaintenanceController : AdminBaseController
             foreach (var row in rows) row.PausedAt = paused.GetValueOrDefault(row.Id);
         }
 
+        ViewBag.IncidentGroupId = incidentGroupId;
         ViewBag.Q = q; ViewBag.Status = status; ViewBag.Priority = priority;
         ViewBag.Category = category; ViewBag.BuildingId = buildingId; ViewBag.Overdue = overdue;
         ViewBag.Buildings = await Db.Buildings.AsNoTracking().OrderBy(b => b.Code).ToListAsync();
         ViewBag.Pager = new PageInfo
         {
             Page = page, PageSize = pageSize, TotalCount = total,
-            Url = pp => Url.Action(nameof(Index), new { q, status, priority, category, buildingId, overdue, page = pp }) ?? "#"
+            Url = pp => Url.Action(nameof(Index), new { q, status, priority, category, buildingId, overdue, page = pp, incidentGroupId }) ?? "#"
         };
 
         var counts = await Db.MaintenanceRequests
@@ -130,17 +132,103 @@ public class MaintenanceController : AdminBaseController
             .Include(x => x.Reporter).Include(x => x.AssignedTo)
             .Include(x => x.Photos)
             .Include(x => x.History).ThenInclude(h => h.ChangedBy)
+            .Include(x => x.Decisions)
             .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id);
         if (r == null) return NotFound();
         SetBreadcrumb(("Bảo trì", Url.Action(nameof(Index))), (r.RequestNumber, null));
 
+        var matcher = new MaintenanceIncidentMatching(Db);
+        ViewBag.RelatedIncidents = await matcher.CandidatesAsync(r);
+        ViewBag.IncidentMembers = r.IncidentGroupId == null ? new List<MaintenanceRequest>() :
+            await Db.MaintenanceRequests.AsNoTracking().Include(x => x.Apartment)
+                .Where(x => x.IncidentGroupId == r.IncidentGroupId && x.Id != id).OrderBy(x => x.ReportedAt).ToListAsync();
+        var actorIds = r.Decisions.Select(d => d.ActorId).OfType<string>().Distinct().ToList();
+        ViewBag.DecisionActors = await Db.Users.AsNoTracking().Where(u => actorIds.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.FullName);
         ViewBag.Staff = await StaffOptionsAsync();
         ViewBag.NextStatuses = MaintenanceWorkflow.NextStatuses(r, WorkflowActor.Manager, Me);
         ViewBag.RepairInvoice = await Db.Invoices
             .Where(i => i.MaintenanceRequestId == id && i.Status != InvoiceStatus.Cancelled)
             .Select(i => new HostOption { Id = i.Id.ToString(), Label = i.InvoiceNumber }).FirstOrDefaultAsync();
         return View(r);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LinkIncident(int id, int otherId)
+    {
+        var error = await new MaintenanceIncidentMatching(Db).LinkAsync(id, otherId, Me, HttpContext.RequestAborted);
+        Flash(error, "Đã liên kết yêu cầu vào nhóm sự cố. Mỗi yêu cầu vẫn có tiến độ riêng.");
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> UnlinkIncident(int id)
+    {
+        var error = await new MaintenanceIncidentMatching(Db).UnlinkAsync(id, Me, HttpContext.RequestAborted);
+        Flash(error, "Đã tách yêu cầu khỏi nhóm.");
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    public async Task<IActionResult> DispatchSettings()
+    {
+        SetActiveNav("maintenance");
+        SetBreadcrumb(("Bảo trì", Url.Action(nameof(Index))), ("Điều phối kỹ thuật viên", null));
+        var rows = await TechnicianAccounts().OrderBy(x => x.FullName).ToListAsync();
+        var ids = rows.Select(x => x.Id).ToList();
+        var profiles = await Db.TechnicianDispatchProfiles.AsNoTracking().Where(x => ids.Contains(x.UserId))
+            .ToDictionaryAsync(x => x.UserId);
+        ViewBag.Buildings = await Db.Buildings.AsNoTracking().OrderBy(b => b.Code).ToListAsync();
+        return View(rows.Select(x => new DispatchProfileRow(x.Id, x.FullName, profiles.GetValueOrDefault(x.Id))).ToList());
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveDispatchProfile(string userId, bool available, int? buildingId,
+        string start, string end, int maxActive, uint xmin, bool existing)
+    {
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(userId)
+            || !await TechnicianAccounts().AnyAsync(u => u.Id == userId)
+            || (buildingId.HasValue && !await Db.Buildings.AnyAsync(b => b.Id == buildingId.Value))
+            || !TimeOnly.TryParseExact(start, "HH:mm", out var starts)
+            || !TimeOnly.TryParseExact(end, "HH:mm", out var ends)
+            || maxActive is < 1 or > 100)
+        {
+            Flash("Cấu hình không hợp lệ. Kiểm tra ca làm, toà nhà và số việc tối đa (1–100).", "");
+            return RedirectToAction(nameof(DispatchSettings));
+        }
+        var profile = await Db.TechnicianDispatchProfiles.FindAsync(userId);
+        if ((profile != null) != existing || (profile != null && profile.Xmin != xmin))
+        {
+            Flash(MaintenanceWorkflow.ConflictMessage, "");
+            return RedirectToAction(nameof(DispatchSettings));
+        }
+        if (profile == null)
+        {
+            profile = new TechnicianDispatchProfile { UserId = userId };
+            Db.TechnicianDispatchProfiles.Add(profile);
+        }
+        profile.Available = available;
+        profile.BuildingId = buildingId;
+        profile.StartMinute = starts.Hour * 60 + starts.Minute;
+        profile.EndMinute = ends.Hour * 60 + ends.Minute;
+        profile.MaxActive = maxActive;
+        try { await Db.SaveChangesAsync(); Flash(null, "Đã lưu cấu hình điều phối."); }
+        catch (DbUpdateException)
+        {
+            Db.ChangeTracker.Clear();
+            Flash(MaintenanceWorkflow.ConflictMessage, "");
+        }
+        return RedirectToAction(nameof(DispatchSettings));
+    }
+
+    private IQueryable<AppUser> TechnicianAccounts()
+    {
+        var now = DateTimeOffset.UtcNow;
+        return (from u in Db.Users
+                join ur in Db.UserRoles on u.Id equals ur.UserId
+                join role in Db.Roles on ur.RoleId equals role.Id
+                where TechnicianRoles.Contains(role.Name!) && (u.LockoutEnd == null || u.LockoutEnd < now)
+                select u).Distinct();
     }
 
     public async Task<IActionResult> Create(int? apartmentId)
@@ -191,8 +279,15 @@ public class MaintenanceController : AdminBaseController
             Title = input.Title,
             Description = input.Description,
             Category = input.Category,
-            Priority = input.Priority,
+            Priority = HazardRules.Apply(input.Category, input.Priority, input.Category,
+                HazardRules.DetectReport(input.Title, input.Description)).Priority,
         };
+        req.Decisions.Add(new MaintenanceDecision
+        {
+            Kind = MaintenanceDecisionKind.Intake, ActorId = Me,
+            BeforeCategory = input.Category, BeforePriority = input.Priority,
+            FinalCategory = req.Category, FinalPriority = req.Priority, Detail = $"Quản lý tạo yêu cầu thủ công. Quy tắc nguy hiểm: {HazardRules.DetectReport(req.Title, req.Description)}."
+        });
         req.Photos.AddRange(MaintenanceWorkflow.PhotosFrom(input.PhotoUrls, MaintenancePhotoStage.Report, Me));
         await _workflow.InitializeNewAsync(req, Me);
         Db.MaintenanceRequests.Add(req);
@@ -209,12 +304,17 @@ public class MaintenanceController : AdminBaseController
 
     /// <summary>Quản lý đổi mức ưu tiên / loại: hạn SLA tính lại từ lúc báo.</summary>
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Reclassify(int id, MaintenanceCategory category, MaintenancePriority priority)
+    public async Task<IActionResult> Reclassify(int id, MaintenanceCategory category, MaintenancePriority priority, string? reason, bool verified = false)
     {
+        if (!ModelState.IsValid || !Request.Form.ContainsKey("priority") || !Request.Form.ContainsKey("category"))
+        {
+            TempData["Danger"] = "Vui lòng kiểm tra lại loại và mức ưu tiên.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
         var r = await Db.MaintenanceRequests.FindAsync(id);
         if (r == null) return NotFound();
         var changed = r.Priority != priority;
-        var error = await _workflow.ReclassifyAsync(r, category, priority);
+        var error = await _workflow.ReclassifyAsync(r, category, priority, actorId: Me, reason: reason, verified: verified);
         Flash(error, changed ? "Đã phân loại lại, hạn xử lý được tính lại theo mức ưu tiên mới." : "Đã cập nhật loại sự cố.");
         return RedirectToAction(nameof(Details), new { id });
     }
@@ -242,6 +342,11 @@ public class MaintenanceController : AdminBaseController
         var r = await Db.MaintenanceRequests.FirstOrDefaultAsync(x => x.Id == input.Id);
         if (r == null) return NotFound();
 
+        if (ModelState[nameof(input.ActualCost)]?.Errors.Count > 0 || !BillingRules.WholeDong(input.ActualCost))
+        {
+            TempData["Danger"] = "Chi phí phải là số đồng nguyên không âm.";
+            return RedirectToAction(nameof(Details), new { id = input.Id });
+        }
         r.ActualCost = input.ActualCost;
         r.ChargeToTenant = input.ChargeToTenant && r.ApartmentId != null;
         r.Photos.AddRange(MaintenanceWorkflow.PhotosFrom(input.PhotoUrls, MaintenancePhotoStage.Result, Me));
@@ -278,7 +383,7 @@ public class MaintenanceController : AdminBaseController
         var error = r.Status is not (MaintenanceStatus.Resolved or MaintenanceStatus.Closed)
                 ? "Chỉ thu phí sửa chữa khi yêu cầu đã xử lý."
             : r.ApartmentId == null ? "Sự cố khu vực chung không tính phí cho căn nào."
-            : cost <= 0 ? "Chi phí phải lớn hơn 0."
+            : cost <= 0 || !BillingRules.WholeDong(cost) ? "Chi phí phải là số đồng nguyên dương."
             : null;
         if (error != null)
         {

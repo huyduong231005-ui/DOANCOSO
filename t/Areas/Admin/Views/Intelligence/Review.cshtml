@@ -1,0 +1,57 @@
+@model ReviewForm
+@{
+    var d = Model.Decision;
+    var ticket = d.MaintenanceRequest;
+    var prev = Model.Current;
+    var draft = (ReviewInput?)ViewBag.Attempt;
+    var handler = draft?.Handler ?? prev?.Handler ?? MaintenanceTriageService.Parse(d.RawModelJson)?.Handler;
+    var dangerous = draft?.Dangerous ?? prev?.Dangerous;
+    var labels = new Dictionary<string,string> {
+        ["technician"]="Kỹ thuật viên",["cleaning_team"]="Đội vệ sinh",["pest_control"]="Diệt côn trùng",
+        ["network_provider"]="Nhà mạng",["security"]="Bảo vệ",["building_engineering"]="Kỹ thuật toà nhà",
+        ["accounting"]="Kế toán",["management"]="Ban quản lý"
+    };
+}
+@section Head { <link rel="stylesheet" href="~/css/intelligence.css" asp-append-version="true" /> }
+<partial name="_Tabs" />
+<div class="insights grid-2">
+    <section class="card">
+        <div class="card-header"><h2><a asp-controller="Maintenance" asp-action="Details" asp-route-id="@ticket.Id">@ticket.RequestNumber</a></h2></div>
+        <div class="card-body">
+            <p class="prewrap">@ticket.Description</p>
+            <p><strong>@d.ModelName</strong> · @d.ModelCategory?.Vi() / @d.ModelPriority?.Vi()</p>
+            <p>Đang xử lý · @ticket.Category.Vi() / @ticket.Priority.Vi()</p>
+            <p>@d.Detail</p>
+            @if(ticket.Rating != null){<p>Cư dân đánh giá @ticket.Rating/5 · @ticket.RatingComment</p>}
+            <details><summary>Kết quả mô hình</summary><pre>@d.RawModelJson</pre></details>
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-header"><h2>Mẫu huấn luyện riêng</h2></div>
+        <form class="card-body section-gap" asp-action="SaveReview" method="post">
+            <input type="hidden" name="Id" value="@d.Id" />
+            <input type="hidden" name="RequestVersion" value="@ticket.Xmin" />
+            <input type="hidden" name="ReviewId" value="@(prev?.Id ?? 0)" />
+            <input type="hidden" name="ReviewVersion" value="@(prev?.Xmin ?? 0)" />
+            <p>Viết lại tình huống, bỏ tên người, địa chỉ, số phòng và liên hệ. Các nhãn tại đây chỉ dùng cho huấn luyện. Thao tác này không sửa phiếu hoặc tự huấn luyện lại mô hình.</p>
+            <label>Mô tả đã ẩn danh<textarea name="Text" rows="4" minlength="8" maxlength="1000" required>@(draft?.Text ?? prev?.TrainingText)</textarea></label>
+            <label>Tóm tắt đã kiểm duyệt (tối đa 20 từ)<input name="Summary" minlength="3" maxlength="200" value="@(draft?.Summary ?? prev?.TrainingSummary)" required /></label>
+            <div class="grid-2">
+            <label>Loại sự cố<select name="Category">@foreach(var c in Enum.GetValues<MaintenanceCategory>()){
+                <option value="@c" selected="@(c==(draft?.Category ?? prev?.Category ?? ticket.Category))">@c.Vi()</option>
+            }</select></label>
+            <label>Ưu tiên<select name="Priority">@foreach(var p in Enum.GetValues<MaintenancePriority>()){
+                <option value="@p" selected="@(p==(draft?.Priority ?? prev?.Priority ?? ticket.Priority))">@p.Vi()</option>
+            }</select></label>
+            <label>Nguy hiểm<select name="Dangerous" required><option value="">Chọn đánh giá</option>
+                <option value="true" selected="@(dangerous==true)">Có</option><option value="false" selected="@(dangerous==false)">Không</option></select></label>
+            <label>Nhóm tiếp nhận<select name="Handler" required><option value="">Chọn nhóm</option>
+                @foreach(var h in MaintenanceTriageService.Handlers){<option value="@h" selected="@(h==handler)">@labels.GetValueOrDefault(h,h)</option>}</select></label>
+            </div>
+            <label>Câu hỏi nếu cần bổ sung<input name="Question" maxlength="200" value="@(draft?.Question ?? prev?.Question)" /></label>
+            <label><input type="checkbox" name="Confirm" value="true" required /> Tôi đã kiểm tra nhãn, loại thông tin nhận dạng và xác nhận mẫu được phép dùng huấn luyện.</label>
+            <div class="hstack wrap"><button class="btn btn-primary" name="ActionType" value="approve">Duyệt mẫu</button>
+            <button class="btn btn-outline" name="ActionType" value="reject" formnovalidate>@(prev?.Approved == true ? "Thu hồi duyệt" : "Loại mẫu")</button></div>
+        </form>
+    </section>
+</div>

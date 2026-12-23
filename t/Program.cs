@@ -39,7 +39,8 @@ var builder = WebApplication.CreateBuilder(args);
 // ObjectDisposedException during shutdown if any logger writes after the provider
 // has been disposed (a noisy red "BackgroundService failed" stack trace that has
 // nothing to do with the actual app). Drop it — Console + Debug are enough for dev.
-builder.Logging.AddFilter("Microsoft.Extensions.Logging.EventLog.EventLogLoggerProvider", LogLevel.None);
+if (OperatingSystem.IsWindows())
+    builder.Logging.AddFilter<Microsoft.Extensions.Logging.EventLog.EventLogLoggerProvider>(null, LogLevel.None);
 
 // ── Database ──
 builder.Services.AddDbContext<AppDbContext>(options =>

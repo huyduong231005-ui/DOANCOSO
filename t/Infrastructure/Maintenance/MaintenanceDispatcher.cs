@@ -87,19 +87,41 @@ public class MaintenanceDispatcher
         {
             // Mô tả mơ hồ thì loại do mô hình đoán không đáng tin: để quản lý hỏi lại trước khi giao thợ.
             // Riêng gas, người mắc kẹt: không hỏi lại, không giao thợ, quản lý phải điều người ngay.
-            var hazard = HazardRules.Detect(req.Description);
-            var isVague = triage?.FollowUpQuestion != null && !HazardRules.NeedsManager(hazard);
+            var hazard = HazardRules.DetectReport(req.Title, req.Description);
+            var isVague = req.Priority != MaintenancePriority.Urgent && triage?.FollowUpQuestion != null && !HazardRules.NeedsManager(hazard);
             var role = isVague || HazardRules.NeedsManager(hazard) ? null : RoleFor(req.Category, req.Description);
-            var assignee = role == null ? null : await LeastBusyAsync(role, ct);
+            var staff = role == null ? new List<AppUser>() : await UsersInRoleAsync(role, ct);
+            var ranked = await MaintenanceDispatchScoring.ForRequestAsync(_db, req, staff, ct);
+            var selected = ranked.FirstOrDefault(c => c.Eligible);
+            var assignee = selected == null ? null : staff.First(s => s.Id == selected.UserId);
+            var rankingText = string.Join("\n", ranked.Select(c => $"{c.Name}: {(c.Eligible ? c.Score + " điểm" : "Không phù hợp")} — {c.Reason}"));
+            var decision = new MaintenanceDecision
+            {
+                Kind = MaintenanceDecisionKind.AutoDispatch,
+                FinalCategory = req.Category, FinalPriority = req.Priority,
+                Detail = (assignee != null ? $"Chọn {assignee.FullName} ({role})."
+                    : isVague ? "Chờ cư dân bổ sung thông tin."
+                    : HazardRules.NeedsManager(hazard) ? "Chuyển quản lý do quy tắc nguy hiểm."
+                    : "Không có kỹ thuật viên phù hợp; chuyển quản lý.")
+                    + "\n" + rankingText
+            };
             if (assignee != null)
             {
                 // Giao qua workflow để có mốc tiếp nhận và dòng lịch sử "hệ thống điều phối" (đo được tỉ lệ việc tự giao được giữ nguyên).
-                var error = await _workflow.AssignAsync(req, assignee, WorkflowActor.System, null, AutoAssignNote, ct);
+                var error = await _workflow.AssignAsync(req, assignee, WorkflowActor.System, null, AutoAssignNote, ct, decision);
                 if (error != null)
                 {
                     _log.LogWarning("Auto-assign skipped for {RequestNumber}: {Error}", req.RequestNumber, error);
-                    assignee = null;
+                    // Another actor may have claimed this request. Do not send stale notifications.
+                    return;
                 }
+            }
+            else
+            {
+                // No assignment; persist the reason and finish the durable pending state.
+                req.AiPending = false;
+                req.Decisions.Add(decision);
+                await _db.SaveChangesAsync(ct);
             }
 
             // Đọc DB xong hết rồi mới gửi: DbContext không dùng song song được.
@@ -226,19 +248,6 @@ public class MaintenanceDispatcher
         return GlassWords.Any(w => slug.Contains("-" + w + "-"));
     }
 
-    private async Task<AppUser?> LeastBusyAsync(string role, CancellationToken ct)
-    {
-        var staff = await UsersInRoleAsync(role, ct);
-        if (staff.Count == 0) return null;
-        var ids = staff.Select(s => s.Id).ToList();
-        var load = await _db.MaintenanceRequests
-            .Where(m => m.AssignedToId != null && ids.Contains(m.AssignedToId) && MaintenanceRequest.ActiveStatuses.Contains(m.Status))
-            .GroupBy(m => m.AssignedToId!)
-            .Select(g => new { Id = g.Key, Count = g.Count() })
-            .ToDictionaryAsync(x => x.Id, x => x.Count, ct);
-        return staff.OrderBy(s => load.GetValueOrDefault(s.Id)).ThenBy(s => s.Id).First();
-    }
-
     // Tài khoản đang bị khoá (thợ nghỉ việc…) không được giao việc, không nhận thư.
     private Task<List<AppUser>> UsersInRoleAsync(string role, CancellationToken ct)
     {
@@ -257,7 +266,7 @@ public class MaintenanceDispatcher
     {
         var reporter = req.Reporter;
         var phone = reporter?.PhoneNumber;
-        var danger = triage?.IsDangerous == true || HazardRules.Detect(req.Description) != Hazard.None
+        var danger = triage?.IsDangerous == true || HazardRules.DetectReport(req.Title, req.Description) != Hazard.None
             ? "<p><strong>Cảnh báo: sự cố có nguy cơ gây mất an toàn.</strong></p>" : "";
         return $@"
 <p>Yêu cầu <strong>{E(req.RequestNumber)}</strong> · {E(req.Category.Vi())} · Ưu tiên: <strong>{E(req.Priority.Vi())}</strong></p>

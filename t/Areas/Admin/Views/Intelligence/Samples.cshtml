@@ -1,0 +1,37 @@
+@model ReviewPage
+<partial name="_Tabs" />
+<section class="card">
+    <div class="card-header">
+        <h2>@Model.Total mẫu trong danh sách</h2>
+        <form asp-action="Export" method="post">
+            <button class="btn btn-primary" disabled="@(Model.Approved == 0)">Xuất JSONL đã duyệt (@Model.Approved)</button>
+        </form>
+    </div>
+    <div class="card-body">
+        <nav class="plan-chips" aria-label="Lọc mẫu">
+        @foreach (var (code,title) in new[]{("pending","Chờ duyệt"),("approved","Đã duyệt"),("rejected","Đã loại"),("all","Tất cả")})
+        { <a class="chip @(Model.Filter==code?"active":"")" asp-action="Samples" asp-route-filter="@code">@title</a> }
+        </nav>
+        <p>Chỉ dùng lần phân loại hợp lệ mới nhất của mỗi phiếu. Mẫu cần duyệt lại khi quản lý đổi phân loại. Tệp xuất gồm toàn bộ mẫu đã duyệt, bỏ bản trùng, không kèm số phiếu hay thông tin tài khoản.</p>
+    </div>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Yêu cầu</th><th>Mô hình</th><th>Dự đoán gốc</th><th>Đang áp dụng</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody>@foreach (var item in Model.Items)
+        {
+            <tr><td><a asp-controller="Maintenance" asp-action="Details" asp-route-id="@item.RequestId">@item.Number</a>
+                <div class="row-meta">@VnTime.FromUtc(item.At).ToString("HH:mm dd/MM/yyyy")</div></td>
+                <td>@item.Model</td><td>@item.ModelCategory?.Vi() / @item.ModelPriority?.Vi()</td>
+                <td>@item.Category.Vi() / @item.Priority.Vi()</td>
+                <td>@(item.Approved switch { true => "Đã duyệt", false => "Đã loại", _ => "Chờ duyệt" })</td>
+                <td><a class="btn btn-outline btn-sm" asp-action="Review" asp-route-id="@item.Id">Kiểm tra</a></td>
+            </tr>
+        }
+        @if(Model.Total==0){<tr><td colspan="6">Chưa có mẫu phù hợp với bộ lọc.</td></tr>}
+        </tbody></table>
+    </div>
+    <div class="card-body hstack wrap">
+        @if(Model.Page>1){<a asp-action="Samples" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Page-1)">Trang trước</a>}
+        @if(Model.Total>20){<span>Trang @Model.Page / @((Model.Total+19)/20)</span>}
+        @if(Model.Page*20<Model.Total){<a asp-action="Samples" asp-route-filter="@Model.Filter" asp-route-page="@(Model.Page+1)">Trang sau</a>}
+    </div>
+</section>

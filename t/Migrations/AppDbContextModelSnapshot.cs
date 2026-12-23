@@ -17,7 +17,7 @@ namespace t.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.5")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -217,6 +217,7 @@ namespace t.Migrations
                         .HasColumnName("SoTang");
 
                     b.Property<bool>("IsDeleted")
+                        .IsConcurrencyToken()
                         .HasColumnType("boolean")
                         .HasColumnName("DaXoa");
 
@@ -241,7 +242,7 @@ namespace t.Migrations
 
                     b.HasIndex("UnitCode")
                         .IsUnique()
-                        .HasFilter("\"DaXoa\" = false");
+                        .HasDatabaseName("IX_CanHo_MaCanHo");
 
                     b.HasIndex("BuildingId", "FloorNumber");
 
@@ -617,6 +618,72 @@ namespace t.Migrations
                         });
                 });
 
+            modelBuilder.Entity("t.Models.Entities.InspectionPlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("LichKiemTraBaoTriId");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BuildingId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ToaNhaId");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuCo");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayHoanThanh");
+
+                    b.Property<string>("CompletedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("NguoiHoanThanh");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayTao");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("NguoiTao");
+
+                    b.Property<int?>("Floor")
+                        .HasColumnType("integer")
+                        .HasColumnName("SoTang");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("KetQua");
+
+                    b.Property<DateOnly>("Scheduled")
+                        .HasColumnType("date")
+                        .HasColumnName("NgayKiemTra");
+
+                    b.Property<uint>("Xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Scheduled");
+
+                    b.HasIndex("BuildingId", "Floor", "Category")
+                        .IsUnique()
+                        .HasFilter("\"NgayHoanThanh\" IS NULL");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("BuildingId", "Floor", "Category"), false);
+
+                    b.ToTable("LichKiemTraBaoTri", (string)null);
+                });
+
             modelBuilder.Entity("t.Models.Entities.Invoice", b =>
                 {
                     b.Property<int>("Id")
@@ -795,6 +862,109 @@ namespace t.Migrations
                         });
                 });
 
+            modelBuilder.Entity("t.Models.Entities.MaintenanceDecision", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("NhatKyQuyetDinhBaoTriId");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiThucHien");
+
+                    b.Property<int?>("BeforeCategory")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuCoTruoc");
+
+                    b.Property<int?>("BeforePriority")
+                        .HasColumnType("integer")
+                        .HasColumnName("MucUuTienTruoc");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("ThoiDiem");
+
+                    b.Property<string>("Detail")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("NoiDung");
+
+                    b.Property<int?>("FinalCategory")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuCoSau");
+
+                    b.Property<int?>("FinalPriority")
+                        .HasColumnType("integer")
+                        .HasColumnName("MucUuTienSau");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiQuyetDinh");
+
+                    b.Property<int?>("LatencyMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("ThoiGianPhanLoaiMs");
+
+                    b.Property<int>("MaintenanceRequestId")
+                        .HasColumnType("integer")
+                        .HasColumnName("YeuCauBaoTriId");
+
+                    b.Property<int?>("ModelCategory")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuCoAi");
+
+                    b.Property<string>("ModelName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("TenMoHinh");
+
+                    b.Property<int?>("ModelPriority")
+                        .HasColumnType("integer")
+                        .HasColumnName("MucUuTienAi");
+
+                    b.Property<string>("RawModelJson")
+                        .HasColumnType("text")
+                        .HasColumnName("KetQuaMoHinh");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaintenanceRequestId", "CreatedAt");
+
+                    b.ToTable("NhatKyQuyetDinhBaoTri", (string)null);
+                });
+
+            modelBuilder.Entity("t.Models.Entities.MaintenanceIncidentGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("NhomSuCoBaoTriId");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayTao");
+
+                    b.Property<string>("CreatedById")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiTao");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("PhienBan");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("NhomSuCoBaoTri", (string)null);
+                });
+
             modelBuilder.Entity("t.Models.Entities.MaintenancePhoto", b =>
                 {
                     b.Property<int>("Id")
@@ -844,6 +1014,12 @@ namespace t.Migrations
                     b.Property<decimal>("ActualCost")
                         .HasColumnType("decimal(18,0)")
                         .HasColumnName("ChiPhiSuaChua");
+
+                    b.Property<bool>("AiPending")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("ChoPhanLoaiAi");
 
                     b.Property<string>("AiTriageJson")
                         .HasColumnType("text")
@@ -897,6 +1073,10 @@ namespace t.Migrations
                     b.Property<DateTime?>("DueAt")
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("HanXuLy");
+
+                    b.Property<int?>("IncidentGroupId")
+                        .HasColumnType("integer")
+                        .HasColumnName("NhomSuCoId");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -968,6 +1148,8 @@ namespace t.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AiPending");
+
                     b.HasIndex("ApartmentId");
 
                     b.HasIndex("AssignedToId");
@@ -975,6 +1157,8 @@ namespace t.Migrations
                     b.HasIndex("CommonBuildingId");
 
                     b.HasIndex("DueAt");
+
+                    b.HasIndex("IncidentGroupId");
 
                     b.HasIndex("Priority");
 
@@ -1003,6 +1187,80 @@ namespace t.Migrations
 
                             t.HasCheckConstraint("CK_YeuCauBaoTri_TrangThai", "\"TrangThaiYeuCau\" BETWEEN 0 AND 7");
                         });
+                });
+
+            modelBuilder.Entity("t.Models.Entities.MaintenanceReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("DuyetMauBaoTriId");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Approved")
+                        .HasColumnType("boolean")
+                        .HasColumnName("DaDuyet");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuCo");
+
+                    b.Property<bool>("Dangerous")
+                        .HasColumnType("boolean")
+                        .HasColumnName("CoNguyHiem");
+
+                    b.Property<int>("DecisionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("NhatKyQuyetDinhBaoTriId");
+
+                    b.Property<string>("Handler")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("NhomXuLy");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("MucUuTien");
+
+                    b.Property<string>("Question")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("CauHoiLai");
+
+                    b.Property<DateTime>("ReviewedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayDuyet");
+
+                    b.Property<string>("Reviewer")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("NguoiDuyet");
+
+                    b.Property<string>("TrainingSummary")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("TomTatMau");
+
+                    b.Property<string>("TrainingText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("NoiDungMau");
+
+                    b.Property<uint>("Xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DecisionId")
+                        .IsUnique();
+
+                    b.HasIndex("Approved", "ReviewedAt");
+
+                    b.ToTable("DuyetMauBaoTri", (string)null);
                 });
 
             modelBuilder.Entity("t.Models.Entities.MaintenanceStatusChange", b =>
@@ -1406,6 +1664,51 @@ namespace t.Migrations
                         });
                 });
 
+            modelBuilder.Entity("t.Models.Entities.TechnicianDispatchProfile", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
+                        .HasColumnName("NguoiDungId");
+
+                    b.Property<bool>("Available")
+                        .HasColumnType("boolean")
+                        .HasColumnName("SanSang");
+
+                    b.Property<int?>("BuildingId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ToaNhaId");
+
+                    b.Property<int>("EndMinute")
+                        .HasColumnType("integer")
+                        .HasColumnName("PhutHetCa");
+
+                    b.Property<int>("MaxActive")
+                        .HasColumnType("integer")
+                        .HasColumnName("SoViecToiDa");
+
+                    b.Property<int>("StartMinute")
+                        .HasColumnType("integer")
+                        .HasColumnName("PhutVaoCa");
+
+                    b.Property<uint>("Xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("BuildingId");
+
+                    b.ToTable("CauHinhDieuPhoiTho", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CauHinhDieuPhoiTho_CaLam", "\"PhutVaoCa\" BETWEEN 0 AND 1439 AND \"PhutHetCa\" BETWEEN 0 AND 1440");
+
+                            t.HasCheckConstraint("CK_CauHinhDieuPhoiTho_SoViecToiDa", "\"SoViecToiDa\" BETWEEN 1 AND 100");
+                        });
+                });
+
             modelBuilder.Entity("t.Models.Entities.UtilityReading", b =>
                 {
                     b.Property<int>("Id")
@@ -1667,6 +1970,15 @@ namespace t.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("t.Models.Entities.InspectionPlan", b =>
+                {
+                    b.HasOne("t.Models.Entities.Building", null)
+                        .WithMany()
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("t.Models.Entities.Invoice", b =>
                 {
                     b.HasOne("t.Models.Entities.Apartment", "Apartment")
@@ -1704,6 +2016,17 @@ namespace t.Migrations
                     b.Navigation("UtilityType");
                 });
 
+            modelBuilder.Entity("t.Models.Entities.MaintenanceDecision", b =>
+                {
+                    b.HasOne("t.Models.Entities.MaintenanceRequest", "MaintenanceRequest")
+                        .WithMany("Decisions")
+                        .HasForeignKey("MaintenanceRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("MaintenanceRequest");
+                });
+
             modelBuilder.Entity("t.Models.Entities.MaintenancePhoto", b =>
                 {
                     b.HasOne("t.Models.Entities.MaintenanceRequest", "MaintenanceRequest")
@@ -1732,6 +2055,11 @@ namespace t.Migrations
                         .HasForeignKey("CommonBuildingId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("t.Models.Entities.MaintenanceIncidentGroup", "IncidentGroup")
+                        .WithMany("Requests")
+                        .HasForeignKey("IncidentGroupId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("t.Models.Entities.SlaPolicy", null)
                         .WithMany()
                         .HasForeignKey("Priority")
@@ -1750,7 +2078,20 @@ namespace t.Migrations
 
                     b.Navigation("CommonBuilding");
 
+                    b.Navigation("IncidentGroup");
+
                     b.Navigation("Reporter");
+                });
+
+            modelBuilder.Entity("t.Models.Entities.MaintenanceReview", b =>
+                {
+                    b.HasOne("t.Models.Entities.MaintenanceDecision", "Decision")
+                        .WithOne()
+                        .HasForeignKey("t.Models.Entities.MaintenanceReview", "DecisionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Decision");
                 });
 
             modelBuilder.Entity("t.Models.Entities.MaintenanceStatusChange", b =>
@@ -1820,6 +2161,20 @@ namespace t.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("t.Models.Entities.TechnicianDispatchProfile", b =>
+                {
+                    b.HasOne("t.Models.Entities.Building", null)
+                        .WithMany()
+                        .HasForeignKey("BuildingId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("t.Models.Entities.AppUser", null)
+                        .WithOne()
+                        .HasForeignKey("t.Models.Entities.TechnicianDispatchProfile", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("t.Models.Entities.UtilityReading", b =>
                 {
                     b.HasOne("t.Models.Entities.Apartment", "Apartment")
@@ -1869,8 +2224,15 @@ namespace t.Migrations
                     b.Navigation("Payments");
                 });
 
+            modelBuilder.Entity("t.Models.Entities.MaintenanceIncidentGroup", b =>
+                {
+                    b.Navigation("Requests");
+                });
+
             modelBuilder.Entity("t.Models.Entities.MaintenanceRequest", b =>
                 {
+                    b.Navigation("Decisions");
+
                     b.Navigation("History");
 
                     b.Navigation("Photos");

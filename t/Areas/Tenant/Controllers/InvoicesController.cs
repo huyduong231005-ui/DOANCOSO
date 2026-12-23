@@ -29,7 +29,7 @@ public class InvoicesController : TenantBaseController
             .FirstOrDefaultAsync(i => i.Id == id && MyApartmentIds().Contains(i.ApartmentId));
         if (inv == null) return NotFound();
         // Cùng điều kiện với khung "Quét VietQR" ở trang chi tiết.
-        var payload = inv.Balance > 0 && inv.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled)
+        var payload = inv.Balance > 0 && inv.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled or InvoiceStatus.Refunded)
             ? _qr.BuildPayload(inv.Balance, t.Infrastructure.Payments.VietQrService.MemoFor(inv.InvoiceNumber))
             : null;
         if (payload == null) return NotFound();
@@ -123,9 +123,9 @@ public class InvoicesController : TenantBaseController
             TempData["Danger"] = $"Hoá đơn ở trạng thái {inv.Status.Vi()} — không nhận thêm thanh toán.";
             return RedirectToAction(nameof(Details), new { id = input.InvoiceId });
         }
-        if (input.Amount <= 0 || !ModelState.IsValid)
+        if (input.Amount <= 0 || !BillingRules.WholeDong(input.Amount) || !ModelState.IsValid)
         {
-            TempData["Danger"] = input.Amount <= 0 ? "Số tiền phải lớn hơn 0."
+            TempData["Danger"] = input.Amount <= 0 || !BillingRules.WholeDong(input.Amount) ? "Số tiền phải là số đồng nguyên dương."
                 : string.Join(" · ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
             return RedirectToAction(nameof(Details), new { id = input.InvoiceId });
         }
@@ -149,11 +149,23 @@ public class InvoicesController : TenantBaseController
             Note = input.Note
         };
         Db.Payments.Add(payment);
-        try { await Db.SaveChangesAsync(); }
-        catch (DbUpdateException ex) when (BillingNumberGenerator.IsUniqueConstraintError(ex))
+        // Cùng đọc một số dư: chỉ một yêu cầu được lưu. xmin bảo vệ cả phiếu chờ
+        // dù thao tác này chưa làm thay đổi số tiền thực thu.
+        Db.Entry(inv).Property(x => x.UpdatedAt).IsModified = true;
+        try
         {
-            payment.PaymentNumber = await BillingNumberGenerator.NextPaymentNumberAsync(Db);
-            await Db.SaveChangesAsync();
+            if (!await BillingRules.SaveNumberedAsync(Db, "IX_ThanhToan_SoThanhToan",
+                async () => { payment.PaymentNumber = await BillingNumberGenerator.NextPaymentNumberAsync(Db); }))
+            {
+                TempData["Danger"] = "Chưa lưu được phiếu, vui lòng kiểm tra và gửi lại.";
+                return RedirectToAction(nameof(Details), new { id = input.InvoiceId });
+            }
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            Db.ChangeTracker.Clear();
+            TempData["Danger"] = "Hoá đơn vừa thay đổi. Kiểm tra các khoản chờ duyệt trước khi gửi lại.";
+            return RedirectToAction(nameof(Details), new { id = input.InvoiceId });
         }
         TempData["Success"] = "Đã gửi thông tin thanh toán. Ban quản lý sẽ xác nhận.";
         return RedirectToAction(nameof(Details), new { id = input.InvoiceId });

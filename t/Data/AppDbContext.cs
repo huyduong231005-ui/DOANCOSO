@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Npgsql;
 using t.Infrastructure.Audit;
 using t.Models.Entities;
 using t.Models.Entities.Common;
@@ -13,6 +14,7 @@ namespace t.Data;
 
 public class AppDbContext : IdentityDbContext<AppUser>
 {
+    private const string ApartmentUnitCodeIndex = "IX_CanHo_MaCanHo";
     private readonly ICurrentUserService? _currentUser;
 
     public AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUserService? currentUser = null)
@@ -38,12 +40,24 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<MaintenanceRequest> MaintenanceRequests => Set<MaintenanceRequest>();
     public DbSet<MaintenancePhoto> MaintenancePhotos => Set<MaintenancePhoto>();
     public DbSet<MaintenanceStatusChange> MaintenanceStatusChanges => Set<MaintenanceStatusChange>();
+    public DbSet<MaintenanceReview> MaintenanceReviews => Set<MaintenanceReview>();
+    public DbSet<InspectionPlan> InspectionPlans => Set<InspectionPlan>();
     public DbSet<SlaPolicy> SlaPolicies => Set<SlaPolicy>();
+    public DbSet<MaintenanceDecision> MaintenanceDecisions => Set<MaintenanceDecision>();
+    public DbSet<TechnicianDispatchProfile> TechnicianDispatchProfiles => Set<TechnicianDispatchProfile>();
+    public DbSet<MaintenanceIncidentGroup> MaintenanceIncidentGroups => Set<MaintenanceIncidentGroup>();
 
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    internal static bool IsApartmentUnitCodeConflict(DbUpdateException exception) =>
+        exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: ApartmentUnitCodeIndex
+        };
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -128,17 +142,18 @@ public class AppDbContext : IdentityDbContext<AppUser>
             });
             MapBaseEntityColumns(e, "CanHoId");
 
-            e.Property(a => a.UnitCode).HasColumnName("MaCanHo").HasMaxLength(40).IsRequired();
+            e.Property(a => a.UnitCode).HasColumnName("MaCanHo").HasMaxLength(Apartment.UnitCodeMaxLength).IsRequired();
             e.Property(a => a.Area).HasColumnName("DienTich");
             e.Property(a => a.Bedrooms).HasColumnName("SoPhongNgu");
             e.Property(a => a.Condition).HasColumnName("TinhTrangCanHo");
             e.Property(a => a.BuildingId).HasColumnName("ToaNhaId");
             e.Property(a => a.FloorNumber).HasColumnName("SoTang");
+            e.Property(a => a.IsDeleted).IsConcurrencyToken();
 
             e.HasIndex(a => a.Condition);
             e.HasIndex(a => new { a.BuildingId, a.FloorNumber });
-            // Mã căn bắt đầu bằng mã toà (duy nhất) nên duy nhất toàn hệ thống.
-            e.HasIndex(a => a.UnitCode).IsUnique().HasFilter("\"DaXoa\" = false");
+            // Căn đã xoá mềm vẫn giữ mã để có thể khôi phục cùng hồ sơ.
+            e.HasIndex(a => a.UnitCode).IsUnique().HasDatabaseName(ApartmentUnitCodeIndex);
 
             // Toà luôn được nạp kèm căn.
             e.Navigation(a => a.Building).AutoInclude();
@@ -221,6 +236,47 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.HasOne(x => x.Project).WithMany(p => p.Buildings).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         });
 
+        b.Entity<MaintenanceReview>(e =>
+        {
+            e.ToTable("DuyetMauBaoTri");
+            e.HasQueryFilter(x => !x.Decision.MaintenanceRequest.IsDeleted);
+            e.Property(x => x.Xmin).IsRowVersion();
+            e.HasOne(x => x.Decision).WithOne().HasForeignKey<MaintenanceReview>(x => x.DecisionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.Approved, x.ReviewedAt });
+            e.Property(x => x.Id).HasColumnName("DuyetMauBaoTriId");
+            e.Property(x => x.DecisionId).HasColumnName("NhatKyQuyetDinhBaoTriId");
+            e.Property(x => x.Approved).HasColumnName("DaDuyet");
+            e.Property(x => x.Reviewer).HasColumnName("NguoiDuyet");
+            e.Property(x => x.ReviewedAt).HasColumnName("NgayDuyet");
+            e.Property(x => x.TrainingText).HasColumnName("NoiDungMau").HasMaxLength(1000);
+            e.Property(x => x.TrainingSummary).HasColumnName("TomTatMau").HasMaxLength(200);
+            e.Property(x => x.Category).HasColumnName("LoaiSuCo");
+            e.Property(x => x.Priority).HasColumnName("MucUuTien");
+            e.Property(x => x.Dangerous).HasColumnName("CoNguyHiem");
+            e.Property(x => x.Handler).HasColumnName("NhomXuLy").HasMaxLength(40);
+            e.Property(x => x.Question).HasColumnName("CauHoiLai").HasMaxLength(200);
+        });
+        b.Entity<InspectionPlan>(e =>
+        {
+            e.ToTable("LichKiemTraBaoTri");
+            e.Property(x => x.Xmin).IsRowVersion();
+            e.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Id).HasColumnName("LichKiemTraBaoTriId");
+            e.Property(x => x.BuildingId).HasColumnName("ToaNhaId");
+            e.Property(x => x.Floor).HasColumnName("SoTang");
+            e.Property(x => x.Category).HasColumnName("LoaiSuCo");
+            e.Property(x => x.Scheduled).HasColumnName("NgayKiemTra");
+            e.Property(x => x.CreatedBy).HasColumnName("NguoiTao");
+            e.Property(x => x.CreatedAt).HasColumnName("NgayTao");
+            e.Property(x => x.CompletedBy).HasColumnName("NguoiHoanThanh");
+            e.Property(x => x.CompletedAt).HasColumnName("NgayHoanThanh");
+            e.Property(x => x.Result).HasColumnName("KetQua").HasMaxLength(500);
+            e.HasIndex(x => new { x.BuildingId, x.Floor, x.Category })
+                .IsUnique().AreNullsDistinct(false).HasFilter("\"NgayHoanThanh\" IS NULL");
+            e.HasIndex(x => x.Scheduled);
+        });
+
         // ================== MaintenanceRequest ==================
         b.Entity<MaintenanceRequest>(e =>
         {
@@ -289,6 +345,64 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
             e.HasOne(x => x.AssignedTo).WithMany()
              .HasForeignKey(x => x.AssignedToId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<MaintenanceRequest>(e =>
+        {
+            e.Property(x => x.AiPending).HasColumnName("ChoPhanLoaiAi").HasDefaultValue(false);
+            e.Property(x => x.IncidentGroupId).HasColumnName("NhomSuCoId");
+            e.HasIndex(x => x.AiPending);
+            e.HasOne(x => x.IncidentGroup).WithMany(g => g.Requests)
+                .HasForeignKey(x => x.IncidentGroupId).OnDelete(DeleteBehavior.Restrict);
+        });
+        b.Entity<MaintenanceDecision>(e =>
+        {
+            e.ToTable("NhatKyQuyetDinhBaoTri");
+            e.HasQueryFilter(x => !x.MaintenanceRequest.IsDeleted);
+            e.HasOne(x => x.MaintenanceRequest).WithMany(r => r.Decisions)
+                .HasForeignKey(x => x.MaintenanceRequestId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.MaintenanceRequestId, x.CreatedAt });
+            e.Property(x => x.Id).HasColumnName("NhatKyQuyetDinhBaoTriId");
+            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauBaoTriId");
+            e.Property(x => x.Kind).HasColumnName("LoaiQuyetDinh");
+            e.Property(x => x.CreatedAt).HasColumnName("ThoiDiem");
+            e.Property(x => x.ActorId).HasColumnName("NguoiThucHien").HasMaxLength(450);
+            e.Property(x => x.BeforeCategory).HasColumnName("LoaiSuCoTruoc");
+            e.Property(x => x.BeforePriority).HasColumnName("MucUuTienTruoc");
+            e.Property(x => x.ModelCategory).HasColumnName("LoaiSuCoAi");
+            e.Property(x => x.ModelPriority).HasColumnName("MucUuTienAi");
+            e.Property(x => x.FinalCategory).HasColumnName("LoaiSuCoSau");
+            e.Property(x => x.FinalPriority).HasColumnName("MucUuTienSau");
+            e.Property(x => x.ModelName).HasColumnName("TenMoHinh").HasMaxLength(200);
+            e.Property(x => x.RawModelJson).HasColumnName("KetQuaMoHinh");
+            e.Property(x => x.LatencyMs).HasColumnName("ThoiGianPhanLoaiMs");
+            e.Property(x => x.Detail).HasColumnName("NoiDung");
+        });
+        b.Entity<TechnicianDispatchProfile>(e =>
+        {
+            e.ToTable("CauHinhDieuPhoiTho", t =>
+            {
+                t.HasCheckConstraint("CK_CauHinhDieuPhoiTho_CaLam", "\"PhutVaoCa\" BETWEEN 0 AND 1439 AND \"PhutHetCa\" BETWEEN 0 AND 1440");
+                t.HasCheckConstraint("CK_CauHinhDieuPhoiTho_SoViecToiDa", "\"SoViecToiDa\" BETWEEN 1 AND 100");
+            });
+            e.HasKey(x => x.UserId);
+            e.Property(x => x.Xmin).IsRowVersion();
+            e.Property(x => x.UserId).HasColumnName("NguoiDungId");
+            e.Property(x => x.Available).HasColumnName("SanSang");
+            e.Property(x => x.BuildingId).HasColumnName("ToaNhaId");
+            e.Property(x => x.StartMinute).HasColumnName("PhutVaoCa");
+            e.Property(x => x.EndMinute).HasColumnName("PhutHetCa");
+            e.Property(x => x.MaxActive).HasColumnName("SoViecToiDa");
+            e.HasOne<AppUser>().WithOne().HasForeignKey<TechnicianDispatchProfile>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.SetNull);
+        });
+        b.Entity<MaintenanceIncidentGroup>(e =>
+        {
+            e.ToTable("NhomSuCoBaoTri");
+            e.Property(x => x.Id).HasColumnName("NhomSuCoBaoTriId");
+            e.Property(x => x.CreatedAt).HasColumnName("NgayTao");
+            e.Property(x => x.CreatedById).HasColumnName("NguoiTao").HasMaxLength(450);
+            e.Property(x => x.Revision).HasColumnName("PhienBan").IsConcurrencyToken();
         });
 
         // ================== MaintenancePhoto / StatusChange / SlaPolicy ==================
@@ -787,6 +901,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
     private static readonly HashSet<string> SecretColumns = new()
     {
+        nameof(MaintenanceReview.TrainingText), nameof(MaintenanceReview.TrainingSummary), nameof(MaintenanceReview.Question),
         nameof(AppUser.PasswordHash), nameof(AppUser.SecurityStamp), nameof(AppUser.ConcurrencyStamp)
     };
 

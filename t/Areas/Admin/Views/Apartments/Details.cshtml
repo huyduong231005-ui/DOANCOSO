@@ -50,6 +50,8 @@
         </form>
         <form asp-action="GenerateInvoice" asp-route-id="@a.Id" method="post">
             @Html.AntiForgeryToken()
+            <label for="billing-period">Kỳ dịch vụ</label>
+            <input id="billing-period" type="month" name="period" value="@t.Infrastructure.Time.VnTime.Today.ToString("yyyy-MM")" required />
             <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Lập hoá đơn tháng</button>
         </form>
         <a class="btn btn-outline" asp-action="Edit" asp-route-id="@a.Id"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Sửa</a>

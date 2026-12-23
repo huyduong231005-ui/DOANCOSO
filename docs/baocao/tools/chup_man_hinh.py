@@ -60,8 +60,8 @@ def main(chon):
             if (tk, rong) not in ctx:
                 c = browser.new_context(viewport={"width": rong, "height": 900}, device_scale_factor=2,
                                         locale="vi-VN", timezone_id="Asia/Ho_Chi_Minh")
-                # Ảnh in trên giấy trắng: luôn chụp giao diện sáng, thanh bên mở, mật độ bảng mặc định.
-                c.add_init_script("localStorage.setItem('theme','light');localStorage.setItem('sidebar','expanded');"
+                # Ảnh in trên giấy trắng: thanh bên mở, mật độ bảng mặc định.
+                c.add_init_script("localStorage.setItem('sidebar','expanded');"
                                   "localStorage.removeItem('density');")
                 pg = c.new_page()
                 dang_nhap(pg, tk)

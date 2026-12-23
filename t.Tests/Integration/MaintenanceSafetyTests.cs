@@ -93,6 +93,13 @@ public sealed partial class MaintenanceFlowTests
     public async Task Safety_VerifiedCorrectionIsAuditedFromOriginalReport()
     {
         int id=await SafetyReport("Bếp có mùi lạ","Có mùi gas tại cửa");
+        using(var manager=await ClientAsync("quanly@luxehaven.vn","Quanly@123"))
+        {
+            // Form phải có ô xác minh, nếu không quản lý không hạ mức được từ giao diện.
+            var page=await manager.GetStringAsync($"/Admin/Maintenance/Details/{id}");
+            var form=Regex.Match(page,"<form[^>]*/Reclassify/.*?</form>",RegexOptions.Singleline).Value;
+            Assert.Matches("<input[^>]*type=\"checkbox\"[^>]*name=\"verified\"[^>]*value=\"true\"",form);
+        }
         await SafetyChange(id,"High",true,"Đã kiểm tra tại chỗ, xác nhận báo nhầm.");
         var r=await LoadAsync(id);
         Assert.Equal(High,r.Priority);

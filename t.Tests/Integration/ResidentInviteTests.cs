@@ -27,6 +27,8 @@ public sealed class ResidentInviteTests : IClassFixture<TestWebApplicationFactor
             s.AddSingleton<IEmailSender>(_mail);
         }));
 
+    private const string AccountMark = "title=\"Đăng nhập được cổng cư dân\"";
+
     [Fact]
     public async Task AddResidentWithoutAccount_SendsInvite_RegisteringThroughInviteLinksApartment()
     {
@@ -47,6 +49,14 @@ public sealed class ResidentInviteTests : IClassFixture<TestWebApplicationFactor
         var link = WebUtility.HtmlDecode(InviteLinkRegex.Match(letter.Html).Groups[1].Value);
         Assert.False(string.IsNullOrEmpty(link), "Thư mời không có liên kết");
 
+        // Chưa nhận lời mời: trang căn có nút gửi lại và chưa ghi "có tài khoản".
+        var unitPage = await admin.GetStringAsync($"/Admin/Apartments/Details/{aptId}");
+        var residentId = Regex.Match(unitPage, "/ResendInvite\".*?name=\"residentId\" value=\"(\\d+)\"", RegexOptions.Singleline).Groups[1].Value;
+        Assert.NotEqual("", residentId);
+        Assert.DoesNotContain(AccountMark, unitPage);
+        await admin.PostAsync("/Admin/Apartments/ResendInvite", Form(token, new() { ["residentId"] = residentId }));
+        Assert.Equal(2, _mail.Sent.Count(m => m.To == email));
+
         using var guest = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var open = await guest.GetAsync(new Uri(link).PathAndQuery);
         Assert.Equal(HttpStatusCode.Redirect, open.StatusCode);
@@ -64,6 +74,9 @@ public sealed class ResidentInviteTests : IClassFixture<TestWebApplicationFactor
         Assert.Equal(HttpStatusCode.Redirect, reg.StatusCode);
 
         Assert.Contains(unitCode, await guest.GetStringAsync("/Tenant"));
+        unitPage = await admin.GetStringAsync($"/Admin/Apartments/Details/{aptId}");
+        Assert.DoesNotContain("/ResendInvite", unitPage);
+        Assert.Contains(AccountMark, unitPage);
     }
 
     [Fact]

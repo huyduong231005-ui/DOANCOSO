@@ -79,17 +79,17 @@
                                 <small>
                                     @(r.User.PhoneNumber ?? "—") · @(r.User.Email ?? "chưa có email")
                                     · vào ở @r.MoveInDate.ToString("dd/MM/yyyy")
-                                    @if (r.UserId != null) { <text> · <span title="Đăng nhập được cổng cư dân">có tài khoản</span></text> }
+                                    @if (r.User.IsActivated && r.ConfirmedAt != null) { <text> · <span title="Đăng nhập được cổng cư dân">có tài khoản</span></text> }
                                 </small>
                             </div>
                             @if (r.IsPrimary) { <span class="tag primary">Đại diện</span> }
                             <span class="tag">@r.Role.Vi()</span>
-                            @if (r.UserId == null && r.User.Email != null)
+                            @if (r.ConfirmedAt == null && r.User.Email != null)
                             {
                                 <form asp-action="ResendInvite" method="post" class="m-0">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="residentId" value="@r.Id" />
-                                    <button type="submit" class="btn btn-ghost btn-sm" title="Chưa có tài khoản: gửi (lại) thư mời tạo tài khoản tới @r.User.Email"><span class="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span></button>
+                                    <button type="submit" class="btn btn-ghost btn-sm" title="Gửi lại thư mời tới @r.User.Email" aria-label="Gửi lại thư mời tới @r.User.Email"><span class="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span></button>
                                 </form>
                             }
                             @if (!r.IsPrimary)

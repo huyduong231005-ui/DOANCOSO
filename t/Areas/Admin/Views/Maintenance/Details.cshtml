@@ -244,7 +244,8 @@
                         <label>Mức ưu tiên
                             <select name="priority">@foreach (var p in Enum.GetValues<MaintenancePriority>()) { <option value="@((int)p)" selected="@(p == Model.Priority)">@p.Vi()</option> }</select>
                         </label>
-                        <label class="full">Lý do xác nhận / điều chỉnh (nếu có)<input name="reason" maxlength="500" /></label>
+                        <label class="full">Lý do điều chỉnh (bắt buộc khi hạ mức)<input name="reason" maxlength="500" /></label>
+                        <label class="check full"><input type="checkbox" name="verified" value="true" /> Đã kiểm tra thực tế, đồng ý hạ mức ưu tiên</label>
                         <div class="full"><button type="submit" class="btn btn-outline btn-sm">Lưu phân loại</button></div>
                     </form>
                 </div>

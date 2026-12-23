@@ -38,7 +38,7 @@
         var occPct = b.UnitsTotal == 0 ? 0 : b.UnitsOccupied * 100.0 / b.UnitsTotal;
         var vacPct = b.UnitsTotal == 0 ? 0 : b.UnitsVacant * 100.0 / b.UnitsTotal;
         <a class="entity-card" asp-controller="Buildings" asp-action="Details" asp-route-id="@b.Id">
-            <div class="cover" style="background-image:url('/img/hero-1.jpg')">
+            <div class="cover cover-detail">
                 <span class="code-badge">@(string.IsNullOrEmpty(b.Code) ? "?" : b.Code)</span>
                 <div class="cover-title">
                     <h3>@b.Name</h3>

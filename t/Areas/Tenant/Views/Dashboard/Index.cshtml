@@ -1,5 +1,6 @@
 ﻿@model t.Areas.Tenant.Models.TenantDashboardVm
 @using t.Models.Entities
+@inject t.Infrastructure.Payments.VietQrService Qr
 @{
     ViewData["Title"] = "Trang chính";
     string Money(decimal v) => v.ToString("N0");
@@ -26,6 +27,12 @@
 @{
     var apt = Model.Apartment;
     var household = apt?.Residents.Where(r => r.IsActive).OrderByDescending(r => r.IsPrimary).ThenBy(r => r.Role).ToList() ?? new();
+    var nextPayable = Model.RecentInvoices
+        .Where(i => i.Balance > 0 && (i.Status is InvoiceStatus.Issued or InvoiceStatus.PartiallyPaid or InvoiceStatus.Overdue))
+        .OrderBy(i => i.DueDate)
+        .FirstOrDefault();
+    var canShowQr = nextPayable != null &&
+        Qr.BuildPayload(nextPayable.Balance, t.Infrastructure.Payments.VietQrService.MemoFor(nextPayable.InvoiceNumber)) != null;
 }
 
 <section class="page-header">
@@ -46,7 +53,7 @@
 @if (apt == null)
 {
     <div class="card">
-        <div class="empty-state">
+        <div class="empty-state empty-illustrated">
             <span class="material-symbols-outlined" aria-hidden="true">door_front</span>
             <h3>Tài khoản chưa được gắn với căn hộ nào</h3>
             <p>Liên hệ Ban quản lý để đăng ký cư trú bằng email tài khoản này; sau đó bạn sẽ xem được hoá đơn và báo sự cố.</p>
@@ -55,20 +62,35 @@
     return;
 }
 
-<section class="kpi-grid">
-    <a class="kpi-card" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">
-        <div class="kpi-label">Phí chưa thanh toán</div>
-        <div class="kpi-value @(Model.TotalDue > 0 ? "text-attn" : null)">@Money(Model.TotalDue)<span class="kpi-unit">đ</span></div>
+<section class="kpi-grid tenant-kpis" aria-label="Tổng quan căn hộ">
+    <article class="kpi-card kpi-featured payment-summary">
+        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
+        <h2 class="kpi-label">Cần thanh toán</h2>
+        <div class="kpi-value">@Money(Model.TotalDue)<span class="kpi-unit">đ</span></div>
         <div class="kpi-meta">@Model.InvoicesUnpaidCount hoá đơn @(Model.NextDueDate.HasValue ? (Model.NextDueDate.Value.Date < t.Infrastructure.Time.VnTime.Today ? "· quá hạn từ " : "· đến hạn ") + Model.NextDueDate.Value.ToString("dd/MM") : "")</div>
-    </a>
+        <div class="payment-actions">
+            @if (canShowQr && nextPayable != null)
+            {
+                <a class="btn" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@nextPayable.Id" asp-fragment="vietqr">
+                    <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>Mã QR · @nextPayable.InvoiceNumber
+                </a>
+            }
+            else
+            {
+                <a class="btn" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">Xem hoá đơn</a>
+            }
+        </div>
+    </article>
     <div class="kpi-card">
+        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">home_work</span>
         <div class="kpi-label">Phí quản lý / tháng</div>
         <div class="kpi-value">@Money(t.Infrastructure.Billing.BillingRules.RoundDong(apt.Area * Model.ManagementFeePerM2))<span class="kpi-unit">đ</span></div>
         <div class="kpi-meta">@Money(Model.ManagementFeePerM2) đ/m² · chốt kỳ ngày @apt.Building.DefaultBillingDay</div>
     </div>
     <a class="kpi-card" asp-area="Tenant" asp-controller="Maintenance" asp-action="Index">
+        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">handyman</span>
         <div class="kpi-label">Sự cố đang xử lý</div>
-        <div class="kpi-value">@Model.OpenMaintenanceCount</div>
+        <div class="kpi-value" data-kpi-count="@Model.OpenMaintenanceCount">@Model.OpenMaintenanceCount</div>
         <div class="kpi-meta">@(Model.OpenMaintenanceCount == 0 ? "Không có yêu cầu nào đang mở" : "Bấm để xem tiến độ")</div>
     </a>
 </section>
@@ -80,8 +102,8 @@
             <a class="btn btn-ghost btn-sm" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">Xem tất cả</a>
         </div>
         <div class="table-wrap">
-            <table class="data-table nowrap">
-                <thead><tr><th>Hoá đơn</th><th>Đến hạn</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead>
+            <table class="data-table nowrap recent-invoices">
+                <thead><tr><th>Hoá đơn</th><th class="hide-sm">Đến hạn</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead>
                 <tbody>
                 @if (!Model.RecentInvoices.Any())
                 {
@@ -92,8 +114,12 @@
                     foreach (var i in Model.RecentInvoices)
                     {
                         <tr>
-                            <td><a class="row-title" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.InvoiceNumber</a><div class="row-meta">@i.Kind.Vi() @(i.BillingMonth > 0 ? $"· {i.BillingMonth%100}/{i.BillingMonth/100}" : "") · @Money(i.Total) đ</div></td>
-                            <td>@i.DueDate.ToString("dd/MM/yyyy")</td>
+                            <td>
+                                <a class="row-title" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.InvoiceNumber</a>
+                                <div class="row-meta">@i.Kind.Vi() @(i.BillingMonth > 0 ? $"· {i.BillingMonth%100}/{i.BillingMonth/100}" : "") · @Money(i.Total) đ</div>
+                                <div class="row-meta only-sm">Đến hạn @i.DueDate.ToString("dd/MM/yyyy")</div>
+                            </td>
+                            <td class="hide-sm">@i.DueDate.ToString("dd/MM/yyyy")</td>
                             <td class="num">@Money(i.Balance)</td>
                             <td><span class="@InvPill(i.Status)">@i.Status.Vi()</span></td>
                         </tr>
@@ -110,27 +136,29 @@
                 <h2>Sự cố đã báo</h2>
                 <a class="btn btn-ghost btn-sm" asp-area="Tenant" asp-controller="Maintenance" asp-action="Index">Xem tất cả</a>
             </div>
-            <div class="table-wrap">
-                <table class="data-table nowrap">
-                    <thead><tr><th>Tiêu đề</th><th>Trạng thái</th></tr></thead>
-                    <tbody>
-                    @if (!Model.RecentMaintenance.Any())
+            @if (!Model.RecentMaintenance.Any())
+            {
+                <div class="empty-state empty-illustrated">
+                    <span class="material-symbols-outlined" aria-hidden="true">build</span>
+                    <h3>Chưa có yêu cầu</h3>
+                    <p>Khi có hỏng hóc trong căn, bấm "Báo sự cố" để gửi cho ban quản lý.</p>
+                </div>
+            }
+            else
+            {
+                <ol class="timeline activity-timeline card-body">
+                    @foreach (var m in Model.RecentMaintenance)
                     {
-                        <tr><td colspan="2"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">build</span><h3>Chưa có yêu cầu</h3><p>Khi có hỏng hóc trong căn, bấm "Báo sự cố" để gửi cho ban quản lý.</p></div></td></tr>
+                        <li>
+                            <a class="activity-title" asp-area="Tenant" asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id">@m.Title</a>
+                            <div class="activity-meta">
+                                <span class="text-muted text-xs tabular">@m.RequestNumber · @m.ReportedAt.ToString("dd/MM")</span>
+                                <span class="@MtPill(m.Status)">@m.Status.Vi()</span>
+                            </div>
+                        </li>
                     }
-                    else
-                    {
-                        foreach (var m in Model.RecentMaintenance)
-                        {
-                            <tr>
-                                <td><a class="row-title" asp-area="Tenant" asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber · @m.ReportedAt.ToString("dd/MM")</div></td>
-                                <td><span class="@MtPill(m.Status)">@m.Status.Vi()</span></td>
-                            </tr>
-                        }
-                    }
-                    </tbody>
-                </table>
-            </div>
+                </ol>
+            }
         </div>
 
         <div class="card">

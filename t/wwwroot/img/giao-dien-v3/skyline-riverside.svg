@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="480" viewBox="0 0 960 480"
+     color="#d4ebff" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <path id="balcony" d="M422 62Q412 57 435 52L676 2Q695 -2 708 3L799 36Q817 43 805 48"/>
+    <path id="wing" d="M200 35Q192 31 208 28L362 1Q372 -1 380 2L414 12"/>
+    <g id="tree">
+      <path d="M0 0v-35m0 18-12-13m12 7 10-14M-5 0h10"/>
+      <path d="M-7-19C-21-15-26-30-18-37C-21-47-12-54-5-52C2-64 18-56 16-44C30-38 24-20 9-21"/>
+    </g>
+    <g id="lamp">
+      <path d="M0 0v-23"/>
+      <circle cy="-24" r="2.6" stroke="none" fill="#ffd69b"/>
+    </g>
+    <path id="bird" d="M-13-3Q-5-5 0 2Q3-8 12-9"/>
+    <clipPath id="riverbank">
+      <path d="M0 0H960V400H874V381C907 374 891 331 867 331Q853 330 846 344C842 292 766 304 779 354Q783 372 806 378V400H472V382C500 374 496 333 465 333S429 377 458 382V400H293V378C329 366 316 322 287 322S245 368 280 378V400H230V386C248 382 252 349 225 349Q216 349 211 355C201 311 142 327 157 363Q160 374 178 381V400H110V378C146 369 134 322 102 322S64 369 95 378V400H0Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#riverbank)">
+    <!-- Evening sky and the far riverbank -->
+    <g stroke-width="1.5">
+      <circle cx="205" cy="162" r="56" stroke="#ffda9f" fill="#ffcc89" fill-opacity=".08"/>
+      <path opacity=".53" d="M46 182h94m15 0h44m-84 10h55m64 10h74m28-81h47m-13-10h45m409 79h75m-36 11h48"/>
+      <use xlink:href="#bird" x="314" y="89"/>
+      <use xlink:href="#bird" transform="translate(283 77) scale(.65)"/>
+      <use xlink:href="#bird" transform="translate(340 60) scale(.8)"/>
+      <g opacity=".32">
+        <path d="M14 393h52M29 393v-56h23v17h12v-74h37v38h14v-72h18v-8h14v8h12v64h15v-33h20v66M817 335v-86h34v42h13v-19h30v65h13v-21h24v61m-793-140v-19"/>
+        <path d="M74 292v62m9-62v40m41-74v66m10-66v30m10-30v41m682-36v56m12-56v32m38-13v39m9-39v26M889 351q7-16 17-9t19 4q7-6 15 3"/>
+      </g>
+    </g>
+    <!-- Garden wing -->
+    <g opacity=".78">
+      <path d="M215 258v-16l150-27 34 10v14M255 235v16m110-36v17M205 267v85m162-119v166m43-154v132"/>
+      <path opacity=".5" d="M224 266v87m22-90v117m44-125v118m18-122v142m27-146v145m52-145v125"/>
+      <path stroke="none" fill="#ffd79b" d="M225 266l20-3v18l-20 3zM309 278l24-4v18l-24 4zM336 242l14-2v18l-14 2zM270 303l18-2v17l-18 2zM388 304l17 3v15l-17-2zM310 351h23v16h-23z" opacity=".6"/>
+      <use xlink:href="#wing" y="232"/>
+      <use xlink:href="#wing" transform="translate(0 260) scale(1 .84)" stroke-width="1.9"/>
+      <use xlink:href="#wing" transform="translate(0 288) scale(1 .68)" stroke-width="2.2"/>
+      <use xlink:href="#wing" transform="translate(0 316) scale(1 .52)" stroke-width="2.7"/>
+      <use xlink:href="#wing" transform="translate(0 344) scale(1 .36)" stroke-width="3.5"/>
+      <use xlink:href="#wing" transform="translate(0 372) scale(1 .2)" stroke-width="5.4"/>
+      <path stroke-width="2.6" d="M255 255v116m6-117v112m6-113v105m84-121v162m6-163v163"/>
+    </g>
+    <!-- Planted pergola -->
+    <path d="M443 136V98q0-8 15-11l212-48q20-5 36 1l77 30q10 4 10 12v37M443 101l237-54q9-2 18 1l95 36M528 82v36m157-70v38m35-27v35"/>
+    <use xlink:href="#tree" transform="translate(489 124) scale(.52)"/>
+    <use xlink:href="#tree" transform="translate(594 104) scale(.62)"/>
+    <use xlink:href="#tree" transform="translate(747 102) scale(.38)"/>
+    <path d="M451 134q-2-17 11-12 3-11 13-5m73-4q0-15 14-12 4-10 13-5m51-1q1-15 12-12 6-12 16-2 11-4 11 9m93 17q4-10 12-7 9-4 13 13"/>
+    <!-- Apartments and illuminated windows -->
+    <path fill="currentColor" stroke="none" fill-opacity=".09" d="M426 141 692 85V345L426 356Z"/>
+    <g stroke-width="1.35" opacity=".54">
+      <path d="M430 139V356M450 135V355M472 130V354M492 126V353M539 116V351M562 112V350M588 106V349M612 101V348M636 96V347M689 85V345M716 92V346M739 100V348M758 107V349M778 114V351M798 122V352"/>
+      <path d="M695 90v251" stroke-width="3"/>
+    </g>
+    <g stroke="none" fill="#ffd494">
+      <path opacity=".87" d="M540 120L561 116V140L540 144ZM717 96L738 104V129L717 123ZM451 170L471 166V188L451 192ZM589 145L611 141V166L589 169ZM613 176L635 172V198L613 201ZM759 181L777 186V209L759 205ZM473 230L491 228V250L473 252ZM563 218L587 214V239L563 242ZM690 238L715 241V267L690 265ZM540 288L561 286V310L540 311ZM740 281L757 284V308L740 307ZM451 327L471 326V348L451 349ZM613 317L635 315V341L613 342ZM690 312L715 314V340L690 339Z"/>
+      <path opacity=".46" d="M473 134L491 130V153L473 156ZM613 105L635 101V126L613 130ZM740 105L757 111V135L740 130ZM563 150L587 145V170L563 174ZM690 126L715 132V158L690 153ZM451 202L471 198V220L451 223ZM589 179L611 176V201L589 204ZM717 205L738 210V236L717 231ZM431 267L449 265V286L431 288ZM540 254L561 252V276L540 278ZM613 246L635 244V269L613 271ZM473 294L491 292V315L473 316ZM563 286L587 284V308L563 310ZM589 318L611 317V342L589 343ZM759 319L777 321V345L759 343Z"/>
+    </g>
+    <g opacity=".57" stroke-width="1.1">
+      <use xlink:href="#balcony" transform="translate(0 113) scale(1 0.89)"/>
+      <use xlink:href="#balcony" transform="translate(0 150) scale(1 0.77)"/>
+      <use xlink:href="#balcony" transform="translate(0 187) scale(1 0.66)"/>
+      <use xlink:href="#balcony" transform="translate(0 224) scale(1 0.54)"/>
+      <use xlink:href="#balcony" transform="translate(0 261) scale(1 0.43)"/>
+      <use xlink:href="#balcony" transform="translate(0 298) scale(1 0.31)"/>
+      <use xlink:href="#balcony" transform="translate(0 335) scale(1 0.20)"/>
+    </g>
+    <g stroke-width="2.5">
+      <use xlink:href="#balcony" transform="translate(0 86) scale(1 1.00)" stroke-width="2.4"/>
+      <use xlink:href="#balcony" transform="translate(0 123) scale(1 0.89)" stroke-width="2.6"/>
+      <use xlink:href="#balcony" transform="translate(0 160) scale(1 0.77)" stroke-width="2.9"/>
+      <use xlink:href="#balcony" transform="translate(0 197) scale(1 0.66)" stroke-width="3.2"/>
+      <use xlink:href="#balcony" transform="translate(0 234) scale(1 0.54)" stroke-width="3.7"/>
+      <use xlink:href="#balcony" transform="translate(0 271) scale(1 0.43)" stroke-width="4.4"/>
+      <use xlink:href="#balcony" transform="translate(0 308) scale(1 0.31)" stroke-width="5.6"/>
+      <use xlink:href="#balcony" transform="translate(0 345) scale(1 0.20)" stroke-width="7.6"/>
+    </g>
+    <path stroke-width="3" d="M501 124V353M509 123V352M517 121V352M525 119V352M533 118V351M644 95V347M652 93V346M660 91V346M668 90V346M676 88V345"/>
+    <!-- Lobby -->
+    <path d="M430 357v42m334-42v42M418 357h386M533 399v-42m108 42v-42m54 42v-42"/>
+    <path fill="#ffd494" stroke="none" fill-opacity=".4" d="M539 363h96v36h-96zm162 0h57v36h-57z"/>
+    <path d="M561 399v-36h52v36m-26-36v36m140-36v36M530 357l26-12h69l27 12"/>
+    <path d="M479 369h35m148 0h18m-120 6h53m88 0h57" opacity=".6"/>
+  </g>
+  <!-- Promenade -->
+  <path d="M40 399h883M95 406h775M56 399q-1-15 12-12 6-15 18-5M113 383q15-12 20 3 9-1 10 11M298 399q-2-14 10-14 7-13 18-5 12-6 14 10m33 9q-1-11 12-9 6-18 20-7 10-4 12 11m391 5q-2-17 12-12 4-8 14-6m40 18q3-11 12-9 11-11 19 9"/>
+  <use xlink:href="#tree" transform="translate(102 399) scale(1.26)"/>
+  <use xlink:href="#tree" transform="translate(185 399) scale(1.15)"/>
+  <use xlink:href="#tree" transform="translate(225 399) scale(.83)"/>
+  <use xlink:href="#tree" transform="translate(287 399) scale(1.27)"/>
+  <use xlink:href="#tree" transform="translate(465 399) scale(1.1)"/>
+  <use xlink:href="#tree" transform="translate(814 399) scale(1.47)"/>
+  <use xlink:href="#tree" transform="translate(867 399) scale(1.12)"/>
+  <use xlink:href="#lamp" x="151" y="399"/>
+  <use xlink:href="#lamp" x="252" y="399"/>
+  <use xlink:href="#lamp" x="376" y="399"/>
+  <use xlink:href="#lamp" x="512" y="399"/>
+  <use xlink:href="#lamp" x="668" y="399"/>
+  <use xlink:href="#lamp" x="781" y="399"/>
+  <use xlink:href="#lamp" x="902" y="399"/>
+  <!-- Broken reflections -->
+  <path opacity=".45" d="M24 418h108m43 0h70m71 0h108m40 0h79m81 0h54m105 0h78m18 0h57M61 430h39m121 5h58m110-5h81m55 12h35m87-14h45m60 9h68m-519 14h55m80 5h36m157 1h43m-137 7h57"/>
+  <path stroke="#ffd69b" opacity=".74" d="M137 419h24m18 9h32m-54 12h22m90-22h33m-15 9h41m-28 10h14m187-10h27m25-10h63m-50 9h27m-17 7h38m-41 12h19m68-28h23m40 0h51m-69 9h28m-14 12h11m104-11h19"/>
+</svg>

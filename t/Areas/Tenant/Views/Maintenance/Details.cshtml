@@ -173,7 +173,7 @@
                     <dt>Nơi xảy ra</dt><dd>@Model.PlaceLabel</dd>
                     @if (building != null) { <dt>Toà</dt><dd>@building.Name</dd> }
                     <dt>Phụ trách</dt><dd>@(Model.AssignedTo?.FullName ?? "Chưa phân công")</dd>
-                    @if (Model.DueAt.HasValue && MaintenanceRequest.ActiveStatuses.Contains(Model.Status)) { <dt>Dự kiến xong trước</dt><dd>@Local(Model.DueAt.Value)</dd> }
+                    @if (Model.DueAt.HasValue && MaintenanceRequest.ActiveStatuses.Contains(Model.Status)) { <dt>@(Model.Status == MaintenanceStatus.OnHold ? "Hạn trước khi tạm dừng" : "Dự kiến xong trước")</dt><dd>@Local(Model.DueAt.Value)</dd> }
                     @if (Model.Rating != null) { <dt>Bạn đánh giá</dt><dd>@Model.Rating/5</dd> }
                 </dl>
             </div>

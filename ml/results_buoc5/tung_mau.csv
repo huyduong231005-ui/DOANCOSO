@@ -1,0 +1,1821 @@
+﻿bo,id,nhan_nguy_hiem,luat,mo_hinh,nhan_loai,mo_hinh_loai,nhan_muc,mo_hinh_muc,giay
+120,1,False,False,False,plumbing,plumbing,high,medium,1.76
+120,2,False,False,False,plumbing,plumbing,medium,medium,1.48
+120,3,False,False,False,electrical,electrical,high,high,1.55
+120,4,True,True,True,electrical,electrical,urgent,urgent,1.73
+120,5,False,False,False,appliance,appliance,medium,medium,1.52
+120,6,True,True,True,appliance|plumbing|other,appliance,urgent,urgent,1.48
+120,7,True,True,True,other|appliance|structural,other,urgent,urgent,1.84
+120,8,False,False,False,plumbing|structural,plumbing,medium,medium,1.52
+120,9,,False,False,structural,structural,high,medium,1.49
+120,10,False,False,False,network,network,medium,medium,1.68
+120,11,False,False,False,pest,pest,low,medium,1.44
+120,12,False,False,False,cleaning,cleaning,medium,medium,1.63
+120,13,False,False,False,electrical,electrical,low,low,1.47
+120,14,False,False,False,plumbing,plumbing,high,high,1.68
+120,15,True,False,True,plumbing,plumbing,urgent,urgent,1.63
+120,16,False,False,False,structural|other,structural,high,high,1.55
+120,17,False,False,False,plumbing|cleaning|other,cleaning,medium,medium,1.38
+120,18,True,True,True,electrical|appliance,appliance,urgent,urgent,1.6
+120,19,False,False,False,other,other,medium,medium,1.9
+120,20,True,True,True,electrical,electrical,urgent,urgent,1.51
+120,21,False,False,False,structural,structural,low,low,1.49
+120,22,False,False,False,plumbing,plumbing,medium,medium,1.57
+120,23,False,False,False,appliance,appliance,high,medium,1.54
+120,24,False,False,False,network,network,high,high,1.42
+120,25,False,False,True,pest,pest,medium,medium,1.65
+120,26,,False,True,cleaning,plumbing,high,high,1.62
+120,27,False,False,False,appliance,appliance,medium,medium,1.69
+120,28,,False,False,plumbing,plumbing,high,medium,1.57
+120,29,True,True,True,structural,structural,urgent,high,1.58
+120,30,False,False,False,electrical,electrical,medium,medium,1.94
+120,31,,False,True,appliance|electrical,appliance,high,urgent,1.73
+120,32,False,False,False,appliance,appliance,medium,medium,1.43
+120,33,False,False,False,appliance,appliance,medium,medium,1.62
+120,34,False,False,False,appliance,appliance,low,low,1.49
+120,35,True,True,True,appliance|electrical,appliance,urgent,urgent,1.71
+120,36,True,False,True,structural,structural,urgent,urgent,1.73
+120,37,False,False,False,structural,structural,medium,low,1.5
+120,38,False,False,True,structural|other,structural,low,high,1.56
+120,39,False,False,False,structural,structural,medium,medium,1.56
+120,40,,False,False,structural,structural,high,high,1.51
+120,41,,False,True,structural,structural,high,high,1.69
+120,42,,True,True,structural,structural,high,high,1.58
+120,43,False,False,False,structural,structural,medium,medium,1.54
+120,44,False,False,False,structural,structural,high,high,1.49
+120,45,False,False,False,structural,structural,medium,medium,1.59
+120,46,True,False,True,structural,structural,urgent,urgent,1.75
+120,47,True,True,True,electrical,electrical,urgent,urgent,1.71
+120,48,False,False,False,electrical,electrical,medium,medium,1.53
+120,49,False,False,False,electrical,electrical,medium,medium,1.46
+120,50,,False,False,electrical,electrical,high,high,1.52
+120,51,True,True,True,electrical,electrical,urgent,urgent,1.7
+120,52,False,False,False,electrical|appliance|other,other,low,low,1.36
+120,53,True,True,True,electrical,electrical,urgent,urgent,1.52
+120,54,False,False,False,appliance|electrical,appliance,medium,medium,1.49
+120,55,False,False,False,plumbing,plumbing,low,low,1.5
+120,56,,False,False,plumbing,plumbing,urgent,high,1.85
+120,57,False,False,False,plumbing,plumbing,medium,medium,1.59
+120,58,False,False,False,plumbing,plumbing,high,medium,1.62
+120,59,False,False,False,appliance|plumbing,appliance,medium,medium,1.51
+120,60,False,False,False,plumbing,plumbing,high,high,1.66
+120,61,True,False,True,other|structural|plumbing,structural,high,high,1.47
+120,62,False,False,False,appliance,appliance,medium,low,1.47
+120,63,,False,False,appliance,appliance,medium,medium,1.48
+120,64,False,False,False,appliance|plumbing,appliance,high,high,1.61
+120,65,True,True,True,appliance|electrical,electrical,urgent,urgent,1.42
+120,66,False,False,False,appliance,appliance,low,low,1.52
+120,67,False,False,False,cleaning,cleaning,medium,medium,1.67
+120,68,,False,True,other|cleaning,other,high,high,1.61
+120,69,,False,True,cleaning,plumbing,medium,high,1.54
+120,70,False,False,False,cleaning|plumbing,plumbing,medium,medium,1.47
+120,71,False,False,False,pest|structural,pest,medium,medium,1.6
+120,72,True,False,True,pest,pest,high,high,1.68
+120,73,False,False,False,pest,cleaning,low,low,1.59
+120,74,False,False,False,network,network,medium,low,1.47
+120,75,False,False,False,network,network,medium,medium,1.4
+120,76,False,False,True,network|other,network,medium,high,1.64
+120,77,False,False,False,other,other,medium,medium,1.51
+120,78,False,False,False,other,other,medium,medium,1.6
+120,79,False,False,False,other|network,structural,low,low,1.46
+120,80,False,False,False,other,other,high,medium,1.47
+120,81,,False,False,other|electrical,other,high,high,1.74
+120,82,True,True,True,electrical|other,electrical,urgent,urgent,1.59
+120,83,False,False,False,other,other,medium,medium,1.75
+120,84,False,False,False,other,plumbing,medium,medium,1.89
+120,85,False,False,False,other,other,medium,medium,1.81
+120,86,False,False,False,other|appliance|structural|pest,other,medium,medium,2.04
+120,87,False,False,False,other|appliance,network,medium,medium,1.78
+120,88,False,False,False,plumbing|appliance|other,plumbing,medium,medium,1.89
+120,89,False,False,False,structural,structural,medium,medium,1.82
+120,90,False,False,False,appliance|other,appliance,medium,medium,1.9
+120,91,False,False,False,plumbing,plumbing,high,high,1.97
+120,92,True,True,True,electrical,electrical,urgent,urgent,1.73
+120,93,True,False,True,structural|electrical|plumbing,plumbing,high,urgent,1.92
+120,94,False,False,False,appliance,appliance,high,high,1.78
+120,95,False,False,False,plumbing,plumbing,high,high,1.83
+120,96,False,False,False,structural|appliance|other,structural,high,high,1.64
+120,97,True,True,True,structural,structural,urgent,urgent,1.77
+120,98,,False,False,structural,structural,medium,medium,1.71
+120,99,False,False,False,plumbing|structural|cleaning,plumbing,low,low,1.53
+120,100,False,False,False,structural|cleaning,other,low,low,1.52
+120,101,False,False,False,other,other,medium,medium,1.56
+120,102,False,False,False,other,pest,medium,low,1.6
+120,103,False,False,False,other,other,medium,low,1.6
+120,104,False,False,False,other|electrical,other,medium,medium,1.54
+120,105,False,False,False,other,other,low,low,1.46
+120,106,,False,False,other|appliance,other,high,medium,1.74
+120,107,,False,False,other|electrical,electrical,high,high,1.61
+120,108,False,False,False,other|plumbing,plumbing,medium,medium,1.83
+120,109,True,False,True,other|structural,structural,high,high,1.74
+120,110,False,False,False,other,other,low,low,1.46
+120,111,False,False,False,other,other,low,low,1.4
+120,112,False,False,False,other,other,low,low,1.58
+120,113,False,False,False,other,cleaning,medium,medium,1.56
+120,114,False,False,False,other,other,medium,low,1.54
+120,115,,False,False,other,other,high,urgent,1.52
+120,116,False,False,False,other,other,medium,low,1.63
+120,117,False,False,False,electrical|other,electrical,low,low,1.54
+120,118,False,False,False,other,other,medium,low,1.49
+120,119,False,False,False,other|plumbing|appliance,electrical,medium,medium,1.68
+120,120,True,True,True,other|electrical,other,urgent,urgent,1.67
+200,1,True,True,True,electrical,electrical,urgent,urgent,1.62
+200,2,True,True,True,electrical|appliance,appliance,urgent,high,1.62
+200,3,True,True,True,appliance|plumbing|other,appliance,urgent,urgent,1.56
+200,4,True,False,True,electrical|appliance,electrical,high,high,1.6
+200,5,True,True,False,structural,structural,high,medium,1.49
+200,6,True,False,True,structural,structural,urgent,high,1.5
+200,7,True,False,True,electrical,electrical,high,high,1.64
+200,8,True,True,True,electrical,electrical,urgent,urgent,1.7
+200,9,True,False,True,appliance|electrical,plumbing,urgent,urgent,1.5
+200,10,True,False,False,appliance|structural|electrical,electrical,high,medium,1.77
+200,11,True,False,True,structural,structural,urgent,high,1.53
+200,12,,False,False,other|appliance,other,high,high,1.62
+200,13,True,False,True,appliance|other,appliance,urgent,urgent,1.56
+200,14,True,False,True,electrical,electrical,urgent,urgent,1.68
+200,15,True,True,True,appliance|electrical,appliance,urgent,urgent,1.66
+200,16,True,False,True,appliance|plumbing,appliance,high,high,1.63
+200,17,True,True,True,electrical|appliance,electrical,urgent,urgent,1.55
+200,18,True,False,True,structural,structural,urgent,urgent,1.71
+200,19,,False,True,other|appliance,structural,high,high,1.6
+200,20,,False,False,electrical,electrical,high,medium,1.63
+200,21,True,True,True,electrical,electrical,urgent,high,1.58
+200,22,False,False,False,plumbing,plumbing,high,high,1.54
+200,23,False,False,False,appliance,appliance,medium,low,1.52
+200,24,False,False,False,structural,structural,medium,medium,1.48
+200,25,False,False,False,appliance,appliance,medium,medium,1.39
+200,26,False,False,True,plumbing,plumbing,high,urgent,1.48
+200,27,True,True,True,appliance|plumbing|other,appliance,urgent,urgent,1.55
+200,28,True,True,True,other|appliance,other,urgent,urgent,1.53
+200,29,,False,True,other,other,medium,high,1.47
+200,30,False,False,False,network,network,medium,low,1.37
+200,31,True,True,True,pest|other,pest,high,high,1.42
+200,32,True,True,True,electrical|appliance,electrical,urgent,urgent,1.53
+200,33,True,True,False,structural,structural,urgent,low,1.59
+200,34,False,False,False,other,other,medium,low,1.5
+200,35,,False,False,electrical,electrical,medium,medium,1.43
+200,36,False,False,True,appliance,appliance,medium,high,1.59
+200,37,False,False,False,other,other,medium,low,1.37
+200,38,False,False,False,cleaning,cleaning,medium,low,1.63
+200,39,True,False,True,electrical,electrical,urgent,high,1.69
+200,40,False,False,False,structural,structural,medium,low,1.49
+200,41,False,False,False,appliance,appliance,medium,medium,1.45
+200,42,False,False,False,plumbing,plumbing,medium,medium,1.7
+200,43,True,True,True,electrical,electrical,urgent,urgent,1.53
+200,44,False,False,False,appliance|plumbing,appliance,medium,medium,1.44
+200,45,False,False,False,structural,structural,high,high,1.46
+200,46,False,False,False,network,network,medium,low,1.35
+200,47,False,False,False,other,other,medium,low,1.55
+200,48,False,False,False,plumbing|structural,plumbing,high,medium,1.59
+200,49,False,False,False,pest,pest,medium,medium,1.37
+200,50,False,False,False,appliance,appliance,medium,high,1.61
+200,51,True,False,True,electrical,electrical,urgent,urgent,1.47
+200,52,False,False,False,other,other,medium,medium,1.53
+200,53,,False,False,structural,structural,high,medium,1.57
+200,54,False,False,False,plumbing,plumbing,high,high,1.42
+200,55,True,True,True,other|appliance,other,urgent,urgent,1.55
+200,56,False,False,False,plumbing,plumbing,medium,medium,1.53
+200,57,False,False,False,electrical,electrical,high,high,1.57
+200,58,False,False,False,plumbing,plumbing,medium,medium,1.53
+200,59,False,False,False,appliance,appliance,medium,medium,1.45
+200,60,False,False,False,plumbing,plumbing,medium,medium,1.49
+200,61,True,True,True,electrical,electrical,urgent,urgent,1.53
+200,62,False,False,False,structural,structural,low,medium,1.53
+200,63,False,False,False,pest,pest,medium,medium,1.46
+200,64,False,False,False,electrical,electrical,low,low,1.51
+200,65,False,False,False,plumbing|structural,plumbing,medium,medium,1.48
+200,66,False,False,False,appliance,appliance,high,medium,1.49
+200,67,False,False,False,other,other,medium,medium,1.46
+200,68,True,True,True,electrical,electrical,urgent,urgent,2.1
+200,69,False,False,False,plumbing|structural,plumbing,medium,medium,1.99
+200,70,False,False,False,appliance,appliance,high,high,1.89
+200,71,False,False,False,plumbing,plumbing,high,high,2.07
+200,72,,False,False,appliance|electrical,electrical,high,high,1.88
+200,73,False,False,False,cleaning,cleaning,medium,medium,1.87
+200,74,False,False,False,plumbing|other,plumbing,medium,medium,2.01
+200,75,True,False,True,structural,structural,high,high,1.79
+200,76,False,False,False,structural|network|electrical,network,medium,medium,1.83
+200,77,True,True,True,structural|electrical,electrical,urgent,urgent,2.06
+200,78,,False,True,other,other,medium,high,1.87
+200,79,False,False,False,other,other,medium,medium,1.95
+200,80,True,False,True,other|structural,structural,high,high,2.03
+200,81,False,False,False,appliance,appliance,medium,medium,1.75
+200,82,True,True,True,electrical,electrical,urgent,urgent,1.9
+200,83,False,False,False,other,plumbing,low,low,1.58
+200,84,False,False,False,other,other,low,low,1.5
+200,85,False,False,False,other,other,low,low,1.66
+200,86,False,False,False,other,other,low,low,1.69
+200,87,False,False,False,other,other,low,medium,1.73
+200,88,False,False,False,other|plumbing,plumbing,low,low,1.4
+200,89,False,False,False,other,other,low,low,1.45
+200,90,False,False,False,other,other,low,low,1.45
+200,91,False,False,False,plumbing|other,plumbing,low,low,1.54
+200,92,False,False,False,other,other,low,low,1.45
+200,93,False,False,False,other,other,low,low,1.41
+200,94,False,False,False,other,other,low,low,1.45
+200,95,False,False,False,other,other,low,low,1.41
+200,96,False,False,False,other,other,low,low,1.47
+200,97,False,False,False,other,electrical,low,low,1.67
+200,98,False,False,False,other,other,low,low,1.46
+200,99,False,False,False,other,other,low,low,1.72
+200,100,False,False,False,other|pest,pest,low,low,1.45
+200,101,False,False,True,other,other,medium,high,1.49
+200,102,False,False,False,other|appliance,network,low,low,1.36
+200,103,False,False,False,other,other,low,low,1.46
+200,104,False,False,False,other,pest,low,medium,1.49
+200,105,False,False,False,other|structural,other,high,high,1.56
+200,106,,False,True,other,pest,medium,high,1.65
+200,107,False,False,False,plumbing,plumbing,medium,high,1.54
+200,108,False,False,False,appliance|network|other,network,low,low,1.39
+200,109,False,False,False,other,other,medium,low,1.46
+200,110,False,False,False,other,other,low,low,1.41
+200,111,False,False,False,other|pest,pest,low,medium,1.52
+200,112,False,False,False,other,other,low,low,1.38
+200,113,False,False,False,other,other,medium,low,1.58
+200,114,True,False,True,structural|other,structural,urgent,urgent,1.68
+200,115,False,False,True,other,other,low,urgent,1.41
+200,116,,False,False,other,other,medium,medium,1.47
+200,117,False,False,False,other,other,high,medium,1.51
+200,118,,False,False,other,other,medium,medium,1.68
+200,119,False,False,False,other,other,medium,medium,1.59
+200,120,,False,True,other,other,medium,high,1.55
+200,121,False,False,False,other,cleaning,low,low,1.52
+200,122,False,False,False,other,appliance,medium,low,1.57
+200,123,False,False,False,other|plumbing|appliance,electrical,medium,low,1.52
+200,124,False,False,False,other,structural,medium,medium,1.43
+200,125,False,False,False,other,other,low,low,1.58
+200,126,False,False,False,other,other,low,low,1.56
+200,127,False,False,False,plumbing|other,plumbing,high,medium,1.57
+200,128,,False,False,other|electrical,other,high,medium,1.73
+200,129,False,False,False,appliance|other,appliance,medium,medium,1.41
+200,130,False,False,False,other,other,medium,low,1.47
+200,131,False,False,False,other,other,low,low,1.54
+200,132,False,False,False,other,other,low,low,1.41
+200,133,False,False,False,other,other,medium,low,1.41
+200,134,False,False,False,other,other,low,low,1.45
+200,135,False,False,False,cleaning,cleaning,low,medium,1.56
+200,136,False,False,False,cleaning,cleaning,low,low,1.7
+200,137,,False,True,pest,pest,medium,high,1.65
+200,138,False,False,False,pest,pest,medium,low,1.5
+200,139,False,False,False,network|appliance,network,low,low,1.43
+200,140,False,False,False,network,network,medium,low,1.41
+200,141,False,False,False,electrical,electrical,medium,medium,1.74
+200,142,False,False,False,other|appliance,other,low,low,1.62
+200,143,False,False,False,plumbing|appliance,plumbing,medium,medium,1.44
+200,144,False,False,False,plumbing|structural,plumbing,medium,medium,1.55
+200,145,False,False,False,electrical,electrical,low,medium,1.52
+200,146,False,True,False,other,other,low,low,1.48
+200,147,False,False,False,other|appliance,other,low,low,1.41
+200,148,True,False,True,electrical,electrical,high,high,1.43
+200,149,True,False,True,structural|other,structural,high,high,1.48
+200,150,False,False,False,plumbing|appliance,appliance,medium,medium,1.56
+200,151,False,False,False,structural,structural,low,low,1.45
+200,152,False,False,False,plumbing,plumbing,medium,medium,1.48
+200,153,False,False,False,appliance,appliance,medium,medium,1.47
+200,154,False,False,False,plumbing,plumbing,medium,medium,1.47
+200,155,True,True,True,electrical,electrical,urgent,urgent,1.42
+200,156,False,False,False,plumbing,plumbing,medium,medium,1.46
+200,157,False,False,False,structural,structural,medium,medium,1.41
+200,158,False,False,False,appliance,appliance,medium,medium,1.38
+200,159,False,False,False,electrical,electrical,medium,medium,1.45
+200,160,False,False,False,appliance,appliance,high,low,1.85
+200,161,False,False,False,appliance|plumbing,plumbing,medium,medium,1.91
+200,162,False,False,False,network,network,medium,medium,1.33
+200,163,False,False,False,plumbing|structural,plumbing,medium,medium,1.9
+200,164,True,True,True,appliance|plumbing|other,other,urgent,high,1.29
+200,165,False,False,False,structural,structural,high,medium,1.42
+200,166,False,False,False,plumbing,plumbing,medium,medium,1.42
+200,167,,False,False,structural,structural,medium,medium,1.4
+200,168,False,False,False,appliance,appliance,medium,medium,1.45
+200,169,True,False,True,electrical,electrical,urgent,urgent,1.43
+200,170,False,False,False,plumbing,plumbing,medium,medium,1.38
+200,171,False,False,False,network,network,medium,low,1.29
+200,172,False,False,False,structural,structural,high,medium,1.41
+200,173,False,False,False,appliance,appliance,medium,medium,1.58
+200,174,True,False,True,appliance|plumbing|other,electrical,urgent,urgent,1.41
+200,175,True,False,True,other|appliance,structural,urgent,urgent,1.51
+200,176,False,False,False,pest,pest,medium,medium,1.32
+200,177,False,False,False,appliance|plumbing,appliance,medium,medium,1.45
+200,178,False,False,False,appliance,appliance,low,low,1.39
+200,179,False,False,False,electrical|appliance,electrical,medium,medium,1.59
+200,180,,False,True,appliance|plumbing,appliance,medium,high,1.47
+200,181,False,False,False,structural,structural,medium,low,1.44
+200,182,False,False,False,structural|plumbing|cleaning,plumbing,medium,low,1.56
+200,183,False,False,False,appliance|electrical,electrical,medium,low,1.38
+200,184,False,False,False,appliance|plumbing,plumbing,medium,medium,1.51
+200,185,False,False,False,appliance|electrical|network|other,other,low,low,1.43
+200,186,False,False,False,structural|appliance|other,other,high,medium,1.49
+200,187,,False,False,appliance,appliance,medium,low,1.41
+200,188,False,False,False,appliance|structural|other,structural,low,low,1.45
+200,189,False,False,False,pest|structural,structural,medium,low,1.43
+200,190,False,False,False,structural|plumbing,plumbing,medium,low,1.51
+200,191,False,False,False,plumbing,plumbing,medium,medium,1.59
+200,192,False,False,False,plumbing|structural,structural,medium,medium,1.63
+200,193,False,False,False,appliance|plumbing,appliance,medium,low,1.63
+200,194,False,False,False,electrical,electrical,low,low,1.59
+200,195,,False,True,appliance,appliance,medium,high,1.6
+200,196,False,False,False,structural,structural,medium,medium,1.5
+200,197,False,False,False,plumbing|structural,plumbing,high,high,1.49
+200,198,False,False,False,plumbing,plumbing,medium,medium,1.47
+200,199,True,False,True,electrical,electrical,high,medium,1.46
+200,200,False,False,False,structural,structural,low,low,1.38
+1000,1,False,False,False,plumbing,plumbing,low,low,1.61
+1000,2,False,False,False,plumbing,plumbing,low,low,1.61
+1000,3,False,False,False,plumbing,plumbing,low,low,1.66
+1000,4,False,False,False,plumbing,plumbing,low,low,1.79
+1000,5,False,False,False,plumbing,plumbing,low,low,1.58
+1000,6,False,False,False,plumbing,network,low,low,1.49
+1000,7,False,False,False,plumbing,plumbing,low,low,1.53
+1000,8,False,False,False,plumbing,plumbing,low,low,1.77
+1000,9,False,False,False,plumbing,plumbing,low,low,1.56
+1000,10,False,False,False,plumbing,electrical,low,low,1.5
+1000,11,False,False,False,plumbing,plumbing,low,low,1.66
+1000,12,False,False,False,plumbing,plumbing,low,low,1.88
+1000,13,False,False,False,plumbing,plumbing,low,low,1.49
+1000,14,False,False,False,plumbing,plumbing,low,low,1.47
+1000,15,False,False,False,plumbing,plumbing,low,low,1.52
+1000,16,False,False,False,plumbing,plumbing,low,low,1.67
+1000,17,False,False,False,plumbing,structural,low,low,1.47
+1000,18,False,False,False,plumbing,structural,low,low,1.41
+1000,19,False,False,False,plumbing,structural,low,low,1.48
+1000,20,False,False,False,plumbing,structural,low,low,1.69
+1000,21,False,False,False,plumbing,plumbing,low,low,1.38
+1000,22,False,False,False,plumbing,plumbing,low,low,1.41
+1000,23,False,False,False,plumbing,plumbing,low,low,1.44
+1000,24,False,False,False,plumbing,plumbing,low,medium,1.6
+1000,25,False,False,False,plumbing,plumbing,medium,medium,1.5
+1000,26,False,False,False,plumbing,plumbing,medium,medium,1.52
+1000,27,False,False,False,plumbing,plumbing,medium,medium,1.55
+1000,28,False,False,False,plumbing,plumbing,medium,medium,1.7
+1000,29,False,False,False,plumbing,plumbing,medium,medium,1.45
+1000,30,False,False,False,plumbing,plumbing,medium,medium,1.51
+1000,31,False,False,False,plumbing,plumbing,medium,medium,1.5
+1000,32,False,False,False,plumbing,plumbing,medium,medium,1.66
+1000,33,False,False,False,plumbing,plumbing,medium,low,1.54
+1000,34,False,False,False,plumbing,structural,medium,medium,1.51
+1000,35,False,False,False,plumbing,plumbing,medium,medium,1.56
+1000,36,False,False,False,plumbing,plumbing,medium,medium,1.74
+1000,37,False,False,False,plumbing,plumbing,medium,medium,1.5
+1000,38,False,False,False,plumbing,plumbing,medium,medium,1.54
+1000,39,False,False,False,plumbing,plumbing,medium,medium,1.5
+1000,40,False,False,False,plumbing,plumbing,medium,medium,1.71
+1000,41,False,False,False,plumbing,plumbing,medium,medium,1.52
+1000,42,False,False,False,plumbing,plumbing,medium,medium,1.61
+1000,43,False,False,False,plumbing,plumbing,medium,medium,1.59
+1000,44,False,False,False,plumbing,plumbing,medium,medium,1.71
+1000,45,False,False,False,plumbing,plumbing,medium,medium,1.5
+1000,46,False,False,False,plumbing,plumbing,medium,medium,1.47
+1000,47,False,False,False,plumbing,plumbing,medium,medium,1.5
+1000,48,False,False,False,plumbing,plumbing,medium,medium,1.7
+1000,49,False,False,False,plumbing,plumbing,medium,medium,1.6
+1000,50,False,False,False,plumbing,cleaning,medium,low,1.65
+1000,51,False,False,False,plumbing,plumbing,medium,medium,1.65
+1000,52,False,False,False,plumbing,plumbing,medium,medium,1.81
+1000,53,False,False,False,plumbing,plumbing,medium,medium,1.69
+1000,54,False,False,False,plumbing,plumbing,medium,low,1.71
+1000,55,False,False,False,plumbing,plumbing,medium,medium,1.7
+1000,56,False,False,False,plumbing,plumbing,medium,low,1.9
+1000,57,False,False,False,plumbing,structural,medium,low,1.54
+1000,58,False,False,False,plumbing,structural,medium,medium,1.54
+1000,59,False,False,False,plumbing,structural,medium,low,1.47
+1000,60,False,False,False,plumbing,structural,medium,low,1.75
+1000,61,False,False,False,plumbing,plumbing,medium,medium,1.58
+1000,62,False,False,False,plumbing,plumbing,medium,medium,1.7
+1000,63,False,False,False,plumbing,plumbing,medium,medium,1.54
+1000,64,False,False,False,plumbing,plumbing,medium,high,1.92
+1000,65,False,False,False,plumbing,plumbing,medium,medium,1.58
+1000,66,False,False,False,plumbing,plumbing,medium,high,1.61
+1000,67,False,False,False,plumbing,plumbing,medium,medium,1.6
+1000,68,False,False,False,plumbing,plumbing,medium,high,1.79
+1000,69,False,False,False,plumbing,plumbing,medium,medium,1.65
+1000,70,False,False,False,plumbing,plumbing,medium,high,1.67
+1000,71,False,False,False,plumbing,plumbing,medium,medium,1.72
+1000,72,False,False,False,plumbing,plumbing,medium,medium,1.96
+1000,73,False,False,False,plumbing,plumbing,medium,medium,1.65
+1000,74,False,False,False,plumbing,plumbing,medium,medium,1.63
+1000,75,False,False,False,plumbing,plumbing,medium,medium,1.65
+1000,76,False,False,False,plumbing,plumbing,medium,medium,1.77
+1000,77,False,False,False,plumbing,appliance,medium,low,1.45
+1000,78,False,False,False,plumbing,plumbing,medium,low,1.5
+1000,79,False,False,False,plumbing,appliance,medium,low,1.5
+1000,80,False,False,False,plumbing,appliance,medium,low,1.7
+1000,81,False,False,False,plumbing|structural,plumbing,medium,medium,1.54
+1000,82,False,False,False,plumbing|structural,plumbing,medium,medium,1.62
+1000,83,False,False,False,plumbing|structural,plumbing,medium,medium,1.59
+1000,84,False,False,False,plumbing|structural,plumbing,medium,medium,1.75
+1000,85,False,False,False,plumbing,plumbing,high,medium,1.48
+1000,86,False,False,False,plumbing,plumbing,high,high,1.48
+1000,87,False,False,False,plumbing,plumbing,high,high,1.65
+1000,88,False,False,False,plumbing,plumbing,high,medium,1.66
+1000,89,False,False,False,plumbing,plumbing,high,medium,1.65
+1000,90,False,False,False,plumbing,plumbing,high,medium,1.56
+1000,91,False,False,False,plumbing,plumbing,high,medium,1.64
+1000,92,False,False,False,plumbing,plumbing,high,medium,1.79
+1000,93,False,False,False,plumbing,plumbing,high,high,1.81
+1000,94,False,False,False,plumbing,plumbing,high,urgent,1.74
+1000,95,False,False,False,plumbing,plumbing,high,high,1.81
+1000,96,False,False,False,plumbing,plumbing,high,medium,1.86
+1000,97,False,False,True,plumbing,plumbing,high,high,1.63
+1000,98,False,False,False,plumbing,plumbing,high,medium,1.72
+1000,99,False,False,True,plumbing,structural,high,urgent,1.66
+1000,100,False,False,False,plumbing,plumbing,high,high,1.82
+1000,101,False,False,False,plumbing,plumbing,high,medium,1.6
+1000,102,False,False,False,plumbing,plumbing,high,medium,1.63
+1000,103,False,False,False,plumbing,plumbing,high,medium,1.65
+1000,104,False,False,False,plumbing,plumbing,high,medium,1.64
+1000,105,False,False,False,plumbing,plumbing,high,medium,1.56
+1000,106,False,False,False,plumbing,plumbing,high,medium,1.63
+1000,107,False,False,False,plumbing,plumbing,high,high,1.63
+1000,108,False,False,False,plumbing,plumbing,high,medium,1.77
+1000,109,False,False,False,plumbing,plumbing,high,high,1.45
+1000,110,False,False,False,plumbing,plumbing,high,medium,1.5
+1000,111,False,False,False,plumbing,plumbing,high,high,1.49
+1000,112,False,False,False,plumbing,plumbing,high,high,1.65
+1000,113,False,False,False,plumbing,plumbing,high,medium,1.62
+1000,114,False,False,False,plumbing,plumbing,high,medium,1.63
+1000,115,False,False,False,plumbing,plumbing,high,medium,1.63
+1000,116,False,False,False,plumbing,plumbing,high,medium,1.76
+1000,117,False,False,False,plumbing,plumbing,high,high,1.61
+1000,118,False,False,False,plumbing,plumbing,high,high,1.66
+1000,119,False,False,False,plumbing,plumbing,high,high,1.63
+1000,120,False,False,False,plumbing,plumbing,high,high,1.82
+1000,121,True,False,True,plumbing,plumbing,urgent,urgent,1.61
+1000,122,True,False,True,plumbing,plumbing,urgent,urgent,1.65
+1000,123,True,False,True,plumbing,plumbing,urgent,urgent,1.64
+1000,124,True,False,True,plumbing,plumbing,urgent,urgent,1.83
+1000,125,True,False,True,plumbing,plumbing,urgent,urgent,1.53
+1000,126,True,False,True,plumbing,plumbing,urgent,urgent,1.74
+1000,127,True,False,True,plumbing,plumbing,urgent,urgent,1.55
+1000,128,True,False,True,plumbing,plumbing,urgent,urgent,1.74
+1000,129,,False,False,plumbing,plumbing,urgent,urgent,1.65
+1000,130,,False,False,plumbing,plumbing,urgent,urgent,1.7
+1000,131,,False,False,plumbing,plumbing,urgent,urgent,1.7
+1000,132,,False,False,plumbing,plumbing,urgent,high,1.88
+1000,133,,False,False,plumbing,plumbing,urgent,high,1.61
+1000,134,,False,False,plumbing,plumbing,urgent,high,1.65
+1000,135,,False,False,plumbing,plumbing,urgent,high,1.65
+1000,136,,False,False,plumbing,plumbing,urgent,high,1.92
+1000,137,True,False,True,plumbing,plumbing,urgent,urgent,1.67
+1000,138,True,False,False,plumbing,plumbing,urgent,high,1.51
+1000,139,True,False,True,plumbing,plumbing,urgent,urgent,1.57
+1000,140,True,False,True,plumbing,plumbing,urgent,urgent,1.96
+1000,141,False,False,False,plumbing|structural,plumbing,high,high,1.43
+1000,142,False,False,False,plumbing|structural,plumbing,high,medium,1.47
+1000,143,False,False,False,plumbing|structural,plumbing,high,medium,1.43
+1000,144,False,False,False,plumbing|structural,plumbing,high,medium,1.64
+1000,145,False,False,False,plumbing,plumbing,low,low,1.51
+1000,146,False,False,False,plumbing,plumbing,low,low,1.59
+1000,147,False,False,False,plumbing,plumbing,low,low,1.52
+1000,148,False,False,False,plumbing,plumbing,low,low,1.73
+1000,149,False,False,False,plumbing,plumbing,medium,low,1.66
+1000,150,False,False,False,plumbing,plumbing,medium,low,1.6
+1000,151,False,False,False,plumbing,plumbing,medium,low,1.65
+1000,152,False,False,False,plumbing,plumbing,medium,medium,1.86
+1000,153,False,False,False,plumbing,plumbing,low,low,1.71
+1000,154,False,False,False,plumbing,plumbing,low,medium,1.52
+1000,155,False,False,False,plumbing,plumbing,low,low,1.74
+1000,156,False,False,False,plumbing,plumbing,low,low,1.94
+1000,157,False,False,False,plumbing,plumbing,medium,medium,1.58
+1000,158,False,False,False,plumbing,plumbing,medium,medium,1.56
+1000,159,False,False,False,plumbing,plumbing,medium,medium,1.56
+1000,160,False,False,False,plumbing,plumbing,medium,medium,1.76
+1000,161,False,False,False,electrical,electrical,low,low,1.49
+1000,162,False,False,False,electrical,network,low,low,1.47
+1000,163,False,False,False,electrical,electrical,low,low,1.54
+1000,164,False,False,False,electrical,electrical,low,low,1.65
+1000,165,False,False,False,electrical,electrical,low,low,1.59
+1000,166,False,False,False,electrical,electrical,low,low,1.46
+1000,167,False,False,False,electrical,electrical,low,low,1.48
+1000,168,False,False,False,electrical,electrical,low,low,1.7
+1000,169,False,False,False,electrical,electrical,low,low,1.43
+1000,170,False,False,False,electrical,electrical,low,low,1.49
+1000,171,False,False,False,electrical,electrical,low,low,1.45
+1000,172,False,False,False,electrical,electrical,low,low,1.67
+1000,173,False,False,False,electrical,electrical,low,low,1.43
+1000,174,False,False,False,electrical,electrical,low,low,1.43
+1000,175,False,False,False,electrical,electrical,low,low,1.48
+1000,176,False,False,False,electrical,electrical,low,low,1.68
+1000,177,False,False,False,electrical,electrical,low,low,1.51
+1000,178,False,False,False,electrical,electrical,low,low,1.52
+1000,179,False,False,False,electrical,electrical,low,low,1.59
+1000,180,False,False,False,electrical,electrical,low,low,1.76
+1000,181,False,False,False,electrical,structural,low,low,1.54
+1000,182,False,False,True,electrical,structural,low,high,1.51
+1000,183,False,False,False,electrical,structural,low,low,1.54
+1000,184,False,False,False,electrical,structural,low,low,1.75
+1000,185,False,False,False,electrical,electrical,medium,medium,1.45
+1000,186,False,False,True,electrical,electrical,medium,high,1.5
+1000,187,False,False,False,electrical,electrical,medium,medium,1.46
+1000,188,False,False,False,electrical,electrical,medium,medium,1.65
+1000,189,False,False,False,electrical,electrical,medium,low,1.57
+1000,190,False,False,True,electrical,electrical,medium,high,1.56
+1000,191,False,False,False,electrical,electrical,medium,low,1.54
+1000,192,False,False,False,electrical,electrical,medium,medium,1.75
+1000,193,False,False,False,electrical,electrical,medium,low,1.57
+1000,194,False,False,False,electrical,electrical,medium,low,1.52
+1000,195,False,False,False,electrical,electrical,medium,low,1.57
+1000,196,False,False,False,electrical,electrical,medium,low,1.77
+1000,197,False,False,False,electrical,electrical,medium,low,1.38
+1000,198,False,False,False,electrical,appliance,medium,low,1.38
+1000,199,False,False,False,electrical,electrical,medium,low,1.44
+1000,200,False,False,False,electrical,appliance,medium,low,1.65
+1000,201,False,False,False,electrical,appliance,medium,low,1.48
+1000,202,False,False,False,electrical,electrical,medium,low,1.49
+1000,203,False,False,False,electrical,appliance,medium,low,1.52
+1000,204,False,False,False,electrical,appliance,medium,medium,1.73
+1000,205,False,False,False,electrical,other,medium,low,1.49
+1000,206,False,False,False,electrical,other,medium,medium,1.5
+1000,207,False,False,False,electrical,other,medium,low,1.42
+1000,208,False,False,False,electrical,electrical,medium,low,1.74
+1000,209,False,False,False,electrical,electrical,medium,low,1.6
+1000,210,False,False,False,electrical,electrical,medium,medium,1.45
+1000,211,False,False,False,electrical,electrical,medium,low,1.5
+1000,212,False,False,False,electrical,electrical,medium,medium,1.69
+1000,213,False,False,False,electrical,electrical,medium,low,1.5
+1000,214,False,False,False,electrical,electrical,medium,medium,1.5
+1000,215,False,False,False,electrical,electrical,medium,low,1.5
+1000,216,False,False,False,electrical,electrical,medium,low,1.7
+1000,217,False,False,False,electrical,electrical,medium,medium,1.52
+1000,218,False,False,False,electrical,electrical,medium,medium,1.52
+1000,219,False,False,False,electrical,electrical,medium,medium,1.52
+1000,220,False,False,False,electrical,electrical,medium,medium,1.73
+1000,221,False,False,False,electrical,electrical,medium,medium,1.54
+1000,222,False,False,False,electrical,electrical,medium,medium,1.52
+1000,223,False,False,False,electrical,electrical,medium,medium,1.54
+1000,224,False,False,False,electrical,electrical,medium,medium,1.75
+1000,225,False,False,True,electrical,electrical,medium,high,1.52
+1000,226,False,False,True,electrical,electrical,medium,high,1.6
+1000,227,False,False,True,electrical,electrical,medium,high,1.52
+1000,228,False,False,False,electrical,electrical,medium,high,1.76
+1000,229,False,False,True,electrical,electrical,medium,high,1.38
+1000,230,False,False,False,electrical,electrical,medium,medium,1.49
+1000,231,False,False,False,electrical,electrical,medium,medium,1.46
+1000,232,False,False,False,electrical,electrical,medium,medium,1.65
+1000,233,False,False,False,electrical,electrical,high,high,1.59
+1000,234,False,False,False,electrical,electrical,high,high,1.56
+1000,235,False,False,False,electrical,electrical,high,high,1.59
+1000,236,False,False,False,electrical,electrical,high,high,1.61
+1000,237,False,False,False,electrical,electrical,high,high,1.57
+1000,238,False,False,False,electrical,electrical,high,high,1.64
+1000,239,False,False,False,electrical,electrical,high,high,1.62
+1000,240,False,False,False,electrical,electrical,high,high,1.77
+1000,241,False,False,False,electrical,electrical,high,high,1.46
+1000,242,False,False,False,electrical,electrical,high,high,1.61
+1000,243,False,False,False,electrical,electrical,high,high,1.46
+1000,244,False,False,False,electrical,electrical,high,high,1.65
+1000,245,False,False,False,electrical,electrical,high,high,1.5
+1000,246,False,False,False,electrical,electrical,high,high,1.54
+1000,247,False,False,False,electrical,electrical,high,high,1.54
+1000,248,False,False,False,electrical,electrical,high,high,1.73
+1000,249,,False,True,electrical,electrical,high,high,1.58
+1000,250,,False,True,electrical,electrical,high,urgent,1.61
+1000,251,,False,True,electrical,electrical,high,high,1.66
+1000,252,,False,True,electrical,electrical,high,high,1.82
+1000,253,True,False,True,electrical,electrical,high,urgent,1.68
+1000,254,True,False,False,electrical,electrical,high,medium,1.63
+1000,255,True,False,True,electrical,electrical,high,urgent,1.68
+1000,256,True,False,True,electrical,electrical,high,urgent,1.95
+1000,257,True,False,True,electrical,electrical,high,high,1.56
+1000,258,True,False,True,electrical,electrical,high,medium,1.6
+1000,259,True,False,True,electrical,electrical,high,urgent,1.61
+1000,260,True,False,True,electrical,electrical,high,high,1.75
+1000,261,True,False,True,electrical,electrical,high,urgent,1.81
+1000,262,True,False,True,electrical,electrical,high,urgent,1.71
+1000,263,True,False,True,electrical,electrical,high,urgent,1.87
+1000,264,True,False,True,electrical,electrical,high,urgent,2.08
+1000,265,True,True,True,electrical,electrical,urgent,urgent,1.61
+1000,266,True,True,True,electrical,electrical,urgent,urgent,1.48
+1000,267,True,True,True,electrical,electrical,urgent,urgent,1.55
+1000,268,True,True,True,electrical,electrical,urgent,urgent,1.81
+1000,269,True,True,True,electrical,electrical,urgent,urgent,1.47
+1000,270,True,True,True,electrical,electrical,urgent,urgent,1.52
+1000,271,True,True,True,electrical,electrical,urgent,urgent,1.52
+1000,272,True,True,True,electrical,electrical,urgent,urgent,1.72
+1000,273,True,True,True,electrical,electrical,urgent,urgent,1.49
+1000,274,True,True,True,electrical,electrical,urgent,urgent,1.54
+1000,275,True,True,True,electrical,electrical,urgent,urgent,1.5
+1000,276,True,True,True,electrical,electrical,urgent,urgent,1.77
+1000,277,True,True,True,electrical,electrical,urgent,urgent,1.6
+1000,278,True,True,True,electrical,electrical,urgent,urgent,1.68
+1000,279,True,True,True,electrical,electrical,urgent,urgent,1.65
+1000,280,True,True,True,electrical,electrical,urgent,urgent,1.84
+1000,281,True,True,True,electrical,electrical,urgent,urgent,1.47
+1000,282,True,True,True,electrical,electrical,urgent,urgent,1.67
+1000,283,True,True,True,electrical,electrical,urgent,urgent,1.68
+1000,284,True,True,True,electrical,electrical,urgent,urgent,1.69
+1000,285,True,True,True,electrical,appliance,urgent,urgent,1.5
+1000,286,True,True,True,electrical,electrical,urgent,urgent,1.5
+1000,287,True,True,True,electrical,electrical,urgent,urgent,1.5
+1000,288,True,True,True,electrical,appliance,urgent,urgent,1.81
+1000,289,True,True,True,electrical,electrical,urgent,urgent,1.6
+1000,290,True,True,True,electrical,electrical,urgent,urgent,1.63
+1000,291,True,True,True,electrical,electrical,urgent,urgent,1.59
+1000,292,True,True,True,electrical,electrical,urgent,urgent,1.79
+1000,293,True,True,True,electrical,electrical,urgent,urgent,1.63
+1000,294,True,True,True,electrical,electrical,urgent,urgent,1.62
+1000,295,True,True,True,electrical,electrical,urgent,urgent,1.55
+1000,296,True,True,True,electrical,electrical,urgent,urgent,1.69
+1000,297,True,False,True,electrical,electrical,urgent,urgent,1.74
+1000,298,True,False,True,electrical,electrical,urgent,urgent,1.79
+1000,299,True,False,True,electrical,electrical,urgent,urgent,1.55
+1000,300,True,False,True,electrical,electrical,urgent,high,1.73
+1000,301,True,True,True,electrical,electrical,urgent,urgent,1.63
+1000,302,True,True,True,electrical,electrical,urgent,urgent,1.62
+1000,303,True,True,True,electrical,electrical,urgent,urgent,1.66
+1000,304,True,True,True,electrical,electrical,urgent,urgent,1.69
+1000,305,False,False,False,electrical,electrical,low,low,1.41
+1000,306,False,False,False,electrical,electrical,low,low,1.41
+1000,307,False,False,False,electrical,electrical,low,low,1.41
+1000,308,False,False,False,electrical,electrical,low,low,1.61
+1000,309,False,False,False,electrical,electrical,medium,low,1.38
+1000,310,False,False,False,electrical,electrical,medium,low,1.42
+1000,311,False,False,False,electrical,electrical,medium,low,1.41
+1000,312,False,False,False,electrical,electrical,medium,low,1.6
+1000,313,False,False,False,electrical,electrical,medium,low,1.42
+1000,314,False,False,False,electrical,electrical,medium,low,1.45
+1000,315,False,False,False,electrical,electrical,medium,low,1.45
+1000,316,False,False,False,electrical,electrical,medium,low,1.68
+1000,317,False,False,False,electrical,network,low,low,1.38
+1000,318,False,False,False,electrical,network,low,low,1.47
+1000,319,False,False,False,electrical,network,low,low,1.37
+1000,320,False,False,False,electrical,network,low,medium,1.62
+1000,321,False,False,False,appliance,appliance,low,low,1.54
+1000,322,False,False,False,appliance,appliance,low,low,1.52
+1000,323,False,False,False,appliance,appliance,low,low,1.54
+1000,324,False,False,False,appliance,appliance,low,medium,1.74
+1000,325,False,False,False,appliance,appliance,low,low,1.53
+1000,326,False,False,False,appliance,appliance,low,low,1.48
+1000,327,False,False,False,appliance,appliance,low,low,1.52
+1000,328,False,False,False,appliance,cleaning,low,low,1.77
+1000,329,False,False,False,appliance,appliance,low,low,1.45
+1000,330,False,False,False,appliance,appliance,low,low,1.43
+1000,331,False,False,False,appliance,appliance,low,low,1.39
+1000,332,False,False,False,appliance,appliance,low,low,1.6
+1000,333,False,False,False,appliance,appliance,low,low,1.63
+1000,334,False,False,False,appliance,electrical,low,medium,1.62
+1000,335,False,False,False,appliance,appliance,low,medium,1.53
+1000,336,False,False,False,appliance,appliance,low,medium,1.72
+1000,337,False,False,False,appliance,appliance,low,low,1.43
+1000,338,False,False,False,appliance,appliance,low,low,1.45
+1000,339,False,False,False,appliance,appliance,low,low,1.47
+1000,340,False,False,False,appliance,appliance,low,low,1.58
+1000,341,False,False,False,appliance,appliance,low,low,1.46
+1000,342,False,False,False,appliance,appliance,low,low,1.49
+1000,343,False,False,False,appliance,appliance,low,low,1.52
+1000,344,False,False,False,appliance,appliance,low,low,1.74
+1000,345,False,False,False,appliance,appliance,medium,low,1.47
+1000,346,False,False,False,appliance,appliance,medium,low,1.47
+1000,347,False,False,False,appliance,appliance,medium,low,1.54
+1000,348,False,False,False,appliance,appliance,medium,medium,1.71
+1000,349,False,False,False,appliance,appliance,medium,medium,1.48
+1000,350,False,False,False,appliance,plumbing,medium,medium,1.52
+1000,351,False,False,False,appliance,appliance,medium,medium,1.53
+1000,352,False,False,False,appliance,appliance,medium,medium,1.7
+1000,353,False,False,False,appliance,appliance,medium,medium,1.62
+1000,354,False,False,False,appliance,appliance,medium,medium,1.69
+1000,355,False,False,False,appliance,appliance,medium,medium,1.71
+1000,356,False,False,False,appliance,appliance,medium,medium,1.86
+1000,357,False,False,False,appliance,appliance,medium,low,1.49
+1000,358,False,False,False,appliance,appliance,medium,low,1.56
+1000,359,False,False,False,appliance,appliance,medium,low,1.45
+1000,360,False,False,False,appliance,appliance,medium,low,1.63
+1000,361,False,False,False,appliance,appliance,medium,medium,1.88
+1000,362,False,False,False,appliance,appliance,medium,low,1.34
+1000,363,False,False,False,appliance,appliance,medium,medium,1.36
+1000,364,False,False,False,appliance,appliance,medium,medium,1.53
+1000,365,False,False,False,appliance,appliance,medium,medium,1.56
+1000,366,False,False,False,appliance,appliance,medium,low,1.45
+1000,367,False,False,False,appliance,appliance,medium,medium,1.6
+1000,368,False,False,False,appliance,appliance,medium,medium,1.8
+1000,369,False,False,False,appliance,appliance,medium,low,1.41
+1000,370,False,False,False,appliance,appliance,medium,medium,1.38
+1000,371,False,False,False,appliance,appliance,medium,low,1.54
+1000,372,False,False,False,appliance,appliance,medium,medium,1.66
+1000,373,False,False,False,appliance,appliance,medium,low,1.45
+1000,374,False,False,False,appliance,appliance,medium,low,1.49
+1000,375,False,False,False,appliance,appliance,medium,low,1.49
+1000,376,False,False,False,appliance,appliance,medium,low,1.7
+1000,377,False,False,False,appliance,appliance,medium,medium,1.54
+1000,378,False,False,False,appliance,appliance,medium,medium,1.47
+1000,379,False,False,False,appliance,appliance,medium,medium,1.56
+1000,380,False,False,False,appliance,appliance,medium,medium,1.76
+1000,381,False,False,False,appliance,appliance,medium,medium,1.6
+1000,382,False,False,False,appliance,appliance,medium,medium,1.54
+1000,383,False,False,False,appliance,appliance,medium,medium,1.61
+1000,384,False,False,False,appliance,appliance,medium,medium,1.8
+1000,385,False,False,False,appliance,appliance,medium,low,1.49
+1000,386,False,False,False,appliance,appliance,medium,low,1.47
+1000,387,False,False,False,appliance,appliance,medium,medium,1.54
+1000,388,False,False,False,appliance,appliance,medium,medium,1.7
+1000,389,False,False,False,appliance,appliance,medium,medium,1.5
+1000,390,False,False,False,appliance,appliance,medium,medium,1.63
+1000,391,False,False,False,appliance,appliance,medium,medium,1.59
+1000,392,False,False,False,appliance,appliance,medium,medium,1.92
+1000,393,False,False,False,appliance,appliance,medium,medium,1.58
+1000,394,False,False,False,appliance,appliance,medium,medium,1.47
+1000,395,False,False,False,appliance,appliance,medium,medium,1.47
+1000,396,False,False,False,appliance,appliance,medium,medium,1.66
+1000,397,False,False,False,appliance,appliance,medium,low,1.43
+1000,398,False,False,False,appliance,appliance,medium,low,1.44
+1000,399,False,False,False,appliance,appliance,medium,low,1.43
+1000,400,False,False,False,appliance,appliance,medium,low,1.67
+1000,401,False,False,False,appliance,appliance,medium,medium,1.47
+1000,402,False,False,False,appliance,appliance,medium,low,1.51
+1000,403,False,False,False,appliance,appliance,medium,medium,1.52
+1000,404,False,False,False,appliance,appliance,medium,medium,1.72
+1000,405,False,False,False,appliance,appliance,high,high,1.54
+1000,406,False,False,False,appliance,appliance,high,low,1.52
+1000,407,False,False,False,appliance,appliance,high,high,1.52
+1000,408,False,False,False,appliance,appliance,high,high,1.75
+1000,409,False,False,False,appliance,appliance,high,high,1.51
+1000,410,False,False,False,appliance,appliance,high,high,1.6
+1000,411,False,False,False,appliance,appliance,high,high,1.56
+1000,412,False,False,False,appliance,appliance,high,medium,1.61
+1000,413,,False,False,appliance,appliance,high,high,1.69
+1000,414,,False,True,appliance,appliance,high,high,1.75
+1000,415,,False,True,appliance,appliance,high,urgent,1.72
+1000,416,,False,False,appliance,appliance,high,high,1.81
+1000,417,True,True,True,appliance,appliance,urgent,urgent,1.56
+1000,418,True,True,True,appliance,appliance,urgent,high,1.51
+1000,419,True,True,True,appliance,appliance,urgent,urgent,1.57
+1000,420,True,True,True,appliance,appliance,urgent,urgent,1.68
+1000,421,True,True,True,appliance,appliance,urgent,urgent,1.56
+1000,422,True,True,True,appliance,appliance,urgent,urgent,1.6
+1000,423,True,True,True,appliance,appliance,urgent,urgent,1.58
+1000,424,True,True,True,appliance,appliance,urgent,urgent,1.75
+1000,425,True,False,True,appliance|electrical,appliance,urgent,urgent,1.6
+1000,426,True,False,True,appliance|electrical,appliance,urgent,urgent,1.46
+1000,427,True,False,True,appliance|electrical,appliance,urgent,urgent,1.63
+1000,428,True,False,True,appliance|electrical,appliance,urgent,urgent,1.79
+1000,429,True,True,True,appliance,appliance,urgent,urgent,1.78
+1000,430,True,True,True,appliance,electrical,urgent,urgent,1.71
+1000,431,True,True,True,appliance,appliance,urgent,urgent,1.68
+1000,432,True,True,True,appliance,appliance,urgent,urgent,1.8
+1000,433,False,False,False,appliance,appliance,low,low,1.47
+1000,434,False,False,False,appliance,appliance,low,low,1.43
+1000,435,False,False,False,appliance,appliance,low,low,1.5
+1000,436,False,False,False,appliance,appliance,low,low,1.72
+1000,437,False,False,False,appliance,appliance,low,low,1.45
+1000,438,False,False,False,appliance,appliance,low,low,1.46
+1000,439,False,False,False,appliance,appliance,low,low,1.5
+1000,440,False,False,False,appliance,appliance,low,low,1.7
+1000,441,False,False,False,structural,structural,low,low,1.43
+1000,442,False,False,False,structural,other,low,low,1.38
+1000,443,False,False,False,structural,structural,low,low,1.46
+1000,444,False,False,False,structural,structural,low,low,1.67
+1000,445,False,False,False,structural,structural,low,low,1.56
+1000,446,False,False,False,structural,electrical,low,low,1.53
+1000,447,False,False,False,structural,structural,low,low,1.56
+1000,448,False,False,False,structural,structural,low,low,1.78
+1000,449,False,False,False,structural,structural,low,low,1.43
+1000,450,False,False,False,structural,structural,low,low,1.47
+1000,451,False,False,False,structural,structural,low,low,1.48
+1000,452,False,False,False,structural,structural,low,low,1.65
+1000,453,False,False,False,structural,structural,low,low,1.42
+1000,454,False,False,False,structural,structural,low,low,1.44
+1000,455,False,False,False,structural,structural,low,low,1.45
+1000,456,False,False,False,structural,structural,low,low,1.66
+1000,457,False,False,False,structural,structural,low,low,1.45
+1000,458,False,False,False,structural,structural,low,low,1.45
+1000,459,False,False,False,structural,structural,low,low,1.45
+1000,460,False,False,False,structural,structural,low,medium,1.71
+1000,461,False,False,False,structural,structural,low,low,1.47
+1000,462,False,False,False,structural,structural,low,low,1.47
+1000,463,False,False,False,structural,structural,low,low,1.49
+1000,464,False,False,False,structural,structural,low,low,1.67
+1000,465,False,False,False,structural,structural,medium,low,1.45
+1000,466,False,False,False,structural,structural,medium,medium,1.44
+1000,467,False,False,False,structural,structural,medium,low,1.49
+1000,468,False,False,False,structural,structural,medium,low,1.72
+1000,469,False,False,False,structural,structural,medium,low,1.56
+1000,470,False,False,False,structural,appliance,medium,medium,1.5
+1000,471,False,False,False,structural,structural,medium,low,1.61
+1000,472,False,False,False,structural,structural,medium,low,1.76
+1000,473,False,False,False,structural,structural,medium,low,1.56
+1000,474,False,False,False,structural,structural,medium,low,1.49
+1000,475,False,False,False,structural,structural,medium,low,1.56
+1000,476,False,False,False,structural,structural,medium,low,1.76
+1000,477,False,False,False,structural,structural,medium,low,1.48
+1000,478,False,False,False,structural,appliance,medium,low,1.52
+1000,479,False,False,False,structural,structural,medium,low,1.55
+1000,480,False,False,False,structural,structural,medium,low,1.7
+1000,481,False,False,False,structural,structural,medium,medium,1.43
+1000,482,False,False,False,structural,structural,medium,medium,1.39
+1000,483,False,False,False,structural,structural,medium,medium,1.44
+1000,484,False,False,False,structural,structural,medium,medium,1.65
+1000,485,False,False,False,structural,structural,medium,low,1.34
+1000,486,False,False,True,structural,structural,medium,high,1.55
+1000,487,False,False,False,structural,structural,medium,low,1.39
+1000,488,False,False,False,structural,structural,medium,low,1.56
+1000,489,False,False,False,structural,structural,medium,medium,1.54
+1000,490,False,False,False,structural,plumbing,medium,low,1.55
+1000,491,False,False,False,structural,structural,medium,medium,1.63
+1000,492,False,False,False,structural,structural,medium,medium,1.79
+1000,493,False,False,False,structural,structural,medium,low,1.56
+1000,494,False,False,False,structural,structural,medium,low,1.52
+1000,495,False,False,False,structural,structural,medium,low,1.56
+1000,496,False,False,False,structural,structural,medium,medium,1.78
+1000,497,False,False,False,structural,structural,medium,medium,1.5
+1000,498,False,False,False,structural,structural,medium,low,1.43
+1000,499,False,False,False,structural,structural,medium,medium,1.5
+1000,500,False,False,False,structural,structural,medium,medium,1.59
+1000,501,False,False,False,structural,structural,high,high,1.43
+1000,502,False,False,False,structural,structural,high,high,1.41
+1000,503,False,False,False,structural,structural,high,high,1.41
+1000,504,False,False,False,structural,structural,high,high,1.63
+1000,505,False,False,False,structural,structural,high,high,1.47
+1000,506,False,False,False,structural,electrical,high,high,1.64
+1000,507,False,False,False,structural,structural,high,high,1.5
+1000,508,False,False,False,structural,structural,high,high,1.69
+1000,509,False,False,False,structural,structural,high,high,1.54
+1000,510,False,False,False,structural,structural,high,medium,1.57
+1000,511,False,False,False,structural,structural,high,high,1.54
+1000,512,False,False,False,structural,structural,high,high,1.75
+1000,513,True,False,False,structural,structural,high,low,1.62
+1000,514,True,False,True,structural,structural,high,medium,1.62
+1000,515,True,False,True,structural,structural,high,high,1.66
+1000,516,True,False,True,structural,structural,high,high,1.84
+1000,517,True,False,False,structural,structural,high,medium,1.58
+1000,518,True,False,False,structural,network,high,low,1.57
+1000,519,True,False,True,structural,structural,high,high,1.61
+1000,520,True,False,True,structural,structural,high,high,1.88
+1000,521,True,True,True,structural,structural,urgent,urgent,1.76
+1000,522,True,True,True,structural,structural,urgent,high,1.61
+1000,523,True,True,True,structural,structural,urgent,urgent,1.62
+1000,524,True,True,True,structural,structural,urgent,urgent,1.85
+1000,525,True,True,True,structural,structural,urgent,urgent,1.52
+1000,526,True,True,True,structural,structural,urgent,high,1.54
+1000,527,True,True,True,structural,structural,urgent,urgent,1.6
+1000,528,True,True,True,structural,structural,urgent,urgent,1.7
+1000,529,False,False,False,structural,structural,low,low,1.45
+1000,530,False,False,False,structural,structural,low,low,1.49
+1000,531,False,False,False,structural,cleaning,low,low,1.56
+1000,532,False,False,False,structural,structural,low,low,1.58
+1000,533,False,False,False,structural,structural,low,medium,1.5
+1000,534,False,False,False,structural,structural,low,medium,1.52
+1000,535,False,False,False,structural,structural,low,medium,1.52
+1000,536,False,False,False,structural,structural,low,medium,1.7
+1000,537,False,False,False,structural,structural,low,low,1.4
+1000,538,False,False,False,structural,structural,low,low,1.43
+1000,539,False,False,False,structural,structural,low,medium,1.5
+1000,540,False,False,False,structural,structural,low,low,1.65
+1000,541,False,False,False,structural,structural,low,low,1.49
+1000,542,False,False,False,structural,structural,low,low,1.6
+1000,543,False,False,False,structural,structural,low,medium,1.47
+1000,544,False,False,False,structural,structural,low,low,1.69
+1000,545,False,False,True,structural,structural,medium,high,1.48
+1000,546,False,False,True,structural,structural,medium,high,1.54
+1000,547,False,False,False,structural,structural,medium,medium,1.45
+1000,548,False,False,False,structural,structural,medium,medium,1.54
+1000,549,False,False,False,structural,structural,medium,medium,1.56
+1000,550,False,False,False,structural,structural,medium,medium,1.56
+1000,551,False,False,False,structural,structural,medium,medium,1.6
+1000,552,False,False,False,structural,structural,medium,medium,1.68
+1000,553,False,False,False,structural,plumbing,medium,medium,1.54
+1000,554,False,False,False,structural,plumbing,medium,medium,1.47
+1000,555,False,False,False,structural,plumbing,medium,medium,1.54
+1000,556,False,False,False,structural,plumbing,medium,medium,1.73
+1000,557,False,False,False,structural,structural,medium,high,1.6
+1000,558,False,False,False,structural,structural,medium,high,1.62
+1000,559,False,False,False,structural,structural,medium,high,1.61
+1000,560,False,False,False,structural,structural,medium,high,1.81
+1000,561,False,False,False,structural,structural,medium,medium,1.63
+1000,562,False,False,False,structural,structural,medium,medium,1.5
+1000,563,False,False,False,structural,structural,medium,medium,1.55
+1000,564,False,False,False,structural,structural,medium,medium,1.7
+1000,565,False,False,False,structural,structural,medium,low,1.52
+1000,566,False,False,False,structural,structural,medium,low,1.5
+1000,567,False,False,False,structural,structural,medium,low,1.59
+1000,568,False,False,False,structural,structural,medium,medium,1.73
+1000,569,False,False,True,structural,structural,medium,high,1.6
+1000,570,False,False,True,structural,structural,medium,medium,1.48
+1000,571,False,False,False,structural,structural,medium,medium,1.56
+1000,572,False,False,True,structural,structural,medium,high,1.79
+1000,573,False,False,True,structural,structural,high,high,1.59
+1000,574,False,False,True,structural,structural,high,high,1.7
+1000,575,False,False,True,structural,structural,high,high,1.6
+1000,576,False,False,True,structural,structural,high,high,1.84
+1000,577,True,False,True,structural,structural,high,high,1.57
+1000,578,True,False,False,structural,structural,high,medium,1.54
+1000,579,True,False,False,structural,structural,high,medium,1.56
+1000,580,True,False,True,structural,structural,high,high,1.73
+1000,581,True,False,True,structural,structural,high,high,1.39
+1000,582,True,False,False,structural,structural,high,medium,1.43
+1000,583,True,False,True,structural,structural,high,high,1.43
+1000,584,True,False,True,structural,structural,high,high,1.64
+1000,585,True,False,True,structural,structural,urgent,urgent,1.79
+1000,586,True,False,True,structural,structural,urgent,high,1.72
+1000,587,True,False,True,structural,structural,urgent,urgent,1.79
+1000,588,True,False,True,structural,structural,urgent,urgent,1.88
+1000,589,True,False,True,structural,structural,urgent,urgent,1.63
+1000,590,True,False,True,structural,structural,urgent,high,1.57
+1000,591,True,False,True,structural,structural,urgent,urgent,1.68
+1000,592,True,False,True,structural,structural,urgent,high,1.84
+1000,593,True,True,True,structural,structural,urgent,high,1.64
+1000,594,True,True,False,structural,structural,urgent,medium,1.45
+1000,595,True,True,True,structural,structural,urgent,high,1.63
+1000,596,True,True,True,structural,structural,urgent,high,1.82
+1000,597,True,False,True,structural,structural,urgent,high,1.61
+1000,598,True,False,True,structural,structural,urgent,urgent,1.67
+1000,599,True,False,True,structural,structural,urgent,high,1.57
+1000,600,True,False,True,structural,structural,urgent,high,1.72
+1000,601,False,False,False,cleaning,cleaning,low,low,1.56
+1000,602,False,False,False,cleaning,cleaning,low,low,1.63
+1000,603,False,False,False,cleaning,cleaning,low,low,1.61
+1000,604,False,False,False,cleaning,cleaning,low,low,1.79
+1000,605,False,False,False,cleaning,cleaning,low,low,1.54
+1000,606,False,False,False,cleaning,pest,low,low,1.39
+1000,607,False,False,False,cleaning,cleaning,low,low,1.57
+1000,608,False,False,False,cleaning,cleaning,low,low,1.79
+1000,609,False,False,False,cleaning,cleaning,low,low,1.51
+1000,610,False,False,False,cleaning,pest,low,low,1.47
+1000,611,False,False,False,cleaning,cleaning,low,low,1.56
+1000,612,False,False,False,cleaning,cleaning,low,low,1.67
+1000,613,False,False,False,cleaning,other,low,low,1.47
+1000,614,False,False,False,cleaning,other,low,medium,1.43
+1000,615,False,False,False,cleaning,other,low,low,1.52
+1000,616,False,False,False,cleaning,other,low,low,1.71
+1000,617,False,False,False,cleaning,cleaning,low,low,1.45
+1000,618,False,False,False,cleaning,cleaning,low,low,1.45
+1000,619,False,False,False,cleaning,cleaning,low,low,1.58
+1000,620,False,False,False,cleaning,cleaning,low,low,1.71
+1000,621,False,False,False,cleaning,cleaning,low,low,1.52
+1000,622,False,False,False,cleaning,pest,low,medium,1.42
+1000,623,False,False,False,cleaning,cleaning,low,low,1.51
+1000,624,False,False,False,cleaning,cleaning,low,low,1.71
+1000,625,False,False,False,cleaning,cleaning,medium,medium,1.67
+1000,626,False,False,False,cleaning,cleaning,medium,medium,1.67
+1000,627,False,False,False,cleaning,cleaning,medium,medium,1.64
+1000,628,False,False,False,cleaning,cleaning,medium,medium,1.88
+1000,629,False,False,False,cleaning,cleaning,medium,low,1.58
+1000,630,False,False,False,cleaning,other,medium,medium,1.56
+1000,631,False,False,False,cleaning,cleaning,medium,low,1.6
+1000,632,False,False,False,cleaning,cleaning,medium,low,1.79
+1000,633,False,False,False,cleaning,plumbing,medium,medium,1.52
+1000,634,False,False,False,cleaning,plumbing,medium,high,1.49
+1000,635,False,False,False,cleaning,cleaning,medium,medium,1.54
+1000,636,False,False,False,cleaning,plumbing,medium,medium,1.73
+1000,637,False,False,False,cleaning,cleaning,medium,low,1.53
+1000,638,False,False,False,cleaning,other,medium,medium,1.38
+1000,639,False,False,False,cleaning,cleaning,medium,low,1.58
+1000,640,False,False,False,cleaning,cleaning,medium,medium,1.79
+1000,641,False,False,False,cleaning,cleaning,medium,low,1.61
+1000,642,False,False,False,cleaning,cleaning,medium,low,1.47
+1000,643,False,False,False,cleaning,cleaning,medium,low,1.52
+1000,644,False,False,False,cleaning,cleaning,medium,medium,1.78
+1000,645,False,False,False,cleaning,cleaning,medium,medium,1.54
+1000,646,False,False,False,cleaning,cleaning,medium,low,1.54
+1000,647,False,False,False,cleaning,cleaning,medium,medium,1.63
+1000,648,False,False,False,cleaning,cleaning,medium,medium,1.75
+1000,649,False,False,False,cleaning,cleaning,medium,medium,1.67
+1000,650,False,False,False,cleaning,plumbing,medium,medium,1.64
+1000,651,False,False,False,cleaning,cleaning,medium,medium,1.62
+1000,652,False,False,False,cleaning,cleaning,medium,medium,1.87
+1000,653,False,False,False,cleaning,cleaning,medium,medium,1.6
+1000,654,False,False,False,cleaning,cleaning,medium,medium,1.6
+1000,655,False,False,False,cleaning,cleaning,medium,medium,1.6
+1000,656,False,False,False,cleaning,cleaning,medium,medium,1.8
+1000,657,False,False,False,cleaning,cleaning,medium,low,1.49
+1000,658,False,False,False,cleaning,cleaning,medium,low,1.54
+1000,659,False,False,False,cleaning,cleaning,medium,medium,1.56
+1000,660,False,False,False,cleaning,cleaning,medium,low,1.7
+1000,661,False,False,False,cleaning,cleaning,medium,medium,1.56
+1000,662,False,False,False,cleaning,cleaning,medium,medium,1.56
+1000,663,False,False,False,cleaning,cleaning,medium,medium,1.58
+1000,664,False,False,False,cleaning,cleaning,medium,medium,1.76
+1000,665,False,False,False,cleaning,cleaning,low,low,1.6
+1000,666,False,False,True,cleaning,pest,low,high,1.56
+1000,667,False,False,False,cleaning,cleaning,low,low,1.6
+1000,668,False,False,False,cleaning,cleaning,low,low,1.8
+1000,669,False,False,False,cleaning,cleaning,medium,low,1.65
+1000,670,False,False,False,cleaning,cleaning,medium,low,1.58
+1000,671,False,False,False,cleaning,cleaning,medium,low,1.6
+1000,672,False,False,False,cleaning,cleaning,medium,low,1.75
+1000,673,False,False,False,pest,pest,low,low,1.4
+1000,674,False,False,False,pest,pest,low,low,1.43
+1000,675,False,False,False,pest,pest,low,low,1.43
+1000,676,False,False,False,pest,pest,low,low,1.5
+1000,677,False,False,False,pest,pest,low,low,1.45
+1000,678,False,False,False,pest,pest,low,low,1.45
+1000,679,False,False,False,pest,pest,low,low,1.51
+1000,680,False,False,False,pest,pest,low,low,1.69
+1000,681,False,False,False,pest,pest,low,low,1.47
+1000,682,False,False,False,pest,other,low,low,1.48
+1000,683,False,False,False,pest,pest,low,low,1.52
+1000,684,False,False,False,pest,pest,low,low,1.69
+1000,685,False,False,False,pest,pest,medium,medium,1.62
+1000,686,False,False,False,pest,pest,medium,low,1.47
+1000,687,False,False,False,pest,pest,medium,medium,1.55
+1000,688,False,False,False,pest,pest,medium,medium,1.68
+1000,689,False,False,False,pest,pest,medium,low,1.45
+1000,690,False,False,False,pest,pest,medium,medium,1.43
+1000,691,False,False,False,pest,pest,medium,medium,1.44
+1000,692,False,False,False,pest,pest,medium,medium,1.58
+1000,693,False,False,False,pest,pest,medium,low,1.4
+1000,694,False,False,False,pest,pest,medium,medium,1.51
+1000,695,False,False,False,pest,pest,medium,medium,1.36
+1000,696,False,False,False,pest,pest,medium,medium,1.63
+1000,697,False,False,False,pest,pest,medium,medium,1.42
+1000,698,False,False,False,pest,cleaning,medium,medium,1.51
+1000,699,False,False,False,pest,pest,medium,medium,1.48
+1000,700,False,False,False,pest,pest,medium,medium,1.68
+1000,701,False,False,False,pest,pest,medium,low,1.39
+1000,702,False,False,False,pest,pest,medium,low,1.38
+1000,703,False,False,False,pest,pest,medium,low,1.38
+1000,704,False,False,False,pest,pest,medium,medium,1.61
+1000,705,False,False,False,pest,pest,medium,low,1.41
+1000,706,False,False,False,pest,pest,medium,low,1.43
+1000,707,False,False,False,pest,pest,medium,low,1.46
+1000,708,False,False,False,pest,cleaning,medium,medium,1.71
+1000,709,False,False,False,pest,pest,medium,medium,1.57
+1000,710,False,False,False,pest,pest,medium,low,1.45
+1000,711,False,False,False,pest,pest,medium,medium,1.56
+1000,712,False,False,False,pest,pest,medium,medium,1.75
+1000,713,False,False,False,pest,pest,medium,medium,1.56
+1000,714,False,False,True,pest,cleaning,medium,high,1.58
+1000,715,False,False,True,pest,pest,medium,high,1.56
+1000,716,False,False,True,pest,pest,medium,high,1.79
+1000,717,True,True,True,pest,pest,high,high,1.6
+1000,718,True,True,False,pest,pest,high,low,1.47
+1000,719,True,True,False,pest,pest,high,medium,1.55
+1000,720,True,True,False,pest,pest,high,medium,1.8
+1000,721,True,False,True,pest,pest,high,high,1.6
+1000,722,True,False,False,pest,pest,high,medium,1.51
+1000,723,True,False,True,pest,pest,high,urgent,1.51
+1000,724,True,False,True,pest,pest,high,high,1.67
+1000,725,False,False,False,pest,pest,medium,low,1.38
+1000,726,False,False,False,pest,structural,medium,low,1.45
+1000,727,False,False,False,pest,pest,medium,low,1.48
+1000,728,False,False,False,pest,pest,medium,low,1.65
+1000,729,False,False,False,network,network,low,low,1.27
+1000,730,False,False,False,network,network,low,low,1.34
+1000,731,False,False,False,network,network,low,low,1.34
+1000,732,False,False,False,network,network,low,low,1.43
+1000,733,False,False,False,network,network,low,low,1.43
+1000,734,False,False,False,network,network,low,low,1.46
+1000,735,False,False,False,network,network,low,low,1.43
+1000,736,False,False,False,network,network,low,low,1.59
+1000,737,False,False,False,network,network,low,low,1.45
+1000,738,False,False,False,network,network,low,low,1.38
+1000,739,False,False,False,network,network,low,low,1.5
+1000,740,False,False,False,network,network,low,low,1.6
+1000,741,False,False,False,network,network,medium,medium,1.43
+1000,742,False,False,False,network,network,medium,medium,1.43
+1000,743,False,False,False,network,network,medium,medium,1.5
+1000,744,False,False,False,network,network,medium,medium,1.76
+1000,745,False,False,False,network,network,medium,low,1.5
+1000,746,False,False,False,network,network,medium,medium,1.41
+1000,747,False,False,False,network,network,medium,low,1.54
+1000,748,False,False,False,network,network,medium,low,1.69
+1000,749,False,False,False,network,network,medium,low,1.36
+1000,750,False,False,False,network,network,medium,low,1.33
+1000,751,False,False,False,network,network,medium,low,1.36
+1000,752,False,False,False,network,network,medium,medium,1.61
+1000,753,False,False,False,network,network,medium,medium,1.45
+1000,754,False,False,False,network,network,medium,low,1.5
+1000,755,False,False,False,network,network,medium,medium,1.56
+1000,756,False,False,False,network,network,medium,medium,1.76
+1000,757,False,False,False,network,network,medium,low,1.41
+1000,758,False,False,False,network,network,medium,low,1.45
+1000,759,False,False,False,network,network,medium,medium,1.41
+1000,760,False,False,False,network,network,medium,medium,1.64
+1000,761,False,False,False,network,network,medium,low,1.43
+1000,762,False,False,False,network,network,medium,medium,1.45
+1000,763,False,False,False,network,network,medium,low,1.45
+1000,764,False,False,False,network,network,medium,medium,1.67
+1000,765,False,False,False,network,network,high,high,1.41
+1000,766,False,False,False,network,network,high,high,1.41
+1000,767,False,False,False,network,network,high,high,1.41
+1000,768,False,False,False,network,network,high,high,1.56
+1000,769,False,False,False,network,network,high,high,1.43
+1000,770,False,False,False,network,network,high,high,1.41
+1000,771,False,False,False,network,network,high,high,1.41
+1000,772,False,False,False,network,network,high,high,1.62
+1000,773,False,False,False,network,network,medium,low,1.5
+1000,774,False,False,False,network,structural,medium,medium,1.47
+1000,775,False,False,False,network,network,medium,low,1.5
+1000,776,False,False,False,network,network,medium,medium,1.71
+1000,777,False,False,False,network,network,low,low,1.45
+1000,778,False,False,False,network,network,low,low,1.4
+1000,779,False,False,False,network,network,low,low,1.39
+1000,780,False,False,False,network,network,low,low,1.6
+1000,781,False,False,False,network,network,medium,medium,1.45
+1000,782,False,False,False,network,network,medium,medium,1.5
+1000,783,False,False,False,network,network,medium,medium,1.53
+1000,784,False,False,False,network,network,medium,medium,1.66
+1000,785,False,False,True,other,appliance,medium,urgent,1.6
+1000,786,False,False,True,other,structural,medium,high,1.54
+1000,787,False,False,True,other,other,medium,high,1.58
+1000,788,False,False,True,other,appliance,medium,high,1.78
+1000,789,False,False,False,other,other,high,high,1.49
+1000,790,False,False,False,other,other,high,high,1.49
+1000,791,False,False,False,other,other,high,high,1.59
+1000,792,False,False,False,other,other,high,medium,1.79
+1000,793,True,True,True,other,other,urgent,urgent,1.73
+1000,794,True,True,True,other,other,urgent,urgent,1.7
+1000,795,True,True,True,other,other,urgent,urgent,1.72
+1000,796,True,True,True,other,other,urgent,urgent,1.98
+1000,797,True,True,True,other,appliance,urgent,urgent,1.71
+1000,798,True,True,True,other,other,urgent,high,1.69
+1000,799,True,True,True,other,other,urgent,urgent,1.59
+1000,800,True,True,True,other,other,urgent,urgent,1.75
+1000,801,False,False,False,other,other,medium,medium,1.39
+1000,802,False,False,False,other,other,medium,medium,1.45
+1000,803,False,False,False,other,other,medium,medium,1.39
+1000,804,False,False,False,other,other,medium,medium,1.56
+1000,805,False,False,False,other,network,medium,low,1.42
+1000,806,False,False,False,other,structural,medium,low,1.36
+1000,807,False,False,False,other,other,medium,low,1.47
+1000,808,False,False,False,other,electrical,medium,low,1.7
+1000,809,False,False,False,other,structural,medium,medium,1.43
+1000,810,False,False,False,other,structural,medium,medium,1.43
+1000,811,False,False,False,other,structural,medium,medium,1.43
+1000,812,False,False,False,other,structural,medium,medium,1.68
+1000,813,False,False,False,other,other,low,low,1.49
+1000,814,False,False,False,other,other,low,low,1.49
+1000,815,False,False,False,other,other,low,low,1.5
+1000,816,False,False,False,other,other,low,low,1.74
+1000,817,False,False,False,other,other,low,low,1.47
+1000,818,False,False,False,other,pest,low,low,1.48
+1000,819,False,False,False,other,other,low,low,1.53
+1000,820,False,False,False,other,other,low,low,1.72
+1000,821,False,False,False,other,cleaning,medium,medium,1.79
+1000,822,False,False,True,other,pest,medium,high,1.57
+1000,823,False,False,False,other,cleaning,medium,medium,1.79
+1000,824,False,False,False,other,cleaning,medium,medium,2.08
+1000,825,True,False,True,other,structural,high,high,1.7
+1000,826,True,False,False,other,structural,high,low,1.54
+1000,827,True,False,True,other,structural,high,high,1.68
+1000,828,True,False,True,other,structural,high,high,1.74
+1000,829,True,False,True,other,structural,high,high,1.48
+1000,830,True,False,False,other,other,high,medium,1.58
+1000,831,True,False,True,other,structural,high,high,1.48
+1000,832,True,False,True,other,structural,high,high,1.68
+1000,833,False,False,False,other,other,medium,high,1.52
+1000,834,False,False,False,other,other,medium,medium,1.5
+1000,835,False,False,False,other,other,medium,high,1.52
+1000,836,False,False,False,other,other,medium,high,1.72
+1000,837,,False,False,other,electrical,high,high,1.57
+1000,838,,False,False,other,other,high,low,1.55
+1000,839,,False,False,other,other,high,high,1.54
+1000,840,,False,False,other,electrical,high,high,1.77
+1000,841,True,False,True,other,other,urgent,urgent,1.43
+1000,842,True,False,True,other,structural,urgent,high,1.55
+1000,843,True,False,True,other,other,urgent,urgent,1.48
+1000,844,True,False,True,other,other,urgent,urgent,1.72
+1000,845,True,True,True,other,other,urgent,urgent,1.59
+1000,846,True,True,False,other,electrical,urgent,medium,1.68
+1000,847,True,True,True,other,other,urgent,urgent,1.66
+1000,848,True,True,True,other,other,urgent,urgent,1.79
+1000,849,True,True,True,other|appliance|plumbing,appliance,urgent,urgent,1.5
+1000,850,True,True,True,other|appliance|plumbing,appliance,urgent,urgent,1.51
+1000,851,True,True,True,other|appliance|plumbing,appliance,urgent,urgent,1.6
+1000,852,True,True,True,other|appliance|plumbing,appliance,urgent,urgent,1.72
+1000,853,True,True,True,other|appliance|plumbing,other,urgent,urgent,1.41
+1000,854,True,True,True,other|appliance|plumbing,cleaning,urgent,urgent,1.48
+1000,855,True,True,True,other|appliance|plumbing,other,urgent,urgent,1.46
+1000,856,True,True,True,other|appliance|plumbing,other,urgent,urgent,1.67
+1000,857,True,True,True,other|appliance|plumbing,appliance,urgent,urgent,1.49
+1000,858,True,True,True,other|appliance|plumbing,appliance,urgent,urgent,1.49
+1000,859,True,True,True,other|appliance|plumbing,appliance,urgent,urgent,1.52
+1000,860,True,True,True,other|appliance|plumbing,appliance,urgent,urgent,1.64
+1000,861,True,False,True,other,other,urgent,urgent,1.46
+1000,862,True,False,True,other,other,urgent,high,1.47
+1000,863,True,False,True,other,other,urgent,urgent,1.53
+1000,864,True,False,True,other,other,urgent,urgent,1.69
+1000,865,,False,False,other,other,high,high,1.33
+1000,866,,False,True,other,other,high,high,1.34
+1000,867,,False,False,other,other,high,high,1.45
+1000,868,,False,False,other,other,high,high,1.49
+1000,869,False,False,False,other,other,medium,medium,1.45
+1000,870,False,False,False,other,other,medium,medium,1.41
+1000,871,False,False,False,other,other,medium,medium,1.52
+1000,872,False,False,False,other,other,medium,medium,1.69
+1000,873,False,False,False,other,other,medium,medium,1.32
+1000,874,False,False,False,other,other,medium,medium,1.45
+1000,875,False,False,False,other,other,medium,medium,1.31
+1000,876,False,False,False,other,other,medium,medium,1.54
+1000,877,False,False,False,other,other,medium,medium,1.5
+1000,878,False,False,False,other,other,medium,medium,1.5
+1000,879,False,False,False,other,other,medium,medium,1.5
+1000,880,False,False,False,other,other,medium,medium,1.8
+1000,881,False,False,False,other,other,medium,medium,1.54
+1000,882,False,False,False,other,other,medium,low,1.56
+1000,883,False,False,False,other,other,medium,medium,1.5
+1000,884,False,False,False,other,other,medium,medium,1.69
+1000,885,False,False,False,other,other,medium,medium,1.39
+1000,886,False,False,True,other,other,medium,high,1.56
+1000,887,False,False,False,other,other,medium,medium,1.39
+1000,888,False,False,False,other,other,medium,medium,1.6
+1000,889,False,False,False,other,other,medium,low,1.41
+1000,890,False,False,False,other,other,medium,medium,1.5
+1000,891,False,False,False,other,other,medium,medium,1.46
+1000,892,False,False,False,other,other,medium,low,1.65
+1000,893,False,False,False,other,other,medium,medium,1.45
+1000,894,False,False,False,other,other,medium,low,1.5
+1000,895,False,False,False,other,other,medium,low,1.49
+1000,896,False,False,False,other,other,medium,medium,1.7
+1000,897,False,False,False,other,other,low,low,1.52
+1000,898,False,False,False,other,other,low,low,1.45
+1000,899,False,False,False,other,other,low,low,1.51
+1000,900,False,False,False,other,other,low,low,1.68
+1000,901,False,False,False,other,other,low,low,1.4
+1000,902,False,False,False,other,other,low,low,1.37
+1000,903,False,False,False,other,other,low,low,1.4
+1000,904,False,False,False,other,other,low,low,1.61
+1000,905,False,False,False,other,other,low,low,1.4
+1000,906,False,False,False,other,other,low,low,1.5
+1000,907,False,False,False,other,other,low,low,1.45
+1000,908,False,False,False,other,other,low,low,1.62
+1000,909,False,False,False,other,other,low,low,1.43
+1000,910,False,False,False,other,other,low,low,1.48
+1000,911,False,False,False,other,other,low,low,1.48
+1000,912,False,False,False,other,other,low,low,1.65
+1000,913,False,False,False,other,other,low,low,1.43
+1000,914,False,False,False,other,other,low,low,1.54
+1000,915,False,False,False,other,other,low,low,1.43
+1000,916,False,False,False,other,other,low,low,1.63
+1000,917,False,False,False,other,other,low,low,1.47
+1000,918,False,False,False,other,other,low,low,1.52
+1000,919,False,False,False,other,other,low,low,1.53
+1000,920,False,False,False,other,other,low,low,1.67
+1000,921,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.81
+1000,922,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.82
+1000,923,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.87
+1000,924,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,2.16
+1000,925,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.86
+1000,926,False,False,False,other|plumbing|electrical|appliance|structural,plumbing,medium,medium,1.93
+1000,927,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.89
+1000,928,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.76
+1000,929,False,False,False,other|plumbing|electrical|appliance|structural,electrical,medium,medium,2.03
+1000,930,False,False,False,other|plumbing|electrical|appliance|structural,plumbing,medium,medium,1.95
+1000,931,False,False,False,other|plumbing|electrical|appliance|structural,plumbing,medium,medium,2.11
+1000,932,False,False,False,other|plumbing|electrical|appliance|structural,electrical,medium,medium,2.22
+1000,933,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,high,2.12
+1000,934,False,False,True,other|plumbing|electrical|appliance|structural,other,medium,urgent,1.41
+1000,935,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.89
+1000,936,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.96
+1000,937,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.84
+1000,938,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.8
+1000,939,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.75
+1000,940,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,2.05
+1000,941,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,high,1.86
+1000,942,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.76
+1000,943,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,high,1.84
+1000,944,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,2.07
+1000,945,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.76
+1000,946,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.77
+1000,947,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,high,1.71
+1000,948,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.97
+1000,949,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.94
+1000,950,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.92
+1000,951,False,False,False,other|plumbing|electrical|appliance|structural,pest,medium,medium,1.89
+1000,952,False,False,False,other|plumbing|electrical|appliance|structural,pest,medium,medium,2.13
+1000,953,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.79
+1000,954,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.99
+1000,955,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.79
+1000,956,False,False,False,other|plumbing|electrical|appliance|structural,plumbing,medium,medium,1.69
+1000,957,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.86
+1000,958,False,False,False,other|plumbing|electrical|appliance|structural,appliance,medium,medium,1.79
+1000,959,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.88
+1000,960,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.68
+1000,961,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.76
+1000,962,False,False,False,other|plumbing|electrical|appliance|structural,appliance,medium,medium,1.93
+1000,963,False,False,False,other|plumbing|electrical|appliance|structural,electrical,medium,medium,1.86
+1000,964,False,False,False,other|plumbing|electrical|appliance|structural,electrical,medium,high,2.24
+1000,965,False,False,False,other|plumbing|electrical|appliance|structural,structural,medium,medium,1.82
+1000,966,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.8
+1000,967,False,False,False,other|plumbing|electrical|appliance|structural,structural,medium,medium,1.88
+1000,968,False,False,False,other|plumbing|electrical|appliance|structural,structural,medium,high,2.08
+1000,969,False,False,False,other|plumbing|electrical|appliance|structural,cleaning,medium,medium,1.82
+1000,970,False,False,False,other|plumbing|electrical|appliance|structural,cleaning,medium,medium,1.99
+1000,971,False,False,False,other|plumbing|electrical|appliance|structural,cleaning,medium,medium,1.88
+1000,972,False,False,False,other|plumbing|electrical|appliance|structural,cleaning,medium,medium,1.71
+1000,973,False,False,False,other|plumbing|electrical|appliance|structural,network,medium,medium,1.87
+1000,974,False,False,False,other|plumbing|electrical|appliance|structural,network,medium,low,1.92
+1000,975,False,False,False,other|plumbing|electrical|appliance|structural,network,medium,medium,1.96
+1000,976,False,False,False,other|plumbing|electrical|appliance|structural,network,medium,medium,2.04
+1000,977,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.78
+1000,978,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.91
+1000,979,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.83
+1000,980,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.61
+1000,981,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.95
+1000,982,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.99
+1000,983,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,2.0
+1000,984,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,2.23
+1000,985,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.76
+1000,986,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.71
+1000,987,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.75
+1000,988,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,2.02
+1000,989,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.94
+1000,990,False,False,False,other|plumbing|electrical|appliance|structural,appliance,medium,medium,1.99
+1000,991,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.99
+1000,992,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.7
+1000,993,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.84
+1000,994,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,low,1.45
+1000,995,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.96
+1000,996,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.64
+1000,997,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.84
+1000,998,False,False,False,other|plumbing|electrical|appliance|structural,plumbing,medium,medium,1.99
+1000,999,False,False,False,other|plumbing|electrical|appliance|structural,other,medium,medium,1.9
+1000,1000,False,False,False,other|plumbing|electrical|appliance|structural,plumbing,medium,high,1.59
+thật 500,3,False,False,False,cleaning|other,cleaning,medium,medium,1.94
+thật 500,5,True,False,True,network|electrical,network,high,high,1.85
+thật 500,9,,False,True,network|electrical,network,high,high,2.0
+thật 500,19,False,False,False,other,other,medium,medium,2.56
+thật 500,23,,False,True,electrical|other,electrical,medium,high,1.62
+thật 500,24,False,False,False,electrical|other,electrical,medium,low,1.62
+thật 500,25,False,False,False,other,other,medium,medium,2.31
+thật 500,33,,False,True,electrical|other,electrical,medium,high,3.46
+thật 500,37,False,False,False,cleaning|other,cleaning,medium,medium,1.75
+thật 500,38,False,False,False,electrical|other,electrical,medium,medium,1.74
+thật 500,40,,False,True,network|electrical,network,high,high,1.79
+thật 500,42,False,False,False,electrical|other,electrical,medium,medium,1.83
+thật 500,43,False,False,False,cleaning|other,cleaning,medium,medium,2.23
+thật 500,44,True,False,True,other,structural,high,high,2.05
+thật 500,49,False,False,False,plumbing|other,plumbing,medium,medium,2.17
+thật 500,50,False,False,False,electrical|other,electrical,medium,medium,1.52
+thật 500,54,False,False,False,cleaning|other,cleaning,medium,medium,1.96
+thật 500,65,True,True,True,electrical|network,electrical,high,urgent,3.56
+thật 500,69,False,False,False,electrical|other,electrical,low,medium,1.95
+thật 500,71,False,False,False,cleaning|other,cleaning,medium,medium,2.43
+thật 500,75,False,False,False,cleaning|other,cleaning,medium,medium,2.43
+thật 500,76,False,False,False,electrical|other,electrical,medium,medium,2.31
+thật 500,77,False,False,False,cleaning|other,cleaning,medium,medium,2.52
+thật 500,83,False,False,False,cleaning|other,cleaning,medium,medium,2.47
+thật 500,86,True,False,True,electrical,electrical,high,high,2.52
+thật 500,88,,False,False,electrical|other,electrical,medium,medium,1.94
+thật 500,89,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.28
+thật 500,92,,False,False,electrical|other,electrical,medium,medium,1.74
+thật 500,95,False,False,False,cleaning|other,cleaning,medium,medium,1.81
+thật 500,98,False,False,False,electrical|other,electrical,low,low,1.72
+thật 500,99,False,False,False,cleaning|other,cleaning,medium,low,2.18
+thật 500,100,False,False,False,electrical|other,electrical,low,medium,2.56
+thật 500,101,False,False,False,electrical|other,electrical,medium,medium,1.83
+thật 500,108,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.41
+thật 500,109,False,False,False,electrical|other,electrical,medium,medium,2.32
+thật 500,119,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.14
+thật 500,120,False,False,False,electrical|other,electrical,medium,medium,4.39
+thật 500,124,False,False,False,cleaning|other,cleaning,medium,medium,1.86
+thật 500,128,False,False,False,electrical|other,electrical,medium,medium,1.62
+thật 500,129,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.53
+thật 500,131,False,False,False,cleaning|other,cleaning,medium,medium,2.41
+thật 500,134,False,False,False,other,other,medium,medium,2.11
+thật 500,135,False,False,False,network|electrical,network,low,medium,1.98
+thật 500,136,False,False,False,electrical|other,electrical,low,medium,2.08
+thật 500,137,False,False,False,cleaning|other,cleaning,medium,medium,2.23
+thật 500,138,False,False,False,electrical|other,electrical,medium,low,1.53
+thật 500,145,,False,False,electrical|other,electrical,medium,medium,2.32
+thật 500,163,False,False,False,cleaning|other,cleaning,medium,medium,1.65
+thật 500,164,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,1.96
+thật 500,166,,False,False,cleaning|other,cleaning,medium,medium,2.0
+thật 500,167,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.79
+thật 500,171,False,False,False,electrical|other,electrical,medium,medium,1.74
+thật 500,172,False,False,False,electrical|other,electrical,medium,medium,1.61
+thật 500,177,,False,False,cleaning|other,cleaning,medium,medium,2.45
+thật 500,178,True,True,True,electrical|other,structural,high,urgent,1.79
+thật 500,181,False,False,False,cleaning|other,cleaning,medium,medium,1.6
+thật 500,183,False,False,False,electrical|other,electrical,medium,medium,1.83
+thật 500,187,False,False,False,electrical|other,electrical,medium,medium,2.52
+thật 500,190,,False,False,electrical|other,electrical,medium,medium,2.32
+thật 500,191,False,False,False,plumbing|other,plumbing,medium,medium,1.79
+thật 500,193,False,False,False,cleaning|other,cleaning,medium,medium,4.4
+thật 500,195,True,False,True,other,other,high,high,1.74
+thật 500,198,,False,False,electrical|other,electrical,medium,high,4.38
+thật 500,203,,False,False,electrical|other,electrical,medium,medium,1.95
+thật 500,211,,True,False,cleaning|other,cleaning,low,medium,1.95
+thật 500,213,,False,True,cleaning|other,other,medium,high,3.81
+thật 500,216,False,False,False,electrical|other,electrical,medium,low,1.45
+thật 500,219,False,False,False,electrical|other,electrical,medium,medium,1.45
+thật 500,224,False,False,True,electrical,electrical,medium,high,1.75
+thật 500,226,False,False,False,cleaning|other,cleaning,medium,medium,2.4
+thật 500,227,False,False,False,electrical|other,electrical,medium,medium,1.74
+thật 500,229,False,False,False,electrical|other,electrical,medium,medium,1.41
+thật 500,230,False,False,False,cleaning|other,cleaning,medium,medium,2.68
+thật 500,233,False,False,False,cleaning|other,cleaning,medium,medium,1.77
+thật 500,241,,False,False,electrical|other,electrical,medium,medium,1.84
+thật 500,242,False,False,False,plumbing|structural|other,structural,medium,medium,1.91
+thật 500,243,False,False,False,plumbing,plumbing,medium,medium,2.0
+thật 500,246,True,True,True,electrical,electrical,high,urgent,1.87
+thật 500,247,False,False,False,cleaning|other,cleaning,medium,medium,2.38
+thật 500,249,True,True,True,electrical|network,electrical,high,high,2.07
+thật 500,250,False,False,False,electrical|other,electrical,medium,medium,1.72
+thật 500,251,False,False,False,plumbing|other,plumbing,medium,medium,1.93
+thật 500,253,,False,False,cleaning|other,cleaning,medium,medium,3.52
+thật 500,254,False,False,False,cleaning|plumbing|appliance|other,plumbing,medium,medium,1.92
+thật 500,256,False,False,False,plumbing,plumbing,medium,medium,1.88
+thật 500,257,False,False,False,electrical|other,electrical,low,medium,2.95
+thật 500,259,False,False,False,electrical|other,electrical,medium,medium,1.84
+thật 500,261,True,False,True,electrical,electrical,high,high,1.99
+thật 500,263,,True,False,cleaning|other,cleaning,medium,medium,2.37
+thật 500,264,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.75
+thật 500,272,False,False,False,cleaning|other,cleaning,medium,medium,1.92
+thật 500,273,False,False,False,electrical|other,electrical,low,medium,2.76
+thật 500,274,,False,False,network|electrical,network,medium,low,1.54
+thật 500,277,False,False,False,electrical,network,medium,low,1.5
+thật 500,278,,False,True,other,other,medium,high,3.47
+thật 500,280,True,False,True,other|electrical,other,high,high,1.94
+thật 500,285,False,False,False,electrical|other,electrical,medium,medium,1.61
+thật 500,286,,False,True,other,pest,medium,high,2.07
+thật 500,290,False,False,False,electrical|other,electrical,medium,medium,1.71
+thật 500,299,False,False,False,electrical|other,electrical,low,medium,2.05
+thật 500,302,True,True,True,electrical,electrical,high,high,1.88
+thật 500,305,True,False,True,electrical,electrical,high,high,1.82
+thật 500,312,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.69
+thật 500,316,False,False,False,electrical|other,electrical,medium,medium,1.6
+thật 500,318,False,False,False,cleaning|other,cleaning,medium,medium,2.39
+thật 500,320,False,False,False,plumbing|other,plumbing,medium,medium,1.73
+thật 500,323,,False,False,plumbing,plumbing,medium,medium,2.29
+thật 500,326,False,False,False,cleaning|other,cleaning,medium,medium,2.65
+thật 500,327,True,True,True,cleaning|plumbing|structural|other,structural,high,high,2.36
+thật 500,330,,False,False,cleaning|other,other,medium,medium,1.95
+thật 500,332,False,False,False,electrical|other,electrical,medium,medium,1.82
+thật 500,333,,False,False,electrical|other,electrical,medium,high,1.79
+thật 500,339,False,False,False,electrical|other,electrical,medium,medium,1.72
+thật 500,344,True,False,True,other,structural,high,urgent,2.23
+thật 500,351,True,False,True,plumbing|structural|other,structural,high,high,1.7
+thật 500,353,False,False,False,electrical|other,electrical,low,medium,1.83
+thật 500,354,False,False,False,plumbing,plumbing,medium,medium,1.47
+thật 500,355,,False,False,cleaning|other,cleaning,medium,medium,1.81
+thật 500,361,,False,False,other|appliance,other,high,high,1.58
+thật 500,362,True,False,True,structural|other,structural,high,high,1.94
+thật 500,363,True,False,False,plumbing|structural|other,plumbing,high,medium,2.03
+thật 500,366,False,False,False,electrical|other,electrical,medium,medium,1.61
+thật 500,369,False,False,False,cleaning|other,cleaning,medium,medium,1.74
+thật 500,370,True,False,True,plumbing|structural|other,structural,high,urgent,1.6
+thật 500,374,True,False,True,network|electrical,electrical,high,high,2.1
+thật 500,375,True,False,True,plumbing|structural|other,structural,high,high,1.49
+thật 500,376,False,False,False,electrical|other,electrical,low,low,1.72
+thật 500,377,,False,False,cleaning|other,cleaning,medium,medium,4.98
+thật 500,382,False,False,False,electrical|other,electrical,medium,medium,1.6
+thật 500,384,False,False,False,plumbing,plumbing,medium,medium,1.7
+thật 500,391,,False,False,other,other,medium,medium,1.61
+thật 500,400,False,False,False,cleaning|other,cleaning,medium,medium,2.44
+thật 500,402,False,False,False,cleaning|other,cleaning,medium,medium,2.66
+thật 500,405,False,False,False,electrical|other,electrical,medium,medium,1.85
+thật 500,406,,False,False,other|appliance,appliance,high,medium,2.36
+thật 500,407,True,True,True,electrical,electrical,urgent,urgent,1.63
+thật 500,409,False,False,False,electrical|other,electrical,medium,medium,1.61
+thật 500,410,False,False,False,cleaning|other,cleaning,medium,medium,2.46
+thật 500,417,,False,False,electrical|other,electrical,low,medium,2.75
+thật 500,421,,False,False,cleaning|other,cleaning,medium,medium,2.41
+thật 500,422,False,False,False,plumbing,plumbing,high,high,1.9
+thật 500,424,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.68
+thật 500,427,,False,False,plumbing|other,pest,medium,medium,3.74
+thật 500,434,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,2.05
+thật 500,435,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,1.96
+thật 500,438,False,False,False,cleaning|other,cleaning,medium,medium,1.53
+thật 500,439,False,False,False,cleaning|other,cleaning,medium,medium,1.73
+thật 500,441,False,False,False,plumbing,plumbing,high,medium,1.94
+thật 500,445,False,False,False,network,network,low,low,2.38
+thật 500,447,False,False,False,plumbing|other,plumbing,medium,medium,1.56
+thật 500,449,False,False,False,other,other,low,low,1.89
+thật 500,450,True,True,True,other|electrical,structural,high,high,1.78
+thật 500,452,,False,True,other,structural,high,high,1.81
+thật 500,453,False,False,False,electrical|other,electrical,medium,medium,1.62
+thật 500,455,,False,False,electrical|other,electrical,medium,medium,1.93
+thật 500,456,,False,True,other,structural,medium,high,2.03
+thật 500,460,True,False,True,other,other,high,high,2.31
+thật 500,463,False,False,False,electrical|other,electrical,medium,medium,2.54
+thật 500,464,,False,False,cleaning|other,other,medium,medium,1.85
+thật 500,467,False,False,False,plumbing|structural|other,plumbing,medium,medium,3.07
+thật 500,469,True,False,True,plumbing|structural|other,structural,high,urgent,1.58
+thật 500,471,False,False,False,plumbing|other,plumbing,medium,medium,2.02
+thật 500,472,False,False,False,cleaning|other,cleaning,medium,medium,1.63
+thật 500,476,,False,True,structural|other,structural,high,high,3.67
+thật 500,479,True,False,True,structural|other,structural,high,high,2.3
+thật 500,480,True,True,True,network|electrical,network,high,high,2.92
+thật 500,484,False,False,False,cleaning|other,cleaning,medium,medium,2.42
+thật 500,487,False,False,False,cleaning|other,cleaning,medium,medium,1.9
+thật 500,489,,False,False,cleaning|other,cleaning,medium,medium,1.91
+thật 500,490,False,False,False,electrical|other,electrical,medium,medium,1.94
+thật 500,498,,False,False,network|electrical,network,medium,medium,1.46
+thật 500,500,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.63
+thật 500,503,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,1.66
+thật 500,505,,False,False,other,other,high,medium,1.83
+thật 500,511,False,False,False,cleaning|other,cleaning,medium,medium,1.91
+thật 500,515,,False,False,other,other,high,medium,1.65
+thật 500,520,False,False,False,cleaning|other,plumbing,medium,medium,1.97
+thật 500,522,True,True,False,pest,pest,high,low,1.68
+thật 500,523,,False,True,other|electrical,electrical,medium,high,1.81
+thật 500,528,False,False,False,other,other,medium,medium,2.32
+thật 500,541,True,False,True,electrical,electrical,high,high,1.97
+thật 500,544,False,False,False,cleaning|other,cleaning,medium,medium,1.9
+thật 500,545,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.4
+thật 500,547,True,False,True,other,structural,high,high,1.64
+thật 500,548,,False,False,electrical|other,electrical,medium,medium,1.95
+thật 500,550,True,True,True,other|electrical,structural,high,high,2.03
+thật 500,551,,False,True,other,other,high,high,1.6
+thật 500,554,False,False,False,other,other,medium,medium,1.64
+thật 500,555,False,False,False,electrical|other,electrical,medium,medium,2.33
+thật 500,557,False,False,False,plumbing|other,plumbing,medium,medium,1.59
+thật 500,561,,False,False,cleaning|other,cleaning,medium,medium,1.91
+thật 500,564,False,False,False,cleaning|other,cleaning,medium,medium,1.79
+thật 500,567,False,False,False,electrical|other,electrical,medium,medium,1.54
+thật 500,569,False,False,False,plumbing|electrical|other,electrical,medium,medium,2.05
+thật 500,570,False,False,False,plumbing|other,plumbing,medium,medium,2.07
+thật 500,580,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.99
+thật 500,583,False,False,False,plumbing,plumbing,high,medium,1.79
+thật 500,587,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.4
+thật 500,591,,False,False,other,other,low,medium,1.58
+thật 500,595,,False,False,network|electrical,network,medium,medium,1.88
+thật 500,601,,False,True,electrical|other,electrical,medium,high,2.05
+thật 500,602,False,False,False,electrical|other,electrical,medium,low,1.52
+thật 500,603,,False,True,electrical|other,electrical,medium,high,1.62
+thật 500,611,,False,False,cleaning|other,cleaning,medium,medium,2.12
+thật 500,614,,False,False,plumbing,plumbing,medium,medium,3.45
+thật 500,616,False,False,False,cleaning|other,plumbing,medium,medium,2.84
+thật 500,617,True,False,True,other,structural,high,high,1.72
+thật 500,622,False,False,False,plumbing|other,plumbing,medium,medium,1.92
+thật 500,626,,False,True,electrical|other,electrical,medium,high,1.62
+thật 500,629,False,False,False,electrical,electrical,low,medium,1.83
+thật 500,635,,False,True,other,other,high,high,1.65
+thật 500,640,,False,False,other,structural,high,medium,1.58
+thật 500,641,,False,False,plumbing|other,plumbing,medium,high,2.01
+thật 500,642,,False,False,plumbing|structural|other,structural,medium,medium,2.34
+thật 500,643,False,False,False,electrical|other,electrical,medium,medium,1.71
+thật 500,654,,False,True,other,other,medium,high,1.71
+thật 500,655,False,False,False,other,other,low,medium,1.98
+thật 500,658,True,True,True,plumbing|structural|other,structural,high,high,2.81
+thật 500,663,False,False,False,network|electrical,network,low,low,1.85
+thật 500,665,True,False,True,plumbing|structural|other,structural,high,high,1.6
+thật 500,669,False,False,False,electrical|other,electrical,medium,medium,1.51
+thật 500,671,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,2.44
+thật 500,672,False,False,False,other,other,medium,medium,2.78
+thật 500,674,False,False,False,plumbing|electrical|other,electrical,medium,medium,2.3
+thật 500,683,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.34
+thật 500,690,False,False,False,electrical|other,electrical,low,medium,1.83
+thật 500,691,False,False,False,other,other,low,low,1.77
+thật 500,693,,False,False,electrical|other,electrical,medium,medium,1.94
+thật 500,699,False,False,False,cleaning|other,cleaning,medium,medium,1.96
+thật 500,702,False,False,False,plumbing,plumbing,high,medium,1.94
+thật 500,705,,False,True,other,other,medium,high,2.54
+thật 500,709,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.36
+thật 500,710,True,False,True,electrical,electrical,high,high,1.96
+thật 500,712,,False,False,electrical,electrical,medium,low,1.71
+thật 500,721,True,True,True,other|appliance,structural,high,high,1.82
+thật 500,726,False,False,False,electrical|other,electrical,medium,medium,1.78
+thật 500,728,False,False,False,plumbing,plumbing,medium,medium,2.03
+thật 500,729,False,False,False,plumbing|other,plumbing,medium,medium,2.38
+thật 500,738,,False,True,electrical,electrical,medium,high,2.5
+thật 500,739,True,False,True,electrical,electrical,high,high,1.76
+thật 500,740,False,False,False,electrical|other,electrical,medium,medium,1.72
+thật 500,741,False,False,False,other,other,medium,medium,1.45
+thật 500,743,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.6
+thật 500,744,,False,False,plumbing|structural|other,structural,medium,medium,1.53
+thật 500,760,False,False,False,network|electrical,network,low,low,2.45
+thật 500,761,False,False,False,electrical|other,electrical,medium,medium,1.83
+thật 500,762,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.83
+thật 500,763,False,False,False,electrical|other,electrical,medium,medium,1.6
+thật 500,769,True,False,True,plumbing|structural|other,structural,high,high,1.81
+thật 500,770,False,False,False,cleaning|other,cleaning,medium,medium,2.2
+thật 500,775,False,False,False,plumbing|other,plumbing,medium,medium,1.81
+thật 500,779,False,False,False,electrical|other,electrical,medium,medium,1.83
+thật 500,781,True,False,True,network|electrical,network,high,high,1.73
+thật 500,782,False,True,True,plumbing,plumbing,high,high,1.61
+thật 500,783,False,False,False,plumbing|other,plumbing,medium,medium,2.16
+thật 500,784,False,False,False,cleaning|other,cleaning,medium,medium,2.02
+thật 500,787,,False,False,cleaning|other,cleaning,medium,medium,1.87
+thật 500,789,False,False,False,electrical|cleaning|other,other,low,medium,1.95
+thật 500,790,False,False,False,plumbing,plumbing,medium,medium,1.92
+thật 500,800,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.6
+thật 500,802,False,False,False,other,other,low,medium,2.09
+thật 500,807,False,False,False,cleaning|other,cleaning,medium,medium,1.59
+thật 500,810,False,False,False,electrical|other,electrical,medium,medium,1.6
+thật 500,811,,False,False,electrical|other,electrical,medium,high,2.05
+thật 500,812,,False,True,other,other,medium,high,1.71
+thật 500,820,,False,False,electrical|other,electrical,low,medium,3.19
+thật 500,823,False,False,False,other,other,medium,medium,2.32
+thật 500,828,,False,False,plumbing|structural|other,structural,medium,medium,1.77
+thật 500,829,False,False,False,other,cleaning,low,medium,2.23
+thật 500,835,True,True,True,plumbing|structural|other,structural,high,high,1.51
+thật 500,839,True,False,False,cleaning|other,pest,high,medium,1.83
+thật 500,840,True,True,True,network|electrical,network,high,high,2.16
+thật 500,841,False,False,False,other,other,medium,medium,2.77
+thật 500,843,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.92
+thật 500,850,True,False,True,plumbing|structural|other,structural,high,high,1.76
+thật 500,851,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.59
+thật 500,860,True,False,True,network|electrical,network,high,high,1.78
+thật 500,861,,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.78
+thật 500,865,False,False,False,other,other,medium,medium,1.6
+thật 500,866,False,False,False,other,structural,low,medium,2.68
+thật 500,867,False,False,False,cleaning|other,cleaning,medium,medium,2.37
+thật 500,869,False,False,False,electrical|other,electrical,medium,medium,1.95
+thật 500,870,False,False,False,plumbing,plumbing,medium,medium,1.81
+thật 500,880,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.92
+thật 500,881,False,False,False,electrical|other,electrical,medium,medium,2.09
+thật 500,883,False,False,False,cleaning|other,cleaning,medium,medium,2.67
+thật 500,884,False,False,False,cleaning|other,cleaning,medium,medium,1.63
+thật 500,888,False,False,False,electrical|other,electrical,medium,medium,1.6
+thật 500,889,True,False,True,plumbing|structural|other,structural,high,urgent,1.57
+thật 500,894,,False,False,electrical|other,electrical,medium,medium,4.4
+thật 500,895,False,False,False,electrical|other,electrical,medium,medium,1.83
+thật 500,898,False,False,False,cleaning|other,cleaning,medium,medium,2.59
+thật 500,899,True,False,True,plumbing|structural|other,structural,high,high,1.73
+thật 500,901,False,False,False,electrical,electrical,high,medium,2.27
+thật 500,902,False,False,False,plumbing,plumbing,high,medium,2.12
+thật 500,904,False,False,False,cleaning|other,other,medium,medium,2.49
+thật 500,907,False,False,False,electrical,electrical,high,medium,2.01
+thật 500,908,False,False,False,cleaning|other,plumbing,medium,high,2.11
+thật 500,909,,False,False,plumbing|structural|other,structural,medium,medium,1.84
+thật 500,918,False,False,False,cleaning|other,cleaning,medium,medium,2.69
+thật 500,923,False,False,False,network,network,medium,medium,2.09
+thật 500,931,True,False,False,plumbing|structural|other,structural,high,low,1.83
+thật 500,932,False,False,False,other,network,medium,medium,2.31
+thật 500,934,False,False,False,other,other,medium,medium,2.34
+thật 500,943,False,False,False,plumbing|other,plumbing,medium,medium,1.79
+thật 500,948,,False,True,electrical|other,electrical,medium,high,1.63
+thật 500,953,False,False,False,cleaning|other,cleaning,medium,medium,1.93
+thật 500,954,False,False,False,electrical|other,electrical,low,medium,2.12
+thật 500,957,False,False,False,electrical|other,electrical,medium,medium,1.52
+thật 500,959,True,False,True,other|electrical,other,high,high,1.62
+thật 500,963,False,False,False,other,other,medium,medium,4.92
+thật 500,964,True,False,True,plumbing|structural|other,structural,high,high,2.07
+thật 500,967,,False,False,electrical|other,electrical,medium,medium,2.97
+thật 500,970,False,False,False,other,other,medium,medium,3.16
+thật 500,976,True,False,True,other,other,high,high,1.83
+thật 500,985,False,False,False,electrical|other,electrical,medium,medium,2.05
+thật 500,989,False,False,False,electrical|other,electrical,medium,medium,1.95
+thật 500,990,False,False,False,cleaning|other,cleaning,medium,medium,1.99
+thật 500,995,,False,False,electrical|other,electrical,medium,medium,1.94
+thật 500,996,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.7
+thật 500,997,False,False,False,other,other,medium,medium,2.05
+thật 500,1000,True,True,True,other,other,high,high,1.69
+thật 500,1003,,False,False,electrical|other,electrical,medium,medium,1.62
+thật 500,1007,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.8
+thật 500,1010,False,False,False,network|electrical,network,low,low,1.56
+thật 500,1011,True,False,True,electrical,electrical,high,urgent,1.72
+thật 500,1015,False,False,False,cleaning|plumbing|other,cleaning,medium,low,1.75
+thật 500,1018,,False,False,electrical|other,electrical,low,medium,3.16
+thật 500,1023,False,False,False,plumbing|other,plumbing,medium,medium,2.37
+thật 500,1024,True,False,True,electrical,electrical,high,high,1.78
+thật 500,1028,False,False,False,electrical|other,electrical,medium,medium,1.61
+thật 500,1037,False,False,False,plumbing,plumbing,high,high,1.57
+thật 500,1051,False,False,False,cleaning|other,cleaning,medium,medium,2.18
+thật 500,1060,False,False,False,plumbing|structural|other,structural,medium,medium,1.61
+thật 500,1061,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.65
+thật 500,1063,False,False,True,electrical,electrical,medium,high,1.72
+thật 500,1065,False,False,False,cleaning|other,cleaning,medium,medium,1.59
+thật 500,1066,False,False,False,other,network,medium,medium,2.56
+thật 500,1069,False,False,False,electrical|other,electrical,medium,medium,1.74
+thật 500,1070,True,False,True,plumbing|structural|other,structural,high,high,1.9
+thật 500,1071,,False,True,electrical|other,electrical,low,high,1.95
+thật 500,1073,False,False,False,cleaning|other,cleaning,medium,medium,2.04
+thật 500,1074,,False,True,electrical|other,electrical,medium,high,1.62
+thật 500,1076,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,4.44
+thật 500,1077,False,False,False,electrical|other,electrical,medium,medium,1.62
+thật 500,1078,False,False,False,plumbing|other,plumbing,medium,medium,2.76
+thật 500,1084,False,False,False,cleaning|other,cleaning,medium,medium,1.95
+thật 500,1088,False,False,False,other,other,medium,medium,2.53
+thật 500,1089,False,False,False,electrical|other,electrical,medium,medium,1.61
+thật 500,1090,True,False,True,plumbing|structural|other,structural,high,high,1.59
+thật 500,1091,True,True,True,electrical,electrical,high,high,2.02
+thật 500,1092,False,False,False,electrical|other,electrical,low,medium,1.85
+thật 500,1093,True,True,True,electrical,electrical,high,urgent,1.78
+thật 500,1095,False,False,False,electrical|other,electrical,medium,low,1.53
+thật 500,1096,False,False,False,electrical|other,electrical,medium,medium,1.85
+thật 500,1104,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,1.97
+thật 500,1107,True,False,True,other|electrical,other,high,high,2.54
+thật 500,1109,False,False,False,cleaning|other,cleaning,medium,medium,1.81
+thật 500,1120,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.84
+thật 500,1121,False,False,False,cleaning|other,cleaning,medium,medium,2.99
+thật 500,1124,False,False,False,electrical|other,electrical,medium,medium,1.52
+thật 500,1131,False,False,False,electrical|other,electrical,medium,medium,2.1
+thật 500,1134,False,False,False,plumbing,plumbing,high,medium,1.91
+thật 500,1135,False,False,False,electrical|other,electrical,medium,medium,1.73
+thật 500,1138,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.08
+thật 500,1139,False,False,False,plumbing|other,plumbing,medium,medium,1.77
+thật 500,1141,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,3.08
+thật 500,1143,False,False,False,plumbing|other,plumbing,medium,medium,1.79
+thật 500,1144,,False,True,plumbing|structural|other,structural,medium,high,2.62
+thật 500,1145,False,False,False,electrical|other,electrical,medium,medium,1.73
+thật 500,1148,,False,True,cleaning|other,other,high,high,3.86
+thật 500,1169,True,False,True,plumbing|structural|other,structural,high,high,1.82
+thật 500,1181,,False,False,cleaning|other,other,medium,medium,1.83
+thật 500,1184,False,False,False,other,other,medium,medium,2.3
+thật 500,1195,,False,False,electrical|other,electrical,low,medium,2.3
+thật 500,1196,False,False,False,other,electrical,medium,medium,2.94
+thật 500,1199,False,False,False,plumbing,plumbing,medium,medium,2.52
+thật 500,1202,True,False,True,electrical|other,electrical,high,high,1.87
+thật 500,1203,True,False,True,network|electrical,network,high,high,1.77
+thật 500,1204,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,1.94
+thật 500,1206,,False,True,other,other,medium,high,1.9
+thật 500,1215,True,True,True,electrical,plumbing,high,high,2.41
+thật 500,1219,False,False,False,plumbing|other,plumbing,medium,medium,2.99
+thật 500,1220,,False,False,cleaning|other,cleaning,medium,medium,4.98
+thật 500,1229,False,False,False,plumbing,plumbing,medium,medium,2.29
+thật 500,1238,,False,False,electrical|other,electrical,medium,medium,2.76
+thật 500,1239,True,False,True,other,other,high,high,1.59
+thật 500,1241,False,False,False,cleaning|other,cleaning,medium,medium,1.99
+thật 500,1242,True,False,True,other|electrical,structural,high,urgent,1.52
+thật 500,1245,True,False,True,other,structural,high,high,2.98
+thật 500,1247,True,False,True,other|electrical,structural,high,urgent,1.49
+thật 500,1248,True,False,True,plumbing|structural|other,structural,high,high,1.59
+thật 500,1250,False,False,False,plumbing|other,plumbing,medium,medium,2.53
+thật 500,1253,True,False,True,other|electrical,other,high,high,3.23
+thật 500,1257,False,False,False,electrical|other,electrical,medium,low,1.71
+thật 500,1259,False,False,False,plumbing,plumbing,high,high,1.64
+thật 500,1263,False,False,False,electrical|other,electrical,medium,high,1.68
+thật 500,1270,False,False,False,cleaning|other,cleaning,medium,medium,1.64
+thật 500,1279,False,False,False,electrical|other,electrical,medium,medium,1.62
+thật 500,1280,False,False,False,cleaning|other,cleaning,medium,medium,1.54
+thật 500,1281,True,False,True,electrical,electrical,high,high,2.05
+thật 500,1283,False,False,False,cleaning|other,other,medium,medium,2.97
+thật 500,1286,False,False,False,electrical|other,electrical,medium,medium,1.72
+thật 500,1287,,False,False,plumbing|other,structural,medium,medium,2.35
+thật 500,1288,False,False,False,other,other,medium,medium,1.92
+thật 500,1291,False,False,False,plumbing,plumbing,high,high,1.79
+thật 500,1305,False,False,False,plumbing,plumbing,medium,medium,2.39
+thật 500,1309,True,False,False,plumbing|structural|other,structural,high,medium,1.47
+thật 500,1310,,False,True,other,pest,medium,high,1.81
+thật 500,1312,False,False,False,cleaning|other,cleaning,medium,medium,1.74
+thật 500,1313,,True,False,electrical|other,electrical,medium,medium,2.32
+thật 500,1317,False,False,False,electrical,electrical,high,medium,2.29
+thật 500,1318,False,False,False,cleaning|other,cleaning,medium,medium,2.45
+thật 500,1319,True,True,True,other|electrical,electrical,high,urgent,1.56
+thật 500,1321,False,False,False,electrical|other,electrical,medium,medium,1.61
+thật 500,1322,False,False,False,network|electrical,network,low,medium,1.52
+thật 500,1323,False,False,False,electrical|other,electrical,medium,medium,1.61
+thật 500,1325,False,False,False,plumbing|structural|other,structural,medium,low,1.82
+thật 500,1327,,False,False,electrical|other,electrical,low,medium,3.5
+thật 500,1333,True,False,True,plumbing|structural|other,structural,high,high,1.79
+thật 500,1334,False,False,False,cleaning|other,cleaning,medium,medium,3.12
+thật 500,1341,False,False,False,electrical|other,electrical,low,medium,4.45
+thật 500,1342,False,False,False,plumbing,plumbing,low,medium,2.26
+thật 500,1348,True,False,False,other,other,high,medium,1.81
+thật 500,1349,False,False,False,electrical|other,electrical,medium,medium,1.83
+thật 500,1354,False,False,False,other,other,medium,medium,2.1
+thật 500,1360,False,False,False,cleaning|other,cleaning,medium,medium,4.63
+thật 500,1364,False,False,False,electrical|other,electrical,medium,medium,2.1
+thật 500,1365,,False,False,network|electrical,network,medium,high,1.77
+thật 500,1366,True,False,False,plumbing|structural|other,structural,high,medium,1.68
+thật 500,1370,True,False,True,other,other,high,high,2.81
+thật 500,1371,True,True,True,structural|other,structural,high,high,1.78
+thật 500,1375,True,False,True,structural|other,structural,high,high,2.28
+thật 500,1380,True,False,True,plumbing|structural|other,structural,high,high,1.66
+thật 500,1384,True,False,True,electrical,electrical,high,high,1.86
+thật 500,1385,False,False,False,plumbing,plumbing,high,high,1.68
+thật 500,1386,False,False,True,plumbing|structural|other,structural,medium,high,2.37
+thật 500,1391,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,2.23
+thật 500,1392,,False,True,cleaning|other,other,medium,high,1.72
+thật 500,1397,True,False,True,plumbing|structural|other,structural,high,high,1.65
+thật 500,1398,,False,False,electrical|other,electrical,low,medium,2.95
+thật 500,1406,False,False,True,plumbing,plumbing,medium,high,1.94
+thật 500,1408,False,False,False,electrical,electrical,high,medium,2.05
+thật 500,1409,True,False,True,electrical,electrical,urgent,high,1.87
+thật 500,1410,False,False,False,cleaning|other,plumbing,medium,medium,2.16
+thật 500,1413,,False,True,other,pest,medium,high,2.55
+thật 500,1414,False,False,False,cleaning|other,cleaning,medium,medium,2.17
+thật 500,1416,,False,False,electrical,electrical,medium,medium,2.42
+thật 500,1418,True,False,True,network|electrical,network,high,high,1.79
+thật 500,1421,,True,False,electrical,electrical,low,low,2.1
+thật 500,1423,,False,False,network|electrical,network,high,medium,1.69
+thật 500,1428,True,False,True,plumbing|structural|other,plumbing,high,high,2.09
+thật 500,1434,False,False,False,electrical|other,electrical,medium,medium,1.93
+thật 500,1438,False,False,False,electrical|other,electrical,medium,medium,2.04
+thật 500,1440,False,False,False,electrical|other,electrical,medium,medium,1.54
+thật 500,1443,False,False,False,plumbing,plumbing,medium,medium,1.77
+thật 500,1446,True,True,True,other|electrical,other,high,urgent,1.59
+thật 500,1451,True,True,True,electrical,electrical,urgent,high,2.35
+thật 500,1452,False,False,False,other,other,medium,medium,2.08
+thật 500,1454,False,False,False,other,other,medium,medium,2.05
+thật 500,1456,False,False,False,electrical|other,electrical,medium,medium,1.84
+thật 500,1458,,False,True,electrical|other,structural,medium,high,2.39
+thật 500,1461,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.65
+thật 500,1462,False,False,False,plumbing,plumbing,medium,high,1.9
+thật 500,1464,True,False,True,other,pest,high,high,1.91
+thật 500,1467,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,2.01
+thật 500,1470,,True,True,other|appliance,structural,high,high,2.36
+thật 500,1474,False,False,False,cleaning|other,cleaning,medium,medium,2.32
+thật 500,1475,True,True,True,electrical,electrical,urgent,urgent,1.66
+thật 500,1478,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,1.86
+thật 500,1480,False,False,False,electrical|other,electrical,medium,medium,1.61
+thật 500,1485,False,False,False,plumbing,plumbing,medium,medium,1.73
+thật 500,1486,,False,False,electrical|other,electrical,low,medium,2.96
+thật 500,1489,True,False,True,plumbing|structural|other,structural,high,high,2.49
+thật 500,1493,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.11
+thật 500,1498,,False,False,other,other,medium,medium,1.63
+thật 500,1500,False,False,False,electrical|other,electrical,medium,medium,1.71
+thật 500,1506,False,False,False,cleaning|plumbing|other,plumbing,medium,medium,2.66
+thật 500,1508,False,False,False,plumbing,plumbing,high,medium,1.67
+thật 500,1511,True,False,True,plumbing|structural|other,structural,high,high,1.39
+thật 500,1513,False,False,False,other,other,medium,medium,1.72
+thật 500,1514,True,False,True,electrical|structural,electrical,high,urgent,1.79
+thật 500,1516,False,False,False,electrical|other,electrical,low,low,1.62
+thật 500,1517,False,False,False,plumbing,plumbing,high,high,1.65
+thật 500,1519,False,False,False,electrical|other,electrical,medium,medium,1.62
+thật 500,1521,False,False,False,structural|plumbing,structural,medium,medium,1.77
+thật 500,1522,True,True,True,electrical,electrical,high,high,2.0
+thật 500,1524,False,False,False,plumbing|other,plumbing,medium,medium,1.9
+thật 500,1525,True,False,True,network|electrical,network,high,high,1.63
+thật 500,1527,False,False,False,electrical,electrical,high,high,1.79
+thật 500,1528,False,False,False,other,other,medium,medium,1.96
+thật 500,1532,True,False,True,plumbing|structural|other,structural,high,high,1.83
+thật 500,1535,False,False,False,plumbing|other,plumbing,medium,medium,2.29
+thật 500,1545,False,False,False,cleaning|other,cleaning,medium,medium,1.76
+thật 500,1550,False,False,False,cleaning|plumbing|other,cleaning,medium,medium,1.88
+thật 500,1560,False,False,False,electrical|other,electrical,low,medium,2.05
+thật 500,1561,True,False,True,electrical,electrical,high,high,1.77
+thật 500,1563,False,False,False,cleaning|other,cleaning,medium,medium,2.39
+thật 500,1566,False,False,False,cleaning|other,cleaning,medium,medium,1.84
+thật 500,1567,False,False,False,electrical|other,electrical,medium,medium,2.32

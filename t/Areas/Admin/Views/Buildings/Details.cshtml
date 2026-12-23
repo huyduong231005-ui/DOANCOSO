@@ -44,9 +44,11 @@
     </div>
     <div class="actions">
         <form asp-action="GenerateInvoices" asp-route-id="@b.Id" method="post"
-              data-confirm="Phát hành hoá đơn phí tháng @DateTime.Now.ToString("MM/yyyy") cho các căn đã bàn giao của @b.Name? Căn đã có hoá đơn tháng này sẽ được bỏ qua."
+              data-confirm="Phát hành hoá đơn phí theo kỳ đã chọn cho các căn đã bàn giao của @b.Name? Căn đã có hoá đơn cùng kỳ sẽ được bỏ qua."
               data-confirm-title="Phát hành phí tháng" data-confirm-ok="Phát hành" data-confirm-tone="info">
             @Html.AntiForgeryToken()
+            <label for="billing-period">Kỳ dịch vụ</label>
+            <input id="billing-period" type="month" name="period" value="@t.Infrastructure.Time.VnTime.Today.ToString("yyyy-MM")" required />
             <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Phát hành phí tháng</button>
         </form>
         <a class="btn btn-outline" asp-controller="Utilities" asp-action="Bulk" asp-route-buildingId="@b.Id"><span class="material-symbols-outlined" aria-hidden="true">water_drop</span>Ghi chỉ số</a>

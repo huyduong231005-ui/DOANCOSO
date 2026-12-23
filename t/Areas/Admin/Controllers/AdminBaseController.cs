@@ -38,6 +38,12 @@ public abstract class AdminBaseController : Controller
             TempData["Danger"] = "Dữ liệu vừa được người khác cập nhật. Tải lại trang rồi thao tác lại.";
             return false;
         }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException ex) when (t.Infrastructure.Billing.BillingRules.PaymentGuard(ex))
+        {
+            Db.ChangeTracker.Clear();
+            TempData["Danger"] = "Số tiền vượt công nợ hiện tại. Chưa ghi nhận giao dịch, vui lòng tải lại hoá đơn.";
+            return false;
+        }
     }
 
     protected IActionResult RedirectToLocalOrDefault(string? returnUrl, string fallbackUrl)

@@ -1,0 +1,499 @@
+{
+ "moi_truong": {
+  "phien_ban": "a810272c8532",
+  "ngay": "2026-12-23",
+  "he_dieu_hanh": "Windows-10-10.0.26300-SP0",
+  "postgresql": "18.4",
+  "trinh_duyet": "Chromium 148.0.7778.96",
+  "migration": "20261222142928_Tuan11TenCotTiengViet",
+  "ai": "Máy chủ AI không phản hồi (địa chỉ kiểm thử)",
+  "thu": "Không gửi thư"
+ },
+ "ca": [
+  {
+   "ma": "TT-43-01",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Khu mới, chưa có toà",
+   "buoc": "Thêm toà mã QA, 2 tầng, mỗi tầng 2 căn, 65 m²",
+   "ky_vong": "Có 2 tầng, 4 căn QA-01.01 đến QA-02.02",
+   "ket_qua": "Đã tạo Toà QA với 4 căn. Căn: QA-01.01, QA-01.02, QA-02.01, QA-02.02",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-01.png"
+   ],
+   "luc": "2026-12-23 21:38:09",
+   "giay": 3.2
+  },
+  {
+   "ma": "TT-43-02",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Đang ở form thêm toà",
+   "buoc": "Nhập ngày lập phí 40, phí trễ −5, số tầng 0; gửi từ trình duyệt rồi gửi thẳng lên máy chủ",
+   "ky_vong": "Trình duyệt chặn; máy chủ cũng từ chối, lỗi hiện dưới từng ô, không tạo toà",
+   "ket_qua": "Trình duyệt chặn: có. Lỗi từ máy chủ: FloorCount: Giá trị phải nằm trong khoảng 1 đến 120.; DefaultBillingDay: Giá trị phải nằm trong khoảng 1 đến 28.; DefaultLateFeePercent: Phí trễ từ 0 đến 8%.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-02.png"
+   ],
+   "luc": "2026-12-23 21:38:11",
+   "giay": 1.6
+  },
+  {
+   "ma": "TT-43-03",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Toà QA đã có căn QA-01.01",
+   "buoc": "Thêm căn trùng mã; thêm căn tầng 0, diện tích −5 (gửi thẳng lên máy chủ)",
+   "ky_vong": "Bị chặn với thông báo tương ứng",
+   "ket_qua": "Mã trùng: Mã căn đã tồn tại. Tầng: Giá trị phải nằm trong khoảng 1 đến 120. Diện tích: Giá trị phải nằm trong khoảng 1 đến 1000.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-03-trung-ma.png",
+    "TT-43-03-tang-dien-tich.png"
+   ],
+   "luc": "2026-12-23 21:38:12",
+   "giay": 1.5
+  },
+  {
+   "ma": "TT-43-04",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Khu có toà QA; toà QA có căn; căn A-12.05 có cư dân và hoá đơn",
+   "buoc": "Lần lượt xoá khu, xoá toà, xoá căn A-12.05",
+   "ky_vong": "Cả ba lần bị chặn, dữ liệu còn nguyên",
+   "ket_qua": "Không có nút xoá; gửi thẳng: Không thể xoá khu còn toà nhà. / Toà nhà còn hồ sơ căn hộ, kể cả căn đã xoá, nên chưa thể xoá. / Không xoá được căn đang có cư dân hoặc đã phát sinh hoá đơn.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-04-khu.png",
+    "TT-43-04-toa.png",
+    "TT-43-04-can.png"
+   ],
+   "luc": "2026-12-23 21:38:16",
+   "giay": 3.8
+  },
+  {
+   "ma": "TT-43-05",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Căn QA-02.02 trống, chưa có hoá đơn",
+   "buoc": "Xoá căn; thêm lại cùng mã ở tầng khác; thêm lại đúng tầng cũ rồi bấm khôi phục",
+   "ky_vong": "Căn được xoá mềm; mã vẫn giữ nên không tạo căn mới được, chỉ khôi phục đúng căn cũ",
+   "ket_qua": "Đã xoá căn QA-02.02. Tầng khác: Mã này thuộc về căn đã xoá tại toà hoặc tầng khác. Đúng tầng: Mã này thuộc về căn đã xoá tại vị trí đã chọn. Bạn có thể khôi phục căn bên dưới. Đã khôi phục căn QA-02.02. Vẫn là một căn, giữ mã số cũ.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-05-cung-ma.png",
+    "TT-43-05-khoi-phuc.png"
+   ],
+   "luc": "2026-12-23 21:38:19",
+   "giay": 2.8
+  },
+  {
+   "ma": "TT-43-06",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Căn QA-01.01 đang trống",
+   "buoc": "Thêm cư dân Nguyễn Văn Kiểm",
+   "ky_vong": "Người đầu tiên tự làm đại diện; căn hiển thị Đang ở",
+   "ket_qua": "Đã thêm Nguyễn Văn Kiểm vào căn QA-01.01. Đại diện: Nguyễn Văn Kiểm. Căn hiển thị Đang ở: có",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-06.png"
+   ],
+   "luc": "2026-12-23 21:38:20",
+   "giay": 1.0
+  },
+  {
+   "ma": "TT-43-07",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Nguyễn Văn Kiểm đang ở căn QA-01.01",
+   "buoc": "Thêm người cùng họ tên, cùng số điện thoại",
+   "ky_vong": "Bị chặn, danh sách vẫn một người",
+   "ket_qua": "Nguyễn Văn Kiểm đã có trong danh sách cư dân đang ở của căn QA-01.01.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-07.png"
+   ],
+   "luc": "2026-12-23 21:38:21",
+   "giay": 0.9
+  },
+  {
+   "ma": "TT-43-08",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Căn QA-01.01 thêm người thứ hai Trần Thị Thử",
+   "buoc": "Chọn Trần Thị Thử làm đại diện",
+   "ky_vong": "Căn chỉ có một đại diện là người vừa chọn",
+   "ket_qua": "Trần Thị Thử là người đại diện căn. Số đại diện: 1",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-08.png"
+   ],
+   "luc": "2026-12-23 21:38:23",
+   "giay": 2.0
+  },
+  {
+   "ma": "TT-43-09",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Căn QA-01.01 có 2 người, đại diện là Trần Thị Thử",
+   "buoc": "Ghi nhận chuyển đi lần lượt đại diện, người còn lại; gửi lại lệnh chuyển đi cũ",
+   "ky_vong": "Đại diện tự chuyển cho người còn ở; hết người thì căn Để trống; lần gửi lại không làm thay đổi dữ liệu",
+   "ket_qua": "Đã ghi nhận Trần Thị Thử chuyển đi. Đại diện mới là Nguyễn Văn Kiểm. Đã ghi nhận Nguyễn Văn Kiểm chuyển đi. Căn Để trống: có. Gửi lại (HTTP 200): Cư dân đã chuyển đi hoặc hồ sơ vừa thay đổi. Vui lòng kiểm tra lại.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-09-dai-dien-di.png",
+    "TT-43-09-het-nguoi.png"
+   ],
+   "luc": "2026-12-23 21:38:26",
+   "giay": 2.7
+  },
+  {
+   "ma": "TT-43-10",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Căn QA-01.01 còn 2 người ở",
+   "buoc": "Đổi tình trạng căn sang Chưa bàn giao",
+   "ky_vong": "Bị chặn, yêu cầu ghi nhận chuyển đi trước",
+   "ket_qua": "Căn còn 2 cư dân đang ở. Ghi nhận chuyển đi trước khi đổi sang Chưa bàn giao.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-43-10.png"
+   ],
+   "luc": "2026-12-23 21:38:24",
+   "giay": 0.6
+  },
+  {
+   "ma": "TT-44-01",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Căn TP-01.01 65 m², phí quản lý 15.000 đ/m², đăng ký 1 xe máy 120.000 đ",
+   "buoc": "Bấm Lập hoá đơn tháng",
+   "ky_vong": "Hai dòng 975.000 + 120.000 = 1.095.000 đ; hạn = ngày lập + 7",
+   "ket_qua": "Đã tạo hoá đơn HD-202612-0493 (1.095.000 đ). Hạn 30/12/2026",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-01.png"
+   ],
+   "luc": "2026-12-23 21:38:11",
+   "giay": 4.8
+  },
+  {
+   "ma": "TT-44-02",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "TP-01.01 đã có hoá đơn tháng này",
+   "buoc": "Bấm Lập hoá đơn tháng lần nữa",
+   "ky_vong": "Bị chặn, vẫn một hoá đơn",
+   "ket_qua": "Căn TP-01.01 đã có hoá đơn tháng 12/2026.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-02.png"
+   ],
+   "luc": "2026-12-23 21:38:13",
+   "giay": 1.6
+  },
+  {
+   "ma": "TT-44-03",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Căn TP-01.02 chưa bàn giao",
+   "buoc": "Bấm Lập hoá đơn tháng",
+   "ky_vong": "Bị chặn vì chưa bàn giao",
+   "ket_qua": "Căn TP-01.02 chưa bàn giao, chưa thu phí.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-03.png"
+   ],
+   "luc": "2026-12-23 21:38:14",
+   "giay": 1.5
+  },
+  {
+   "ma": "TT-44-04",
+   "vai_tro": "Hệ thống; quản lý xem lại",
+   "dieu_kien": "Toà TP lập phí ngày 1, tạo sau ngày lập phí; TP-01.01 đã có hoá đơn, TP-01.02 chưa bàn giao, bốn căn còn lại chưa có hoá đơn tháng",
+   "buoc": "Khởi động lại máy chủ sau ngày lập phí",
+   "ky_vong": "Lập bù đúng bốn căn thiếu, hạn = hôm nay + 7; căn đã có hoá đơn không bị lập lại",
+   "ket_qua": "Sau khi khởi động lại, số hoá đơn tháng của từng căn (hạn 30/12/2026): TP-01.01: 1, TP-01.02: 0, TP-01.03: 1, TP-01.04: 1, TP-01.05: 1, TP-01.06: 1",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-04.png"
+   ],
+   "luc": "2026-12-23 21:38:59",
+   "giay": 2.1
+  },
+  {
+   "ma": "TT-44-05",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Căn TP-01.04",
+   "buoc": "Lập hoá đơn phát sinh, hạn thanh toán 01/01/2020",
+   "ky_vong": "Bị chặn: hạn không được trước hôm nay",
+   "ket_qua": "Hạn thanh toán không được trước hôm nay.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-05.png"
+   ],
+   "luc": "2026-12-23 21:38:15",
+   "giay": 0.8
+  },
+  {
+   "ma": "TT-44-06",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Hoá đơn 1.095.000 đ, đã thu 500.000 đ",
+   "buoc": "Bỏ dòng gửi xe 120.000 đ; sau đó giảm số lượng để tổng còn 150.000 đ",
+   "ky_vong": "Tổng còn 975.000 đ; lần giảm dưới số đã thu bị chặn",
+   "ket_qua": "Đã cập nhật dòng và tính lại tổng. Tổng 975.000 đ. Lần hai: Tổng mới (150.000) nhỏ hơn số đã thu (500.000). Hoàn phần chênh lệch cho cư dân trước khi giảm hoá đơn.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-06-bo-dong.png",
+    "TT-44-06-duoi-da-thu.png"
+   ],
+   "luc": "2026-12-23 21:38:21",
+   "giay": 2.0
+  },
+  {
+   "ma": "TT-44-07",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Hoá đơn TP-01.01 còn nợ 1.095.000 đ",
+   "buoc": "Ghi nhận thanh toán 0 đ, rồi 1.095.001 đ",
+   "ky_vong": "Cả hai lần bị chặn, chưa ghi khoản nào",
+   "ket_qua": "Số tiền phải lớn hơn 0. / Số tiền (1.095.001) vượt quá số còn nợ (1.095.000).",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-07-0.png",
+    "TT-44-07-1095001.png"
+   ],
+   "luc": "2026-12-23 21:38:17",
+   "giay": 1.8
+  },
+  {
+   "ma": "TT-44-08",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Hoá đơn TP-01.01 còn nợ 1.095.000 đ",
+   "buoc": "Ghi nhận 500.000 đ, sau đó huỷ hoá đơn",
+   "ky_vong": "Hoá đơn chuyển Trả một phần, còn 595.000 đ; huỷ bị chặn",
+   "ket_qua": "Đã ghi nhận thanh toán. Trả một phần: có, còn lại 595.000 đ. Huỷ: Hoá đơn đã có thanh toán thành công — vui lòng hoàn tiền trước khi huỷ.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-08-thu.png",
+    "TT-44-08-huy.png"
+   ],
+   "luc": "2026-12-23 21:38:19",
+   "giay": 1.8
+  },
+  {
+   "ma": "TT-44-09",
+   "vai_tro": "Người dùng (căn A-12.05)",
+   "dieu_kien": "Hoá đơn phát sinh 2.000.000 đ của căn A-12.05",
+   "buoc": "Gửi xác nhận 0 đ; 2.000.001 đ; 1.000.000 đ (hợp lệ) rồi thêm 1.000.001 đ; gửi cho hoá đơn căn TP-01.01",
+   "ky_vong": "Số sai và tổng chờ duyệt vượt nợ bị chặn; hoá đơn căn khác trả 404",
+   "ket_qua": "Số tiền phải là số đồng nguyên dương. / Tổng các xác nhận đang chờ duyệt (0) cộng với số này vượt quá số còn nợ (2.000.000). / Đã gửi thông tin thanh toán. Ban quản lý sẽ xác nhận. / Tổng các xác nhận đang chờ duyệt (1.000.000) cộng với số này vượt quá số còn nợ (2.000.000). / Hoá đơn căn khác: HTTP 404",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-09-0.png",
+    "TT-44-09-2000001.png",
+    "TT-44-09-1000000.png",
+    "TT-44-09-1000001.png"
+   ],
+   "luc": "2026-12-23 21:38:26",
+   "giay": 5.5
+  },
+  {
+   "ma": "TT-44-10",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Hai xác nhận chờ duyệt: 1.000.000 đ và 500.000 đ (sai mã giao dịch)",
+   "buoc": "Duyệt khoản đầu, từ chối khoản hai kèm lý do, gửi lại lệnh duyệt khoản đầu",
+   "ky_vong": "Còn nợ 1.000.000 đ; người dùng thấy lý do từ chối; duyệt lại bị chặn",
+   "ket_qua": "Đã duyệt thanh toán PT-20261223-0002. Đã từ chối thanh toán PT-20261223-0003. Còn lại 1.000.000 đ. Người dùng thấy lý do: có. Duyệt lại: Chỉ duyệt được thanh toán đang chờ (hiện tại: Thành công).",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-10-duyet.png",
+    "TT-44-10-tu-choi.png",
+    "TT-44-10-nguoi-dung-xem.png"
+   ],
+   "luc": "2026-12-23 21:38:29",
+   "giay": 2.5
+  },
+  {
+   "ma": "TT-44-11",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Thanh toán 1.000.000 đ đã duyệt",
+   "buoc": "Hoàn 400.000 đ; thử hoàn 700.000 đ; hoàn nốt 600.000 đ",
+   "ky_vong": "Hai lần hoàn hợp lệ được ghi, lần vượt bị chặn; hoá đơn về nợ 2.000.000 đ",
+   "ket_qua": "Đã hoàn 400.000 đ. Hoàn quá: Số tiền hoàn không hợp lệ. Đã hoàn 600.000 đ. Còn lại 2.000.000 đ",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-11-hoan-1.png",
+    "TT-44-11-hoan-2.png"
+   ],
+   "luc": "2026-12-23 21:38:31",
+   "giay": 2.6
+  },
+  {
+   "ma": "TT-44-12",
+   "vai_tro": "Hệ thống; quản lý xem lại",
+   "dieu_kien": "Toà TP ân hạn 15 ngày, phí trễ 2%; hai hoá đơn 1.000.000 đ quá hạn 14 và 15 ngày (hạn được lùi bằng SQL)",
+   "buoc": "Khởi động lại máy chủ để chạy bước tính phí trễ",
+   "ky_vong": "Quá 14 ngày chưa tính phí; quá 15 ngày cộng đúng 20.000 đ",
+   "ket_qua": "14 ngày: phí 0 đ, còn nợ 1.000.000 đ; 15 ngày: phí 20.000 đ, còn nợ 1.020.000 đ. Cả dữ liệu mẫu có 65 hoá đơn mang phí trễ, tổng 2.335.520 đ",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-12-tre14.png",
+    "TT-44-12-tre15.png"
+   ],
+   "luc": "2026-12-23 21:39:00",
+   "giay": 1.3
+  },
+  {
+   "ma": "TT-44-13",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "TP-01.03 chưa có hoá đơn, TP-01.01 đã có hoá đơn tháng; chỉ số nước tháng này của A-12.05 đã tính tiền",
+   "buoc": "Ghi chỉ số mới nhỏ hơn cũ; ghi đúng rồi ghi trùng căn, loại, kỳ; ghi cho kỳ đã lập hoá đơn; mở sửa chỉ số đã tính tiền",
+   "ky_vong": "Cả bốn trường hợp sai bị chặn",
+   "ket_qua": "Chỉ số mới phải >= chỉ số cũ. / Đã lưu chỉ số. / Đã có chỉ số cho căn + loại + kỳ này. Hãy sửa bản ghi cũ thay vì tạo mới. / Căn đã lập hoá đơn tháng cho kỳ này nên chỉ số sẽ không được tính tiền. Ghi vào kỳ sau, hoặc huỷ hoá đơn kỳ này rồi lập lại. / Chỉ số đã được tính vào hoá đơn — không thể sửa. Liên hệ kế toán để điều chỉnh hoá đơn.",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-44-13-nho-hon.png",
+    "TT-44-13-dung.png",
+    "TT-44-13-trung.png",
+    "TT-44-13-da-lap-hoa-don.png",
+    "TT-44-13-da-tinh-tien.png"
+   ],
+   "luc": "2026-12-23 21:38:35",
+   "giay": 4.2
+  },
+  {
+   "ma": "TT-46-01",
+   "vai_tro": "Người dùng (căn B-08.03)",
+   "dieu_kien": "Máy chủ AI không phản hồi",
+   "buoc": "Gửi yêu cầu loại Khác, mức Trung bình",
+   "ky_vong": "Yêu cầu được lưu ngay, giữ loại người dùng chọn; chưa giao thợ, chờ quản lý",
+   "ket_qua": "Lúc gửi: Mới gửi. Sau khi AI không phản hồi: Mới gửi, chưa giao, loại giữ nguyên Khác",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-01.png"
+   ],
+   "luc": "2026-12-23 21:38:13",
+   "giay": 7.0
+  },
+  {
+   "ma": "TT-46-02",
+   "vai_tro": "Người dùng (căn B-08.03)",
+   "dieu_kien": "Máy chủ AI không phản hồi",
+   "buoc": "Gửi yêu cầu loại Điện, mức Trung bình",
+   "ky_vong": "Hệ thống vẫn tự giao thợ điện",
+   "ket_qua": "Đã tiếp nhận, giao Lê Văn Hùng (Thợ điện)",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-02.png"
+   ],
+   "luc": "2026-12-23 21:38:18",
+   "giay": 4.6
+  },
+  {
+   "ma": "TT-46-03",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Yêu cầu của TT-46-01 đang Mới gửi",
+   "buoc": "Giao thợ nhôm kính, ghi chú",
+   "ky_vong": "Mới gửi → Đã tiếp nhận; lịch sử ghi người giao và ghi chú",
+   "ket_qua": "Đã giao cho Đặng Văn Khoa (Thợ nhôm kính). Lịch sử có người giao và ghi chú: có",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-03.png"
+   ],
+   "luc": "2026-12-23 21:38:19",
+   "giay": 1.1
+  },
+  {
+   "ma": "TT-46-04",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Yêu cầu loại Khác, mức Trung bình",
+   "buoc": "Đổi loại sang Kết cấu, giữ mức ưu tiên",
+   "ky_vong": "Lưu loại mới, hạn xử lý giữ nguyên",
+   "ket_qua": "Đã cập nhật loại sự cố. Hạn trước và sau: như nhau",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-04.png"
+   ],
+   "luc": "2026-12-23 21:38:20",
+   "giay": 1.2
+  },
+  {
+   "ma": "TT-46-05",
+   "vai_tro": "Thợ điện",
+   "dieu_kien": "Yêu cầu của TT-46-02, mức Trung bình",
+   "buoc": "Bắt đầu; tạm dừng bỏ trống lý do (trên trình duyệt và gửi thẳng); tạm dừng có lý do; tiếp tục",
+   "ky_vong": "Thiếu lý do bị chặn; Đang xử lý → Tạm dừng → Đang xử lý",
+   "ket_qua": "Trình duyệt chặn: có; máy chủ: Phải ghi lý do. Đang xử lý → Tạm dừng → Đang xử lý",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-05-tam-dung.png",
+    "TT-46-05-tiep-tuc.png"
+   ],
+   "luc": "2026-12-23 21:38:24",
+   "giay": 3.5
+  },
+  {
+   "ma": "TT-46-06",
+   "vai_tro": "Thợ điện",
+   "dieu_kien": "Yêu cầu đang xử lý",
+   "buoc": "Gửi thẳng lệnh hoàn tất, bỏ trống kết quả",
+   "ky_vong": "Máy chủ từ chối, trạng thái giữ nguyên",
+   "ket_qua": "Phải ghi kết quả xử lý trước khi hoàn tất. Trạng thái: Đang xử lý",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-06.png"
+   ],
+   "luc": "2026-12-23 21:38:25",
+   "giay": 1.0
+  },
+  {
+   "ma": "TT-46-07",
+   "vai_tro": "Người dùng, thợ điện",
+   "dieu_kien": "Thợ vừa báo hoàn tất",
+   "buoc": "Người dùng báo chưa khắc phục; thợ sửa lần hai; người dùng xác nhận, đánh giá 3/5",
+   "ky_vong": "Đã xử lý → Đang xử lý → Đã xử lý → Đã đóng, lưu 3/5",
+   "ket_qua": "Đã xử lý → Đang xử lý → Đã xử lý → Đã đóng, đánh giá 3/5",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-07-mo-lai.png",
+    "TT-46-07-dong.png"
+   ],
+   "luc": "2026-12-23 21:38:29",
+   "giay": 4.2
+  },
+  {
+   "ma": "TT-46-08",
+   "vai_tro": "Người dùng (căn B-08.03)",
+   "dieu_kien": "Hai yêu cầu loại Điện: một chưa bắt đầu, một đang xử lý",
+   "buoc": "Huỷ yêu cầu đầu trên giao diện; gửi thẳng lệnh huỷ yêu cầu sau",
+   "ky_vong": "Yêu cầu đầu Đã huỷ; yêu cầu sau bị từ chối",
+   "ket_qua": "Đã tiếp nhận → Đã huỷ. Lần sau: Không thể chuyển từ \"Đang xử lý\" sang \"Đã huỷ\". Trạng thái: Đang xử lý",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-08-huy.png",
+    "TT-46-08-dang-xu-ly.png"
+   ],
+   "luc": "2026-12-23 21:38:39",
+   "giay": 10.1
+  },
+  {
+   "ma": "TT-46-09",
+   "vai_tro": "Quản lý",
+   "dieu_kien": "Yêu cầu loại Khác đang Mới gửi",
+   "buoc": "Từ chối bỏ trống lý do (trên trình duyệt và gửi thẳng); ghi lý do rồi xác nhận",
+   "ky_vong": "Thiếu lý do không gửi được; Mới gửi → Từ chối; người dùng thấy lý do",
+   "ket_qua": "Trình duyệt chặn: có; máy chủ: Phải ghi lý do. Mới gửi → Từ chối. Người dùng thấy lý do: có",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-09-tu-choi.png",
+    "TT-46-09-nguoi-dung-xem.png"
+   ],
+   "luc": "2026-12-23 21:38:46",
+   "giay": 7.2
+  },
+  {
+   "ma": "TT-46-10",
+   "vai_tro": "Người dùng (căn A-15.01)",
+   "dieu_kien": "Yêu cầu của căn B-08.03",
+   "buoc": "Mở trang chi tiết và gửi thẳng lệnh đóng yêu cầu",
+   "ky_vong": "Cả hai trả 404, trạng thái không đổi",
+   "ket_qua": "Xem: HTTP 404; đóng: HTTP 404; trạng thái vẫn Đang xử lý",
+   "ket_luan": "Đạt",
+   "anh": [
+    "TT-46-10.png"
+   ],
+   "luc": "2026-12-23 21:38:47",
+   "giay": 1.3
+  }
+ ]
+}

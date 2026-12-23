@@ -29,7 +29,7 @@
         <h1>Hoá đơn &amp; công nợ</h1>
         <p class="summary-line mt-2">
             <span><b>@pager.TotalCount</b> hoá đơn</span>
-            <span>Tổng <b>@Money(sumTotal)</b> đ</span>
+            <span>Tổng có hiệu lực <b>@Money(sumTotal)</b> đ</span>
             <span>Đã thu <b>@Money(sumPaid)</b> đ</span>
             <span class="debt">Còn nợ <b class="debt">@Money(sumBalance)</b> đ</span>
         </p>
@@ -111,7 +111,7 @@
                             <td>@i.DueDate.ToString("dd/MM/yyyy")</td>
                             <td class="num">@Money(i.Total)</td>
                             <td class="num">@Money(i.AmountPaid)</td>
-                            <td class="num"><strong>@Money(i.Balance)</strong></td>
+                            <td class="num"><strong>@(i.Status is InvoiceStatus.Draft or InvoiceStatus.Cancelled or InvoiceStatus.Refunded ? "—" : Money(i.Balance))</strong></td>
                             <td><span class="@Pill(i.Status)">@i.Status.Vi()</span></td>
                         </tr>
                     }

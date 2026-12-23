@@ -7,8 +7,7 @@
     string Money(decimal v) => v.ToString("N0");
     string Local(DateTime d) => d.ToLocalTime().ToString("HH:mm dd/MM/yyyy");
     var isOpen = MaintenanceRequest.ActiveStatuses.Contains(Model.Status);
-    var overdue = Model.DueAt != null && (Model.ResolvedAt ?? DateTime.UtcNow) > Model.DueAt
-                  && Model.Status is not (MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled);
+    var overdue = isOpen ? t.Infrastructure.Maintenance.MaintenanceWorkflow.OverdueWithHistory(Model, DateTime.UtcNow) : Model.ResolvedAt != null && Model.ResolvedAt > Model.DueAt;
     var building = Model.Apartment?.Building ?? Model.CommonBuilding;
     var reportPhotos = Model.Photos.Where(p => p.Stage == MaintenancePhotoStage.Report).ToList();
     var resultPhotos = Model.Photos.Where(p => p.Stage == MaintenancePhotoStage.Result).ToList();
@@ -82,6 +81,8 @@
         </div>
     </div>
 }
+
+<partial name="_DecisionIntelligence" model="Model" />
 
 <div class="grid-2 wide-left">
     <div class="section-gap">
@@ -222,7 +223,7 @@
                     <dt>Người báo</dt><dd>@(Model.Reporter?.FullName ?? "—")</dd>
                     <dt>Phụ trách</dt><dd>@(Model.AssignedTo?.FullName ?? "—")</dd>
                     <dt>Báo lúc</dt><dd>@Local(Model.ReportedAt)</dd>
-                    @if (Model.DueAt.HasValue) { <dt>Hạn hoàn tất</dt><dd class="@(overdue ? "text-attn" : null)">@Local(Model.DueAt.Value)@(overdue ? " · quá hạn" : "")</dd> }
+                    @if (Model.DueAt.HasValue) { <dt>@(Model.Status == MaintenanceStatus.OnHold ? "Hạn trước khi tạm dừng" : "Hạn hoàn tất")</dt><dd class="@(overdue ? "text-attn" : null)">@Local(Model.DueAt.Value)@(overdue ? " · quá hạn" : "")</dd> }
                     @if (Model.AcknowledgedAt.HasValue) { <dt>Tiếp nhận</dt><dd>@Local(Model.AcknowledgedAt.Value)</dd> }
                     @if (Model.ResolvedAt.HasValue) { <dt>Hoàn tất</dt><dd>@Local(Model.ResolvedAt.Value)</dd> }
                     @if (Model.ClosedAt.HasValue) { <dt>Đóng</dt><dd>@Local(Model.ClosedAt.Value)</dd> }
@@ -243,6 +244,7 @@
                         <label>Mức ưu tiên
                             <select name="priority">@foreach (var p in Enum.GetValues<MaintenancePriority>()) { <option value="@((int)p)" selected="@(p == Model.Priority)">@p.Vi()</option> }</select>
                         </label>
+                        <label class="full">Lý do xác nhận / điều chỉnh (nếu có)<input name="reason" maxlength="500" /></label>
                         <div class="full"><button type="submit" class="btn btn-outline btn-sm">Lưu phân loại</button></div>
                     </form>
                 </div>

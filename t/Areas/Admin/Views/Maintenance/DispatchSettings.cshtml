@@ -1,0 +1,59 @@
+@model List<t.Areas.Admin.Models.DispatchProfileRow>
+@{
+    ViewData["Title"] = "Điều phối kỹ thuật viên";
+    var buildings = (List<Building>)ViewBag.Buildings;
+    string AsTime(int minute) => $"{minute % 1440 / 60:00}:{minute % 60:00}";
+}
+<section class="page-header">
+    <div>
+        <h1>Điều phối kỹ thuật viên</h1>
+        <p class="subtitle">Ca làm theo giờ Việt Nam. Có thể đặt ca qua đêm; giờ bắt đầu bằng giờ kết thúc nghĩa là cả ngày.</p>
+    </div>
+    <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại bảo trì</a></div>
+</section>
+<div class="card">
+    <div class="card-header"><h2>Cơ chế xếp hạng</h2></div>
+    <div class="card-body">
+        <p>Hệ thống chỉ chọn kỹ thuật viên đúng chuyên môn, tài khoản hoạt động, đang sẵn sàng, trong ca và chưa đủ tải.</p>
+        <p><strong>Điểm điều phối = 100 + 20 (nếu đúng toà ưu tiên) − 5 × tải có trọng số − 10 × số việc gần/quá hạn SLA.</strong></p>
+        <p class="text-muted">Tải: thấp 1, trung bình 2, cao 3, khẩn cấp 4; tạm dừng 1. Việc gần hạn: hạn còn tối đa 2 giờ, không tính việc đang tạm dừng. Nếu chưa cấu hình, hệ thống coi nhân viên sẵn sàng cả ngày, không giới hạn tải, không ưu tiên toà.</p>
+        <p class="text-muted">Điểm này là quy tắc tối ưu điều phối, không phải độ tin cậy của mô hình AI.</p>
+    </div>
+</div>
+@if (!Model.Any())
+{
+    <div class="card"><div class="card-body">Chưa có tài khoản kỹ thuật viên đang hoạt động.</div></div>
+}
+<div class="grid-2">
+@foreach (var row in Model)
+{
+    var p = row.Profile;
+    <div class="card">
+        <div class="card-header"><h2>@row.Name</h2><span class="pill @(p?.Available == false ? "pill-neutral" : "pill-success")">@(p?.Available == false ? "Tạm ngừng" : "Sẵn sàng")</span></div>
+        <div class="card-body">
+            <form asp-action="SaveDispatchProfile" method="post" class="inline-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="userId" value="@row.UserId" />
+                <input type="hidden" name="existing" value="@(p != null ? "true" : "false")" />
+                <input type="hidden" name="xmin" value="@(p?.Xmin ?? 0)" />
+                <label>Trạng thái
+                    <select name="available">
+                        <option value="true" selected="@(p?.Available != false)">Sẵn sàng</option>
+                        <option value="false" selected="@(p?.Available == false)">Tạm ngừng nhận việc tự động</option>
+                    </select>
+                </label>
+                <label>Toà ưu tiên
+                    <select name="buildingId">
+                        <option value="">Tất cả (không ưu tiên)</option>
+                        @foreach (var b in buildings) { <option value="@b.Id" selected="@(b.Id == p?.BuildingId)">@b.Code · @b.Name</option> }
+                    </select>
+                </label>
+                <label>Bắt đầu ca<input name="start" type="time" value="@AsTime(p?.StartMinute ?? 0)" required /></label>
+                <label>Kết thúc ca<input name="end" type="time" value="@AsTime(p?.EndMinute ?? 1440)" required /></label>
+                <label>Tối đa việc đang mở<input name="maxActive" type="number" min="1" max="100" value="@(p?.MaxActive ?? 10)" required /></label>
+                <div class="full"><button class="btn btn-primary" type="submit">Lưu cấu hình</button></div>
+            </form>
+        </div>
+    </div>
+}
+</div>

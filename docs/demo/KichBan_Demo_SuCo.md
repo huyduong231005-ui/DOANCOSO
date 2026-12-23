@@ -2,6 +2,8 @@
 
 Phần 1: dạo qua chức năng cơ bản (bảng điều khiển, khu – toà – căn, cư dân, điện nước, hoá đơn, báo cáo, phân quyền, cổng cư dân). Phần 2: một luồng xuyên suốt: cư dân báo → AI phân loại, giao thợ → thợ xử lý → quản lý thu phí → cư dân nghiệm thu, chuyển khoản → quản lý duyệt → KPI; thêm tình huống mô tả mơ hồ. Tài khoản thử theo `docs/demo-bao-su-co.md`.
 
+Ghi chú 22/12/2026: video quay trước khi hoàn thiện quy tắc nên hai câu thuyết minh đã cũ. Cảnh 7: phí trễ được cộng vào chính hoá đơn, không lập hoá đơn riêng. Cảnh 12: hệ thống chọn thợ có điểm điều phối cao nhất (toà phụ trách, tải việc, việc gần quá hạn), không chỉ là thợ ít việc nhất. Kịch bản dùng khi bảo vệ là `KichBan_Demo_BonPhan.md`.
+
 | # | Vai | Thao tác trên màn hình | Lời thoại | Thời lượng |
 |---|---|---|---|---|
 | 1 | Khách | Mở trang chủ của hệ thống. | Đây là hệ thống quản lý vận hành chung cư của nhóm. Video có hai phần: phần một đi nhanh qua các chức năng cơ bản của Ban quản lý và cư dân; phần hai đi trọn luồng nghiệp vụ chính là xử lý sự cố, có AI hỗ trợ phân loại. | 15 giây |

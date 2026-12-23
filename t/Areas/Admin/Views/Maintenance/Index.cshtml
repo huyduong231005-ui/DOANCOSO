@@ -10,6 +10,7 @@
     var bldId = (int?)ViewBag.BuildingId;
     var buildings = (List<Building>)ViewBag.Buildings;
     var overdue = (bool)ViewBag.Overdue;
+    var group = (int?)ViewBag.IncidentGroupId;
     var counts = (Dictionary<MaintenanceStatus, int>)ViewBag.StatusCounts;
     var overdueCount = (int)ViewBag.OverdueCount;
 
@@ -45,10 +46,14 @@
 
 <section class="page-header">
     <div><h1>Sự cố &amp; bảo trì</h1><p class="subtitle">@pager.TotalCount yêu cầu</p></div>
-    <div class="actions"><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Tạo yêu cầu</a></div>
+    <div class="actions"><a class="btn btn-outline" asp-controller="Intelligence" asp-action="Prevent">Cảnh báo &amp; lịch kiểm tra</a><a class="btn btn-outline" asp-action="DispatchSettings">Điều phối kỹ thuật viên</a><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Tạo yêu cầu</a></div>
 </section>
 
 @* Đếm theo trạng thái, bấm để lọc nhanh (bấm lại chip đang chọn để bỏ lọc). *@
+@if (group.HasValue)
+{
+    <div class="card"><div class="card-body hstack wrap"><strong>Nhóm sự cố #@group</strong><a class="btn btn-outline btn-sm" asp-action="Index">Xem toàn bộ yêu cầu</a></div></div>
+}
 <nav class="plan-chips" aria-label="Lọc theo trạng thái">
     @if (overdueCount > 0 || overdue)
     {
@@ -66,6 +71,7 @@
 
 <div class="card">
 <form method="get" class="filter-bar">
+    @if (group.HasValue) { <input type="hidden" name="incidentGroupId" value="@group" /> }
     <input type="search" name="q" value="@q" placeholder="Mã, tiêu đề, mô tả..."
        data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="build" />
     <select name="status" aria-label="Trạng thái">
@@ -114,7 +120,10 @@
                 foreach (var r in Model)
                 {
                     <tr data-href="@Url.Action("Details", new { id = r.Id })" title="Bấm để xem chi tiết">
-                        <td><span class="row-title">@r.RequestNumber</span><div class="row-meta">@r.Title</div></td>
+                        <td><span class="row-title">@r.RequestNumber</span><div class="row-meta">@r.Title</div>
+                            @if (r.IncidentGroupId.HasValue) { <span class="pill pill-info">Nhóm #@r.IncidentGroupId</span> }
+                            @if (r.AiPending) { <span class="pill pill-neutral">Chờ phân loại AI</span> }
+                        </td>
                         <td class="no-wrap"><span class="material-symbols-outlined cell-icon" aria-hidden="true">@CatIcon(r.Category)</span> @r.Category.Vi()</td>
                         <td><span class="@PrioPill(r.Priority)">@r.Priority.Vi()</span></td>
                         <td>@r.Place<div class="row-meta">@(r.BuildingName ?? "—")</div></td>

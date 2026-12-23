@@ -100,11 +100,11 @@ public class ReportsController : AdminBaseController
         // Thực thu = số đã trả trừ phần đã hoàn, tính cả thanh toán đã hoàn một phần.
         var monthStartUtc = VnTime.ToUtc(startOfMonth);
         var thisMonthBilled = await Db.Invoices
-            .Where(i => i.IssueDate >= startOfMonth && i.Status != InvoiceStatus.Cancelled)
+            .Where(i => i.IssueDate >= startOfMonth && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Refunded)
             .SumAsync(i => (decimal?)i.Total) ?? 0m;
         // Tỉ lệ thu chỉ xét tiền đã thu của chính các hoá đơn phát hành tháng này (không lẫn tiền nợ cũ).
         var thisMonthBilledCollected = await Db.Invoices
-            .Where(i => i.IssueDate >= startOfMonth && i.Status != InvoiceStatus.Cancelled)
+            .Where(i => i.IssueDate >= startOfMonth && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Refunded)
             .SumAsync(i => (decimal?)i.AmountPaid) ?? 0m;
         var thisMonthPaid = await CollectedAsync(monthStartUtc, null);
         var prevMonthPaid = await CollectedAsync(VnTime.ToUtc(startOfPrevMonth), monthStartUtc);
@@ -125,7 +125,7 @@ public class ReportsController : AdminBaseController
         var months = Enumerable.Range(0, 6).Select(i => startOfMonth.AddMonths(-i)).Reverse().ToList();
         var windowStart = months[0];
         var billedByMonth = (await Db.Invoices
-                .Where(i => i.IssueDate >= windowStart && i.Status != InvoiceStatus.Cancelled)
+                .Where(i => i.IssueDate >= windowStart && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Refunded)
                 .GroupBy(i => new { i.IssueDate.Year, i.IssueDate.Month })
                 .Select(g => new { g.Key.Year, g.Key.Month, Total = g.Sum(i => i.Total) })
                 .ToListAsync())
@@ -147,7 +147,7 @@ public class ReportsController : AdminBaseController
 
         // Breakdown by kind this month
         var kindRows = await Db.Invoices
-            .Where(i => i.IssueDate >= startOfMonth && i.Status != InvoiceStatus.Cancelled)
+            .Where(i => i.IssueDate >= startOfMonth && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Refunded)
             .GroupBy(i => i.Kind)
             .Select(g => new KindBreakdownRow
             {

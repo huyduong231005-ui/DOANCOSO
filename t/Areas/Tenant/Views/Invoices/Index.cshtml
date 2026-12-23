@@ -84,7 +84,7 @@
                         <td class="hide-sm">@(i.BillingMonth > 0 ? $"{i.BillingMonth%100}/{i.BillingMonth/100}" : "—")</td>
                         <td class="@due.Cls">@due.Text</td>
                         <td class="num hide-sm">@Money(i.Total)</td>
-                        <td class="num @(i.Balance > 0 ? null : "text-muted")">@Money(i.Balance)</td>
+                        <td class="num @(i.Balance > 0 ? null : "text-muted")">@(i.Status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded ? "—" : Money(i.Balance))</td>
                         <td><span class="@Pill(i.Status)">@i.Status.Vi()</span></td>
                     </tr>
                 }

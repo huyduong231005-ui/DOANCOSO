@@ -1,0 +1,27 @@
+{
+ "luc": "2026-12-22T20:16:52+07:00",
+ "git_head": "8f840cc958727f49d16dc6313224c68123497954",
+ "mo_hinh": {
+  "ten": "qwen3-suco7:latest",
+  "digest": "08a8dc5937316f47919e19a15a801a2aa26f733a4da225c74dda45b0cbfd5fe3"
+ },
+ "tep": {
+  "t/Infrastructure/Maintenance/HazardRules.cs": "9909122d103982ca658cd2ee670a3bf004fc4c1e6cb0d97b57bb3b3406e6b447",
+  "t/Infrastructure/Slugify.cs": "34a3318d7a99e8ead5c09663883dc0028e6d04ba44d64df794e2907a5e173224",
+  "t/Infrastructure/Ai/MaintenanceTriageService.cs": "644c87bcc8b3baa19d7beeb28caec4f7e387e2ba457b660349258bc372ded53f",
+  "t/appsettings.json": "3114e1e30af41edee09c0a60609998dfe5549ed263810ca12b66ea6fa74a7a76",
+  "ml/do_luat.py": "91d06f6f115685e67733093e7400728be07ae32d4c071ec2073e11787543a4df",
+  "ml/run_test.py": "e5005f95e3d631e7e04d889815c66eab8192de81d49024717436238e1cc721b6",
+  "ml/bo_mu/cham_mu.py": "45485dd5278cf39b439c3a974de279e32d36bc8c01f115ee45dbaa8e95252092",
+  "ml/train/train_suco7.jsonl": "3a778c7bd3c81046df826e260f543db216f42a4802d9766bca3c8937230a6854",
+  "ml/train/val_suco7.jsonl": "89674bfad3063be784945b43f84dbf72e21dd35812145ccb9c1747c38d27afc9"
+ },
+ "chon_cau": {
+  "moc_ma": 247413,
+  "hat_giong": 22122026,
+  "so_cau": 240,
+  "jaccard_trung": 0.6,
+  "dai_it_nhat": 25,
+  "pham_vi": "bỏ bài có tiêu đề khớp NGOAI của gan_nhan.py; bài không khớp luật nào vẫn giữ, người gắn nhãn quyết"
+ }
+}

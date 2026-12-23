@@ -27,22 +27,22 @@ def drop_check_before_decision(ds):
 def diamond_to_diamond(ds):
     d = find("Hinh 3.7", ds)
     for e in d["edges"]:
-        if e["from"] == "d2" and e["to"] == "w9":
-            e["to"], e["points"] = "m1", []   # nhánh AI tắt đi thẳng vào nút gộp
-    d["edges"] = [e for e in d["edges"] if e["from"] != "w9"]
-    d["nodes"] = [n for n in d["nodes"] if n["key"] != "w9"]
+        if e["from"] == "d3" and e["to"] == "b9":
+            e["to"], e["points"] = "d4", []   # nhánh AI lỗi đi thẳng vào nút quyết định sau
+    d["edges"] = [e for e in d["edges"] if e["from"] != "b9"]
+    d["nodes"] = [n for n in d["nodes"] if n["key"] != "b9"]
 
 
 def rd_crossing_lines(ds):
     d = find("Hinh 2.2", ds)
     e = next(e for e in d["edges"] if e["from"] == "CanHo" and e["to"] == "HoaDon")
-    e["points"] = [[1340, 300], [1050, 300], [1050, 640]]   # cắt đường khu vực chung của toà
+    e["points"] = [[1590, 450], [1200, 450], [1200, 790]]   # cắt đường khu vực chung của toà
 
 
 def use_case_line_through_ellipse(ds):
     d = find("Hinh 1.6", ds)
-    e = next(e for e in d["edges"] if e["from"] == "ktv" and e["to"] == "uc15")
-    e.pop("points")          # đường thẳng từ kỹ thuật viên xuyên qua UC16
+    e = next(e for e in d["edges"] if e["from"] == "ktv" and e["to"] == "uc16")
+    e["from"], e["to"] = "cd", "uc14"; e.pop("points", None)   # nối người dùng sang UC14 ở cột bên kia, xuyên qua các use case ở giữa
 
 
 def isolated_entity(ds):
@@ -70,6 +70,11 @@ def wrong_cardinality(ds):
     next(e for e in d["edges"] if e["from"] == "MUC_UU_TIEN")["mult1"] = "(1,1)"
 
 
+def one_to_one_as_many(ds):
+    d = find("Hinh 2.1", ds)
+    next(e for e in d["edges"] if e["from"] == "NHAT_KY_QUYET_DINH_BAO_TRI" and e["to"] == "r29")["mult1"] = "(0,n)"
+
+
 def rd_missing_key(ds):
     d = find("Hinh 2.2", ds)
     n = next(n for n in d["nodes"] if n["key"] == "ChiTietHoaDon")
@@ -78,12 +83,16 @@ def rd_missing_key(ds):
 
 def internal_use_case(ds):
     d = find("Hinh 3.2", ds)
-    next(n for n in d["nodes"] if n["key"] == "anh")["name"] = "Hỏi lại AI"
+    next(n for n in d["nodes"] if n["key"] == "uc22")["name"] = "Hỏi lại AI"
 
 
 def stale_attribute(ds):
     d = find("Hinh 2.1", ds)
     next(n for n in d["nodes"] if n["key"] == "TOA_NHA")["attrs"].append({"name": "SoLuongTang"})
+
+
+def use_case_outside_frame(ds):
+    next(n for n in find("Hinh 1.6", ds)["nodes"] if n["key"] == "uc03")["x"] -= 30
 
 
 def test_clean():
@@ -96,7 +105,9 @@ def test_each_injected_bug_is_caught():
                            (internal_use_case, "bước nội bộ"), (stale_attribute, "SoLuongTang"),
                            (diamond_to_diamond, "hai hình thoi"), (rd_crossing_lines, "cắt đường"),
                            (use_case_line_through_ellipse, "đi xuyên"), (isolated_entity, "đứng lẻ"), (tiny_text, "chữ chỉ còn"),
-                           (rd_missing_key, "thiếu khoá LoaiDichVuId")]:
+                           (rd_missing_key, "thiếu khoá LoaiDichVuId"),
+                           (one_to_one_as_many, "DuyetMauBaoTri.NhatKyQuyetDinhBaoTriId"),
+                           (use_case_outside_frame, "chạm khung")]:
         errs = run(mutate)
         assert any(needle in e for e in errs), (mutate.__name__, errs)
 
@@ -104,4 +115,4 @@ def test_each_injected_bug_is_caught():
 if __name__ == "__main__":
     test_clean()
     test_each_injected_bug_is_caught()
-    print("ok: sơ đồ sạch, 12/12 lỗi cấy đều bị bắt")
+    print("ok: sơ đồ sạch, 14/14 lỗi cấy đều bị bắt")

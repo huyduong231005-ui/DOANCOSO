@@ -1,0 +1,234 @@
+# Danh mục ca kiểm thử tự động. Mỗi dòng: tên hàm | loại | vai trò | điều kiện, dữ liệu, bước làm | kỳ vọng
+# Loại: U đơn vị, D dịch vụ + CSDL, H HTTP không qua trình duyệt, S ràng buộc và giao dịch PostgreSQL, A máy chủ AI giả lập, O mô hình AI thật
+# Dòng "## Lớp | Nhóm" mở đầu một lớp. ho_so_kiem_thu.py dừng nếu danh mục và kết quả chạy lệch nhau.
+## BqlFlowTests | Khu, toà, căn hộ và thu phí
+MonthlyInvoice_ChargesAreaTimesRate_PlusReadingsAndFixedCharges_Once | D | Hệ thống | Căn 70 m², nước 100 → 110 m³, đăng ký 2 xe máy; lập hoá đơn tháng hai lần | Lần đầu ba dòng, tổng 1.470.000 đ, hạn = ngày lập + 7; lần hai bị từ chối
+MonthlyInvoice_SkipsApartmentNotHandedOver | D | Hệ thống | Căn chưa bàn giao; lập hoá đơn tháng | Từ chối, không có hoá đơn
+AddResident_MarksOccupied_AndMoveOutOfLastResident_MarksVacant | H | Quản trị | Căn trống; thêm một cư dân rồi ghi nhận chuyển đi | Người đầu tiên là đại diện, căn Đang ở; sau khi đi căn Để trống, còn ngày chuyển đi
+CreateBuilding_GeneratesFloorsAndUnitCodes | H | Quản trị | Thêm toà T9, 3 tầng, mỗi tầng 4 căn | Có 3 tầng, 12 căn, có mã T9-03.04; sơ đồ vẽ đủ 12 ô
+BulkReadings_SavesConsumption_AndSkipsDecreasingMeter | H | Quản trị | Nhập loạt hai căn: 10 → 22,5 và 30 → 5 | Lưu tiêu thụ 12,5; bỏ qua căn có chỉ số giảm
+AdminPages_Render | H | Quản trị | Mở lần lượt 19 trang quản lý | Mã 200; trang không có script viết thẳng trong HTML
+Search_IgnoresLetterCase | H | Quản trị | Tìm mã căn bằng chữ thường rồi chữ hoa; tìm email chữ hoa | Đều ra đúng căn, đúng tài khoản
+Responses_CarrySecurityHeaders | H | Khách | Mở trang đăng nhập, đọc tiêu đề phản hồi | Có X-Frame-Options, nosniff và CSP chỉ cho script cùng nguồn
+DetailAndEditPages_Render | H | Quản trị | Mở 6 trang chi tiết và sửa của dữ liệu mẫu | Tất cả mã 200
+SeededDrilldown_ProjectBuildingPanelAndTenantPortal_Render | H | Quản trị, người dùng | Đi từ khu → toà → căn A-12.05; người dùng mở trang chủ và hoá đơn | Hiện đúng căn, đúng người đại diện; các trang mở được
+TenantInvoice_HasLocalVietQr_OnPageAndInPdf | H | Người dùng | Mở hoá đơn, tải PDF và ảnh mã; xin ảnh mã của hoá đơn căn khác | Có mã VietQR ở trang và PDF, không gọi dịch vụ ngoài; hoá đơn căn khác trả 404
+## ApartmentCodePolicyTests | Mã căn hộ
+ApartmentWithHistoricalResidentAndInvoice_CannotBeDeleted | H | Quản trị | Căn có người đã chuyển đi và một hoá đơn; gửi lệnh xoá | Bị từ chối, căn, hoá đơn và lịch sử cư trú còn nguyên
+Create_RejectsActiveCodeAcrossBuildings | H | Quản trị | Thêm căn trùng mã với căn đang dùng ở toà khác | Báo "Mã căn đã tồn tại", không hiện nút khôi phục
+DeletedCode_IsReservedUntilExplicitRestore_AndRestoresOriginalHistory | H | Quản trị | Xoá căn có lịch sử, thêm lại cùng mã, bấm khôi phục (kèm diện tích giả) | Mã vẫn được giữ; khôi phục đúng căn cũ, không nhận số liệu giả
+Restore_RejectsDifferentBuildingOrFloor | H | Quản trị | Khôi phục mã đã xoá ở toà khác hoặc tầng khác | Bị từ chối, căn vẫn ở trạng thái đã xoá
+Edit_CannotReplaceAnEstablishedCodeWithAReservedCode | H | Quản trị | Sửa mã một căn thành mã của căn đã xoá | Báo mã căn đã cố định khi tạo
+Database_RejectsDuplicateCodeFromActiveOrDeletedRow | S | Hệ thống | Lưu thẳng căn thứ hai cùng mã (căn cũ đang dùng hoặc đã xoá) | PostgreSQL chặn bằng chỉ mục IX_CanHo_MaCanHo
+Database_RejectsSecondRestoreFromAnOutdatedRead | S | Hệ thống | Hai phiên cùng đọc một căn đã xoá rồi lần lượt khôi phục | Phiên lưu sau bị chặn vì dữ liệu đã đổi
+BuildingGeneration_RejectsReservedCodeBeforeSaving_AndSavesNewGraphWithAuditKeys | H | Quản trị | Tạo toà sinh căn trùng mã đã giữ; sau đó tạo toà khác | Lần đầu không lưu gì; lần sau lưu đủ toà, hai căn và nhật ký đúng khoá
+## ResidencyIntegrityTests | Cư trú và người đại diện
+HeadLeaves_NextThenLastLeaves_HistoryPreserved | H | Quản lý | Căn hai người; đại diện đi rồi người còn lại đi | Đại diện chuyển cho người còn ở; hết người thì không còn đại diện, đủ hai dòng lịch sử
+HeadLeaves_PreviousIdOwnerTakesOver | H | Quản lý | Ba người, đại diện là người thuê; đại diện chuyển đi | Chủ hộ được chọn làm đại diện mới
+EqualRole_UsesEarliestMoveIn | H | Quản lý | Hai người còn lại cùng vai trò, khác ngày vào ở; đại diện chuyển đi | Người vào ở sớm hơn làm đại diện
+NewHeadAndExplicitSwitchToLowerId | H | Quản lý | Thêm người mới làm đại diện rồi đổi lại người cũ | Mỗi lúc chỉ có một đại diện, đúng người vừa chọn
+TwoManagers_AddFirstResidents | S | Hai quản lý | Căn trống; hai quản lý cùng lúc thêm mỗi người một cư dân | Có hai cư dân, đúng một đại diện
+TwoManagers_LastLeavesDuringArrival | S | Hai quản lý | Căn một người; cùng lúc người đó đi và người mới vào | Còn một người và người đó là đại diện
+TwoManagers_HeadAndSuccessorLeave | S | Hai quản lý | Căn hai người; cùng lúc cả hai chuyển đi | Không còn ai, không còn đại diện
+TwoManagers_AppointDifferentPeople | S | Hai quản lý | Ba người; hai quản lý cùng lúc chọn hai đại diện khác nhau | Chỉ một đại diện được giữ
+TwoManagers_LeaveAndPromoteSamePerson | S | Hai quản lý | Cùng lúc cho một người chuyển đi và chọn chính người đó làm đại diện | Người đã đi không làm đại diện; đại diện cũ giữ nguyên
+TwoManagers_DuplicateDeparture | S | Hai quản lý | Cùng lúc ghi nhận một người chuyển đi hai lần | Chỉ tính một lần, người còn lại làm đại diện
+SqlCannotLeaveOnlyOrdinaryResidents | S | Lệnh SQL | UPDATE bỏ cờ đại diện của mọi người trong căn | Trigger từ chối, mã 23514
+NonHeadLeaves_ThenStaleRequestDoesNotPromoteDeparted | H | Quản lý | Một người đã đi; gửi lại yêu cầu cũ chọn người đó làm đại diện | Đại diện không đổi
+SameRoleAndMoveIn_UsesLowerResidenceId | H | Quản lý | Hai người còn lại cùng vai trò, cùng ngày vào; đại diện chuyển đi | Người có mã cư trú nhỏ hơn làm đại diện
+FailedPromotion_RollsBackDepartureAndAudit | S | Quản lý | Giả lỗi ở bước gán đại diện mới khi đại diện cũ chuyển đi | Hoàn tác toàn bộ, kể cả ngày chuyển đi và nhật ký
+TwoManagers_HeadAndChosenSuccessorLeave_ThirdStays | S | Hai quản lý | Ba người; cùng lúc đại diện và người kế tiếp chuyển đi | Người thứ ba làm đại diện; nhật ký ghi đủ hai quản lý
+SqlGuard_RejectsSoftDeleteHardDeleteAndSecondHead | S | Lệnh SQL | Xoá mềm, xoá hẳn đại diện, thêm đại diện thứ hai, đổi tình trạng hoặc xoá căn còn người | Cả năm lệnh bị chặn, mã 23514 hoặc 23505
+SqlMovingHeadToEmptyUnit_ChecksSourceAndDestination | S | Lệnh SQL | UPDATE chuyển từng người sang căn trống | Bị chặn vì căn nguồn hoặc căn đích thiếu đại diện
+FourManagers_TwoDepartures_OneArrival_OneAppointment | S | Bốn quản lý | Cùng lúc hai người đi, một người vào, một lần chọn đại diện | Còn hai người, một đại diện, đủ bốn dòng cư trú
+TwoManagers_ArrivalAndMarkUnitNotHandedOver | S | Hai quản lý | Căn trống; cùng lúc thêm cư dân và đổi căn sang Chưa bàn giao | Có cư dân thì căn vẫn Đã bàn giao
+MixedIsolation_StaleSnapshotCannotCommit | S | Lệnh SQL | Hai giao dịch khác mức cô lập, một bên dùng dữ liệu cũ | Giao dịch dùng dữ liệu cũ bị từ chối, mã 40001
+PostgreSql_TwoIndependentTransactions_PreventWriteSkew | S | Lệnh SQL | Hai giao dịch: đại diện đi, người thường vào | Chỉ một giao dịch được lưu, bên kia mã 23514
+## ResidentInviteTests | Thư mời cư dân
+AddResidentWithoutAccount_SendsInvite_RegisteringThroughInviteLinksApartment | H | Quản trị, người dùng | Thêm cư dân có email mới; mở liên kết trong thư, đăng ký | Tài khoản gắn đúng căn, thấy căn ở trang chủ (thư ghi lại trong bộ nhớ, không gửi thật)
+RegisteringWithResidentEmailButNoInvite_DoesNotLinkApartment | H | Khách | Gửi đăng ký bằng email của cư dân, không có thư mời | Không kích hoạt được tài khoản
+## PlannedFlowTests | Tài khoản
+Register_WithoutInvite_RedirectsToLogin_AndCreatesNoAccount | H | Khách | Mở và gửi thẳng trang đăng ký không có thư mời | Về trang đăng nhập, không tạo tài khoản
+ForgotAndResetPassword_ShouldWorkWithValidToken_AndFailWithInvalidToken | H | Người dùng | Đặt lại mật khẩu bằng mã sai rồi mã đúng, đăng nhập lại | Mã sai bị từ chối; mã đúng đổi được và đăng nhập được
+SiteCss_ShouldDefineSharedFormFontFamily | U | Hệ thống | Đọc tệp tokens.css | Biểu mẫu dùng chung một phông chữ
+## PlannedEndpointsTests | Tài khoản
+PlannedEndpoint_ShouldNotReturn404 | H | Khách | Mở trang gốc và trang đăng nhập | Không trả 404
+RemovedAuthApis_ShouldBe404_EvenInDevelopment | H | Khách | Gọi hai API đã bỏ: dò email và lấy mã đặt lại mật khẩu | Trả 404, kể cả ở môi trường phát triển
+SeedData_ShouldContainProjects | D | Hệ thống | Khởi động ứng dụng trên CSDL rỗng | Có dữ liệu khu mẫu
+## AdminSecurityHardeningTests | Phân quyền, bảo mật
+Upload_ShouldRejectAuthenticatedAdminPost_WhenAntiForgeryTokenIsMissing | H | Quản trị | Tải ảnh lên nhưng thiếu mã chống giả mạo | Trả 400
+List_pages_treat_page_below_one_as_first_page | H | Quản trị | Mở danh sách với số trang 0 hoặc −3 | Mở trang đầu, mã 200
+Upload_ShouldForbidTenantRole_ForStaffOnlyFolder | H | Người dùng | Tải ảnh vào thư mục căn hộ của ban quản lý | Về trang không có quyền
+ForbiddenPage_ShouldExplainAndKeepSession_WhenTenantOpensAdminArea | H | Người dùng | Mở khu vực quản lý | Mã 403 kèm giải thích, vẫn giữ phiên đăng nhập
+Upload_ShouldAllowTenantRole_ForMaintenanceFolder | H | Người dùng | Tải ảnh sự cố | Tải được, mã 200
+ApartmentStatusChange_ShouldIgnoreExternalReturnUrl | H | Quản trị | Đổi tình trạng căn kèm địa chỉ quay về ngoài hệ thống | Bỏ qua địa chỉ ngoài, về trang chi tiết căn
+## FinanceIntegrityTests | Thu phí, thanh toán, hoàn tiền
+TwoManagers_SamePending_ExactlyOnce | S | Hai quản lý | Cùng lúc duyệt một khoản 60.000 đ | Chỉ ghi một lần, một dòng nhật ký; duyệt lại không cộng thêm
+TwoManagers_TwoPending_OverLimit_RejectRetry | S | Hai quản lý | Hoá đơn 100.000 đ, hai khoản 60.000 đ; cùng lúc duyệt mỗi người một khoản | Chỉ duyệt được một khoản; duyệt lại khoản kia bị chặn vì vượt nợ
+TwoManagers_TwoValidPending_RetrySettlesExactly | S | Hai quản lý | Hai khoản 60.000 đ và 40.000 đ cho hoá đơn 100.000 đ; cùng lúc duyệt | Một khoản được lưu; duyệt lại khoản kia thì đủ 100.000 đ, Đã thanh toán
+Refund_InvalidTextCannotBecomeFullRefund | H | Quản lý | Đã thu 80.000 đ; hoàn với số tiền là chữ, 30.000, 50.001, rồi bỏ trống | Chữ và số vượt bị chặn; hoàn 30.000 rồi hoàn hết phần còn lại
+HalfDong_LineMatchesPostgreSql | D | Hệ thống | Dòng 0,50 × 5 đ | Làm tròn 3 đ, khớp cột tính sẵn của PostgreSQL
+TwoRequests_SubmitPending_ReserveAtMostBalance | S | Người dùng | Hoá đơn 100.000 đ; gửi cùng lúc hai xác nhận 60.000 đ | Chỉ giữ một xác nhận, chưa cộng vào số đã thu
+TwoManagers_ConcurrentPartialRefunds_OnlyOneCommits | S | Hai quản lý | Khoản 80.000 đ; cùng lúc hoàn mỗi người 50.000 đ | Chỉ hoàn một lần, còn thu 30.000 đ
+InvalidOrEmptyEdit_LeavesOriginalLine | H | Quản lý | Sửa số lượng thành chữ, 0,005 và 0 | Dòng cũ giữ nguyên
+MonthlyLateIssue_UsesServicePeriodAndActualIssueDate | H | Quản lý | Lập hoá đơn cho kỳ tháng trước hai lần; kỳ 2024-13 | Một hoá đơn, đúng kỳ, ngày lập hôm nay, hạn + 7; kỳ sai bị bỏ
+DirectPayments_TwoManagers_OneReceipt_OneAudit | S | Hai quản lý | Cùng lúc ghi nhận 60.000 đ cho hoá đơn 100.000 đ | Một phiếu thu, một dòng nhật ký
+ApproveVsReject_ResultMatchesWinningDecision | S | Hai quản lý | Cùng lúc một người duyệt, một người từ chối một khoản | Số đã thu và trạng thái hoá đơn khớp với quyết định được lưu
+IssuingPreviousPeriod_UsesOnlyThatMeterReading | D | Hệ thống | Có chỉ số hai tháng liền; lập hoá đơn tháng trước | Chỉ tính 7 đơn vị của tháng trước
+OneOff_IndependentPeriod_AndMergedCharges | H | Quản lý | Lập hoá đơn phát sinh kỳ hai tháng trước, hai dòng giống nhau | Đúng kỳ, gộp thành một dòng, tổng 5 đ
+LateFee_UsesUnpaidBalance_OnlyOnce | H | Quản lý, hệ thống | Hoá đơn 100.000 đ đã thu 60.000, quá hạn 40 ngày; tính phí trễ hai lần | Phí tính trên 40.000 đ còn nợ, chỉ cộng một lần
+CancelledInvoice_NoCollectibleDebt_NoPendingPayment | H | Quản lý | Huỷ hoá đơn đang có một khoản chờ duyệt | Khoản chờ cũng bị huỷ; danh sách ghi còn nợ 0
+## PaymentReportTests | Thu phí, thanh toán, hoàn tiền
+FinanceReport_CountsNetCollectedAndIgnoresCancelledInvoices | H | Quản trị, người dùng | Phát hành 2.000.000, thu 1.200.000, hoàn 200.000, còn 400.000 chờ duyệt; thêm hoá đơn 700.000 đã huỷ | Báo cáo tăng đúng: phát hành 2.000.000, thực thu 1.000.000, còn nợ 1.000.000; không tính hoá đơn huỷ
+RejectedPayment_ShowsReasonToResident | H | Quản trị, người dùng | Gửi xác nhận 300.000 đ; quản trị từ chối kèm lý do | Người dùng thấy lý do ở trang hoá đơn
+## VietQrTests | Mã VietQR
+Payload_MatchesVietQrIoByteForByte | U | Hệ thống | Tạo nội dung mã có và không có số tiền | Trùng từng ký tự với mã của img.vietqr.io
+Crc16_IsCcittFalse | U | Hệ thống | Tính mã kiểm tra của "123456789" | Bằng 0x29B1 theo chuẩn CRC-16/CCITT-FALSE
+SanitizeMemo_KeepsOnlyUnaccentedLettersDigitsSpaces | U | Hệ thống | Sáu nội dung có dấu, ký hiệu, trống | Chỉ còn chữ không dấu, số, khoảng trắng, trong độ dài cho phép
+Payload_RejectsAccountWithSymbols | U | Hệ thống | Số tài khoản có dấu gạch | Bị từ chối
+Svg_AndPng_AreWellFormed | U | Hệ thống | Xuất mã ra SVG và PNG | SVG mã hoá nhãn an toàn, PNG đúng định dạng
+## HighSeverityFixTests | Chạy lại lỗi ngày 06/11
+Manager_CanListUsers_ButCannotEditUsersRolesOrPromoteSelf | H | Quản lý | Mở danh sách người dùng, trang sửa, trang phân quyền; gửi lệnh tự thêm quyền Quản trị | Chỉ xem được danh sách; ba thao tác còn lại bị chặn, không thành Quản trị
+Admin_CannotLockOwnAccount | H | Quản trị | Gửi lệnh khoá chính mình | Tài khoản không bị khoá
+AuditLog_DoesNotStorePasswordHash | D | Hệ thống | Tạo tài khoản rồi đọc nhật ký | Nhật ký không có mật khẩu đã băm
+AuditLog_RecordsGeneratedKeyOfNewRow | D | Hệ thống | Thêm căn mới rồi đọc nhật ký | Nhật ký ghi khoá thật do CSDL sinh
+AddResident_WithExistingAccountEmail_NotConfirmedUntilInvite | H | Quản trị | Thêm cư dân bằng email đã có tài khoản | Chưa xác nhận, có thư mời gửi tới email đó
+Login_LocksAccountAfterFiveFailures | H | Khách | Sai mật khẩu 5 lần rồi nhập đúng | Vẫn bị từ chối, báo tài khoản đang bị khoá
+ForgotPassword_EmailsResetLink | H | Khách | Gửi yêu cầu quên mật khẩu | Có thư chứa liên kết đặt lại
+EditItems_RemovedLineLeavesTotal_AndCannotDropBelowPaid | H | Quản trị | Hoá đơn 220.000 đ bỏ dòng 120.000; thu 80.000; sửa tổng còn 50.000 | Tổng còn 100.000; lần giảm dưới số đã thu bị chặn
+RepairInvoice_IsLinkedToRequest_AndNotChargedTwice | D | Hệ thống | Lập hoá đơn phí sửa chữa hai lần cho một yêu cầu | Chỉ có một hoá đơn, nối đúng yêu cầu
+Manager_CanChargeRepair_AfterTechnicianResolved_OnlyOnce | H | Quản lý | Thu phí khi chưa xong; số tiền 0; 200.000; rồi 300.000 | Chỉ lần 200.000 sau khi xong được lưu
+Refund_CanContinueAfterPartialRefund | H | Quản trị | Thu 300.000, hoàn 100.000 rồi hoàn phần còn lại | Hoàn đủ 300.000, trạng thái Đã hoàn tiền
+BillingJob_CatchesUpMissedBillingDay_WithDueSevenDaysAfterIssue | D | Hệ thống | Toà lập phí ngày 1, tiến trình chạy ngày 10 | Có hoá đơn tháng, hạn ngày 17
+OneOffInvoice_RejectsDueDateInThePast | H | Quản trị | Lập hoá đơn phát sinh hạn 01/01/2020 | Bị từ chối
+Reading_RejectedForInvoicedPeriod_AndInvalidMonth | H | Quản trị | Ghi chỉ số cho kỳ đã lập hoá đơn và cho tháng 13 | Cả hai bị từ chối
+Apartment_CannotBeVacantWithResidents_AndRejectsDuplicateResident | H | Quản trị | Thêm trùng cư dân; đổi căn còn người sang Chưa bàn giao; gửi tình trạng số 9 | Còn một cư dân, căn vẫn Đã bàn giao
+## MediumLowFixTests | Chạy lại lỗi ngày 06/11 và 27/11
+T5_ChangingEmailToOneInUse_ReportsErrorAndKeepsRoles | H | Quản trị | Đổi email sang email đã có, kèm đổi vai trò | Báo email đã được dùng; email và vai trò giữ nguyên
+T6_LockingAccount_EndsItsOpenSession | H | Quản trị, quản lý | Khoá tài khoản đang có phiên mở (đối chiếu phiên ở mỗi yêu cầu thay vì mỗi phút) | Yêu cầu kế tiếp của phiên đó về trang đăng nhập
+L1_AuditLog_ShowsAndFiltersByVietnamTime | H | Quản trị | Sự kiện 23:30 ngày 01/03 giờ UTC; lọc theo ngày 02/03 và 01/03 | Hiện 06:30 ngày 02/03, lọc đúng ngày Việt Nam
+L3_PartlyPaidOverdueInvoice_StaysOverdue_AndResidentSeesOverdueSince | H | Quản trị, người dùng | Hoá đơn quá hạn 500.000 đ, thu 200.000 | Vẫn Quá hạn; trang chủ người dùng ghi "quá hạn từ"
+L4_PrivacyPage_IsWrittenForThisSystem | H | Khách | Mở trang chính sách bảo mật | Nội dung tiếng Việt đúng hệ thống, không còn trang mẫu
+L5_UnknownRecordIds_AreRejectedNotServerError | H | Quản trị | Sửa khu, toà, căn, loại dịch vụ có mã không tồn tại; ghi chỉ số cho căn không tồn tại | Trả 404 hoặc báo lỗi trên form, không có lỗi 500
+NV4_OverdueAlertRow_IsHiddenFromResident_ButShownToManager | H | Người dùng, quản trị | Yêu cầu có dòng cảnh báo quá hạn nội bộ trong lịch sử; mở trang chi tiết bằng hai vai trò | Người dùng không thấy dòng này, quản trị thấy
+## RaSoatLogicTests | Chạy lại lỗi rà soát mã 14/12
+L1_PhotosFrom_OnlyAcceptsUploadedFiles | U | Người dùng | Gửi ảnh là javascript:, data: và một ảnh đã tải lên | Chỉ nhận ảnh đã tải lên
+L2_PausedRequest_IsNotOverdue | D | Hệ thống | Yêu cầu tạm dừng trước hạn, nay đã qua hạn | Không tính quá hạn
+L3_Resume_ExtendsDueByWholePause_EvenAfterReassign | D | Quản lý | Dừng 10 giờ, giữa chừng giao lại thợ, rồi tiếp tục | Hạn dời đủ 10 giờ
+L4_Kpi_AddInfoRow_IsNotAReassignment | D | Hệ thống | Người dùng bổ sung thông tin, hệ thống tự giao thợ; mở báo cáo | Tỉ lệ giữ nguyên thợ được giao là 100%
+L5_FullyRefundedInvoice_IsNotADeadEnd | H | Quản trị | Thu đủ, hoàn hết, rồi huỷ hoá đơn | Hoàn xong hoá đơn trở lại còn nợ và huỷ được
+L12_ConcurrentInvoiceUpdate_IsRejected | S | Hệ thống | Hai phiên cùng sửa số đã thu của một hoá đơn | Phiên lưu sau bị chặn
+L13_Reclassify_KeepsPauseExtension | D | Quản lý | Đổi mức ưu tiên khi hạn đã được dời 3 giờ | Hạn mới vẫn cộng 3 giờ
+L6_DeletingServiceType_KeepsOldInvoiceLines | H | Quản trị | Xoá loại dịch vụ đã có trên hoá đơn | Tổng hoá đơn vẫn bằng tổng các dòng
+L7_UsersFilteredByRole_ShowsMatchingUsersOnFirstPage | H | Quản trị | Lọc người dùng theo vai trò Quản trị | Ngay trang đầu có đúng một tài khoản
+L8_LockedTechnician_IsNotAutoAssigned | D | Hệ thống | Khoá thợ nhôm kính rồi báo kính nứt | Không giao cho thợ đã khoá
+L9_TooLongInput_IsRejectedNotServerError | H | Quản trị | Họ tên 120 ký tự, số điện thoại 28 ký tự | Không có lỗi 500
+L10_DuplicateUnitCodeInOtherBuilding_IsRejectedNotServerError | H | Quản trị | Thêm căn trùng mã với căn ở toà khác | Không có lỗi 500
+L11_UploadedPhoto_IsServed | H | Quản trị | Tải ảnh lên rồi mở lại | Mở được, mã 200
+L14_PendingPaymentWithinGrace_IsNotCharged | D | Hệ thống | Ba hoá đơn: gửi thanh toán trong ân hạn, sau ân hạn, bị từ chối; tính phí trễ | Chỉ hoá đơn đầu không bị tính phí
+L15_LateFeePercent_IsCapped | U | Quản lý | Đặt phí trễ của toà 50% | Bị chặn, tối đa 8%
+L16_BulkMarkOverdue_SkipsInvoicesNotYetDue | H | Quản trị | Đánh dấu quá hạn hàng loạt, có hoá đơn chưa đến hạn | Hoá đơn chưa đến hạn không đổi
+## MaintenanceFlowTests | Luồng sự cố
+Resident_Reports_SystemAssignsPlumber_PlumberResolves_ResidentConfirmsWithRating | H | Người dùng, thợ nước | Báo vòi rỉ; thợ bắt đầu, báo xong thiếu kết quả rồi đủ kết quả; người dùng đóng, chấm 5 điểm | Tự giao thợ nước; thiếu kết quả bị chặn; thợ khác không xem được; đủ lịch sử năm bước
+Resident_CannotCancelOnceWorkHasStarted | H | Người dùng, thợ nước | Huỷ yêu cầu khi thợ đã bắt đầu | Bị chặn, vẫn Đang xử lý
+Resident_ReportsCommonArea_OfOwnBuilding | H | Người dùng | Báo đèn hành lang tầng 12 hỏng | Yêu cầu gắn khu vực chung của đúng toà, không gắn căn
+Resident_AnswersFollowUpQuestion_ThenRequestIsDispatched | H | Người dùng | Hệ thống hỏi thêm; người dùng trả lời; gửi thêm lần hai | Sau khi trả lời thì giao thợ; lần hai bị chặn
+UnconfirmedRequest_IsClosedBySystemAfterThreeDays | D | Hệ thống | Hai yêu cầu đã xử lý 4 ngày và 1 ngày chưa xác nhận | Chỉ yêu cầu 4 ngày được tự đóng
+UrgentGasReport_ShowsSafetyAdvice_AndStaysWithManagers | H | Người dùng | Báo mùi gas | Mức Khẩn cấp, hiện hướng dẫn gọi 114, giữ cho quản lý
+DoubleSubmit_OpensExistingRequest_AndTriageStatusAnswersOwnerOnly | H | Người dùng | Gửi hai lần cùng nội dung; hỏi trạng thái yêu cầu lạ | Chỉ một yêu cầu; yêu cầu lạ trả 404
+Admin_can_review_decisions_configure_dispatch_and_confirm_related_incidents | H | Quản trị | Hai báo mất điện cùng hành lang; liên kết, gỡ liên kết; lưu cấu hình thợ | Có gợi ý liên quan; liên kết và gỡ đúng; cấu hình được lưu
+Insights_admin_reviews_exports_revokes_and_schedules_with_duplicate_protection | H | Quản trị | Duyệt mẫu góp ý, xuất tệp, thu hồi; lập và hoàn thành lịch kiểm tra | Tệp xuất không có số căn hay tài khoản; duyệt trùng, lịch trùng bị chặn; người dùng không vào được
+Safety_EmergencyWithoutModel | H | Người dùng | Bảy mô tả nguy hiểm (gas, cháy, kẹt thang máy…), không có AI | Đều Khẩn cấp, hạn 2 giờ, đã điều phối
+Safety_AdminIntakeAppliesSameRules | H | Quản trị | Ghi thay yêu cầu có mùi gas, chọn mức Thấp | Nâng lên Khẩn cấp, hạn 2 giờ, có ghi quyết định
+Safety_NoUnverifiedDowngrade | H | Quản trị | Hạ mức Khẩn cấp khi chưa xác minh, thiếu lý do hoặc mức không hợp lệ | Mức và hạn giữ nguyên
+Safety_VerifiedCorrectionIsAuditedFromOriginalReport | H | Quản trị | Hạ mức sau khi xác minh báo nhầm, có lý do | Mức Cao, hạn 8 giờ, nhật ký ghi người sửa và mức trước, sau
+Safety_ResidentCannotReclassifyEvenWithVerification | H | Người dùng | Gửi thẳng lệnh phân loại lại | Bị chặn, vẫn Khẩn cấp
+Safety_NoEmergencyPause | U | Quản lý, thợ | Tạm dừng yêu cầu Khẩn cấp đang xử lý | Bị chặn với cả hai vai trò
+Safety_EscalationNotLostAsDuplicate | H | Người dùng | Gửi cùng nội dung mức Thấp, rồi Khẩn cấp hai lần | Lần nâng lên Khẩn cấp tạo yêu cầu mới; lần lặp mở yêu cầu đã có
+Safety_TechnicianCannotReclassify | H | Thợ nước | Gửi thẳng lệnh phân loại lại | Bị chặn, mức giữ nguyên
+Safety_NegativeControls | U | Hệ thống | Bốn câu có từ nguy hiểm nhưng mang nghĩa phủ định hoặc bình thường | Nhận đúng loại nguy hiểm, không báo nhầm
+Safety_MultiplePauses_ReassignAndEscalate | D | Quản lý, thợ | Dừng 30 phút, giao lại, dừng 15 phút rồi nâng lên Khẩn cấp | Hạn = lúc báo + 2 giờ + 45 phút đã dừng
+Safety_HoldBoundary_AgreesWithKpiAndPostgres | D | Thợ | Tạm dừng trước, đúng và sau hạn 1 phút | Trang danh sách, báo cáo và quy tắc cùng kết luận: chỉ dừng sau hạn mới tính quá hạn
+Safety_ConcurrentResumeAddsTimeOnlyOnce | D | Thợ | Hai phiên cùng tiếp tục một yêu cầu đang dừng 20 phút | Phiên sau bị từ chối, hạn chỉ dời một lần
+## MaintenanceFallbackTests | AI lỗi hoặc chậm
+UrgentDoesNotWaitForPreviousInference | A | Hệ thống | AI đang treo ở một yêu cầu; có yêu cầu gas mới | Yêu cầu gas được điều phối ngay, không gọi AI
+InvalidModelResponseKeepsPriorityAndDispatches | A | Hệ thống | AI trả lỗi 503, nội dung sai, hoặc mất kết nối | Giữ mức ưu tiên và hạn, vẫn điều phối, có ghi lý do
+## Week6Tests | Luồng sự cố
+OverdueAlert_EmailsManagersOnce_AndMarksHistory_SkipsClosedAndNotYetDue | D | Hệ thống | Ba yêu cầu: quá hạn, đã đóng, chưa đến hạn; quét hai lần | Một thư cho quản lý, chỉ nêu yêu cầu quá hạn; lần hai không gửi lại
+## MaintenanceDispatcherTests | Điều phối, thư báo
+RoleFor_maps_category_to_technician_role | U | Hệ thống | Tám cặp loại sự cố và mô tả | Chọn đúng nhóm thợ; côn trùng và loại khác không có thợ
+Routine_request_goes_only_to_the_technician_with_fewest_active_requests | U | Hệ thống | Hai thợ điện, một người đang có việc | Giao người ít việc hơn, chỉ gửi một thư
+Urgent_request_sends_the_job_to_the_technician_and_a_follow_up_notice_to_managers | U | Hệ thống | Yêu cầu nước Khẩn cấp | Thợ nhận việc, quản lý nhận thư theo dõi
+Manual_assignment_mails_only_the_chosen_technician | U | Quản lý | Giao tay cho thợ mộc | Chỉ thợ được chọn nhận thư
+Request_without_a_matching_technician_goes_to_all_managers_in_one_mail | U | Hệ thống | Báo côn trùng, có hai quản lý | Không giao thợ, một thư gửi cả hai quản lý
+SuggestedHandler_uses_the_model_only_for_the_other_category | U | Hệ thống | Sáu cặp loại sự cố và bộ phận AI đề xuất | Chỉ dùng đề xuất của AI cho loại Khác
+Manager_mail_names_the_group_the_model_suggests | U | Hệ thống | Loại Khác, AI đề xuất bảo vệ | Thư cho quản lý ghi đề xuất chuyển bảo vệ
+Vague_report_asks_managers_to_follow_up_instead_of_assigning_a_technician | U | Hệ thống | Mô tả mơ hồ, AI có câu hỏi thêm | Không giao thợ, thư nhắc quản lý hỏi lại
+Vague_report_also_mails_the_question_to_the_reporter | U | Hệ thống | Mô tả mơ hồ, người báo có email | Người báo nhận câu hỏi qua thư
+Gas_report_goes_to_managers_even_when_the_category_has_a_technician | U | Hệ thống | Loại Điện nhưng mô tả có mùi gas | Không giao thợ, chuyển quản lý, đánh dấu khẩn cấp
+Reporter_is_mailed_the_outcome | U | Hệ thống | Yêu cầu chuyển Đã xử lý hoặc Từ chối | Người báo nhận thư đúng kết quả, nội dung được mã hoá an toàn
+Reporter_is_not_mailed_for_steps_that_need_nothing_from_them | U | Hệ thống | Yêu cầu chuyển Đang xử lý | Không gửi thư cho người báo
+Admins_receive_manager_mail_only_when_no_manager_exists | U | Hệ thống | Không có tài khoản quản lý | Quản trị nhận thư thay
+Admins_get_one_system_alert_when_the_model_is_unavailable | U | Hệ thống | AI không phản hồi ở hai yêu cầu liên tiếp | Quản trị chỉ nhận một cảnh báo, thợ vẫn nhận đủ hai việc
+Dispatch_html_encodes_tenant_text_and_does_not_throw_when_sending_fails | U | Hệ thống | Mô tả chứa thẻ script, gửi thư bị lỗi | Vẫn giao thợ, thư không chứa thẻ script
+Redirect_sends_everything_to_the_demo_inbox_and_keeps_the_original_recipient_in_the_subject | U | Hệ thống | Bật hộp thư nhận thay khi trình diễn | Thư về hộp trình diễn, tiêu đề còn ghi người nhận gốc
+## MaintenanceIntelligenceTests | Điều phối, sự cố liên quan
+Dispatch_prefers_local_staff_but_avoids_risky_queue | U | Hệ thống | Thợ cùng toà và thợ khác toà, lần lượt rảnh và có việc sắp trễ | Ưu tiên thợ cùng toà, trừ khi người đó có việc sắp trễ
+Dispatch_filters_unavailable_off_shift_and_capacity | U | Hệ thống | Thợ nghỉ, ngoài ca, đủ việc | Đều không được chọn; ca qua đêm tính đúng
+Group_detects_vietnamese_shared_outage_but_requires_same_floor_and_safe_active_status | U | Hệ thống | So hai báo mất điện cùng tầng, khác toà, khác tầng, khẩn cấp, cách 25 giờ | Chỉ gợi ý khi cùng tầng, cùng toà, trong 24 giờ, không khẩn cấp
+Group_does_not_merge_private_unrelated_repairs_or_hazards | U | Hệ thống | Hai ổ cắm hỏng ở hai căn; hai báo chập điện | Không gợi ý gộp
+Link_and_unlink_preserve_individual_progress_and_record_audit | U | Quản lý | Liên kết hai yêu cầu, liên kết lại, gỡ | Trạng thái và hạn từng yêu cầu giữ nguyên, có ghi quyết định
+Manager_correction_preserves_model_history_and_cancels_pending_auto_triage | U | Quản lý | Sửa loại do AI chọn | Giữ kết quả gốc của AI, thêm dòng ghi quản lý đã sửa
+## MaintenanceInsightsTests | Dữ liệu góp ý, cảnh báo
+Saved_runs_have_consistent_denominators_and_confusion_counts | U | Hệ thống | Đọc kết quả đánh giá AI đã lưu | Mẫu số, ma trận nhầm lẫn và F1 khớp nhau
+Training_rejects_common_identifiers | U | Hệ thống | Sáu câu có số căn, email, họ tên, liên kết… | Không đưa vào dữ liệu huấn luyện
+Export_requires_consent_and_does_not_include_account_or_ticket | U | Quản trị | Xuất mẫu chưa duyệt rồi đã duyệt | Chỉ xuất mẫu đã duyệt, không có tài khoản hay mã yêu cầu
+Signals_deduplicate_confirmed_groups_and_respect_floor_and_time_boundaries | U | Hệ thống | Tám sự cố nước, có nhóm trùng và ngoài khoảng thời gian | Đếm nhóm một lần, tách tầng, đúng mốc 7 ngày
+Deadline_warnings_skip_paused_finished_and_distant_jobs | U | Hệ thống | Mỗi trạng thái một yêu cầu, hạn sau 2 giờ; thêm một yêu cầu hạn sau 3 giờ | Chỉ cảnh báo ba yêu cầu đang mở và gần hạn
+## MaintenanceKpiTests | Báo cáo sự cố
+OnTimeRate_CountsOnlyResolvedRequests | U | Hệ thống | Ba yêu cầu: đúng hạn, trễ, chưa xong | Đúng hạn 50%, xử lý trung bình 20 giờ
+OverdueNow_IsOpenAndPastDue | U | Hệ thống | Ba yêu cầu: quá hạn, chưa tới hạn, đã huỷ | Đang mở 2, quá hạn 1
+ResponseOnTime_ComparesAcknowledgeWithResponseSla | U | Hệ thống | Tiếp nhận sau 30 và 200 phút, hạn 120 phút | Trung bình 115 phút, đúng hạn 50%
+AutoKeptRate_IsAutoAssignedWithoutManualReassign | U | Hệ thống | Ba việc tự giao, một việc bị giao lại; một việc giao tay | Tỉ lệ giữ nguyên 2/3
+Csat_AndTechnicianBreakdown | U | Hệ thống | Hai đánh giá 5 và 3 của cùng một thợ | Trung bình 4; bảng theo thợ đúng, không có dòng rỗng
+EmptyPeriod_GivesNullRatesNotDivideByZero | U | Hệ thống | Kỳ không có yêu cầu nào | Các tỉ lệ để trống, không lỗi chia cho 0
+## MaintenanceWorkflowTests | Quy tắc chuyển trạng thái
+Technician_StartsOwnAssignedJob | U | Thợ | Bắt đầu việc được giao | Được phép
+Technician_CannotTouchJobAssignedToSomeoneElse | U | Thợ | Bắt đầu việc của thợ khác | Bị chặn
+Technician_CannotRejectOrClose | U | Thợ | Từ chối hoặc đóng yêu cầu | Bị chặn
+Resolve_RequiresResolutionNote | U | Thợ | Hoàn tất bỏ trống rồi có ghi kết quả | Bỏ trống bị chặn, có kết quả thì được
+Resident_CancelsOnlyBeforeWorkStarts | U | Người dùng | Huỷ ở năm trạng thái | Chỉ được khi Mới gửi hoặc Đã tiếp nhận
+StartWork_RequiresAssignee | U | Quản lý | Bắt đầu khi chưa giao thợ | Bị chặn
+Reject_And_Hold_RequireReason | U | Quản lý, thợ | Từ chối, tạm dừng thiếu lý do rồi có lý do | Thiếu lý do bị chặn
+FinalStates_HaveNoWayOut | U | Quản lý | Yêu cầu Đã đóng, Từ chối, Đã huỷ | Không chuyển tiếp được nữa
+Resident_ConfirmsOrReopensResolvedJob | U | Người dùng | Yêu cầu Đã xử lý | Chỉ có hai lựa chọn: đóng hoặc mở lại
+OnHoldTime_IsAddedToDueDate_WhenWorkResumes | U | Thợ | Dừng 2 giờ rồi tiếp tục | Hạn dời thêm 2 giờ
+PhotosFrom_SplitsCommaListIntoRows | U | Hệ thống | Danh sách ảnh có khoảng trắng, phần trống và ảnh trùng | Còn hai ảnh khác nhau
+## MaintenanceTriageTests | AI phân loại
+Parse_maps_model_labels_to_enums_by_name | U | Hệ thống | Kết quả AI hợp lệ | Đọc đúng loại, mức, cờ nguy hiểm
+Parse_maps_other_to_enum_value_99 | U | Hệ thống | AI trả loại other | Thành loại Khác
+Parse_reads_handler_and_ignores_missing_or_unknown_values | U | Hệ thống | Bộ phận đề xuất hợp lệ, lạ, thiếu | Chỉ nhận giá trị hợp lệ
+Parse_keeps_follow_up_question_only_when_model_needs_more_info | U | Hệ thống | AI kèm câu hỏi khi cần và không cần | Chỉ giữ câu hỏi khi AI báo thiếu thông tin
+Parse_returns_null_for_output_outside_the_schema | U | Hệ thống | Bảy kết quả sai khuôn dạng | Đều bị bỏ, coi như không có kết quả AI
+Apply_keeps_tenant_choice_when_model_is_unavailable | U | Hệ thống | Không có kết quả AI | Giữ loại và mức người dùng chọn
+Apply_never_lowers_priority_chosen_by_tenant | U | Hệ thống | Người dùng chọn Khẩn cấp, AI đề xuất Thấp | Vẫn Khẩn cấp
+Apply_raises_to_urgent_when_model_flags_danger | U | Hệ thống | AI đánh dấu nguy hiểm | Nâng lên Khẩn cấp
+TriageAsync_classifies_a_dangerous_report_against_live_ollama | O | Hệ thống | Hỏi mô hình thật: khói bốc ra từ tủ điện | Loại Điện, có cờ nguy hiểm
+Apply_raises_priority_when_model_rates_higher_than_tenant | U | Hệ thống | Người dùng chọn Thấp, AI đề xuất Cao | Thành Cao
+TriageAsync_returns_null_instead_of_throwing_when_model_is_unreachable | A | Hệ thống | Tắt AI; địa chỉ AI không trả lời | Không lỗi, trả về không có kết quả
+WarmUpAsync_returns_false_instead_of_throwing_when_model_is_unreachable | A | Hệ thống | Làm nóng mô hình khi AI tắt hoặc không trả lời | Không lỗi, báo chưa sẵn sàng
+WarmUpAsync_preloads_model_and_system_prompt_with_same_context_as_triage | A | Hệ thống | So yêu cầu làm nóng với yêu cầu phân loại | Cùng mô hình, lời nhắc và độ dài ngữ cảnh
+Apply_keeps_category_the_tenant_chose_explicitly | U | Hệ thống | Người dùng chọn Nước, AI đề xuất Điện | Giữ loại Nước
+## LocalInferenceTests | AI phân loại
+LocalOllama_returns_valid_triage | O | Hệ thống | Hỏi mô hình thật ba mô tả: vòi nhỏ nước, ổ điện bốc khói, mất wifi | Cả ba trả kết quả đúng khuôn dạng
+## HazardRulesTests | Luật từ khoá nguy hiểm
+Detect_finds_the_hazard_unless_the_text_denies_it | U | Hệ thống | 18 câu có dấu, không dấu, phủ định và trống | Nhận đúng loại nguy hiểm, bỏ qua câu phủ định
+Apply_raises_danger_to_urgent_even_when_the_model_missed_it | U | Hệ thống | AI bỏ sót nguy hiểm điện | Vẫn nâng lên Khẩn cấp
+Apply_leaves_the_result_alone_without_a_hazard | U | Hệ thống | Mô tả không nguy hiểm | Giữ kết quả phân loại
+Apply_keeps_gas_out_of_the_technician_categories_the_model_guessed | U | Hệ thống | Mùi gas, AI đoán loại Điện | Chuyển loại Khác, Khẩn cấp để quản lý xử lý
+# Ca thêm ngày 23/12/2026, đặt ở cuối để mã TD của các ca trước không đổi
+## FinanceIntegrityTests | Thu phí, thanh toán, hoàn tiền
+TwoManagers_SameMonthlyInvoice_OnlyOneIssued | S | Hai quản lý | Cùng lúc lập hoá đơn tháng cho một căn | Chỉ một hoá đơn được lập, người kia nhận thông báo
+LateFee_PaymentApprovedMeanwhile_EveryInvoiceStillCharged | S | Hệ thống, quản lý | Hai hoá đơn 100.000 đ quá hạn 40 ngày; hệ thống đang tính phí trễ thì quản lý duyệt 60.000 đ của hoá đơn thứ nhất | Hoá đơn thứ nhất tính phí trên 40.000 đ còn nợ, hoá đơn thứ hai vẫn tính trên 100.000 đ
+MarkOverdue_PaymentApprovedMeanwhile_EveryInvoiceStillMarked | S | Hệ thống, quản lý | Hai hoá đơn đã qua hạn; hệ thống đang chuyển sang Quá hạn thì quản lý duyệt 60.000 đ của hoá đơn thứ nhất | Cả hai hoá đơn đều Quá hạn, số đã thu là 60.000 đ
+LateFee_TwoRunsAtOnce_ChargedOnce | S | Hệ thống | Hai lượt tính phí trễ chạy cùng lúc trên một hoá đơn | Phí trễ chỉ cộng một lần

@@ -1,0 +1,12 @@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<section class="page-header">
+    <div><h1>@ViewData["Title"]</h1></div>
+    <a class="btn btn-ghost" asp-controller="Maintenance" asp-action="Index">Danh sách sự cố</a>
+</section>
+<nav class="plan-chips" aria-label="Quản lý AI và bảo trì">
+    <a class="chip @(action is "Index" or "Trial" ? "active" : "")" asp-action="Index">Đánh giá AI</a>
+    <a class="chip @(action is "Samples" or "Review" or "SaveReview" ? "active" : "")" asp-action="Samples">Duyệt phản hồi</a>
+    <a class="chip @(action == "Prevent" ? "active" : "")" asp-action="Prevent">Bảo trì chủ động</a>
+</nav>

@@ -74,6 +74,7 @@ def main(chon):
             if phai_co not in page.inner_text("main"):
                 raise SystemExit(f"{so}: trang {url} không có '{phai_co}' như chú thích hình")
             page.evaluate(AN_TEN)
+            page.mouse.move(0, 0)                 # chuột đè lên bảng sẽ tô nền một dòng
             page.wait_for_timeout(600)            # biểu đồ vẽ xong
             f = OUT / f"Hinh {so} {ten}.png"
             # Chỉ chụp vùng nội dung (thanh trên + trang), bỏ thanh bên trái và ngăn kéo ẩn.

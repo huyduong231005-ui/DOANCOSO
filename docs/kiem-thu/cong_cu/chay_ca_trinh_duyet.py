@@ -85,11 +85,12 @@ class May:
                 break
             except OSError:
                 time.sleep(1)
-        # Đợi tiến trình lập phí trong ngày chạy xong: số hoá đơn đứng yên.
-        truoc = -1
+        # Đợi tiến trình lập phí trong ngày chạy xong: số hoá đơn đứng yên ba lần đọc liền (máy bận thì tiến trình bắt đầu trễ).
+        truoc, yen = -1, 0
         for _ in range(60):
             nay = self.sql('SELECT count(*), coalesce(sum("PhiTreHan"),0) FROM "HoaDon"')[0]
-            if nay == truoc:
+            yen = yen + 1 if nay == truoc else 0
+            if yen == 3:
                 return
             truoc = nay
             time.sleep(3)

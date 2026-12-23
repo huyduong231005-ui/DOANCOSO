@@ -1,10 +1,11 @@
 // Bảng điều khiển: vẽ biểu đồ tiền thu theo tháng và cơ cấu khoản thu.
 // Số liệu nằm trong <script type="application/json" id="dashboard-chart-data"> của trang (khối JSON không chạy nên
-// không vướng CSP). Vẽ lại khi đổi sáng/tối để màu lấy theo token.
+// không vướng CSP). Màu lấy theo token.
 (function () {
     const holder = document.getElementById('dashboard-chart-data');
     if (!holder || !window.Chart) return;
     const d = JSON.parse(holder.textContent);
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const fmtVN = v => v >= 1000000 ? (v / 1000000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tr' : v >= 1000 ? (v / 1000).toFixed(0) + ' k' : v;
     const fmtFull = v => new Intl.NumberFormat('vi-VN').format(v) + ' đ';
 
@@ -12,7 +13,7 @@
         const t = window.appTheme.chart();
         Chart.defaults.font.family = t.font;
         Chart.defaults.color = t.text;
-        document.querySelectorAll('[data-chart-color]').forEach(el => { el.style.background = t.series[+el.dataset.chartColor - 1]; });
+        const animation = motion.matches ? false : { duration: 320 };
 
         const monthCanvas = document.getElementById('revenueMonthChart');
         if (monthCanvas) {
@@ -27,7 +28,7 @@
                     ]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false, animation: { duration: 250 },
+                    responsive: true, maintainAspectRatio: false, animation,
                     plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true } }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + fmtFull(c.parsed.y) } } },
                     scales: { x: { grid: { display: false }, border: { color: t.border } }, y: { ticks: { callback: fmtVN }, grid: { color: t.grid }, border: { display: false } } }
                 }
@@ -41,12 +42,12 @@
                 type: 'doughnut',
                 data: { labels: ['Phí quản lý', 'Điện / nước', 'Gửi xe & khác'], datasets: [{ data: d.parts, backgroundColor: t.series.slice(0, 3), borderWidth: 2, borderColor: t.card }] },
                 options: {
-                    responsive: true, maintainAspectRatio: false, cutout: '64%', animation: { duration: 250 },
+                    responsive: true, maintainAspectRatio: false, cutout: '64%', animation,
                     plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.label + ': ' + fmtFull(c.parsed) } } }
                 }
             });
         }
     }
     draw();
-    document.addEventListener('app:themechange', draw);
+    motion.addEventListener('change', draw);
 })();

@@ -38,7 +38,7 @@
 </form>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Yêu cầu</th><th class="hide-sm">Loại</th><th class="hide-sm">Mức độ</th><th>Báo lúc</th><th>Trạng thái</th></tr></thead>
+            <thead><tr><th>Yêu cầu</th><th class="hide-sm">Loại</th><th class="hide-sm">Mức độ</th><th class="hide-sm">Báo lúc</th><th>Trạng thái</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
@@ -63,10 +63,10 @@
                 foreach (var m in Model)
                 {
                     <tr data-href="@Url.Action("Details", new { id = m.Id })">
-                        <td><a class="row-title" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber</div></td>
+                        <td><a class="row-title" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber</div><div class="row-meta only-sm">Báo lúc @t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("HH:mm dd/MM")</div></td>
                         <td class="hide-sm">@m.Category.Vi()</td>
                         <td class="hide-sm"><span class="@PrioPill(m.Priority)">@m.Priority.Vi()</span></td>
-                        <td class="text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("HH:mm dd/MM")</td>
+                        <td class="hide-sm text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("HH:mm dd/MM")</td>
                         <td><span class="@Pill(m.Status)">@m.Status.Vi()</span></td>
                     </tr>
                 }

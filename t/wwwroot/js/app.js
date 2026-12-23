@@ -1,4 +1,4 @@
-// Khung ứng dụng: thanh bên, giao diện sáng/tối, mật độ, menu người dùng,
+// Khung ứng dụng: thanh bên, mật độ bảng, menu người dùng,
 // bảng lệnh Ctrl K, chip bộ lọc, cảnh báo rời trang khi chưa lưu.
 (function () {
     'use strict';
@@ -28,26 +28,13 @@
     }
     window.appUi = { trapFocus };
 
-    // ───────────── Giao diện sáng / tối / theo hệ thống ─────────────
-    const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    function applyTheme(pref) {
-        const dark = pref === 'dark' || (pref === 'system' && darkQuery.matches);
-        const changed = root.classList.contains('dark') !== dark;
-        root.classList.toggle('dark', dark);
-        document.querySelectorAll('[data-theme-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeSet === pref)));
-        if (changed) document.dispatchEvent(new CustomEvent('app:themechange', { detail: { dark } }));
-    }
-    function setTheme(pref) { store.set('theme', pref); applyTheme(pref); }
-    const themePref = () => store.get('theme') || 'system';
-    darkQuery.addEventListener('change', () => { if (themePref() === 'system') applyTheme('system'); });
-
     function setDensity(d) {
         store.set('density', d);
         root.classList.toggle('density-compact', d === 'compact');
         document.querySelectorAll('[data-density-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.densitySet === d)));
     }
 
-    // Màu biểu đồ đọc từ token để đổi theo giao diện.
+    // Màu biểu đồ đọc từ token.
     window.appTheme = {
         color(name) { return getComputedStyle(root).getPropertyValue('--' + name).trim(); },
         chart() {
@@ -62,6 +49,13 @@
 
     // ───────────── Thanh bên ─────────────
     const sidebar = document.getElementById('app-sidebar');
+    const topbar = document.querySelector('.topbar');
+    if (topbar) {
+        const syncTopbar = () => topbar.classList.toggle('is-scrolled', window.scrollY > 4);
+        window.addEventListener('scroll', syncTopbar, { passive: true });
+        window.addEventListener('pageshow', syncTopbar);
+        syncTopbar();
+    }
     let releaseTrap = null, lastOpener = null;
 
     function setCollapsed(collapsed, persist) {
@@ -153,26 +147,23 @@
             btn.setAttribute('aria-expanded', String(open));
             if (pop) {
                 pop.classList.toggle('open', open);
-                if (open) { hideTip(); const first = pop.querySelector('[data-theme-set][aria-pressed="true"], .menu-item'); if (first) setTimeout(() => first.focus(), 30); }
+                if (open) { hideTip(); const first = pop.querySelector('[data-density-set][aria-pressed="true"], .menu-item'); if (first) setTimeout(() => first.focus(), 30); }
             }
             return;
         }
         if (!e.target.closest('.menu-pop')) closeMenus();
-        const th = e.target.closest('[data-theme-set]'); if (th) setTheme(th.dataset.themeSet);
         const dn = e.target.closest('[data-density-set]'); if (dn) setDensity(dn.dataset.densitySet);
-        if (e.target.closest('[data-theme-toggle]')) setTheme(root.classList.contains('dark') ? 'light' : 'dark');
     });
     document.addEventListener('keydown', e => {
         const pop = e.target.closest && e.target.closest('.menu-pop.open');
         if (pop && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
             e.preventDefault();
-            const items = Array.from(pop.querySelectorAll('.menu-item, [data-theme-set], [data-density-set]'));
+            const items = Array.from(pop.querySelectorAll('.menu-item, [data-density-set]'));
             const i = items.indexOf(document.activeElement);
             const next = items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
             if (next) next.focus();
         }
     });
-    applyTheme(themePref());
     setDensity(store.get('density') || 'comfortable');
 
     // ───────────── Phím tắt chung ─────────────
@@ -205,9 +196,6 @@
             }));
         });
         items.push(
-            { group: 'Giao diện', label: 'Giao diện sáng', icon: 'light_mode', run: () => setTheme('light') },
-            { group: 'Giao diện', label: 'Giao diện tối', icon: 'dark_mode', run: () => setTheme('dark') },
-            { group: 'Giao diện', label: 'Giao diện theo hệ thống', icon: 'contrast', run: () => setTheme('system') },
             { group: 'Giao diện', label: 'Bảng gọn (hàng thấp)', icon: 'density_small', run: () => setDensity('compact') },
             { group: 'Giao diện', label: 'Bảng thoáng (hàng cao)', icon: 'density_medium', run: () => setDensity('comfortable') }
         );
@@ -482,8 +470,9 @@
         const items = [...document.querySelectorAll('.kpi-value')].map(el => {
             const node = el.firstChild;
             const m = node && node.nodeType === Node.TEXT_NODE && COUNTABLE.exec(node.textContent.trim());
-            return m && { node, text: node.textContent, target: Number(m[1].replace(/\./g, '')), suffix: m[2] };
-        }).filter(x => x && x.target >= 10);
+            return m && { node, text: node.textContent, target: Number(m[1].replace(/\./g, '')), suffix: m[2],
+                          optIn: el.hasAttribute('data-kpi-count') };
+        }).filter(x => x && (x.target >= 10 || (x.optIn && x.target > 0))); // data-kpi-count: đếm cả số nhỏ (sự cố đang mở)
         if (!items.length) return;
         try {
             if (sessionStorage.getItem(key) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -491,7 +480,7 @@
         } catch (e) { return; }
         const start = performance.now();
         const step = now => {
-            const t = Math.min(1, (now - start) / COUNT_MS);
+            const t = Math.min(1, Math.max(0, (now - start) / COUNT_MS)); // khung rAF đầu có thể sớm hơn start → tránh "-0"
             const k = 1 - Math.pow(1 - t, 3);
             items.forEach(x => {
                 x.node.textContent = t < 1 ? Math.round(x.target * k).toLocaleString('vi-VN') + x.suffix : x.text;

@@ -1,10 +1,8 @@
-// Chạy trong <head> trước khi vẽ trang: đặt giao diện sáng/tối, mật độ bảng, trạng thái thanh bên theo lựa chọn
+// Chạy trong <head> trước khi vẽ trang: đặt mật độ bảng, trạng thái thanh bên theo lựa chọn
 // đã lưu để không nháy trắng, không nhảy bố cục. Tải đồng bộ (không defer) nên phải giữ thật nhỏ.
 (function (d) {
     try {
         var c = d.documentElement.classList, ls = window.localStorage;
-        var t = ls.getItem('theme') || 'system';
-        if (t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) c.add('dark');
         if (ls.getItem('density') === 'compact') c.add('density-compact');
         var s = ls.getItem('sidebar') || (window.innerWidth < 1280 ? 'collapsed' : 'expanded');
         c.add('sb-' + s, 'sb-instant');

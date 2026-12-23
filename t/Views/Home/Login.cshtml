@@ -4,10 +4,8 @@
 }
 
 <main class="auth-page">
-    <a class="auth-brand" asp-controller="Home" asp-action="Index">
-        <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">apartment</span></span>
-        Luxe Haven
-    </a>
+    <partial name="_AuthBrand" />
+    <div class="auth-main">
 
     <section class="auth-card" aria-labelledby="login-title">
         <header class="auth-head">
@@ -63,8 +61,5 @@
         <a asp-controller="Home" asp-action="Privacy">Điều khoản sử dụng</a>
     </nav>
 
-    <button type="button" class="icon-btn theme-fab" data-theme-toggle aria-label="Đổi giao diện sáng / tối" title="Đổi giao diện sáng / tối">
-        <span class="material-symbols-outlined theme-icon-light" aria-hidden="true">dark_mode</span>
-        <span class="material-symbols-outlined theme-icon-dark" aria-hidden="true">light_mode</span>
-    </button>
+    </div>
 </main>

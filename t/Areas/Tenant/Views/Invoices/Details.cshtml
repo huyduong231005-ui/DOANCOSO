@@ -132,7 +132,7 @@
             var qrPayload = Qr.BuildPayload(Model.Balance, memo);
             if (bank != null)
             {
-                <div class="card">
+                <div class="card payment-qr" id="vietqr">
                     <div class="card-header"><h2>Quét VietQR</h2></div>
                     <div class="card-body text-center">
                         @if (qrPayload != null)

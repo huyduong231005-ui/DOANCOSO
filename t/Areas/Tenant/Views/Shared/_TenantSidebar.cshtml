@@ -1,33 +1,41 @@
 @* Thanh bên cổng cư dân: một nút bắt đầu rõ ràng (báo sự cố), các mục dùng nhiều ở trên. *@
 @{
     var nav = (ViewData["ActiveNav"] as string ?? string.Empty).ToLowerInvariant();
-    void Item(string key, string icon, string label, string? href)
+    var compact = ViewData["CompactNavigation"] is true;
+    void Item(string key, string icon, string label, string? href, string? shortLabel = null)
     {
         <li>
             <a class="nav-item" href="@href" data-tip="@label" aria-current="@(nav == key ? "page" : null)">
                 <span class="material-symbols-outlined" aria-hidden="true">@icon</span>
-                <span class="nav-label">@label</span>
+                <span class="nav-label">@(compact ? shortLabel ?? label : label)</span>
             </a>
         </li>
     }
 }
-<nav class="sidebar-content" aria-label="Điều hướng chính">
-    <div class="sidebar-cta">
-        <a class="btn btn-primary" href="@Url.Action("Create", "Maintenance", new { area = "Tenant" })" data-tip="Báo sự cố mới">
-            <span class="material-symbols-outlined" aria-hidden="true">add</span><span class="nav-label">Báo sự cố mới</span>
-        </a>
-    </div>
+<nav class="@(compact ? "bottom-nav" : "sidebar-content")" aria-label="@(compact ? "Truy cập nhanh" : "Điều hướng chính")">
+    @if (!compact)
+    {
+        <div class="sidebar-cta">
+            <a class="btn btn-primary" href="@Url.Action("Create", "Maintenance", new { area = "Tenant" })" data-tip="Báo sự cố mới">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span><span class="nav-label">Báo sự cố mới</span>
+            </a>
+        </div>
+    }
     <div class="nav-group">
         <ul class="nav-list">
             @{ Item("dashboard", "space_dashboard", "Trang chính", Url.Action("Index", "Dashboard", new { area = "Tenant" })); }
-            @{ Item("invoices", "receipt_long", "Phí & hoá đơn", Url.Action("Index", "Invoices", new { area = "Tenant" })); }
-            @{ Item("maintenance", "build", "Yêu cầu sửa chữa", Url.Action("Index", "Maintenance", new { area = "Tenant" })); }
-            @{ Item("utilities", "bolt", "Điện / nước", Url.Action("Index", "Utilities", new { area = "Tenant" })); }
+            @{ Item("invoices", "receipt_long", "Phí & hoá đơn", Url.Action("Index", "Invoices", new { area = "Tenant" }), "Hoá đơn"); }
+            @{ Item("maintenance", "build", "Yêu cầu sửa chữa", Url.Action("Index", "Maintenance", new { area = "Tenant" }), "Sự cố"); }
+            @{ Item("utilities", "bolt", "Điện / nước", Url.Action("Index", "Utilities", new { area = "Tenant" }), "Điện nước"); }
+            @if (compact) { Item("profile", "person", "Hồ sơ của tôi", Url.Action("Index", "Profile", new { area = "Tenant" }), "Hồ sơ"); }
         </ul>
     </div>
 </nav>
-<div class="sidebar-links">
-    <ul class="nav-list" aria-label="Tài khoản">
-        @{ Item("profile", "person", "Hồ sơ của tôi", Url.Action("Index", "Profile", new { area = "Tenant" })); }
-    </ul>
-</div>
+@if (!compact)
+{
+    <div class="sidebar-links">
+        <ul class="nav-list" aria-label="Tài khoản">
+            @{ Item("profile", "person", "Hồ sơ của tôi", Url.Action("Index", "Profile", new { area = "Tenant" })); }
+        </ul>
+    </div>
+}

@@ -1,6 +1,7 @@
 @* Thanh bên kỹ thuật viên: chỉ hai danh sách việc. *@
 @{
     var nav = (ViewData["ActiveNav"] as string ?? string.Empty).ToLowerInvariant();
+    var compact = ViewData["CompactNavigation"] is true;
     void Item(string key, string icon, string label, string? href)
     {
         <li>
@@ -11,7 +12,7 @@
         </li>
     }
 }
-<nav class="sidebar-content" aria-label="Điều hướng chính">
+<nav class="@(compact ? "bottom-nav" : "sidebar-content")" aria-label="@(compact ? "Truy cập nhanh" : "Điều hướng chính")">
     <div class="nav-group">
         <ul class="nav-list">
             @{ Item("jobs", "engineering", "Việc đang làm", Url.Action("Index", "Jobs", new { area = "Staff" })); }

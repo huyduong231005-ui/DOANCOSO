@@ -37,7 +37,47 @@ def bang_luat_va_ai(t: TaiLieu) -> None:
     t.P(580, "Bảng 5.4", "Bảng 5.5")
 
 
+# Hình vẽ lại ngày 26/12 sau khi dò với mã nguồn và chuẩn UML: (khối ảnh, tệp trong images_v2, rộng, cao tối đa theo pt).
+HINH_MOI = [(315, "Hinh B2 BPMN xu ly su co TO-BE", 700, 430), (451, "Hinh 1.6 So do use case tong quat", 700, 420),
+            (458, "Hinh 3.2 Use case phan he su co", 700, 430), (484, "Hinh 3.11 Tuan tu bao su co AI phan loai", 700, 430),
+            (488, "Hinh 3.14 Tuan tu quan ly duyet thanh toan", 700, 430), (492, "Hinh 3.7 Hoat dong tiep nhan phan loai", 453, 471),
+            (494, "Hinh 3.15 Hoat dong dieu phoi", 453, 300), (498, "Hinh 3.1 Kien truc trien khai", 453, 340)]
+ANH_V2 = Path(__file__).resolve().parents[1] / "images_v2"
+
+
+def so_do(t: TaiLieu) -> None:
+    """Thay 8 hình và sửa lời văn đi kèm cho khớp."""
+    for i, ten, rong, cao in HINH_MOI:
+        w, h = t.hinh(i, ANH_V2 / f"{ten}.png", rong, cao)
+        print(f"  {ten}: {w:.0f} × {h:.0f} pt")
+    t.P(306, "Yêu cầu chưa đủ rõ được hỏi lại người dùng, còn", "Yêu cầu chưa đủ rõ được hỏi lại người dùng và báo cho quản lý, còn")
+    t.C(349, 7, 1, "Quản lý tiếp nhận,", "Quản lý tạo yêu cầu thay người dùng, tiếp nhận,")
+    t.C(349, 7, 2, "UC11", "UC11, UC27")
+    t.P(377, "nhật ký chỉ ghi tên bảng và mã dòng bị đổi, không nối tới bảng đó, để giữ được", "nhật ký chỉ ghi tên bảng và mã dòng bị đổi để giữ được")
+    t.P(382, "cho phép rỗng nếu là (0,1).", "cho phép rỗng nếu là (0,1). Mối kết hợp 1 – 1 làm tương tự, thêm điều kiện khoá ngoại không trùng.")
+    t.P(385, "theo ký pháp chân gà, cùng bố cục với ERD.", "theo ký pháp chân gà.")
+    t.P(449, "thêm quản lý tài khoản, quyền (UC13).", "thêm quản lý tài khoản, quyền (UC13); nhân viên mới đặt mật khẩu qua thư là bước cuối của use case này. "
+        "UC27 dành cho người báo qua điện thoại: quản lý nhập yêu cầu rồi tự phân công, không qua AI.")
+    t.P(479, "Khung opt chỉ chạy khi điều kiện đúng,", "Khung break là nhánh lỗi, xảy ra thì bỏ phần còn lại của sơ đồ. Khung opt chỉ chạy khi điều kiện đúng,")
+    t.P(479, "là lời gọi không chờ trả lời.", "là lời gọi không chờ trả lời. Sơ đồ vẽ ở mức thiết kế; trong mã nguồn, vài thao tác ngắn như ghi thanh toán nằm ngay ở Controller.")
+    t.P(479, "và là lớp duy nhất đọc, ghi «CSDL» PostgreSQL. Mô hình AI và dịch vụ email cũng chỉ do Model gọi.", "và đọc, ghi «CSDL» PostgreSQL, gọi Mô hình AI, dịch vụ email.")
+    t.P(471, "cài đặt bằng hai bảng trung gian nên không vẽ thành lớp", "cài đặt bằng hai bảng trung gian")
+    t.P(481, "Model chỉ tìm trong các việc được giao cho người đang đăng nhập; nếu không thấy, hệ thống trả về trang không tìm thấy (BR",
+        "Model chỉ tìm trong các việc được giao cho người đang đăng nhập; không thấy thì trả về trang không tìm thấy (BR")
+    t.P(476, "mỗi khoản thu (phí quản lý, điện, nước, gửi xe, sửa chữa) là một loại dịch vụ có đơn giá và cách tính.", "mỗi khoản thu là một loại dịch vụ có đơn giá và cách tính.")
+    t.P(480, "Phần còn lại Model chạy nền: yêu cầu khẩn cấp hoặc nguy hiểm được điều phối ngay, yêu cầu khác thì gọi mô hình AI trước; AI lỗi",
+        "Phần còn lại Model chạy nền: yêu cầu khẩn cấp hoặc nguy hiểm được điều phối ngay, yêu cầu khác gọi AI trước; AI lỗi")
+    t.D(482, "Hình 3.6 gồm hai phần", "Ở Hình 3.6, người dùng gửi xác nhận trước; Model kiểm tra hoá đơn thuộc căn đó, tổng xác nhận đang chờ không vượt số còn nợ, rồi "
+        "lưu thanh toán ở trạng thái Chờ xác nhận. Quản lý đối chiếu sao kê rồi duyệt; Model kiểm tra lại, cộng số đã trả và cập nhật hoá đơn trong một lần lưu. "
+        "Hoá đơn vừa bị người khác đổi thì không lưu. Khoản bị từ chối chuyển sang Thất bại kèm lý do.")
+    t.P(481, "được lưu trong một giao dịch, rồi hệ thống gửi thư kết quả cho người báo.", "được lưu trong một giao dịch rồi gửi thư cho người báo.")
+    t.P(491, "hệ thống hỏi lại người dùng; còn", "hệ thống hỏi lại người dùng và báo quản lý; còn")
+    t.P(491, "Hình 3.8 là phần điều phối trong Model.", "Nút tròn có dấu chéo chỉ kết thúc luồng của nó, các luồng song song khác vẫn chạy. Hình 3.8 là phần điều phối trong Model.")
+    t.P(497, "gồm máy người dùng, máy chủ ứng dụng, máy chủ cơ sở dữ liệu và máy chủ AI.", "gồm máy người dùng, máy chủ ứng dụng, máy chủ cơ sở dữ liệu, máy chủ AI và máy chủ email.")
+
+
 def bao_cao(t: TaiLieu) -> None:
+    so_do(t)
     # Chương 1, 2: quy tắc
     t.C(335, 21, 1, "căn chưa bàn giao không lập.", "căn chưa bàn giao, hoặc có đồng hồ mà chưa ghi chỉ số của kỳ, thì chưa lập.")
     t.C(335, 24, 1, "chưa duyệt thì chưa bị cộng.", "chưa duyệt thì chưa bị cộng; nợ phát sinh lại do hoàn tiền sau hạn thì ân hạn tính từ ngày hoàn.")

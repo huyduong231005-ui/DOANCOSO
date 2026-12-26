@@ -86,6 +86,11 @@ class Act:
     def final(self, key, lane, row, dx=0):
         self._add(key, "final", lane, row, 26, 26, dx)
 
+    def het_luong(self, key, lane, row, dx=0):
+        """Nút kết thúc luồng (⊗): chỉ dừng luồng đi vào nó. Nút kết thúc hoạt động (◉) dừng mọi luồng, nên nhánh song
+        song kết thúc riêng phải dùng nút này."""
+        self._add(key, "flowfinal", lane, row, 26, 26, dx)
+
     def fork(self, key, lane, row, w=160, dx=0):
         self._add(key, "fork", lane, row, w, 8, dx)
 
@@ -134,7 +139,7 @@ class Act:
         # Câu hỏi của nút quyết định: thử lần lượt các chỗ (bên không có nhánh đi ngang, trên lệch phải, trên lệch
         # trái), lấy chỗ đầu tiên nằm gọn trong làn và không đè lên hộp, hình thoi nào.
         hop = [(n["x"], n["y"], n["x"] + n["w"], n["y"] + n["h"]) for n in self.nodes
-               if n["kind"] in ("action", "decision", "merge", "initial", "final")]
+               if n["kind"] in ("action", "decision", "merge", "initial", "final", "flowfinal")]
 
         def trung(r):
             return any(r[0] < b[2] and b[0] < r[2] and r[1] < b[3] and b[1] < r[3] for b in hop)
@@ -288,7 +293,7 @@ def activity_ai():
     # Hai việc song song: người dùng xem ngay yêu cầu đã lưu; Model phân loại và điều phối ở tác vụ nền.
     a.fork("k", C, 5, w=200)
     a.act("a2", V, 6, "Hiện yêu cầu đã lưu", w=180)
-    a.final("fa", V, 7)
+    a.het_luong("fa", V, 7)       # người dùng xem xong, phần phân loại ở nền vẫn chạy tiếp
     # Yêu cầu khẩn cấp hoặc có dấu hiệu nguy hiểm đi thẳng tới điều phối, không chờ AI.
     a.act("b0", M, 6, "Kiểm tra mức khẩn cấp", w=232)
     a.dec("d2", M, 7, "Khẩn cấp, nguy hiểm?")
@@ -366,6 +371,7 @@ def activity_dieu_phoi():
     a.act("w2", M, 3, "Kiểm tra mô tả", dx=G, w=250)
     a.dec("d2", M, 4, "Khẩn cấp hoặc mô tả rõ?", dx=G)
     a.act("e1", M, 4, "Gửi câu hỏi làm rõ", dx=P, w=200)
+    a.act("e5", M, 5, "Báo quản lý hỏi lại", dx=P, w=200)
     # Chấm điểm: đúng toà, tải việc, việc gần hạn; loại thợ nghỉ, ngoài ca, đủ tải (MaintenanceDispatchScoring).
     a.act("w3", M, 5, "Kiểm tra thợ đúng chuyên môn", dx=G, w=250)
     a.dec("d3", M, 6, "Có thợ nhận được?", dx=G)
@@ -386,9 +392,10 @@ def activity_dieu_phoi():
     a.flow("d4", "e3", "không", [a.R("d4"), a.L("e3")])
     # Sự cố khẩn cấp đã giao thợ: quản lý vẫn nhận thư để theo dõi.
     a.flow("d4", "e4", "có", [a.B("d4"), [a.B("d4")[0], a.L("e4")[1]], a.L("e4")])
-    # Mỗi nhánh gửi thư xong là kết thúc: nút kết thúc đặt ngay bên phải, không kéo đường dài về một nút gộp.
-    for e, row in (("e0", 2), ("e1", 4), ("e2", 6), ("e3", 9), ("e4", 10)):
-        a.final("f" + e, M, row, dx=K)
+    a.flow("e1", "e5")          # mô tả mơ hồ: thư gửi cho cả người báo và quản lý (ManagerMail)
+    # Mỗi nhánh gửi thư xong là hết luồng (⊗); trang chi tiết vẫn hỏi tiếp tới khi tải lại nên không dùng ◉.
+    for e, row in (("e0", 2), ("e5", 5), ("e2", 6), ("e3", 9), ("e4", 10)):
+        a.het_luong("f" + e, M, row, dx=K)
         a.flow(e, "f" + e)
     return a.spec()
 
@@ -770,7 +777,7 @@ def rd_tong():
 # ======================================================================= use case
 def state_machine():
     d = uml_spec.states()
-    d["name"] = "Hinh 1.5 So do trang thai yeu cau su co"
+    d["name"], d["title"] = "Hinh 1.5 So do trang thai yeu cau su co", "Trạng thái của yêu cầu sự cố"
     return d
 
 
@@ -808,7 +815,8 @@ def use_case_overview():
     cd = [("uc03", "UC03 Báo sự cố"), ("uc22", "UC22 Bổ sung thông tin sự cố"), ("uc04", "UC04 Theo dõi sự cố"),
           ("uc05", "UC05 Huỷ yêu cầu sự cố"), ("uc06", "UC06 Nghiệm thu kết quả xử lý"),
           ("uc19", "UC19 Thanh toán hoá đơn"), ("uc02", "UC02 Kích hoạt tài khoản")]
-    ql = [("uc11", "UC11 Điều phối xử lý sự cố"), ("uc08", "UC08 Thu phí sửa chữa"),
+    # UC27: quản lý nhập yêu cầu cho người gọi điện, không qua AI và không tự giao thợ nên không phải UC03.
+    ql = [("uc27", "UC27 Tạo yêu cầu thay người dùng"), ("uc11", "UC11 Điều phối xử lý sự cố"), ("uc08", "UC08 Thu phí sửa chữa"),
           ("uc12", "UC12 Đánh giá hiệu quả xử lý sự cố"), ("uc25", "UC25 Phòng ngừa sự cố lặp lại"),
           ("uc26", "UC26 Kiểm định phân loại AI"), ("uc10", "UC10 Quản lý cư trú"),
           ("uc09", "UC09 Quản lý khu, toà, căn hộ"), ("uc24", "UC24 Quản lý bảng giá dịch vụ"),
@@ -817,23 +825,23 @@ def use_case_overview():
           ("uc14", "UC14 Truy vết thay đổi dữ liệu")]
     qt = [("uc13", "UC13 Quản lý tài khoản, quyền")]
     TA, W, H, Y0, B = 105, 330, 38, 66, 50
-    lui, lui_trai = lui_cung([B * (i - 6.5) for i in range(14)], W, H), lui_cung([88 * (i - 3) for i in range(7)], W, H)
+    lui, lui_trai = lui_cung([B * (i - 7) for i in range(15)], W, H), lui_cung([88 * (i - 3) for i in range(7)], W, H)
     PA = TA + max(lui_trai) + W + 40 + max(lui)
-    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": TA + 65, "y": 0, "w": PA - TA - 130, "h": Y0 + B * 14 + 40},
+    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": TA + 65, "y": 0, "w": PA - TA - 130, "h": Y0 + B * 15 + 40},
              {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": (TA + PA) // 2 - 125, "y": 8, "w": 250, "h": 20}]
     o = lambda k, n, x, y: {"key": k, "kind": "usecase", "name": n, "x": x - W // 2, "y": y - H // 2, "w": W, "h": H}
     nodes += [o(k, n, TA + lui_trai[i], Y0 + 88 * i) for i, (k, n) in enumerate(cd)]
-    nodes += [o("uc16", "UC16 Xử lý sự cố được giao", TA + 250, Y0 + B * 14)]
+    nodes += [o("uc16", "UC16 Xử lý sự cố được giao", TA + 250, Y0 + B * 15)]
     nodes += [o(k, n, PA - d, Y0 + B * i) for i, ((k, n), d) in enumerate(zip(ql + qt, lui + [250]))]
-    nodes += [_actor("cd", "Người dùng", TA, Y0 + 88 * 3 - 40), _actor("ktv", "Kỹ thuật viên", TA, Y0 + B * 14 - 40),
-              _actor("ql", "Quản lý BQL", PA, Y0 + B * 13 // 2 - 40), _actor("qt", "Quản trị viên", PA, Y0 + B * 14 - 40)]
+    nodes += [_actor("cd", "Người dùng", TA, Y0 + 88 * 3 - 40), _actor("ktv", "Kỹ thuật viên", TA, Y0 + B * 15 - 40),
+              _actor("ql", "Quản lý BQL", PA, Y0 + B * 7 - 40), _actor("qt", "Quản trị viên", PA, Y0 + B * 15 - 40)]
     a = lambda x, y: {"kind": "assoc", "from": x, "to": y, "lineStyle": 1}
     edges = [a("cd", k) for k, _ in cd] + [a("ktv", "uc16")] + [a("ql", k) for k, _ in ql] + [a("qt", k) for k, _ in qt]
     # Phân loại xong mà mô tả chưa đủ rõ thì người dùng trả lời câu hỏi, yêu cầu được phân loại lại.
     edges += [{"kind": "extend", "from": "uc22", "to": "uc03", "lineStyle": 1, "stLabelAlpha": -2.3, "stLabelDistance": 44}]
     # Quản trị viên có mọi quyền của quản lý.
     edges += [{"kind": "generalization", "from": "qt", "to": "ql", "lineStyle": 1}]
-    return {"kind": "usecase", "model": "Use case tổng quát", "name": "Hinh 1.6 So do use case tong quat",
+    return {"kind": "usecase", "model": "Use case tổng quát", "name": "Hinh 1.6 So do use case tong quat", "title": "Use case tổng quát",
             "fontSize": 14, "nodes": nodes, "edges": edges}
 
 
@@ -843,9 +851,9 @@ def uc_su_co():
     W, H = 330, 44
     trai = [("uc03", "UC03 Báo sự cố", 170), ("uc22", "UC22 Bổ sung thông tin sự cố", 275), ("uc04", "UC04 Theo dõi sự cố", 385),
             ("uc05", "UC05 Huỷ yêu cầu sự cố", 470), ("uc06", "UC06 Nghiệm thu kết quả xử lý", 555)]
-    phai = [("uc11", "UC11 Điều phối xử lý sự cố", 170), ("uc08", "UC08 Thu phí sửa chữa", 265),
-            ("uc12", "UC12 Đánh giá hiệu quả xử lý sự cố", 360), ("uc25", "UC25 Phòng ngừa sự cố lặp lại", 455),
-            ("uc26", "UC26 Kiểm định phân loại AI", 550)]
+    phai = [("uc11", "UC11 Điều phối xử lý sự cố", 170), ("uc27", "UC27 Tạo yêu cầu thay người dùng", 246),
+            ("uc08", "UC08 Thu phí sửa chữa", 322), ("uc12", "UC12 Đánh giá hiệu quả xử lý sự cố", 398),
+            ("uc25", "UC25 Phòng ngừa sự cố lặp lại", 474), ("uc26", "UC26 Kiểm định phân loại AI", 550)]
     PA = 1450
     ucs = [(k, n, 50 + d, y) for (k, n, y), d in zip(trai, lui_cung([y - 380 for *_, y in trai], W, H, 305))]
     ucs += [(k, n, PA - d, y) for (k, n, y), d in zip(phai, lui_cung([y - 360 for *_, y in phai], W, H, 305))]
@@ -859,11 +867,11 @@ def uc_su_co():
               {"key": "dk", "kind": "note", "name": "Khi phân loại xong mà\nmô tả chưa đủ rõ", "x": 530, "y": 360, "w": 158, "h": 46}]
     a = lambda x, y: {"kind": "assoc", "from": x, "to": y, "lineStyle": 1}
     edges = [a("cd", k) for k in ("uc03", "uc22", "uc04", "uc05", "uc06")] + [a("ktv", "uc16")]
-    edges += [a("ql", k) for k in ("uc11", "uc08", "uc12", "uc25", "uc26")]
+    edges += [a("ql", k) for k in ("uc11", "uc27", "uc08", "uc12", "uc25", "uc26")]
     edges += [a("ai", "uc03")] + [a("mail", k) for k in ("uc03", "uc11", "uc16")]
     edges += [{"kind": "extend", "from": "uc22", "to": "uc03", "lineStyle": 1, "stLabelAlpha": -1.5708, "stLabelDistance": 34},
               {"kind": "notelink", "from": "dk", "to": "uc22", "lineStyle": 1}]
-    return {"kind": "usecase", "model": "Phân hệ sự cố", "name": "Hinh 3.2 Use case phan he su co",
+    return {"kind": "usecase", "model": "Phân hệ sự cố", "name": "Hinh 3.2 Use case phan he su co", "title": "Use case phân hệ sự cố",
             "fontSize": 14, "nodes": nodes, "edges": edges}
 
 
@@ -1178,11 +1186,14 @@ def seq_bao_su_co():
     s.m("nd", "v", "nhập mô tả, nơi xảy ra, ảnh; bấm Gửi")
     s.m("v", "c", "gửi biểu mẫu báo sự cố")
     s.m("c", "m", "tìm căn người dùng đang ở")
+    s.m("m", "db", "đọc căn đang cư trú")
+    s.m("db", "m", "căn hộ hoặc không có", "reply")
     s.m("m", "c", "căn hộ hoặc không có", "reply")
-    s.begin("alt", "không ở căn nào hoặc dữ liệu sai", "nd", "ai")
+    # break: gặp lỗi thì phần còn lại của sơ đồ không chạy. Với alt, phần phân loại phía dưới vẫn chạy cả khi dữ liệu sai.
+    s.begin("break", "không ở căn nào hoặc dữ liệu sai", "nd", "ai")
     s.m("c", "v", "trả trang kèm lỗi", "reply", close=False)
     s.m("v", "nd", "hiện lỗi tại ô nhập", "reply", close=False)
-    s.other("hợp lệ")
+    s.end()
     # Lưu ngay theo lựa chọn của người dùng, không chờ AI (GPU 4 GB có lúc mất vài chục giây).
     s.m("c", "m", "tạo yêu cầu theo lựa chọn người dùng")
     s.m("m", "db", "lưu yêu cầu đã áp luật nguy hiểm, cấp số, tính hạn")
@@ -1192,7 +1203,6 @@ def seq_bao_su_co():
     s.m("c", "m", "đưa vào hàng đợi phân loại", "asynchCall")
     s.m("c", "v", "chuyển sang trang chi tiết", "reply")
     s.m("v", "nd", "yêu cầu đã lưu, đang phân loại", "reply")
-    s.end()
     s.begin("opt", "không khẩn cấp, không có dấu hiệu nguy hiểm", "m", "ai")
     s.m("m", "ai", "gửi mô tả cần phân loại")
     s.begin("alt", "trả kết quả hợp lệ trong thời gian chờ", "m", "ai")   # Ollama:TimeoutSeconds (mặc định 90)
@@ -1201,6 +1211,8 @@ def seq_bao_su_co():
     s.m("m", "m", "giữ lựa chọn người dùng")
     s.end()
     s.end()
+    s.m("m", "db", "đọc lại yêu cầu")
+    s.m("db", "m", "trạng thái hiện tại", "reply")
     s.begin("opt", "chưa ai tiếp nhận", "m", "db")
     s.m("m", "db", "lưu loại, mức ưu tiên, hạn sau khi gộp")
     s.m("db", "m", "đã lưu", "reply")
@@ -1254,17 +1266,16 @@ def seq_duyet_thanh_toan():
     s.m("db", "m", "hoá đơn, số còn nợ, tổng chờ duyệt", "reply")
     # SubmitPayment: tổng các xác nhận đang chờ cộng số mới không vượt số còn nợ.
     s.m("m", "m", "kiểm tra tổng chờ duyệt + số tiền ≤ còn nợ")
-    s.begin("alt", "không hợp lệ", "nd", "db")
+    s.begin("break", "không hợp lệ", "nd", "db")          # chưa có xác nhận nào thì không có phần duyệt phía dưới
     s.m("m", "c", "lỗi", "reply", close=False)
     s.m("c", "v", "trả trang kèm lỗi", "reply", close=False)
     s.m("v", "nd", "hiện lỗi", "reply", close=False)
-    s.other("hợp lệ")
+    s.end()
     s.m("m", "db", "lưu thanh toán Chờ xác nhận")
     s.m("db", "m", "đã lưu", "reply")
     s.m("m", "c", "đã lưu", "reply")
     s.m("c", "v", "trả trang hoá đơn", "reply")
     s.m("v", "nd", "thanh toán Chờ xác nhận", "reply")
-    s.end()
     s.m("ql", "v", "đối chiếu sao kê; bấm Duyệt")
     s.m("v", "c", "duyệt thanh toán")
     s.m("c", "m", "duyệt(thanh toán)")
@@ -1279,7 +1290,7 @@ def seq_duyet_thanh_toan():
     s.m("m", "db", "cộng số đã trả, cập nhật trạng thái hoá đơn")
     s.m("db", "m", "đã lưu", "reply")
     s.m("m", "c", "đã lưu", "reply")
-    s.m("c", "v", "trả danh sách chờ duyệt", "reply")
+    s.m("c", "v", "trả trang hoá đơn", "reply")
     s.m("v", "ql", "đã duyệt, hoá đơn cập nhật số đã trả", "reply")
     s.end()
     return s.diagram("Hinh 3.14 Tuan tu quan ly duyet thanh toan", "Thanh toán hoá đơn: gửi xác nhận và duyệt")

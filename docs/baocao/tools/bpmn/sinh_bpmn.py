@@ -37,10 +37,15 @@ class Bpmn:
         self.lanes = [(lk, ln) for _, _, lanes in pools for lk, ln in lanes]
         self.nodes: dict[str, dict] = {}
         self.flows: list[dict] = []
+        self.ghi_chu: list[dict] = []
 
     def n(self, key, kind, name, lane, col, row=0, nhan="tren"):
         """nhan: câu hỏi của cổng đặt "tren" hay "duoi" hình thoi, chọn phía không có đường đi ra."""
         self.nodes[key] = {"kind": kind, "name": name, "lane": lane, "col": col, "row": row, "nhan": nhan}
+
+    def chu_thich(self, text, toi, col, rong=236, cao=74):
+        """Chú thích chữ (textAnnotation) cùng làn, cùng hàng với nút toi, đặt ở cột col, nối bằng nét chấm."""
+        self.ghi_chu.append({"text": text, "toi": toi, "col": col, "w": rong, "h": cao})
 
     def hen_gio(self, key, name, host, dx=0):
         """Sự kiện hẹn giờ gắn trên cạnh dưới của một công việc."""
@@ -181,6 +186,10 @@ class Bpmn:
                 if fl["a"] in mine:
                     out.append(f'<bpmn:sequenceFlow id="F_{i}" name="{escape(fl["name"])}" sourceRef="{fl["a"]}" '
                                f'targetRef="{fl["b"]}"/>')
+            for i, g in enumerate(self.ghi_chu):
+                if g["toi"] in mine:
+                    out.append(f'<bpmn:textAnnotation id="TA_{i}"><bpmn:text>{escape(g["text"])}</bpmn:text></bpmn:textAnnotation>'
+                               f'<bpmn:association id="AS_{i}" sourceRef="{g["toi"]}" targetRef="TA_{i}"/>')
             out.append("</bpmn:process>")
         out.append(f'<bpmndi:BPMNDiagram id="D_{k}"><bpmndi:BPMNPlane id="P_{k}" bpmnElement="Col_{k}">')
         for pk, _, lanes in self.pools:
@@ -204,7 +213,7 @@ class Bpmn:
                 lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 74}" y="{ly}" width="148" '
                        f'height="{cao}"/></bpmndi:BPMNLabel>')
             elif v["kind"] == "timer":
-                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] + 6}" y="{v["cy"] + ROW_GAP + 3}" width="110" '
+                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 3}" y="{v["cy"] + ROW_GAP + 3}" width="104" '
                        f'height="24"/></bpmndi:BPMNLabel>')
             net, nen = MAU[v["kind"]]
             out.append(f'<bpmndi:BPMNShape id="{nk}_di" bpmnElement="{nk}" bioc:stroke="{net}" bioc:fill="{nen}" '
@@ -226,6 +235,12 @@ class Bpmn:
                 lx, ly = (x1 + 6 + nua - 75 + 2, (y1 + y2) // 2 - 11) if x1 == x2 else (min(x1, x2) + 8 + nua - 75, y1 - 26)
                 lbl = f'<bpmndi:BPMNLabel><dc:Bounds x="{lx}" y="{ly}" width="150" height="23"/></bpmndi:BPMNLabel>'
             out.append(f'<bpmndi:BPMNEdge id="F_{i}_di" bpmnElement="F_{i}">{wp}{lbl}</bpmndi:BPMNEdge>')
+        for i, g in enumerate(self.ghi_chu):
+            v = self.nodes[g["toi"]]
+            x, y = X0 + COL * g["col"] + 8, v["cy"] - g["h"] // 2
+            out.append(f'<bpmndi:BPMNShape id="TA_{i}_di" bpmnElement="TA_{i}"><dc:Bounds x="{x}" y="{y}" width="{g["w"]}" '
+                       f'height="{g["h"]}"/></bpmndi:BPMNShape><bpmndi:BPMNEdge id="AS_{i}_di" bpmnElement="AS_{i}">'
+                       f'<di:waypoint x="{v["cx"] + v["w"] // 2}" y="{v["cy"]}"/><di:waypoint x="{x}" y="{v["cy"]}"/></bpmndi:BPMNEdge>')
         out.append("</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>")
         return "\n".join(out)
 
@@ -268,6 +283,7 @@ def su_co_to_be() -> Bpmn:
     p.n("ai", "service", "Phân loại bằng AI", "ht", 3)
     p.n("g1", "xor", "Mô tả đủ rõ?", "ht", 4, nhan="duoi")
     p.n("bs", "user", "Trả lời câu hỏi làm rõ", "cd", 4)
+    p.chu_thich("Câu hỏi được gửi thư cho cả người dùng và quản lý", "bs", 5)
     p.n("tim", "service", "Tìm thợ đúng chuyên môn", "ht", 5)
     p.n("g2", "xor", "Giao được thợ?", "ht", 6)
     p.n("tg", "service", "Giao thợ, gửi thư giao việc", "ht", 7)

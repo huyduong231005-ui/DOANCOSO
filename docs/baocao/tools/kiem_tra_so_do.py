@@ -252,9 +252,9 @@ def check_activity(d):
                 err(d, f"hành động '{name[k]}' không phải một hành động ngắn gọn")
         elif kd == "initial" and (inc[k] or len(out[k]) != 1):
             err(d, f"nút bắt đầu {k} sai số luồng")
-        elif kd == "final" and (not inc[k] or out[k]):
+        elif kd in ("final", "flowfinal") and (not inc[k] or out[k]):
             err(d, f"nút kết thúc {k} sai số luồng")
-    flowing = [k for k, kd in kind.items() if kd in ("action", "decision", "merge", "initial", "final")]
+    flowing = [k for k, kd in kind.items() if kd in ("action", "decision", "merge", "initial", "final", "flowfinal")]
     start = [k for k in flowing if kind[k] == "initial"]
     seen, stack = set(start), list(start)
     while stack:
@@ -265,7 +265,7 @@ def check_activity(d):
     for k in flowing:
         if k not in seen:
             err(d, f"nút {k} ({name[k]}) không đi tới được từ nút bắt đầu")
-    finals = [k for k in flowing if kind[k] == "final"]
+    finals = [k for k in flowing if kind[k] in ("final", "flowfinal")]
     back, stack = set(finals), list(finals)
     while stack:
         for e in inc[stack.pop()]:
@@ -275,7 +275,7 @@ def check_activity(d):
     for k in flowing:
         if k not in back:
             err(d, f"nút {k} ({name[k]}) không tới được nút kết thúc")
-    b = boxes(d, ("action", "decision", "merge", "initial", "final"))
+    b = boxes(d, ("action", "decision", "merge", "initial", "final", "flowfinal"))
     tam = {k: (x + w / 2, y + h / 2) for k, (x, y, w, h) in b.items()}
     segs = []
     for i, e in enumerate(d["edges"]):
@@ -290,7 +290,7 @@ def check_activity(d):
         for i2, e2, p2, q2 in segs:
             if i1 < i2 and not {e1["from"], e1["to"]} & {e2["from"], e2["to"]} and seg_cross(p1, q1, p2, q2):
                 err(d, f"luồng {e1['from']}->{e1['to']} cắt luồng {e2['from']}->{e2['to']}")
-    check_overlaps(d, ("action", "decision", "merge", "initial", "final", "text"))
+    check_overlaps(d, ("action", "decision", "merge", "initial", "final", "flowfinal", "text"))
 
 
 # ------------------------------------------------------------------ tuần tự

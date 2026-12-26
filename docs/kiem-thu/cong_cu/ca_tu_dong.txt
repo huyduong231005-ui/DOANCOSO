@@ -232,3 +232,18 @@ TwoManagers_SameMonthlyInvoice_OnlyOneIssued | S | Hai quản lý | Cùng lúc l
 LateFee_PaymentApprovedMeanwhile_EveryInvoiceStillCharged | S | Hệ thống, quản lý | Hai hoá đơn 100.000 đ quá hạn 40 ngày; hệ thống đang tính phí trễ thì quản lý duyệt 60.000 đ của hoá đơn thứ nhất | Hoá đơn thứ nhất tính phí trên 40.000 đ còn nợ, hoá đơn thứ hai vẫn tính trên 100.000 đ
 MarkOverdue_PaymentApprovedMeanwhile_EveryInvoiceStillMarked | S | Hệ thống, quản lý | Hai hoá đơn đã qua hạn; hệ thống đang chuyển sang Quá hạn thì quản lý duyệt 60.000 đ của hoá đơn thứ nhất | Cả hai hoá đơn đều Quá hạn, số đã thu là 60.000 đ
 LateFee_TwoRunsAtOnce_ChargedOnce | S | Hệ thống | Hai lượt tính phí trễ chạy cùng lúc trên một hoá đơn | Phí trễ chỉ cộng một lần
+# Ca thêm ngày 26/12/2026
+## BoNopFixTests | Chạy lại lỗi rà bộ nộp 26/12
+NotFound_ShowsPageInsteadOfBlank | H | Khách | Mở một địa chỉ không có | Mã 404 kèm trang báo không tìm thấy, có đường về trang chủ
+UnknownHostHeader_IsRejected | H | Khách | Gửi yêu cầu với tên miền lạ trong tiêu đề Host | Máy chủ từ chối, mã 400
+Upload_RejectsFilesThatAreNotImages | H | Quản trị viên | Tải lên trang HTML đổi đuôi .png; tải lên tệp PDF | Cả hai bị từ chối
+DraftEmails_AreSavedOutsideWebRoot | D | Hệ thống | Chưa cấu hình SMTP, hệ thống ghi thư đặt lại mật khẩu ra tệp nháp | Tệp nằm ngoài thư mục web nên không mở được qua trình duyệt
+MonthlyInvoice_WaitsForMeterReading | D | Hệ thống | Căn có chỉ số nước kỳ trước, kỳ này chưa ghi; lập phí tháng, ghi chỉ số 404 → 414 rồi lập lại | Lần đầu bị từ chối và căn nằm trong danh sách chờ chỉ số; lần sau hoá đơn có 10 m³ nước
+LateFee_CountsFromRefundDate | D | Hệ thống, quản lý | Hoá đơn trả đúng hạn, được hoàn tiền sau khi đã qua hạn và ân hạn; chạy bước tính phí trễ | Ngày hoàn chưa bị cộng phí; quá thời gian ân hạn kể từ ngày hoàn mới cộng
+RepairServiceCode_CannotBeChanged | H | Quản trị viên | Đổi mã SC của dịch vụ sửa chữa | Bị từ chối, mã giữ nguyên
+EditReading_RejectsWrongPreviousReading_UnlessMeterReplaced | H | Quản trị viên | Nhập chỉ số cũ khác chỉ số mới của kỳ trước, không rồi có đánh dấu đã thay đồng hồ | Không đánh dấu thì bị chặn; đánh dấu thì lưu được
+BulkReading_RejectsNegative_AndIgnoresPostedPreviousReading | H | Quản trị viên | Ghi theo toà: gửi chỉ số âm; gửi chỉ số cũ giả | Số âm không được lưu; chỉ số cũ lấy từ kỳ trước trong CSDL
+CreateStaff_SendsPasswordLink_ThatWorks | H | Quản trị viên, thợ điện | Tạo tài khoản thợ điện, mở liên kết trong thư, đặt mật khẩu rồi đăng nhập | Tài khoản không có mật khẩu lúc tạo; đăng nhập được sau khi đặt
+CreateStaff_RejectsResidentRole | H | Quản trị viên | Tạo tài khoản nhân viên với vai trò cư dân | Bị từ chối, không tạo tài khoản
+SaveSla_ValidatesAndStores | H | Quản trị viên | Lưu thời hạn hoàn tất ngắn hơn thời hạn phản hồi; lưu bộ thời hạn hợp lệ | Lần đầu bị từ chối, thời hạn giữ nguyên; lần sau được lưu
+Report_UsesChosenApartment_AndMoveOutWarnsAboutDebt | H | Người dùng, quản lý | Người ở hai căn báo sự cố cho căn thứ hai, rồi thử gửi cho căn khác; quản lý ghi nhận chuyển đi khi căn còn nợ | Yêu cầu gắn đúng căn đã chọn, căn khác bị từ chối; thông báo nhắc căn còn nợ

@@ -568,8 +568,11 @@ def _(s, ma):
 
 
 # ───────────── Bảng 4.6: ngoại lệ của sự cố ─────────────
-def bao(s, tieu_de, mo_ta, loai, muc=1):
+def bao(s, tieu_de, mo_ta, loai, muc=1, anh=None):
     p = s.mo("b0803", "/Tenant/Maintenance/Create")
+    if anh:
+        p.set_input_files("input[data-upload=maintenance]", anh)
+        p.wait_for_selector("[data-upload-preview] img[src*='/uploads/']")
     p.fill("[name=Title]", tieu_de)
     p.fill("[name=Description]", mo_ta)
     p.select_option("[name=Category]", str(loai))
@@ -607,13 +610,15 @@ def _(s, ma):
     return tt(s, yc) == "Mới gửi" and tho(s, yc) == "chưa giao" and loai == 99, f"Lúc gửi: {luc}. Sau khi AI không phản hồi: {tt(s, yc)}, {tho(s, yc)}, loại giữ nguyên Khác"
 
 
-@ca("TT-46-02", "Người dùng (căn B-08.03)", "Máy chủ AI không phản hồi", "Gửi yêu cầu loại Điện, mức Trung bình", "Hệ thống vẫn tự giao thợ điện")
+@ca("TT-46-02", "Người dùng (căn B-08.03)", "Máy chủ AI không phản hồi", "Gửi yêu cầu loại Điện, mức Trung bình, kèm một ảnh", "Hệ thống vẫn tự giao thợ điện; ảnh vừa gửi mở được")
 def _(s, ma):
-    yc, _ = bao(s, "Đèn phòng khách không sáng", "Đèn trần phòng khách bật không sáng, đã thay bóng mới vẫn vậy.", 1)
+    yc, _ = bao(s, "Đèn phòng khách không sáng", "Đèn trần phòng khách bật không sáng, đã thay bóng mới vẫn vậy.", 1,
+                anh=s.m.web / "wwwroot" / "img" / "hero-2.jpg")
     s.d["dien"] = yc
     p = s.mo("b0803", f"/Tenant/Maintenance/Details/{yc}")
     s.chup(p, ma)
-    return tt(s, yc) == "Đã tiếp nhận" and "Thợ điện" in tho(s, yc), f"{tt(s, yc)}, giao {tho(s, yc)}"
+    ma_anh = p.request.get(s.m.goc + s.m.sql('SELECT "DuongDan" FROM "AnhYeuCau" WHERE "YeuCauBaoTriId"=%s', yc)[0][0]).status
+    return tt(s, yc) == "Đã tiếp nhận" and "Thợ điện" in tho(s, yc) and ma_anh == 200, f"{tt(s, yc)}, giao {tho(s, yc)}; mở ảnh vừa gửi: HTTP {ma_anh}"
 
 
 @ca("TT-46-03", "Quản lý", "Yêu cầu của TT-46-01 đang Mới gửi", "Giao thợ nhôm kính, ghi chú", "Mới gửi → Đã tiếp nhận; lịch sử ghi người giao và ghi chú")

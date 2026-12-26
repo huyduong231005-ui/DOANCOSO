@@ -23,7 +23,7 @@ TT-44-11 | Hoàn tiền | Hoàn một phần rồi hoàn phần còn lại | Ho�
 TT-44-12 | Phí trễ | Toà ân hạn 15 ngày, phí 2% | Chỉ áp sau ân hạn; ngày 18/11 có 237 hoá đơn mang phí trễ, tổng 8.600.430 đ | Số hoá đơn bị tính phí ghi trong báo cáo là của dữ liệu ngày thử; ca chạy lại dùng dữ liệu mẫu và lùi hạn bằng lệnh SQL.
 TT-44-13 | Chỉ số điện nước | Chỉ số mới nhỏ hơn cũ; trùng căn, loại, kỳ; ghi cho kỳ đã lập hoá đơn; sửa chỉ số đã tính tiền | Bị chặn | 
 TT-46-01 | AI không chạy | Cư dân gửi yêu cầu, để loại Khác | Lưu ngay theo lựa chọn của cư dân, chưa phân công, chờ quản lý | 
-TT-46-02 | AI không chạy, cư dân chọn sẵn loại | Gửi yêu cầu loại Điện (YC-202611-0003) | Hệ thống vẫn tự giao thợ điện | 
+TT-46-02 | AI không chạy, cư dân chọn sẵn loại | Gửi yêu cầu loại Điện (YC-202611-0003) | Hệ thống vẫn tự giao thợ điện | Từ ngày 26/12 ca này gửi thêm một ảnh và kiểm ảnh mở được.
 TT-46-03 | Quản lý giao tay | Chọn thợ nhôm kính, ghi chú | Mới gửi → Đã tiếp nhận; lịch sử ghi người giao và ghi chú | 
 TT-46-04 | Phân loại lại | Khác → Kết cấu | Lưu loại mới; mức ưu tiên không đổi nên hạn xử lý giữ nguyên | 
 TT-46-05 | Tạm dừng và tiếp tục | Bỏ trống lý do; sau đó ghi lý do chờ vật tư rồi tiếp tục | Thiếu lý do bị chặn; Đang xử lý → Tạm dừng → Đang xử lý | 

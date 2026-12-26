@@ -29,11 +29,11 @@ Khai báo máy chủ PostgreSQL dùng để thử, thay các phần trong dấu 
 $env:TEST_PG = "Host=localhost;Port=5432;Database=postgres;Username=<tài khoản>;Password=<mật khẩu>"
 ```
 
-Các công cụ tự tạo CSDL có tên bắt đầu bằng `tests-` hoặc `kiemthu_`, nạp dữ liệu mẫu rồi xoá khi xong. CSDL có sẵn trên máy chủ không bị đụng tới. Dữ liệu mẫu nằm ở `ma-nguon/t/Data/SeedData.cs`.
+Các công cụ tự tạo CSDL có tên bắt đầu bằng `tests-` hoặc `kiemthu_`, nạp dữ liệu mẫu rồi xoá khi xong. CSDL có sẵn trên máy chủ không bị đụng tới. Dữ liệu mẫu nằm ở `ma-nguon/t/Data/SeedData.cs` và `SeedIncidentHistory.cs`; toàn bộ là dữ liệu mô phỏng.
 
 ## 2. Kiểm thử tự động
 
-Trên PostgreSQL, khoảng 6 phút:
+Trên PostgreSQL, khoảng 4 đến 6 phút:
 
 ```powershell
 python ma-nguon/docs/kiem-thu/cong_cu/chay_kiem_thu.py --ra ket-qua-moi
@@ -63,7 +63,7 @@ python ma-nguon/docs/kiem-thu/cong_cu/chay_ca_trinh_duyet.py --web ban-dung --ra
 
 ## 4. Mở ứng dụng để xem trực tiếp
 
-Tạo một CSDL trống (ví dụ `chungcu_xem`), khai báo chuỗi kết nối rồi chạy. Lần đầu ứng dụng tự tạo bảng và dữ liệu mẫu.
+Tạo một CSDL trống (ví dụ `chungcu_xem`), khai báo chuỗi kết nối rồi chạy. Lần đầu ứng dụng tự tạo bảng và dữ liệu mẫu. Nếu muốn tạo bảng trước bằng tệp `TaoCSDL.sql` thì chạy `psql -d chungcu_xem -v ON_ERROR_STOP=1 -f TaoCSDL.sql`; tệp này được sinh bằng `ma-nguon/docs/kiem-thu/cong_cu/tao_csdl.py`.
 
 ```powershell
 $env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=chungcu_xem;Username=<tài khoản>;Password=<mật khẩu>"
@@ -73,7 +73,7 @@ $env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=c
 Set-Location ban-dung; ./t.exe --urls http://localhost:5099
 ```
 
-Tài khoản mẫu của từng vai trò nằm trong `SeedData.cs`.
+Tài khoản mẫu của từng vai trò nằm trong `SeedData.cs`. Ứng dụng chỉ nhận địa chỉ `localhost`; muốn mở từ máy khác thì đặt thêm `$env:AllowedHosts` bằng tên hoặc địa chỉ IP của máy chủ.
 
 ## 5. Dựng lại hồ sơ và bản dựng
 

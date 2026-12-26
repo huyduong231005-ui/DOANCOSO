@@ -135,7 +135,7 @@ def main(minh_chung: Path, ra: Path) -> None:
             ["Ca tự động trong bộ nhớ", f"{len(bn_goc)} lượt: {bn_goc.get('dat')} đạt, {bn_goc.get('bo_qua')} bỏ qua, {bn_goc.get('truot')} không đạt",
              "Bỏ qua các ca cần PostgreSQL hoặc cần mô hình AI thật. Ca bỏ qua có nhiều bộ dữ liệu chỉ tính một lượt. Đây là lần chạy lại cùng bộ ca, không cộng với dòng trên"]]
     tong += [[f"   {ten}", f"{dem_loai[k]} lượt", ""] for k, ten in LOAI.items()]
-    tong += [["Số 157 trong bản báo cáo cũ", "157 lượt, đạt cả 157", "Phiên bản 25a4269 ngày 03/12/2026, chạy lại ngày 22/12 vẫn đạt 157/157; một lượt trong đó là ca gọi AI thật, khi ấy kết thúc sớm vì không có Ollama"],
+    tong += [["Số 157 trong bản báo cáo cũ", "157 lượt, đạt cả 157", "Phiên bản 85837c5 ngày 03/12/2026, chạy lại ngày 22/12 vẫn đạt 157/157; một lượt trong đó là ca gọi AI thật, khi ấy kết thúc sớm vì không có Ollama"],
              ["Số 189 trong bản báo cáo ngày 16/12", "189 lượt, đạt cả 189", "Lần chạy ngày 15/12/2026; phiên bản đưa lên kho ngày 16/12 có 192 lượt"],
              ["Lỗi ngày 06/11/2026", f"{muc['Cao']} mức cao, {muc['Trung bình']} mức trung bình, {muc['Thấp']} mức thấp, "
               f"{muc['Không phải lỗi']} phát hiện không phải lỗi", "Bảng 5.2 có 9 dòng, mỗi dòng một lỗi mức cao, mã C1 – C9"],

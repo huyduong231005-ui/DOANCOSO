@@ -20,7 +20,7 @@ python danh_gia_buoc5.py --ollama   # thêm: chạy lại 60 câu trên Ollama, 
 
 Đầu ra ở `ml/results_buoc5/`: `tong_hop.json` (mã băm, số đo, số mẫu theo lớp, ma trận nhầm lẫn), `tung_mau.csv` (từng câu, chỉ mã số và nhãn), `bo_sot_nguy_hiem.csv` (phản ánh thật chỉ ghi mã câu, không ghi nội dung).
 
-Mã nguồn: HEAD `8f840cc` cộng thay đổi chưa commit. Mô hình `qwen3-suco7` (Ollama ID `08a8dc593731`).
+Mã nguồn: HEAD `6ad4f4f` cộng thay đổi chưa commit. Mô hình `qwen3-suco7` (Ollama ID `08a8dc593731`).
 
 ## 3. Dữ liệu và phiên bản
 

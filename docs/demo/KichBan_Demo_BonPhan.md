@@ -44,7 +44,7 @@ Mở sẵn bốn cửa sổ trình duyệt riêng (hồ sơ khác nhau hoặc �
 
 Gõ `that` khi xong. Ca tự động tương ứng: TD-124, TD-136, TD-137.
 
-Ý cần nói: dấu hiệu nguy hiểm do luật từ khoá bắt trước, không qua AI. Luật chỉ bắt các cụm từ đã khai báo; trên 208 phản ánh mới, cả luật và AI bắt được 48 trên 70 ca nguy hiểm (68,6%), và nhãn của bộ này do AI gắn, chưa có người kiểm tra. Vì vậy hệ thống không thay được người trực.
+Ý cần nói: dấu hiệu nguy hiểm do luật từ khoá bắt trước, không qua AI. Luật chỉ bắt các cụm từ đã khai báo; trên 208 phản ánh mới, cả luật và AI bắt được 48 trên 70 ca nguy hiểm (68,6%), và nhãn của bộ này do AI gắn, nhóm đã rà lại toàn bộ. Vì vậy hệ thống không thay được người trực.
 
 ## 4. Phần 3: duyệt đồng thời, công nợ, hoàn tiền (2 phút)
 
@@ -136,6 +136,6 @@ Một số lỗi dễ minh hoạ bằng demo:
 
 **AI đúng bao nhiêu?** Đúng loại sự cố 89,1–93,5% trên năm bộ thử. Phát hiện nguy hiểm 93,5–100% trên bốn bộ dùng khi phát triển, nhưng chỉ 68,6% trên 208 phản ánh mới. Bốn bộ đầu đã được dùng để chọn mô hình và chỉnh luật nên số của chúng lạc quan.
 
-**Ai gắn nhãn bộ 208 phản ánh?** AI gắn trước khi chạy mô hình, chưa có người kiểm tra. Con số này chỉ để tham khảo, và nhờ người gắn lại là hướng tiếp theo.
+**Ai gắn nhãn bộ 208 phản ánh?** AI gắn trước khi chạy mô hình, sau khi chấm thì nhóm đã rà lại toàn bộ. Nhóm chưa có người gắn nhãn độc lập từ đầu nên đó là hướng tiếp theo.
 
 **Hệ thống đã dùng thật chưa?** Chưa. Khảo sát mới ở một chung cư và không có biên bản, dữ liệu là dữ liệu mẫu, chưa thử tải và chưa có cư dân thật dùng thử. Vì vậy nhóm chưa kết luận về hiệu quả khi áp dụng.

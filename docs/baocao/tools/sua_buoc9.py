@@ -5,11 +5,36 @@
 Thư mục nguồn có ba tệp Word của bước 8 (BaoCao_DACN_sua_tuan8); câu gốc không khớp thì dừng. Sau đó chạy cap_nhat_word.ps1.
 """
 import sys
+from copy import deepcopy
 from pathlib import Path
 
 from docx.oxml.ns import qn
 
-from sua_word import TaiLieu, ma_khong_ngat
+from sua_word import TaiLieu, dat_o, ma_khong_ngat
+
+
+def bang_luat_va_ai(t: TaiLieu) -> None:
+    """Bảng 5.4 mới (số lấy từ Bảng PL.31), đặt sau phần nhận xét Bảng 5.3; bảng đối chiếu yêu cầu thành Bảng 5.5."""
+    dan = t.them_doan(577, 575, "Bảng 5.4 cho thấy vì sao cần cả luật và AI. Luật chỉ khớp các cụm từ cố định, nên khi chạy riêng chỉ bắt được 26,9% ca nguy hiểm "
+                      "trong 500 phản ánh thật và 15,7% trong 208 phản ánh mới. AI hiểu được nhiều cách diễn đạt hơn, bắt được 92,5% và 67,1%. Đổi lại, AI báo động giả "
+                      "ở 1,6–3,7% số câu không nguy hiểm, còn luật gần như không báo nhầm (Phụ lục 5).")
+    ten = t.them_doan(573, dan, "Bảng 5.4. Tỉ lệ phát hiện sự cố nguy hiểm của luật từ khoá và AI")
+    bang = deepcopy(t.b[574])
+    for tr in t.dong(bang):
+        tr.remove(tr.findall(qn("w:tc"))[-1])
+    t.rong_cot(bang, [2670, 1700, 1500, 1500, 1700])
+    for tc, chu_moi in zip(t.dong(bang)[0].findall(qn("w:tc")), ["Bộ thử", "Số ca nguy hiểm", "Luật riêng", "AI riêng", "AI kèm luật"], strict=True):
+        dat_o(tc, chu_moi)
+    t.dat_bang(bang, [["120 câu thường gặp", "22", "68,2%", "100,0%", "100,0%"], ["200 câu khó", "42", "50,0%", "92,9%", "97,6%"],
+                      ["1.000 câu tự xây dựng", "168", "52,4%", "90,5%", "93,5%"], ["500 phản ánh thật", "93", "26,9%", "92,5%", "93,5%"],
+                      ["208 phản ánh mới", "70", "15,7%", "67,1%", "68,6%"]])
+    ten.addnext(bang)
+    # Đoạn 576 giờ đứng ngay sau bảng: lấy định dạng đoạn sau bảng của 575 để có khoảng cách.
+    t.b[576].replace(t.b[576].find(qn("w:pPr")), deepcopy(t.b[575].find(qn("w:pPr"))))
+    t.P(576, "Vì vậy, AI chỉ giữ vai trò gợi ý. Luật từ khoá bắt thêm 8 ca AI bỏ sót trên bốn bộ đầu và 1 ca trên bộ mới, nhưng giá trị chính của luật là vẫn chạy khi AI lỗi.",
+        "Luật bắt thêm 8 ca AI bỏ sót trên bốn bộ đầu và 1 ca trên bộ mới, nhưng giá trị chính của luật là vẫn chạy khi AI lỗi. Vì vẫn còn bỏ sót, AI chỉ giữ vai trò gợi ý.")
+    t.P(579, "Bảng 5.4", "Bảng 5.5")
+    t.P(580, "Bảng 5.4", "Bảng 5.5")
 
 
 def bao_cao(t: TaiLieu) -> None:
@@ -40,6 +65,12 @@ def bao_cao(t: TaiLieu) -> None:
     t.P(572, "Mô hình không được huấn luyện trên các bộ này, nhưng nhóm đã dựa vào chúng để chọn mô hình và chỉnh luật, nên",
         "Các bộ này tách khỏi dữ liệu huấn luyện, trừ hai câu ngắn của bộ 120 câu chỉ khác câu huấn luyện ở dấu tiếng Việt. "
         "Nhóm đã dựa vào chúng để chọn mô hình và chỉnh luật, nên")
+    bang_luat_va_ai(t)
+    # Nguồn nhãn: nhóm xác nhận ngày 26/12/2026 đã rà lại toàn bộ các bộ thử.
+    t.P(575, "Nhãn của bộ này do AI gắn trước khi chạy mô hình, chưa có người kiểm tra, nên kết quả chỉ để tham khảo.",
+        "Nhãn của bộ này do AI gắn trước khi chạy mô hình, sau đó nhóm đã rà lại toàn bộ, cũng như nhãn của bốn bộ trước.")
+    t.P(587, "và bộ này do AI gắn nhãn, chưa có người kiểm tra.", "và bộ này do AI gắn nhãn rồi nhóm rà lại, chưa có người gắn nhãn độc lập.")
+    t.P(590, "Nhờ người gắn nhãn lại bộ phản ánh mới", "Nhờ người ngoài nhóm gắn nhãn độc lập bộ phản ánh mới")
     t.P(582, "mới phản ánh dữ liệu thử (3 yêu cầu trong tháng 11) nên", "mới phản ánh dữ liệu thử và dữ liệu mô phỏng nên")
 
     t.them_doan(584, 584, "Trước khi dùng thật, cần khai báo tên miền được phép truy cập, tài khoản gửi thư và tài khoản ngân hàng nhận chuyển khoản, đổi mật khẩu hoặc "
@@ -49,6 +80,10 @@ def bao_cao(t: TaiLieu) -> None:
 def phu_luc(t: TaiLieu) -> None:
     t.O(8, 9, 3, "Đã có hướng dẫn", "Hoàn thành hồ sơ, hướng dẫn cài đặt và sử dụng; chưa có người dùng thử")
     t.O(8, 10, 3, "Đã sửa lỗi cuối", "Đã sửa lỗi cuối, khoá phiên bản ngày 26/12; chờ nghiệm thu với giảng viên hướng dẫn")
+    t.P(109, "sau đó AI rà lại toàn bộ nhãn, còn nhóm đọc lướt 100 câu và tự gắn nhãn 47 câu.", "sau đó AI rà lại, rồi nhóm rà lại toàn bộ và tự gắn nhãn 47 câu.")
+    t.P(109, "được soạn cùng lúc với câu, không có người thứ hai gắn độc lập.", "được soạn cùng lúc với câu, nhóm đã rà lại toàn bộ, không có người thứ hai gắn độc lập.")
+    t.P(110, "Nhãn do AI gắn và khoá lại trước khi chạy mô hình, chưa có người kiểm tra;", "Nhãn do AI gắn và khoá lại trước khi chạy mô hình, sau khi chấm thì nhóm rà lại toàn bộ;")
+    t.D(111, "Bảng PL.31 so sánh", "Bảng PL.31 ghi số ca cụ thể của phần so sánh ở Bảng 5.4 trong báo cáo, thêm tỉ lệ không báo động giả. AI và luật là cách hệ thống đang chạy.")
     t.P(124, "ngày 23/12/2026", "ngày 26/12/2026")
     t.P(125, "ngày 23/12/2026", "ngày 26/12/2026")
     for hang, cot, cu, moi in [(3, 1, "20", "23"), (3, 2, "22", "25"), (4, 1, "81", "91"), (4, 2, "112", "123")]:

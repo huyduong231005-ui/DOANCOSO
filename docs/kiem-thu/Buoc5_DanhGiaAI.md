@@ -1,5 +1,7 @@
 # Bước 5 · Đánh giá AI và tính độc lập của bộ thử (22/12/2026)
 
+> Cập nhật 26/12/2026: nhóm xác nhận đã rà lại toàn bộ nhãn của các bộ thử, sau khi đã chấm. Các dòng ghi "chưa có người kiểm" hoặc "chưa xác định" bên dưới là tình trạng ngày 22/12.
+
 ## 1. Kết luận
 
 - **Trên bộ thử mù 208 phản ánh mới, kết hợp bắt 48/70 ca nguy hiểm: recall 0,686 (khoảng tin cậy 95%: 0,570–0,782), precision 0,923.** Thấp hơn rõ so với 0,935 trên bộ 500 câu cũ. Nhãn bộ này **do AI (Claude) gắn, chưa có người kiểm** (mục 10).

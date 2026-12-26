@@ -42,13 +42,12 @@ public class ReportsController : AdminBaseController
             TechnicianName = r.AssignedTo != null ? r.AssignedTo.FullName : null,
             // Mốc tiếp nhận, giải quyết lấy từ lịch sử trạng thái (không lưu cột riêng).
             ReportedAt = r.ReportedAt, AcknowledgedAt = r.History.Where(h => h.ToStatus == MaintenanceStatus.Acknowledged).Min(h => (DateTime?)h.ChangedAt),
-            ResolvedAt = (r.Status == MaintenanceStatus.Resolved || r.Status == MaintenanceStatus.Closed ? r.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved).Max(h => (DateTime?)h.ChangedAt) : null), DueAt = r.DueAt,
+            ResolvedAt = (r.Status == MaintenanceStatus.Resolved || r.Status == MaintenanceStatus.Closed ? r.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved && h.Event == MaintenanceEvent.StatusChange).Max(h => (DateTime?)h.ChangedAt) : null), DueAt = r.DueAt,
             ResponseSlaMinutes = Db.SlaPolicies.Where(s => s.Priority == r.Priority).Select(s => s.ResponseMinutes).FirstOrDefault(),
             Rating = r.Rating,
-            AutoAssigned = r.History.Any(h => h.ChangedById == null && h.Note != null && h.Note.Contains(MaintenanceDispatcher.AutoAssignNote)),
-            // Giao lại = dòng giao việc do người (quản lý) thực hiện. Không dựa vào "trạng thái giữ nguyên" vì dòng
-            // cư dân bổ sung thông tin, cảnh báo quá hạn cũng giữ nguyên trạng thái.
-            Reassigned = r.History.Any(h => h.ChangedById != null && h.Note != null && h.Note.StartsWith(MaintenanceWorkflow.AssignNotePrefix)),
+            AutoAssigned = r.History.Any(h => h.Event == MaintenanceEvent.Assigned && h.ChangedById == null),
+            // Giao lại = dòng giao việc do người (quản lý) thực hiện.
+            Reassigned = r.History.Any(h => h.Event == MaintenanceEvent.Assigned && h.ChangedById != null),
         }).ToListAsync();
         // Lúc bắt đầu tạm dừng: chỉ cần cho yêu cầu đang tạm dừng, truy vấn riêng cho gọn câu SQL chính.
         var paused = await MaintenanceWorkflow.PauseStartsAsync(query);

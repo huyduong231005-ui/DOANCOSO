@@ -54,7 +54,7 @@ public class MaintenanceController : AdminBaseController
         if (buildingId.HasValue)
             query = query.Where(r => (r.Apartment != null && r.Apartment.BuildingId == buildingId.Value) || r.CommonBuildingId == buildingId.Value);
         if (overdue) query = query.Where(MaintenanceWorkflow.IsOverdue(now));
-        if (incidentGroupId.HasValue) query = query.Where(r => r.IncidentGroupId == incidentGroupId);
+        if (incidentGroupId.HasValue) query = query.Where(r => r.Id == incidentGroupId || r.IncidentRootId == incidentGroupId);
 
         var total = await query.CountAsync();
         var rows = await query
@@ -62,7 +62,7 @@ public class MaintenanceController : AdminBaseController
             .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(r => new MaintenanceListVm
             {
-                Id = r.Id, RequestNumber = r.RequestNumber, Title = r.Title, IncidentGroupId = r.IncidentGroupId, AiPending = r.AiPending,
+                Id = r.Id, RequestNumber = r.RequestNumber, Title = r.Title, IncidentGroupId = r.IncidentRootId ?? (r.IncidentMembers.Any() ? (int?)r.Id : null), AiPending = r.AiPending,
                 ApartmentId = r.ApartmentId,
                 UnitCode = r.Apartment != null ? r.Apartment.UnitCode : null,
                 Location = r.Location,
@@ -70,7 +70,7 @@ public class MaintenanceController : AdminBaseController
                 ReporterName = r.Reporter != null ? r.Reporter.FullName : null,
                 AssignedToName = r.AssignedTo != null ? r.AssignedTo.FullName : null,
                 Category = r.Category, Priority = r.Priority, Status = r.Status,
-                ReportedAt = r.ReportedAt, ResolvedAt = (r.Status == MaintenanceStatus.Resolved || r.Status == MaintenanceStatus.Closed ? r.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved).Max(h => (DateTime?)h.ChangedAt) : null), DueAt = r.DueAt
+                ReportedAt = r.ReportedAt, ResolvedAt = (r.Status == MaintenanceStatus.Resolved || r.Status == MaintenanceStatus.Closed ? r.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved && h.Event == MaintenanceEvent.StatusChange).Max(h => (DateTime?)h.ChangedAt) : null), DueAt = r.DueAt
             }).ToListAsync();
         // Yêu cầu đang tạm dừng: cần lúc bắt đầu dừng để biết có thật sự quá hạn không.
         var pageIds = rows.Where(x => x.Status == MaintenanceStatus.OnHold).Select(x => x.Id).ToList();
@@ -132,7 +132,7 @@ public class MaintenanceController : AdminBaseController
             .Include(x => x.Reporter).Include(x => x.AssignedTo)
             .Include(x => x.Photos)
             .Include(x => x.History).ThenInclude(h => h.ChangedBy)
-            .Include(x => x.Decisions)
+            .Include(x => x.Triages)
             .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id);
         if (r == null) return NotFound();
@@ -140,12 +140,8 @@ public class MaintenanceController : AdminBaseController
 
         var matcher = new MaintenanceIncidentMatching(Db);
         ViewBag.RelatedIncidents = await matcher.CandidatesAsync(r);
-        ViewBag.IncidentMembers = r.IncidentGroupId == null ? new List<MaintenanceRequest>() :
-            await Db.MaintenanceRequests.AsNoTracking().Include(x => x.Apartment)
-                .Where(x => x.IncidentGroupId == r.IncidentGroupId && x.Id != id).OrderBy(x => x.ReportedAt).ToListAsync();
-        var actorIds = r.Decisions.Select(d => d.ActorId).OfType<string>().Distinct().ToList();
-        ViewBag.DecisionActors = await Db.Users.AsNoTracking().Where(u => actorIds.Contains(u.Id))
-            .ToDictionaryAsync(u => u.Id, u => u.FullName);
+        ViewBag.IncidentMembers = await MaintenanceIncidentMatching.MembersOf(Db, r.IncidentRootId ?? id).AsNoTracking()
+            .Include(x => x.Apartment).Where(x => x.Id != id).OrderBy(x => x.ReportedAt).ToListAsync();
         ViewBag.Staff = await StaffOptionsAsync();
         ViewBag.NextStatuses = MaintenanceWorkflow.NextStatuses(r, WorkflowActor.Manager, Me);
         ViewBag.RepairInvoice = await Db.Invoices
@@ -273,7 +269,7 @@ public class MaintenanceController : AdminBaseController
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(MaintenanceEditVm input)
     {
-        // Đúng một nơi xảy ra: căn hộ, hoặc toà + vị trí khu vực chung (khớp CK_YeuCauBaoTri_NoiXayRa).
+        // Đúng một nơi xảy ra: căn hộ, hoặc toà + vị trí khu vực chung (khớp CK_YeuCauSuCo_NoiXayRa).
         var isCommon = input.ApartmentId is null or 0;
         if (isCommon && (input.CommonBuildingId is null or 0 || string.IsNullOrWhiteSpace(input.Location)))
             ModelState.AddModelError(nameof(input.ApartmentId), "Chọn căn hộ, hoặc chọn toà và ghi vị trí khu vực chung.");
@@ -308,14 +304,8 @@ public class MaintenanceController : AdminBaseController
             Priority = HazardRules.Apply(input.Category, input.Priority, input.Category,
                 HazardRules.DetectReport(input.Title, input.Description)).Priority,
         };
-        req.Decisions.Add(new MaintenanceDecision
-        {
-            Kind = MaintenanceDecisionKind.Intake, ActorId = Me,
-            BeforeCategory = input.Category, BeforePriority = input.Priority,
-            FinalCategory = req.Category, FinalPriority = req.Priority, Detail = $"Quản lý tạo yêu cầu thủ công. Quy tắc nguy hiểm: {HazardRules.DetectReport(req.Title, req.Description)}."
-        });
         req.Photos.AddRange(MaintenanceWorkflow.PhotosFrom(input.PhotoUrls, MaintenancePhotoStage.Report, Me));
-        await _workflow.InitializeNewAsync(req, Me);
+        await _workflow.InitializeNewAsync(req, Me, chosen: input.Priority);
         Db.MaintenanceRequests.Add(req);
 
         try { await Db.SaveChangesAsync(); }

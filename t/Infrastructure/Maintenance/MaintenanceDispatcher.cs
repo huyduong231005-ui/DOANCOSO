@@ -20,7 +20,7 @@ namespace t.Infrastructure.Maintenance;
 /// </summary>
 public class MaintenanceDispatcher
 {
-    /// <summary>Ghi chú lịch sử khi hệ thống tự giao việc; báo cáo KPI dùng chuỗi này để nhận ra việc do AI giao.</summary>
+    /// <summary>Ghi chú lịch sử khi hệ thống tự giao việc.</summary>
     public const string AutoAssignNote = "Hệ thống điều phối theo loại sự cố";
 
     // ponytail: mô hình chỉ có một loại "structural" nên tách thợ mộc / nhôm kính bằng từ khóa.
@@ -95,20 +95,17 @@ public class MaintenanceDispatcher
             var selected = ranked.FirstOrDefault(c => c.Eligible);
             var assignee = selected == null ? null : staff.First(s => s.Id == selected.UserId);
             var rankingText = string.Join("\n", ranked.Select(c => $"{c.Name}: {(c.Eligible ? c.Score + " điểm" : "Không phù hợp")} — {c.Reason}"));
-            var decision = new MaintenanceDecision
-            {
-                Kind = MaintenanceDecisionKind.AutoDispatch,
-                FinalCategory = req.Category, FinalPriority = req.Priority,
-                Detail = (assignee != null ? $"Chọn {assignee.FullName} ({role})."
+            // Lý do chọn (hoặc không chọn) thợ là phần cuối của lần phân loại vừa ghi.
+            if (req.Triages.LastOrDefault() is { } record)
+                record.Detail += "\nĐiều phối: " + (assignee != null ? $"Chọn {assignee.FullName} ({role})."
                     : isVague ? "Chờ cư dân bổ sung thông tin."
                     : HazardRules.NeedsManager(hazard) ? "Chuyển quản lý do quy tắc nguy hiểm."
                     : "Không có kỹ thuật viên phù hợp; chuyển quản lý.")
-                    + "\n" + rankingText
-            };
+                    + (rankingText == "" ? "" : "\n" + rankingText);
             if (assignee != null)
             {
                 // Giao qua workflow để có mốc tiếp nhận và dòng lịch sử "hệ thống điều phối" (đo được tỉ lệ việc tự giao được giữ nguyên).
-                var error = await _workflow.AssignAsync(req, assignee, WorkflowActor.System, null, AutoAssignNote, ct, decision);
+                var error = await _workflow.AssignAsync(req, assignee, WorkflowActor.System, null, AutoAssignNote, ct);
                 if (error != null)
                 {
                     _log.LogWarning("Auto-assign skipped for {RequestNumber}: {Error}", req.RequestNumber, error);
@@ -120,7 +117,6 @@ public class MaintenanceDispatcher
             {
                 // No assignment; persist the reason and finish the durable pending state.
                 req.AiPending = false;
-                req.Decisions.Add(decision);
                 await _db.SaveChangesAsync(ct);
             }
 

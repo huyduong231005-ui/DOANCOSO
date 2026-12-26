@@ -68,7 +68,7 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
         var r = await NewRequestAsync(db, MaintenanceStatus.OnHold, due, now.AddHours(-12));
         db.MaintenanceStatusChanges.AddRange(
             new MaintenanceStatusChange { MaintenanceRequestId = r.Id, ToStatus = MaintenanceStatus.OnHold, ChangedAt = now.AddHours(-10), Note = "Chờ vật tư" },
-            new MaintenanceStatusChange { MaintenanceRequestId = r.Id, ToStatus = MaintenanceStatus.OnHold, ChangedAt = now.AddHours(-1), Note = "Giao cho thợ khác" });
+            new MaintenanceStatusChange { MaintenanceRequestId = r.Id, Event = MaintenanceEvent.Assigned, ToStatus = MaintenanceStatus.OnHold, ChangedAt = now.AddHours(-1), Note = "Giao cho thợ khác" });
         await db.SaveChangesAsync();
 
         var manager = await db.Users.Where(u => u.Email == "quanly@luxehaven.vn").Select(u => u.Id).SingleAsync();
@@ -90,8 +90,8 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
             var resident = r.ReporterId;
             db.MaintenanceStatusChanges.AddRange(
                 new MaintenanceStatusChange { MaintenanceRequestId = r.Id, ToStatus = MaintenanceStatus.Open, ChangedById = resident, ChangedAt = now.AddMinutes(-5), Note = "Tạo yêu cầu" },
-                new MaintenanceStatusChange { MaintenanceRequestId = r.Id, ToStatus = MaintenanceStatus.Open, ChangedById = resident, ChangedAt = now.AddMinutes(-3), Note = MaintenanceWorkflow.AddInfoNote },
-                new MaintenanceStatusChange { MaintenanceRequestId = r.Id, ToStatus = MaintenanceStatus.Acknowledged, ChangedById = null, ChangedAt = now.AddMinutes(-2), Note = "Giao cho Thợ: " + MaintenanceDispatcher.AutoAssignNote });
+                new MaintenanceStatusChange { MaintenanceRequestId = r.Id, Event = MaintenanceEvent.InfoAdded, ToStatus = MaintenanceStatus.Open, ChangedById = resident, ChangedAt = now.AddMinutes(-3), Note = MaintenanceWorkflow.AddInfoNote },
+                new MaintenanceStatusChange { MaintenanceRequestId = r.Id, Event = MaintenanceEvent.Assigned, ToStatus = MaintenanceStatus.Acknowledged, ChangedById = null, ChangedAt = now.AddMinutes(-2), Note = "Giao cho Thợ: " + MaintenanceDispatcher.AutoAssignNote });
             await db.SaveChangesAsync();
         }
         using var s2 = _factory.Services.CreateScope();

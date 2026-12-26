@@ -51,10 +51,7 @@ public class MaintenanceWorkflow
     /// <summary>Ghi chú lịch sử khi cư dân trả lời câu hỏi của Ban quản lý.</summary>
     public const string AddInfoNote = "Cư dân bổ sung thông tin";
 
-    /// <summary>Đầu ghi chú của dòng lịch sử giao việc; báo cáo KPI nhận ra lần giao (lại) bằng chuỗi này.</summary>
-    public const string AssignNotePrefix = "Giao cho ";
-
-    // Khớp độ dài cột LichSuYeuCau.GhiChu và YeuCauBaoTri.KetQuaXuLy.
+    // Khớp độ dài cột LichSuYeuCau.GhiChu và YeuCauSuCo.KetQuaXuLy.
     private const int MaxNote = 1000, MaxResolution = 2000;
 
     private readonly AppDbContext _db;
@@ -103,7 +100,8 @@ public class MaintenanceWorkflow
     /// Trả về lỗi nghiệp vụ (null = thành công).
     /// </summary>
     public async Task<string?> TransitionAsync(MaintenanceRequest r, MaintenanceStatus to, WorkflowActor actor,
-        string? userId, string? note = null, string? resolutionNote = null, CancellationToken ct = default)
+        string? userId, string? note = null, string? resolutionNote = null, CancellationToken ct = default,
+        MaintenanceEvent kind = MaintenanceEvent.StatusChange)
     {
         var error = Check(r, to, actor, userId, note, resolutionNote);
         if (error != null) return error;
@@ -131,15 +129,9 @@ public class MaintenanceWorkflow
                 break;
         }
 
-        if (actor == WorkflowActor.Resident && to == MaintenanceStatus.Closed && r.Rating is >= 1 and <= 5)
-            r.Decisions.Add(new MaintenanceDecision
-            {
-                Kind = MaintenanceDecisionKind.ResidentFeedback, ActorId = userId,
-                Detail = $"Cư dân xác nhận hoàn tất, đánh giá {r.Rating}/5. {r.RatingComment}"
-            });
         r.Status = to;
         if (to != MaintenanceStatus.Open) r.AiPending = false;
-        AddHistory(r, to, userId, note, now);
+        AddHistory(r, to, userId, note, kind, now);
         return await SaveOrConflictAsync(ct);
     }
 
@@ -169,7 +161,7 @@ public class MaintenanceWorkflow
     /// AI điều phối (System) chỉ được giao yêu cầu còn ở trạng thái mới gửi.
     /// </summary>
     public async Task<string?> AssignAsync(MaintenanceRequest r, AppUser assignee, WorkflowActor actor, string? userId,
-        string? note = null, CancellationToken ct = default, MaintenanceDecision? decision = null)
+        string? note = null, CancellationToken ct = default)
     {
         if (actor is not (WorkflowActor.Manager or WorkflowActor.System))
             return "Chỉ quản lý mới được giao việc.";
@@ -178,20 +170,14 @@ public class MaintenanceWorkflow
         if (actor == WorkflowActor.System && r.Status != MaintenanceStatus.Open)
             return "Hệ thống chỉ tự giao yêu cầu mới gửi.";
 
-        var text = AssignNotePrefix + assignee.FullName + (string.IsNullOrWhiteSpace(note) ? "" : ": " + note.Trim());
+        var text = "Giao cho " + assignee.FullName + (string.IsNullOrWhiteSpace(note) ? "" : ": " + note.Trim());
         if (text.Length > MaxNote) return $"Ghi chú giao việc dài quá {MaxNote} ký tự.";
-        r.Decisions.Add(decision ?? new MaintenanceDecision
-        {
-            Kind = actor == WorkflowActor.System ? MaintenanceDecisionKind.AutoDispatch : MaintenanceDecisionKind.ManualDispatch,
-            ActorId = userId, Detail = $"Giao cho {assignee.FullName}. {note}",
-            FinalCategory = r.Category, FinalPriority = r.Priority
-        });
         r.AiPending = false;
         r.AssignedToId = assignee.Id;
         if (r.Status == MaintenanceStatus.Open)
-            return await TransitionAsync(r, MaintenanceStatus.Acknowledged, actor, userId, text, ct: ct);
+            return await TransitionAsync(r, MaintenanceStatus.Acknowledged, actor, userId, text, ct: ct, kind: MaintenanceEvent.Assigned);
 
-        AddHistory(r, r.Status, userId, text);
+        AddHistory(r, r.Status, userId, text, MaintenanceEvent.Assigned);
         return await SaveOrConflictAsync(ct);
     }
 
@@ -200,40 +186,47 @@ public class MaintenanceWorkflow
     {
         if (r.DueAt == null || _db.Entry(r).Property(x => x.Priority).OriginalValue != r.Priority)
             await RecalculateDueAsync(r, ct);
-        AddHistory(r, r.Status, userId, AddInfoNote);
+        AddHistory(r, r.Status, userId, AddInfoNote, MaintenanceEvent.InfoAdded);
         return await SaveOrConflictAsync(ct);
     }
 
     /// <summary>Gắn hạn SLA và ghi lịch sử "tạo yêu cầu". Gọi trước lần SaveChanges đầu tiên của yêu cầu mới.</summary>
-    public async Task InitializeNewAsync(MaintenanceRequest r, string? userId, CancellationToken ct = default)
+    /// <param name="chosen">Mức ưu tiên người báo chọn; khác mức đã lưu khi luật an toàn nâng mức, khi đó ghi lại cả hai.</param>
+    public async Task InitializeNewAsync(MaintenanceRequest r, string? userId, CancellationToken ct = default,
+        MaintenancePriority? chosen = null)
     {
         await RecalculateDueAsync(r, ct);
         r.History.Add(new MaintenanceStatusChange
         {
-            ToStatus = r.Status, ChangedById = userId, ChangedAt = r.ReportedAt, Note = "Tạo yêu cầu"
+            ToStatus = r.Status, ChangedById = userId, ChangedAt = r.ReportedAt,
+            Note = chosen == null || chosen == r.Priority ? "Tạo yêu cầu"
+                : $"Người báo chọn mức {chosen.Value.Vi()}, luật an toàn nâng lên {r.Priority.Vi()}."
         });
     }
 
     /// <summary>Quản lý đổi loại / mức ưu tiên; hạn tính lại theo mức mới (giữ phần đã được dời do tạm dừng).</summary>
     public async Task<string?> ReclassifyAsync(MaintenanceRequest r, MaintenanceCategory category, MaintenancePriority priority,
-        CancellationToken ct = default, MaintenanceDecision? decision = null, string? actorId = null, string? reason = null, bool verified = false)
+        CancellationToken ct = default, TriageRecord? triage = null, string? actorId = null, string? reason = null, bool verified = false)
     {
         if (!MaintenanceRequest.ActiveStatuses.Contains(r.Status))
             return $"Yêu cầu đang ở trạng thái {r.Status.Vi()}, không phân loại lại được.";
         if (reason?.Trim().Length > 500) return "Lý do không được vượt quá 500 ký tự.";
         if (!Enum.IsDefined(category) || !Enum.IsDefined(priority)) return "Loại hoặc mức ưu tiên không hợp lệ.";
         var lower = priority < r.Priority;
-        if (lower && (decision != null || string.IsNullOrWhiteSpace(actorId) || !verified || string.IsNullOrWhiteSpace(reason)))
+        if (lower && (triage != null || string.IsNullOrWhiteSpace(actorId) || !verified || string.IsNullOrWhiteSpace(reason)))
             return "Chỉ ban quản lý được hạ mức ưu tiên sau khi xác minh và ghi lý do.";
         if (priority == MaintenancePriority.Urgent && r.Status == MaintenanceStatus.OnHold && r.AssignedToId == null)
             return "Giao người xử lý trước khi tiếp tục yêu cầu đang tạm dừng.";
-        r.Decisions.Add(decision ?? new MaintenanceDecision
+        // Lần phân loại của hệ thống ghi vào NhatKyPhanLoai; quản lý sửa thì ghi thành một sự kiện trong lịch sử.
+        if (triage != null) r.Triages.Add(triage);
+        else
         {
-            Kind = MaintenanceDecisionKind.ManagerCorrection, ActorId = actorId,
-            BeforeCategory = r.Category, BeforePriority = r.Priority, FinalCategory = category, FinalPriority = priority,
-            Detail = (lower ? "Ban quản lý đã xác minh trước khi hạ mức. " : "Quản lý xác nhận hoặc điều chỉnh phân loại. ") + (string.IsNullOrWhiteSpace(reason) ? "" : reason.Trim())
-        });
-        if (decision?.Kind != MaintenanceDecisionKind.AiTriage) r.AiPending = false;
+            r.AiPending = false;
+            var label = $"{category.Vi()} / {priority.Vi()}";
+            AddHistory(r, r.Status, actorId, (r.Category == category && r.Priority == priority
+                    ? $"Xác nhận {label}. " : $"{r.Category.Vi()} / {r.Priority.Vi()} → {label}. ")
+                + (lower ? "Ban quản lý đã xác minh trước khi hạ mức. " : "") + reason?.Trim(), MaintenanceEvent.Reclassified);
+        }
         // Even a no-op classification must check the request row version before appending evidence.
         _db.Entry(r).Property(x => x.AiPending).IsModified = true;
         var changed = r.Priority != priority;
@@ -346,10 +339,11 @@ public class MaintenanceWorkflow
         MaintenanceRequest.ActiveStatuses.Contains(r.Status) && r.DueAt < now &&
         !(r.Status == MaintenanceStatus.OnHold && PausedBeforeDue(r.Status, CurrentPause(r), r.DueAt));
 
-    private void AddHistory(MaintenanceRequest r, MaintenanceStatus to, string? userId, string? note, DateTime? changedAt = null) =>
+    private void AddHistory(MaintenanceRequest r, MaintenanceStatus to, string? userId, string? note, MaintenanceEvent kind,
+        DateTime? changedAt = null) =>
         _db.MaintenanceStatusChanges.Add(new MaintenanceStatusChange
         {
-            MaintenanceRequestId = r.Id, MaintenanceRequest = r, ToStatus = to,
+            MaintenanceRequestId = r.Id, MaintenanceRequest = r, Event = kind, ToStatus = to,
             ChangedById = userId, ChangedAt = changedAt ?? _clock.GetUtcNow().UtcDateTime, Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim()
         });
 }

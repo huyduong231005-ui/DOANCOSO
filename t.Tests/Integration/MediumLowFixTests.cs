@@ -166,7 +166,7 @@ public sealed class MediumLowFixTests : IClassFixture<TestWebApplicationFactory>
             request.History.Add(new() { ToStatus = MaintenanceStatus.Open, ChangedAt = now.AddDays(-2) });
             request.History.Add(new() { ToStatus = MaintenanceStatus.Acknowledged, ChangedAt = now.AddDays(-1) });
             // Dòng cảnh báo giữ nguyên trạng thái; nếu không lọc, trang người dùng đọc nó thành "Đã phân công kỹ thuật viên".
-            request.History.Add(new() { ToStatus = MaintenanceStatus.Acknowledged, ChangedAt = now, Note = MaintenanceOverdueAlertService.AlertNote });
+            request.History.Add(new() { Event = MaintenanceEvent.OverdueAlert, ToStatus = MaintenanceStatus.Acknowledged, ChangedAt = now, Note = MaintenanceOverdueAlertService.AlertNote });
             db.MaintenanceRequests.Add(request);
             await db.SaveChangesAsync();
             id = request.Id;

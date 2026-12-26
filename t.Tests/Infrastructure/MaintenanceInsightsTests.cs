@@ -45,16 +45,16 @@ public sealed class MaintenanceInsightsTests
     public void Training_rejects_common_identifiers(string input)
     {
         Assert.False(Feedback.IsClean(input));
-        Assert.Null(Feedback.JsonLine(new MaintenanceReview { Approved = true, TrainingText = "Vòi rỉ nước",
-            TrainingSummary = input, Handler = "technician" }));
+        Assert.Null(Feedback.JsonLine(new TriageRecord { Approved = true, TrainingText = "Vòi rỉ nước",
+            ReviewCategory = MaintenanceCategory.Plumbing, ReviewPriority = MaintenancePriority.Low, TrainingSummary = input, Handler = "technician" }));
     }
 
     [Fact]
     public void Export_requires_consent_and_does_not_include_account_or_ticket()
     {
-        var row = new MaintenanceReview { TrainingText = "Vòi chậu rửa rỉ nước", TrainingSummary = "Rò nước",
-            Category = MaintenanceCategory.Plumbing, Priority = MaintenancePriority.Low, Handler = "technician",
-            Reviewer = "private-user", DecisionId = 7654 };
+        var row = new TriageRecord { TrainingText = "Vòi chậu rửa rỉ nước", TrainingSummary = "Rò nước",
+            ReviewCategory = MaintenanceCategory.Plumbing, ReviewPriority = MaintenancePriority.Low, Handler = "technician",
+            Reviewer = "private-user", MaintenanceRequestId = 7654 };
         Assert.Null(Feedback.JsonLine(row));
         row.Approved = true;
         var json = Feedback.JsonLine(row)!;
@@ -63,7 +63,7 @@ public sealed class MaintenanceInsightsTests
         Assert.Equal(8, doc.RootElement.EnumerateObject().Count());
         Assert.Equal("plumbing",doc.RootElement.GetProperty("category").GetString());
         Assert.Null(Feedback.Validate(new ReviewInput { Text = row.TrainingText, Summary = row.TrainingSummary, Handler = row.Handler,
-            Category = row.Category, Priority = row.Priority, Dangerous = false, Confirm = true }));
+            Category = row.ReviewCategory, Priority = row.ReviewPriority, Dangerous = false, Confirm = true }));
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class MaintenanceInsightsTests
         var now = new DateTime(2026,12,1,4,0,0,DateTimeKind.Utc);
         Signal New(int id, int days, int? group = null, int? floor = 1) =>
             new(id, 1, floor, MaintenanceCategory.Plumbing, now.AddDays(-days), group);
-        var result = Prevention.Analyze([New(1,1,7),New(2,2,7),New(3,3),New(4,4),New(5,7),New(6,14),New(7,-1),New(8,0,null,2)],now);
+        var result = Prevention.Analyze([New(1,1),New(2,2,1),New(3,3),New(4,4),New(5,7),New(6,14),New(7,-1),New(8,0,null,2)],now);
         Assert.Equal(2,result.Count);
         Assert.Equal(3,result[0].Current);
         Assert.Equal(1,result[0].Previous);

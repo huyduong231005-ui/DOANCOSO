@@ -40,12 +40,10 @@ public class AppDbContext : IdentityDbContext<AppUser>
     public DbSet<MaintenanceRequest> MaintenanceRequests => Set<MaintenanceRequest>();
     public DbSet<MaintenancePhoto> MaintenancePhotos => Set<MaintenancePhoto>();
     public DbSet<MaintenanceStatusChange> MaintenanceStatusChanges => Set<MaintenanceStatusChange>();
-    public DbSet<MaintenanceReview> MaintenanceReviews => Set<MaintenanceReview>();
     public DbSet<InspectionPlan> InspectionPlans => Set<InspectionPlan>();
     public DbSet<SlaPolicy> SlaPolicies => Set<SlaPolicy>();
-    public DbSet<MaintenanceDecision> MaintenanceDecisions => Set<MaintenanceDecision>();
+    public DbSet<TriageRecord> TriageRecords => Set<TriageRecord>();
     public DbSet<TechnicianDispatchProfile> TechnicianDispatchProfiles => Set<TechnicianDispatchProfile>();
-    public DbSet<MaintenanceIncidentGroup> MaintenanceIncidentGroups => Set<MaintenanceIncidentGroup>();
 
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
@@ -236,33 +234,12 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.HasOne(x => x.Project).WithMany(p => p.Buildings).HasForeignKey(x => x.ProjectId).OnDelete(DeleteBehavior.Restrict);
         });
 
-        b.Entity<MaintenanceReview>(e =>
-        {
-            e.ToTable("DuyetMauBaoTri");
-            e.HasQueryFilter(x => !x.Decision.MaintenanceRequest.IsDeleted);
-            e.Property(x => x.Xmin).IsRowVersion();
-            e.HasOne(x => x.Decision).WithOne().HasForeignKey<MaintenanceReview>(x => x.DecisionId)
-                .OnDelete(DeleteBehavior.Restrict);
-            e.HasIndex(x => new { x.Approved, x.ReviewedAt });
-            e.Property(x => x.Id).HasColumnName("DuyetMauBaoTriId");
-            e.Property(x => x.DecisionId).HasColumnName("NhatKyQuyetDinhBaoTriId");
-            e.Property(x => x.Approved).HasColumnName("DaDuyet");
-            e.Property(x => x.Reviewer).HasColumnName("NguoiDuyet");
-            e.Property(x => x.ReviewedAt).HasColumnName("NgayDuyet");
-            e.Property(x => x.TrainingText).HasColumnName("NoiDungMau").HasMaxLength(1000);
-            e.Property(x => x.TrainingSummary).HasColumnName("TomTatMau").HasMaxLength(200);
-            e.Property(x => x.Category).HasColumnName("LoaiSuCo");
-            e.Property(x => x.Priority).HasColumnName("MucUuTien");
-            e.Property(x => x.Dangerous).HasColumnName("CoNguyHiem");
-            e.Property(x => x.Handler).HasColumnName("NhomXuLy").HasMaxLength(40);
-            e.Property(x => x.Question).HasColumnName("CauHoiLai").HasMaxLength(200);
-        });
         b.Entity<InspectionPlan>(e =>
         {
-            e.ToTable("LichKiemTraBaoTri");
+            e.ToTable("LichKiemTra");
             e.Property(x => x.Xmin).IsRowVersion();
             e.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.Restrict);
-            e.Property(x => x.Id).HasColumnName("LichKiemTraBaoTriId");
+            e.Property(x => x.Id).HasColumnName("LichKiemTraId");
             e.Property(x => x.BuildingId).HasColumnName("ToaNhaId");
             e.Property(x => x.Floor).HasColumnName("SoTang");
             e.Property(x => x.Category).HasColumnName("LoaiSuCo");
@@ -281,22 +258,22 @@ public class AppDbContext : IdentityDbContext<AppUser>
         b.Entity<MaintenanceRequest>(e =>
         {
             e.Property(x => x.Xmin).IsRowVersion(); // Npgsql: uint + IsRowVersion → cột hệ thống xmin
-            e.ToTable("YeuCauBaoTri", t =>
+            e.ToTable("YeuCauSuCo", t =>
             {
                 // BR: sự cố ở đúng một nơi, trong căn hoặc khu vực chung (có toà và mô tả vị trí).
-                t.HasCheckConstraint("CK_YeuCauBaoTri_NoiXayRa",
+                t.HasCheckConstraint("CK_YeuCauSuCo_NoiXayRa",
                     "(\"CanHoId\" IS NOT NULL AND \"ToaNhaId\" IS NULL) OR " +
                     "(\"CanHoId\" IS NULL AND \"ToaNhaId\" IS NOT NULL AND \"ViTri\" IS NOT NULL)");
-                t.HasCheckConstraint("CK_YeuCauBaoTri_ChiPhi", "\"ChiPhiSuaChua\" >= 0");
-                t.HasCheckConstraint("CK_YeuCauBaoTri_DanhGia", "\"DiemDanhGia\" IS NULL OR \"DiemDanhGia\" BETWEEN 1 AND 5");
-                t.HasCheckConstraint("CK_YeuCauBaoTri_HanXuLy", "\"HanXuLy\" IS NULL OR \"HanXuLy\" >= \"NgayBao\"");
+                t.HasCheckConstraint("CK_YeuCauSuCo_ChiPhi", "\"ChiPhiSuaChua\" >= 0");
+                t.HasCheckConstraint("CK_YeuCauSuCo_DanhGia", "\"DiemDanhGia\" IS NULL OR \"DiemDanhGia\" BETWEEN 1 AND 5");
+                t.HasCheckConstraint("CK_YeuCauSuCo_HanXuLy", "\"HanXuLy\" IS NULL OR \"HanXuLy\" >= \"NgayBao\"");
                 // Miền giá trị của enum MaintenanceStatus / MaintenanceCategory (thêm giá trị mới thì sửa cả hai nơi).
-                t.HasCheckConstraint("CK_YeuCauBaoTri_TrangThai", "\"TrangThaiYeuCau\" BETWEEN 0 AND 7");
-                t.HasCheckConstraint("CK_YeuCauBaoTri_LoaiSuCo", "\"LoaiSuCo\" IN (0, 1, 2, 3, 4, 5, 6, 99)");
+                t.HasCheckConstraint("CK_YeuCauSuCo_TrangThai", "\"TrangThaiYeuCau\" BETWEEN 0 AND 7");
+                t.HasCheckConstraint("CK_YeuCauSuCo_LoaiSuCo", "\"LoaiSuCo\" IN (0, 1, 2, 3, 4, 5, 6, 99)");
                 // Đã xử lý (3) hoặc đã đóng (4) phải có kết quả xử lý.
-                t.HasCheckConstraint("CK_YeuCauBaoTri_KetQua", "\"TrangThaiYeuCau\" NOT IN (3, 4) OR coalesce(btrim(\"KetQuaXuLy\"), '') <> ''");
+                t.HasCheckConstraint("CK_YeuCauSuCo_KetQua", "\"TrangThaiYeuCau\" NOT IN (3, 4) OR coalesce(btrim(\"KetQuaXuLy\"), '') <> ''");
             });
-            MapBaseEntityColumns(e, "YeuCauBaoTriId");
+            MapBaseEntityColumns(e, "YeuCauSuCoId");
 
             e.Property(x => x.RequestNumber).HasColumnName("SoYeuCau").HasMaxLength(40).IsRequired();
             e.Property(x => x.ApartmentId).HasColumnName("CanHoId");
@@ -310,7 +287,6 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.Property(x => x.Status).HasColumnName("TrangThaiYeuCau");
             e.Property(x => x.AssignedToId).HasColumnName("NguoiPhuTrachId");
             e.Property(x => x.ResolutionNote).HasColumnName("KetQuaXuLy").HasMaxLength(2000);
-            e.Property(x => x.AiTriageJson).HasColumnName("PhanLoaiAi");
             e.Property(x => x.ActualCost).HasColumnName("ChiPhiSuaChua").HasColumnType("decimal(18,0)");
             e.Property(x => x.ChargeToTenant).HasColumnName("TinhPhiCuDan");
             e.Property(x => x.ReportedAt).HasColumnName("NgayBao");
@@ -350,23 +326,24 @@ public class AppDbContext : IdentityDbContext<AppUser>
         b.Entity<MaintenanceRequest>(e =>
         {
             e.Property(x => x.AiPending).HasColumnName("ChoPhanLoaiAi").HasDefaultValue(false);
-            e.Property(x => x.IncidentGroupId).HasColumnName("NhomSuCoId");
+            e.Property(x => x.IncidentRootId).HasColumnName("YeuCauGocId");
             e.HasIndex(x => x.AiPending);
-            e.HasOne(x => x.IncidentGroup).WithMany(g => g.Requests)
-                .HasForeignKey(x => x.IncidentGroupId).OnDelete(DeleteBehavior.Restrict);
+            e.ToTable(t => t.HasCheckConstraint("CK_YeuCauSuCo_YeuCauGoc", "\"YeuCauGocId\" <> \"YeuCauSuCoId\""));
+            e.HasOne(x => x.IncidentRoot).WithMany(r => r.IncidentMembers)
+                .HasForeignKey(x => x.IncidentRootId).OnDelete(DeleteBehavior.Restrict);
         });
-        b.Entity<MaintenanceDecision>(e =>
+        b.Entity<TriageRecord>(e =>
         {
-            e.ToTable("NhatKyQuyetDinhBaoTri");
+            e.ToTable("NhatKyPhanLoai", t => t.HasCheckConstraint("CK_NhatKyPhanLoai_Duyet",
+                "(\"DaDuyet\" IS NULL) = (\"NguoiDuyet\" IS NULL) AND (\"DaDuyet\" IS NULL) = (\"NgayDuyet\" IS NULL)"));
             e.HasQueryFilter(x => !x.MaintenanceRequest.IsDeleted);
-            e.HasOne(x => x.MaintenanceRequest).WithMany(r => r.Decisions)
+            e.Property(x => x.Xmin).IsRowVersion();
+            e.HasOne(x => x.MaintenanceRequest).WithMany(r => r.Triages)
                 .HasForeignKey(x => x.MaintenanceRequestId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.MaintenanceRequestId, x.CreatedAt });
-            e.Property(x => x.Id).HasColumnName("NhatKyQuyetDinhBaoTriId");
-            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauBaoTriId");
-            e.Property(x => x.Kind).HasColumnName("LoaiQuyetDinh");
+            e.Property(x => x.Id).HasColumnName("NhatKyPhanLoaiId");
+            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauSuCoId");
             e.Property(x => x.CreatedAt).HasColumnName("ThoiDiem");
-            e.Property(x => x.ActorId).HasColumnName("NguoiThucHien").HasMaxLength(450);
             e.Property(x => x.BeforeCategory).HasColumnName("LoaiSuCoTruoc");
             e.Property(x => x.BeforePriority).HasColumnName("MucUuTienTruoc");
             e.Property(x => x.ModelCategory).HasColumnName("LoaiSuCoAi");
@@ -377,13 +354,23 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.Property(x => x.RawModelJson).HasColumnName("KetQuaMoHinh");
             e.Property(x => x.LatencyMs).HasColumnName("ThoiGianPhanLoaiMs");
             e.Property(x => x.Detail).HasColumnName("NoiDung");
+            e.Property(x => x.Approved).HasColumnName("DaDuyet");
+            e.Property(x => x.Reviewer).HasColumnName("NguoiDuyet").HasMaxLength(450);
+            e.Property(x => x.ReviewedAt).HasColumnName("NgayDuyet");
+            e.Property(x => x.TrainingText).HasColumnName("NoiDungMau").HasMaxLength(1000);
+            e.Property(x => x.TrainingSummary).HasColumnName("TomTatMau").HasMaxLength(200);
+            e.Property(x => x.ReviewCategory).HasColumnName("LoaiSuCoDuyet");
+            e.Property(x => x.ReviewPriority).HasColumnName("MucUuTienDuyet");
+            e.Property(x => x.Dangerous).HasColumnName("CoNguyHiem");
+            e.Property(x => x.Handler).HasColumnName("NhomXuLy").HasMaxLength(40);
+            e.Property(x => x.Question).HasColumnName("CauHoiLai").HasMaxLength(200);
         });
         b.Entity<TechnicianDispatchProfile>(e =>
         {
-            e.ToTable("CauHinhDieuPhoiTho", t =>
+            e.ToTable("HoSoTho", t =>
             {
-                t.HasCheckConstraint("CK_CauHinhDieuPhoiTho_CaLam", "\"PhutVaoCa\" BETWEEN 0 AND 1439 AND \"PhutHetCa\" BETWEEN 0 AND 1440");
-                t.HasCheckConstraint("CK_CauHinhDieuPhoiTho_SoViecToiDa", "\"SoViecToiDa\" BETWEEN 1 AND 100");
+                t.HasCheckConstraint("CK_HoSoTho_CaLam", "\"PhutVaoCa\" BETWEEN 0 AND 1439 AND \"PhutHetCa\" BETWEEN 0 AND 1440");
+                t.HasCheckConstraint("CK_HoSoTho_SoViecToiDa", "\"SoViecToiDa\" BETWEEN 1 AND 100");
             });
             e.HasKey(x => x.UserId);
             e.Property(x => x.Xmin).IsRowVersion();
@@ -396,22 +383,13 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.HasOne<AppUser>().WithOne().HasForeignKey<TechnicianDispatchProfile>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Building>().WithMany().HasForeignKey(x => x.BuildingId).OnDelete(DeleteBehavior.SetNull);
         });
-        b.Entity<MaintenanceIncidentGroup>(e =>
-        {
-            e.ToTable("NhomSuCoBaoTri");
-            e.Property(x => x.Id).HasColumnName("NhomSuCoBaoTriId");
-            e.Property(x => x.CreatedAt).HasColumnName("NgayTao");
-            e.Property(x => x.CreatedById).HasColumnName("NguoiTao").HasMaxLength(450);
-            e.Property(x => x.Revision).HasColumnName("PhienBan").IsConcurrencyToken();
-        });
-
         // ================== MaintenancePhoto / StatusChange / SlaPolicy ==================
         b.Entity<MaintenancePhoto>(e =>
         {
             e.ToTable("AnhYeuCau", t => t.HasCheckConstraint("CK_AnhYeuCau_GiaiDoan", "\"GiaiDoan\" IN (0, 1)"));
             e.HasQueryFilter(x => !x.MaintenanceRequest.IsDeleted); // khớp bộ lọc xoá mềm của yêu cầu cha
             e.Property(x => x.Id).HasColumnName("AnhYeuCauId");
-            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauBaoTriId");
+            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauSuCoId");
             e.Property(x => x.Url).HasColumnName("DuongDan").HasMaxLength(500).IsRequired();
             e.Property(x => x.Stage).HasColumnName("GiaiDoan");
             e.Property(x => x.UploadedAt).HasColumnName("NgayTai");
@@ -422,10 +400,11 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
         b.Entity<MaintenanceStatusChange>(e =>
         {
-            e.ToTable("LichSuYeuCau");
+            e.ToTable("LichSuYeuCau", t => t.HasCheckConstraint("CK_LichSuYeuCau_LoaiSuKien", "\"LoaiSuKien\" BETWEEN 0 AND 6"));
             e.HasQueryFilter(x => !x.MaintenanceRequest.IsDeleted);
             e.Property(x => x.Id).HasColumnName("LichSuYeuCauId");
-            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauBaoTriId");
+            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauSuCoId");
+            e.Property(x => x.Event).HasColumnName("LoaiSuKien");
             e.Property(x => x.ToStatus).HasColumnName("TrangThaiMoi");
             e.Property(x => x.ChangedById).HasColumnName("NguoiThucHienId");
             e.Property(x => x.ChangedAt).HasColumnName("ThoiDiem");
@@ -532,7 +511,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
              .HasComputedColumnSql("\"TienPhi\" + \"PhiTreHan\" - \"DaThu\"", stored: true);
             e.Property(x => x.Status).HasColumnName("TrangThaiHoaDon");
             e.Property(x => x.Note).HasColumnName("GhiChu");
-            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauBaoTriId");
+            e.Property(x => x.MaintenanceRequestId).HasColumnName("YeuCauSuCoId");
 
             e.HasIndex(x => x.InvoiceNumber).IsUnique();
             e.HasIndex(x => x.Status);
@@ -545,7 +524,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
             // Mỗi yêu cầu sự cố chỉ một hoá đơn phí sửa chữa còn hiệu lực: mở lại rồi hoàn tất lần nữa không thu hai lần.
             e.HasIndex(x => x.MaintenanceRequestId)
              .HasDatabaseName("UX_HoaDon_SuaChua_MoiYeuCau").IsUnique()
-             .HasFilter("\"YeuCauBaoTriId\" IS NOT NULL AND \"TrangThaiHoaDon\" <> 5 AND \"DaXoa\" = false");
+             .HasFilter("\"YeuCauSuCoId\" IS NOT NULL AND \"TrangThaiHoaDon\" <> 5 AND \"DaXoa\" = false");
             e.HasOne(x => x.MaintenanceRequest).WithMany()
              .HasForeignKey(x => x.MaintenanceRequestId)
              .OnDelete(DeleteBehavior.Restrict);
@@ -902,7 +881,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
     private static readonly HashSet<string> SecretColumns = new()
     {
-        nameof(MaintenanceReview.TrainingText), nameof(MaintenanceReview.TrainingSummary), nameof(MaintenanceReview.Question),
+        nameof(TriageRecord.TrainingText), nameof(TriageRecord.TrainingSummary), nameof(TriageRecord.Question),
         nameof(AppUser.PasswordHash), nameof(AppUser.SecurityStamp), nameof(AppUser.ConcurrencyStamp)
     };
 

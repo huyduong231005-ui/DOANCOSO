@@ -63,7 +63,7 @@ public class MaintenanceOverdueAlertService : BackgroundService
     {
         var due = await db.MaintenanceRequests
             .Where(MaintenanceWorkflow.IsOverdue(nowUtc))
-            .Where(r => !r.History.Any(h => h.Note == AlertNote))
+            .Where(r => !r.History.Any(h => h.Event == MaintenanceEvent.OverdueAlert))
             .OrderBy(r => r.DueAt)
             .Select(r => new
             {
@@ -94,7 +94,7 @@ public class MaintenanceOverdueAlertService : BackgroundService
         foreach (var r in due)
             db.MaintenanceStatusChanges.Add(new MaintenanceStatusChange
             {
-                MaintenanceRequestId = r.Id, ToStatus = r.Status,
+                MaintenanceRequestId = r.Id, Event = MaintenanceEvent.OverdueAlert, ToStatus = r.Status,
                 ChangedById = null, ChangedAt = nowUtc, Note = AlertNote
             });
         await db.SaveChangesAsync(ct);
@@ -108,7 +108,7 @@ public class MaintenanceOverdueAlertService : BackgroundService
         // Mốc là lần "đã xử lý" gần nhất: yêu cầu bị mở lại rồi xử lý lại thì đếm lại từ đầu.
         var ids = await db.MaintenanceRequests
             .Where(r => r.Status == MaintenanceStatus.Resolved)
-            .Where(r => r.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved).Max(h => (DateTime?)h.ChangedAt) < limit)
+            .Where(r => r.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved && h.Event == MaintenanceEvent.StatusChange).Max(h => (DateTime?)h.ChangedAt) < limit)
             .Select(r => r.Id)
             .ToListAsync(ct);
         var workflow = new MaintenanceWorkflow(db);

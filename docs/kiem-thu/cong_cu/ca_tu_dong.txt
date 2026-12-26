@@ -139,7 +139,7 @@ DoubleSubmit_OpensExistingRequest_AndTriageStatusAnswersOwnerOnly | H | Người
 Admin_can_review_decisions_configure_dispatch_and_confirm_related_incidents | H | Quản trị | Hai báo mất điện cùng hành lang; liên kết, gỡ liên kết; lưu cấu hình thợ | Có gợi ý liên quan; liên kết và gỡ đúng; cấu hình được lưu
 Insights_admin_reviews_exports_revokes_and_schedules_with_duplicate_protection | H | Quản trị | Duyệt mẫu góp ý, xuất tệp, thu hồi; lập và hoàn thành lịch kiểm tra | Tệp xuất không có số căn hay tài khoản; duyệt trùng, lịch trùng bị chặn; người dùng không vào được
 Safety_EmergencyWithoutModel | H | Người dùng | Bảy mô tả nguy hiểm (gas, cháy, kẹt thang máy…), không có AI | Đều Khẩn cấp, hạn 2 giờ, đã điều phối
-Safety_AdminIntakeAppliesSameRules | H | Quản trị | Ghi thay yêu cầu có mùi gas, chọn mức Thấp | Nâng lên Khẩn cấp, hạn 2 giờ, có ghi quyết định
+Safety_AdminIntakeAppliesSameRules | H | Quản trị | Ghi thay yêu cầu có mùi gas, chọn mức Thấp | Nâng lên Khẩn cấp, hạn 2 giờ, lịch sử ghi mức đã chọn và mức áp dụng
 Safety_NoUnverifiedDowngrade | H | Quản trị | Hạ mức Khẩn cấp khi chưa xác minh, thiếu lý do hoặc mức không hợp lệ | Mức và hạn giữ nguyên
 Safety_VerifiedCorrectionIsAuditedFromOriginalReport | H | Quản trị | Hạ mức sau khi xác minh báo nhầm, có lý do | Mức Cao, hạn 8 giờ, nhật ký ghi người sửa và mức trước, sau
 Safety_ResidentCannotReclassifyEvenWithVerification | H | Người dùng | Gửi thẳng lệnh phân loại lại | Bị chặn, vẫn Khẩn cấp
@@ -177,8 +177,8 @@ Dispatch_prefers_local_staff_but_avoids_risky_queue | U | Hệ thống | Thợ c
 Dispatch_filters_unavailable_off_shift_and_capacity | U | Hệ thống | Thợ nghỉ, ngoài ca, đủ việc | Đều không được chọn; ca qua đêm tính đúng
 Group_detects_vietnamese_shared_outage_but_requires_same_floor_and_safe_active_status | U | Hệ thống | So hai báo mất điện cùng tầng, khác toà, khác tầng, khẩn cấp, cách 25 giờ | Chỉ gợi ý khi cùng tầng, cùng toà, trong 24 giờ, không khẩn cấp
 Group_does_not_merge_private_unrelated_repairs_or_hazards | U | Hệ thống | Hai ổ cắm hỏng ở hai căn; hai báo chập điện | Không gợi ý gộp
-Link_and_unlink_preserve_individual_progress_and_record_audit | U | Quản lý | Liên kết hai yêu cầu, liên kết lại, gỡ | Trạng thái và hạn từng yêu cầu giữ nguyên, có ghi quyết định
-Manager_correction_preserves_model_history_and_cancels_pending_auto_triage | U | Quản lý | Sửa loại do AI chọn | Giữ kết quả gốc của AI, thêm dòng ghi quản lý đã sửa
+Link_and_unlink_preserve_individual_progress_and_record_audit | U | Quản lý | Liên kết hai yêu cầu, liên kết lại, gỡ | Trạng thái và hạn từng yêu cầu giữ nguyên, lịch sử có dòng gộp nhóm, tách nhóm
+Manager_correction_preserves_model_history_and_cancels_pending_auto_triage | U | Quản lý | Sửa loại do AI chọn | Giữ kết quả gốc của AI, lịch sử có dòng quản lý đã sửa, ghi phân loại trước và sau
 ## MaintenanceInsightsTests | Dữ liệu góp ý, cảnh báo
 Saved_runs_have_consistent_denominators_and_confusion_counts | U | Hệ thống | Đọc kết quả đánh giá AI đã lưu | Mẫu số, ma trận nhầm lẫn và F1 khớp nhau
 Training_rejects_common_identifiers | U | Hệ thống | Sáu câu có số căn, email, họ tên, liên kết… | Không đưa vào dữ liệu huấn luyện
@@ -248,3 +248,6 @@ CreateStaff_RejectsResidentRole | H | Quản trị viên | Tạo tài khoản nh
 SaveSla_ValidatesAndStores | H | Quản trị viên | Lưu thời hạn hoàn tất ngắn hơn thời hạn phản hồi; lưu bộ thời hạn hợp lệ | Lần đầu bị từ chối, thời hạn giữ nguyên; lần sau được lưu
 Report_UsesChosenApartment_AndMoveOutWarnsAboutDebt | H | Người dùng, quản lý | Người ở hai căn báo sự cố cho căn thứ hai, rồi thử gửi cho căn khác; quản lý ghi nhận chuyển đi khi căn còn nợ | Yêu cầu gắn đúng căn đã chọn, căn khác bị từ chối; thông báo nhắc căn còn nợ
 DemoAccounts_AreOff_UntilPasswordIsSet | H | Khách, quản trị viên | Chạy ứng dụng khi chưa đặt mật khẩu cho tài khoản mẫu, đăng nhập admin; đặt Demo__Password rồi chạy lại | Lần đầu không đăng nhập được, không tài khoản nào có mật khẩu; lần sau đủ 11 tài khoản mẫu dùng được
+## MaintenanceIntelligenceTests | Điều phối, sự cố liên quan
+Unlinking_the_root_moves_the_group_to_the_next_member_and_groups_never_nest | U | Quản lý | Gộp ba yêu cầu, thử gộp hai nhóm vào nhau, rồi tách yêu cầu gốc | Mọi thành viên trỏ về một gốc, không gộp chồng nhóm; tách gốc thì thành viên kế tiếp làm gốc
+Internal_events_do_not_move_the_resolved_milestone | U | Quản lý | Tách nhóm một yêu cầu đã xử lý xong | Mốc đã xử lý giữ nguyên

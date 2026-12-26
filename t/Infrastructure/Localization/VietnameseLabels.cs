@@ -71,6 +71,9 @@ public static class VietnameseLabels
         "MaintenanceStatusChange" => "Lịch sử sự cố",
         "MaintenancePhoto" => "Ảnh sự cố",
         "SlaPolicy" => "Mức ưu tiên",
+        "TriageRecord" => "Nhật ký phân loại sự cố",
+        "TechnicianDispatchProfile" => "Hồ sơ thợ",
+        "InspectionPlan" => "Lịch kiểm tra",
         _ => entity
     };
 
@@ -164,6 +167,18 @@ public static class VietnameseLabels
         MaintenancePriority.High => "Cao",
         MaintenancePriority.Urgent => "Khẩn cấp",
         _ => p.ToString()
+    };
+
+    public static string Vi(this MaintenanceEvent e) => e switch
+    {
+        MaintenanceEvent.StatusChange => "Ghi nhận",
+        MaintenanceEvent.Assigned => "Giao việc",
+        MaintenanceEvent.Reclassified => "Sửa phân loại",
+        MaintenanceEvent.InfoAdded => "Bổ sung thông tin",
+        MaintenanceEvent.GroupLinked => "Gộp nhóm",
+        MaintenanceEvent.GroupUnlinked => "Tách nhóm",
+        MaintenanceEvent.OverdueAlert => "Nhắc quá hạn",
+        _ => e.ToString()
     };
 
     public static string Vi(this MaintenanceStatus s) => s switch

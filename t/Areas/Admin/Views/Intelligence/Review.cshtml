@@ -1,8 +1,8 @@
-@model ReviewForm
+@model TriageRecord
 @{
-    var d = Model.Decision;
+    var d = Model;
     var ticket = d.MaintenanceRequest;
-    var prev = Model.Current;
+    var prev = Model.Approved == null ? null : Model;
     var draft = (ReviewInput?)ViewBag.Attempt;
     var handler = draft?.Handler ?? prev?.Handler ?? MaintenanceTriageService.Parse(d.RawModelJson)?.Handler;
     var dangerous = draft?.Dangerous ?? prev?.Dangerous;
@@ -31,17 +31,16 @@
         <form class="card-body section-gap" asp-action="SaveReview" method="post">
             <input type="hidden" name="Id" value="@d.Id" />
             <input type="hidden" name="RequestVersion" value="@ticket.Xmin" />
-            <input type="hidden" name="ReviewId" value="@(prev?.Id ?? 0)" />
-            <input type="hidden" name="ReviewVersion" value="@(prev?.Xmin ?? 0)" />
+            <input type="hidden" name="ReviewVersion" value="@d.Xmin" />
             <p>Viết lại tình huống, bỏ tên người, địa chỉ, số phòng và liên hệ. Các nhãn tại đây chỉ dùng cho huấn luyện. Thao tác này không sửa phiếu hoặc tự huấn luyện lại mô hình.</p>
             <label>Mô tả đã ẩn danh<textarea name="Text" rows="4" minlength="8" maxlength="1000" required>@(draft?.Text ?? prev?.TrainingText)</textarea></label>
             <label>Tóm tắt đã kiểm duyệt (tối đa 20 từ)<input name="Summary" minlength="3" maxlength="200" value="@(draft?.Summary ?? prev?.TrainingSummary)" required /></label>
             <div class="grid-2">
             <label>Loại sự cố<select name="Category">@foreach(var c in Enum.GetValues<MaintenanceCategory>()){
-                <option value="@c" selected="@(c==(draft?.Category ?? prev?.Category ?? ticket.Category))">@c.Vi()</option>
+                <option value="@c" selected="@(c==(draft?.Category ?? prev?.ReviewCategory ?? ticket.Category))">@c.Vi()</option>
             }</select></label>
             <label>Ưu tiên<select name="Priority">@foreach(var p in Enum.GetValues<MaintenancePriority>()){
-                <option value="@p" selected="@(p==(draft?.Priority ?? prev?.Priority ?? ticket.Priority))">@p.Vi()</option>
+                <option value="@p" selected="@(p==(draft?.Priority ?? prev?.ReviewPriority ?? ticket.Priority))">@p.Vi()</option>
             }</select></label>
             <label>Nguy hiểm<select name="Dangerous" required><option value="">Chọn đánh giá</option>
                 <option value="true" selected="@(dangerous==true)">Có</option><option value="false" selected="@(dangerous==false)">Không</option></select></label>

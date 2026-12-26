@@ -76,16 +76,16 @@ public class MaintenanceRequest : BaseEntity
 
     public string? ResolutionNote { get; set; }
 
-    /// <summary>
-    /// JSON nguyên văn mô hình AI trả về lúc cư dân gửi yêu cầu (null nếu mô hình không chạy).
-    /// So với Category/Priority sau khi admin sửa để đo độ chính xác và gom dữ liệu train.
-    /// </summary>
-    public string? AiTriageJson { get; set; }
-
     public bool AiPending { get; set; }
-    public int? IncidentGroupId { get; set; }
-    public MaintenanceIncidentGroup? IncidentGroup { get; set; }
-    public List<MaintenanceDecision> Decisions { get; set; } = new();
+
+    /// <summary>
+    /// Yêu cầu gốc của nhóm sự cố liên quan; null khi đứng riêng hoặc chính là yêu cầu gốc.
+    /// Mọi thành viên trỏ thẳng về gốc (một tầng), mỗi yêu cầu vẫn có trạng thái, hạn và người phụ trách riêng.
+    /// </summary>
+    public int? IncidentRootId { get; set; }
+    public MaintenanceRequest? IncidentRoot { get; set; }
+    public List<MaintenanceRequest> IncidentMembers { get; set; } = new();
+    public List<TriageRecord> Triages { get; set; } = new();
 
     public decimal ActualCost { get; set; }
     public bool ChargeToTenant { get; set; }
@@ -97,9 +97,9 @@ public class MaintenanceRequest : BaseEntity
     public DateTime? AcknowledgedAt => History.Where(h => h.ToStatus == MaintenanceStatus.Acknowledged)
         .Select(h => (DateTime?)h.ChangedAt).Min();
     public DateTime? ResolvedAt => Status is MaintenanceStatus.Resolved or MaintenanceStatus.Closed
-        ? History.Where(h => h.ToStatus == MaintenanceStatus.Resolved).Select(h => (DateTime?)h.ChangedAt).Max() : null;
+        ? History.Where(h => h.ToStatus == MaintenanceStatus.Resolved && h.Event == MaintenanceEvent.StatusChange).Select(h => (DateTime?)h.ChangedAt).Max() : null;
     public DateTime? ClosedAt => Status is MaintenanceStatus.Closed or MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled
-        ? History.Where(h => h.ToStatus == Status).Select(h => (DateTime?)h.ChangedAt).Max() : null;
+        ? History.Where(h => h.ToStatus == Status && h.Event == MaintenanceEvent.StatusChange).Select(h => (DateTime?)h.ChangedAt).Max() : null;
 
     /// <summary>
     /// Hạn hoàn tất theo SLA, chốt lúc báo (NgayBaoSuCo + thời hạn của mức ưu tiên), cộng thêm thời gian tạm dừng.
@@ -131,17 +131,30 @@ public class MaintenancePhoto
     public DateTime UploadedAt { get; set; } = DateTime.UtcNow;
 }
 
-/// <summary>Một lần đổi trạng thái (hoặc giao việc). Trạng thái trước không lưu: là trạng thái mới của dòng liền trước.</summary>
+/// <summary>Loại sự kiện trong lịch sử yêu cầu. Thêm giá trị mới thì sửa cả CK_LichSuYeuCau_LoaiSuKien.</summary>
+public enum MaintenanceEvent
+{
+    StatusChange = 0, Assigned = 1, Reclassified = 2, InfoAdded = 3, GroupLinked = 4, GroupUnlinked = 5, OverdueAlert = 6
+}
+
+/// <summary>
+/// Một sự kiện của yêu cầu. Sự kiện không đổi trạng thái thì ToStatus là trạng thái lúc đó.
+/// Trạng thái trước không lưu: là trạng thái của dòng liền trước.
+/// </summary>
 public class MaintenanceStatusChange
 {
     public int Id { get; set; }
     public int MaintenanceRequestId { get; set; }
     public MaintenanceRequest MaintenanceRequest { get; set; } = null!;
+    public MaintenanceEvent Event { get; set; }
     public MaintenanceStatus ToStatus { get; set; }
     public string? ChangedById { get; set; } // null = hệ thống (AI điều phối)
     public AppUser? ChangedBy { get; set; }
     public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
     public string? Note { get; set; }
+
+    /// <summary>Chỉ Ban quản lý xem: sửa phân loại, gom và tách nhóm sự cố.</summary>
+    public bool ManagerOnly => Event is MaintenanceEvent.Reclassified or MaintenanceEvent.GroupLinked or MaintenanceEvent.GroupUnlinked;
 
     /// <summary>Ghép mỗi dòng với trạng thái trước (null = dòng tạo yêu cầu; bằng ToStatus = giao việc, không đổi trạng thái).</summary>
     public static IEnumerable<(MaintenanceStatusChange Step, MaintenanceStatus? From)> WithFrom(IEnumerable<MaintenanceStatusChange> history)

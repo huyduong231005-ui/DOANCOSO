@@ -77,9 +77,9 @@ public sealed class MaintenanceFallbackTests(SafetyProbeFactory factory) : IClas
         while(queue.IsPending(id)) await Task.Delay(40,timeout.Token);
         using var scope=factory.Services.CreateScope();
         var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var r=await db.MaintenanceRequests.AsNoTracking().Include(x=>x.Decisions).SingleAsync(x=>x.Id==id);
+        var r=await db.MaintenanceRequests.AsNoTracking().Include(x=>x.Triages).SingleAsync(x=>x.Id==id);
         Assert.False(r.AiPending);
-        Assert.Contains(r.Decisions,x=>x.Kind==MaintenanceDecisionKind.AutoDispatch);
+        Assert.Contains("Điều phối: ",Assert.Single(r.Triages).Detail);
         return r;
     }
 
@@ -97,12 +97,12 @@ public sealed class MaintenanceFallbackTests(SafetyProbeFactory factory) : IClas
             Assert.Equal(before,probe.Calls);
             Assert.Equal(Urgent,r.Priority);
             Assert.Null(r.AssignedToId);
-            Assert.Contains(r.Decisions,x=>x.Detail.Contains("không gọi AI") && x.RawModelJson==null);
+            Assert.Contains(r.Triages,x=>x.Detail.Contains("không gọi AI") && x.RawModelJson==null);
         }
         finally { probe.Release.TrySetResult(); }
         var ordinary=await Result(slow);
         Assert.Equal(High,ordinary.Priority);
-        Assert.Null(ordinary.AiTriageJson);
+        Assert.All(ordinary.Triages,x=>Assert.Null(x.RawModelJson));
     }
 
     [Theory]
@@ -116,7 +116,7 @@ public sealed class MaintenanceFallbackTests(SafetyProbeFactory factory) : IClas
         Assert.True(factory.Probe.Calls>before);
         Assert.Equal(High,r.Priority);
         Assert.Equal(r.ReportedAt.AddHours(8),r.DueAt!.Value,TimeSpan.FromSeconds(1));
-        Assert.Null(r.AiTriageJson);
-        Assert.Contains(r.Decisions,x=>x.Detail.Contains("không phản hồi hợp lệ"));
+        Assert.All(r.Triages,x=>Assert.Null(x.RawModelJson));
+        Assert.Contains(r.Triages,x=>x.Detail.Contains("không phản hồi hợp lệ"));
     }
 }

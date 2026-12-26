@@ -583,7 +583,7 @@ def bao(s, tieu_de, mo_ta, loai, muc=1, anh=None):
     yc = so_id(p)
     luc_gui = tt(s, yc)
     for _ in range(60):
-        if not s.m.sql('SELECT "ChoPhanLoaiAi" FROM "YeuCauBaoTri" WHERE "YeuCauBaoTriId"=%s', yc)[0][0]:
+        if not s.m.sql('SELECT "ChoPhanLoaiAi" FROM "YeuCauSuCo" WHERE "YeuCauSuCoId"=%s', yc)[0][0]:
             break
         time.sleep(0.5)
     time.sleep(1)
@@ -594,11 +594,11 @@ TEN_TT = ["Mới gửi", "Đã tiếp nhận", "Đang xử lý", "Đã xử lý"
 
 
 def tt(s, yc):
-    return TEN_TT[s.m.sql('SELECT "TrangThaiYeuCau" FROM "YeuCauBaoTri" WHERE "YeuCauBaoTriId"=%s', yc)[0][0]]
+    return TEN_TT[s.m.sql('SELECT "TrangThaiYeuCau" FROM "YeuCauSuCo" WHERE "YeuCauSuCoId"=%s', yc)[0][0]]
 
 
 def tho(s, yc):
-    r = s.m.sql('SELECT "HoTen" FROM "YeuCauBaoTri" y LEFT JOIN "NguoiDung" n ON n."NguoiDungId"=y."NguoiPhuTrachId" WHERE "YeuCauBaoTriId"=%s', yc)[0][0]
+    r = s.m.sql('SELECT "HoTen" FROM "YeuCauSuCo" y LEFT JOIN "NguoiDung" n ON n."NguoiDungId"=y."NguoiPhuTrachId" WHERE "YeuCauSuCoId"=%s', yc)[0][0]
     return r or "chưa giao"
 
 
@@ -608,7 +608,7 @@ def _(s, ma):
     s.d["khac"] = yc
     p = s.mo("quan_ly", f"/Admin/Maintenance/Details/{yc}")
     s.chup(p, ma)
-    loai = s.m.sql('SELECT "LoaiSuCo" FROM "YeuCauBaoTri" WHERE "YeuCauBaoTriId"=%s', yc)[0][0]
+    loai = s.m.sql('SELECT "LoaiSuCo" FROM "YeuCauSuCo" WHERE "YeuCauSuCoId"=%s', yc)[0][0]
     return tt(s, yc) == "Mới gửi" and tho(s, yc) == "chưa giao" and loai == 99, f"Lúc gửi: {luc}. Sau khi AI không phản hồi: {tt(s, yc)}, {tho(s, yc)}, loại giữ nguyên Khác"
 
 
@@ -619,7 +619,7 @@ def _(s, ma):
     s.d["dien"] = yc
     p = s.mo("b0803", f"/Tenant/Maintenance/Details/{yc}")
     s.chup(p, ma)
-    ma_anh = p.request.get(s.m.goc + s.m.sql('SELECT "DuongDan" FROM "AnhYeuCau" WHERE "YeuCauBaoTriId"=%s', yc)[0][0]).status
+    ma_anh = p.request.get(s.m.goc + s.m.sql('SELECT "DuongDan" FROM "AnhYeuCau" WHERE "YeuCauSuCoId"=%s', yc)[0][0]).status
     return tt(s, yc) == "Đã tiếp nhận" and "Thợ điện" in tho(s, yc) and ma_anh == 200, f"{tt(s, yc)}, giao {tho(s, yc)}; mở ảnh vừa gửi: HTTP {ma_anh}"
 
 
@@ -637,7 +637,7 @@ def _(s, ma):
 
 @ca("TT-46-04", "Quản lý", "Yêu cầu loại Khác, mức Trung bình", "Đổi loại sang Kết cấu, giữ mức ưu tiên", "Lưu loại mới, hạn xử lý giữ nguyên")
 def _(s, ma):
-    q = 'SELECT "LoaiSuCo","HanXuLy" FROM "YeuCauBaoTri" WHERE "YeuCauBaoTriId"=%s'
+    q = 'SELECT "LoaiSuCo","HanXuLy" FROM "YeuCauSuCo" WHERE "YeuCauSuCoId"=%s'
     truoc = s.m.sql(q, s.d["khac"])[0]
     p = s.mo("quan_ly", f"/Admin/Maintenance/Details/{s.d['khac']}")
     p.select_option("form[action*='Reclassify'] [name=category]", "3")
@@ -697,7 +697,7 @@ def _(s, ma):
     p.select_option("[name=rating]", "3")
     bam(p, "button:has-text('Xác nhận đã xong')")
     s.chup(p, ma, "dong")
-    sao = s.m.sql('SELECT "DiemDanhGia" FROM "YeuCauBaoTri" WHERE "YeuCauBaoTriId"=%s', yc)[0][0]
+    sao = s.m.sql('SELECT "DiemDanhGia" FROM "YeuCauSuCo" WHERE "YeuCauSuCoId"=%s', yc)[0][0]
     return [a, b, c, tt(s, yc), sao] == ["Đã xử lý", "Đang xử lý", "Đã xử lý", "Đã đóng", 3], f"{a} → {b} → {c} → {tt(s, yc)}, đánh giá {sao}/5"
 
 

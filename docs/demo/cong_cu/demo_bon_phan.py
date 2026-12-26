@@ -89,7 +89,7 @@ def thu_sql(may: tb.May) -> bool:
 
 
 def cot(may: tb.May, yc: int) -> tuple:
-    return may.sql('SELECT "LoaiSuCo","MucUuTienId","TrangThaiYeuCau","ChoPhanLoaiAi" FROM "YeuCauBaoTri" WHERE "YeuCauBaoTriId"=%s', yc)[0]
+    return may.sql('SELECT "LoaiSuCo","MucUuTienId","TrangThaiYeuCau","ChoPhanLoaiAi" FROM "YeuCauSuCo" WHERE "YeuCauSuCoId"=%s', yc)[0]
 
 
 def gui_nhanh(s: tb.Phien, tieu_de: str, mo_ta: str, loai: int, muc: int) -> int:

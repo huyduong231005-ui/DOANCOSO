@@ -37,23 +37,25 @@ public sealed partial class MaintenanceFlowTests
             Priority=MaintenancePriority.Medium, ReportedAt=DateTime.UtcNow.AddDays(-i)
         }).ToList();
         var r=requests[0];
-        var ai=new MaintenanceDecision { Kind=MaintenanceDecisionKind.AiTriage,ModelName="test-model",
+        var ai=new TriageRecord { ModelName="test-model",
             ModelCategory=MaintenanceCategory.Other,ModelPriority=MaintenancePriority.Low };
-        r.Decisions.Add(ai);
+        r.Triages.Add(ai);
         db.AddRange(requests);
         await db.SaveChangesAsync();
         Assert.Contains(r.RequestNumber,await admin.GetStringAsync(root+"/Samples"));
         var page=root+"/Review/"+ai.Id;
         Assert.Contains(r.Description,await admin.GetStringAsync(page));
-        var fields=new Dictionary<string,string> { ["Id"]=ai.Id.ToString(), ["RequestVersion"]=r.Xmin.ToString(),
+        var fields=new Dictionary<string,string> { ["Id"]=ai.Id.ToString(), ["RequestVersion"]=r.Xmin.ToString(), ["ReviewVersion"]=ai.Xmin.ToString(),
             ["Text"]="Máy lạnh không còn mát", ["Summary"]="Máy lạnh mất lạnh", ["Category"]="Appliance",
             ["Priority"]="Medium", ["Dangerous"]="false", ["Handler"]="technician", ["ActionType"]="approve", ["Confirm"]="true" };
         Assert.Equal(HttpStatusCode.BadRequest,(await admin.PostAsync(root+"/SaveReview", new FormUrlEncodedContent(fields))).StatusCode);
         await PostAsync(admin,page,root+"/SaveReview",fields);
-        var review=await db.MaintenanceReviews.AsNoTracking().SingleAsync(x=>x.DecisionId==ai.Id);
-        Assert.True(review.Approved);
+        var review=await db.TriageRecords.AsNoTracking().SingleAsync(x=>x.Id==ai.Id);
+        Assert.Equal((true,MaintenanceCategory.Appliance,MaintenanceCategory.Other),(review.Approved,review.ReviewCategory,review.ModelCategory));
         Assert.Contains("Vận hành trong 30 ngày qua",await admin.GetStringAsync(root));
-        Assert.Equal(HttpStatusCode.Conflict,(await admin.PostAsync(root+"/SaveReview", Form(token, fields))).StatusCode);
+        // Gửi lại biểu mẫu cũ: phiên bản dòng (xmin) đã đổi nên bị chặn; bộ nhớ không có xmin nên chỉ kiểm trên PostgreSQL.
+        if (db.Database.IsNpgsql())
+            Assert.Equal(HttpStatusCode.Conflict,(await admin.PostAsync(root+"/SaveReview", Form(token, fields))).StatusCode);
         Assert.Contains(r.RequestNumber, await admin.GetStringAsync(root+"/Samples?filter=approved"));
         var export=await admin.PostAsync(root+"/Export", Form(token,new()));
         export.EnsureSuccessStatusCode();
@@ -61,15 +63,15 @@ public sealed partial class MaintenanceFlowTests
         Assert.Contains("appliance",data);
         Assert.DoesNotContain("9876",data);
         Assert.DoesNotContain(uid,data);
-        r.Decisions.Add(new MaintenanceDecision{ Kind=MaintenanceDecisionKind.ManagerCorrection, CreatedAt=DateTime.UtcNow });
+        r.History.Add(new MaintenanceStatusChange{ Event=MaintenanceEvent.Reclassified, ToStatus=r.Status, ChangedAt=DateTime.UtcNow });
         await db.SaveChangesAsync();
         Assert.False(await Feedback.Exportable(db).AnyAsync(x=>x.Id==review.Id));
         Assert.Contains(r.RequestNumber,await admin.GetStringAsync(root+"/Samples"));
         await db.Entry(r).ReloadAsync();
         fields["RequestVersion"]=r.Xmin.ToString();
-        fields["ActionType"]="reject"; fields["ReviewId"]=review.Id.ToString(); fields["ReviewVersion"]=review.Xmin.ToString();
+        fields["ActionType"]="reject"; fields["ReviewVersion"]=review.Xmin.ToString();
         await PostAsync(admin,page,root+"/SaveReview",fields);
-        Assert.False((await db.MaintenanceReviews.AsNoTracking().SingleAsync(x=>x.Id==review.Id)).Approved);
+        Assert.False((await db.TriageRecords.AsNoTracking().SingleAsync(x=>x.Id==review.Id)).Approved);
         Assert.Contains("Bản đồ nhiệt",await admin.GetStringAsync(root+"/Prevent?buildingId="+b.Id));
         var schedule=new Dictionary<string,string> { ["buildingId"]=b.Id.ToString(),["category"]="Appliance",
             ["scheduled"]=VnTime.Today.AddDays(1).ToString("yyyy-MM-dd") };

@@ -2,32 +2,21 @@
 @using t.Infrastructure.Maintenance
 @using t.Infrastructure.Time
 @{
-    var events = Model.Decisions.OrderByDescending(d => d.CreatedAt).ThenByDescending(d => d.Id).ToList();
-    var actors = (Dictionary<string, string>)ViewBag.DecisionActors;
+    var records = Model.Triages.OrderByDescending(d => d.Id).ToList();
     var candidates = (IReadOnlyList<RelatedIncident>)ViewBag.RelatedIncidents;
     var members = (List<MaintenanceRequest>)ViewBag.IncidentMembers;
-    string Kind(MaintenanceDecisionKind kind) => kind switch {
-        MaintenanceDecisionKind.Intake => "Tiếp nhận",
-        MaintenanceDecisionKind.AiTriage => "Phân loại AI",
-        MaintenanceDecisionKind.ManagerCorrection => "Quản lý xác nhận / sửa",
-        MaintenanceDecisionKind.AutoDispatch => "Điều phối tự động",
-        MaintenanceDecisionKind.ManualDispatch => "Điều phối thủ công",
-        MaintenanceDecisionKind.GroupLinked => "Xác nhận nhóm",
-        MaintenanceDecisionKind.GroupUnlinked => "Tách nhóm",
-        MaintenanceDecisionKind.ResidentFeedback => "Cư dân phản hồi",
-        _ => "Bổ sung thông tin"
-    };
+    var groupId = Model.IncidentRootId ?? (members.Count > 0 ? Model.Id : (int?)null);
     string Classification(MaintenanceCategory? category, MaintenancePriority? priority) =>
         category.HasValue && priority.HasValue ? category.Value.Vi() + " / " + priority.Value.Vi() : "—";
 }
 <div class="card">
     <div class="card-header"><h2><span class="material-symbols-outlined" aria-hidden="true">hub</span> Nhóm sự cố liên quan</h2>
-        @if (Model.IncidentGroupId.HasValue) { <span class="pill pill-info">Nhóm #@Model.IncidentGroupId</span> }
+        @if (groupId.HasValue) { <span class="pill pill-info">Nhóm #@groupId</span> }
     </div>
     <div class="card-body">
-        @if (Model.IncidentGroupId.HasValue)
+        @if (groupId.HasValue)
         {
-            <p><a asp-action="Index" asp-route-incidentGroupId="@Model.IncidentGroupId"><strong>@(members.Count + 1) yêu cầu trong nhóm.</strong></a> Điều phối theo nhóm không thay đổi trạng thái, người báo, hóa đơn hoặc SLA từng yêu cầu.</p>
+            <p><a asp-action="Index" asp-route-incidentGroupId="@groupId"><strong>@(members.Count + 1) yêu cầu trong nhóm.</strong></a> Điều phối theo nhóm không thay đổi trạng thái, người báo, hóa đơn hoặc SLA từng yêu cầu.</p>
             <ul>
             @foreach (var m in members)
             {
@@ -68,36 +57,30 @@
     </div>
 </div>
 <details class="card fold" open>
-    <summary class="card-header"><h2><span class="material-symbols-outlined" aria-hidden="true">psychology</span> Nhật ký quyết định AI &amp; điều phối</h2>
-        <span class="pill pill-info">@events.Count sự kiện</span></summary>
+    <summary class="card-header"><h2><span class="material-symbols-outlined" aria-hidden="true">psychology</span> Nhật ký phân loại AI</h2>
+        <span class="pill pill-info">@records.Count lần</span></summary>
     <div class="card-body">
-    @if (!Model.AiPending && events.FirstOrDefault(d => d.Kind == MaintenanceDecisionKind.AiTriage) is { ModelCategory: not null } lastAi)
+    @if (!Model.AiPending && records.FirstOrDefault() is { ModelCategory: not null } lastAi)
     {
         <a class="btn btn-outline btn-sm" asp-controller="Intelligence" asp-action="Review" asp-route-id="@lastAi.Id">Duyệt mẫu huấn luyện</a>
     }
-    @if (events.Count == 0)
+    @if (records.Count == 0)
     {
-        <p class="text-muted">Yêu cầu có trước khi triển khai nhật ký. Không tạo dữ liệu AI hồi tố.</p>
+        <p class="text-muted">Yêu cầu này chưa qua phân loại tự động.</p>
     }
-    @foreach (var e in events)
+    @foreach (var e in records)
     {
         <div style="border-bottom:1px solid #d9e2ec;padding:14px 0">
             <div class="hstack wrap">
-                <strong>@Kind(e.Kind)</strong>
-                <span class="text-muted">@VnTime.FromUtc(e.CreatedAt).ToString("HH:mm dd/MM/yyyy") · @(e.ActorId == null ? "Hệ thống" : actors.GetValueOrDefault(e.ActorId, "Người dùng"))</span>
+                <strong>@(e.RawModelJson != null ? "Phân loại bằng AI" : "Phân loại theo luật an toàn")</strong>
+                <span class="text-muted">@VnTime.FromUtc(e.CreatedAt).ToString("HH:mm dd/MM/yyyy")</span>
             </div>
-            @if (e.BeforeCategory.HasValue || e.ModelCategory.HasValue || e.FinalCategory.HasValue)
-            {
-                <div class="hstack wrap mt-2">
-                    @if (e.BeforeCategory.HasValue) { <span class="pill pill-neutral">Đầu vào: @Classification(e.BeforeCategory, e.BeforePriority)</span> }
-                    @if (e.Kind == MaintenanceDecisionKind.AiTriage) { <span class="pill pill-info">Mô hình: @Classification(e.ModelCategory, e.ModelPriority)</span> }
-                    @if (e.FinalCategory.HasValue) { <span class="pill pill-success">Áp dụng: @Classification(e.FinalCategory, e.FinalPriority)</span> }
-                </div>
-            }
-            @if (e.Kind == MaintenanceDecisionKind.AiTriage)
-            {
-                <p class="text-muted">Mô hình: @(e.ModelName ?? "Không cấu hình") · Thời gian: @(e.LatencyMs.HasValue ? (e.LatencyMs.Value / 1000.0).ToString("0.00") + " giây" : "—")</p>
-            }
+            <div class="hstack wrap mt-2">
+                <span class="pill pill-neutral">Đầu vào: @Classification(e.BeforeCategory, e.BeforePriority)</span>
+                <span class="pill pill-info">Mô hình: @Classification(e.ModelCategory, e.ModelPriority)</span>
+                <span class="pill pill-success">Áp dụng: @Classification(e.FinalCategory, e.FinalPriority)</span>
+            </div>
+            <p class="text-muted">Mô hình: @(e.ModelName ?? (e.RawModelJson != null ? "Không ghi lại" : "Không gọi")) · Thời gian: @(e.LatencyMs.HasValue ? (e.LatencyMs.Value / 1000.0).ToString("0.00") + " giây" : "—")</p>
             <div class="prewrap">@e.Detail</div>
             @if (!string.IsNullOrEmpty(e.RawModelJson))
             {

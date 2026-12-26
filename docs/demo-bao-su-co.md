@@ -28,18 +28,18 @@ thật. Lưu ý: khi SMTP bật, email nhắc hóa đơn của app cũng về h�
 
 ## 2. Tài khoản dùng trong demo
 
-App tự tạo các tài khoản này khi khởi động.
+App tự tạo các tài khoản này khi khởi động. Chúng chỉ đăng nhập được khi đã đặt `Demo__Password` trong `t/.env`; mật khẩu dùng chung là giá trị đó.
 
-| Vai trò | Email | Mật khẩu | Ghi chú |
-|---|---|---|---|
-| Cư dân | `renter@luxehaven.vn` | `Renter@123` | Dùng để gửi sự cố |
-| Quản trị | `admin@luxehaven.vn` | `Admin@123` | Dùng để xem và phân công lại |
-| Quản lý tòa nhà | `quanly@luxehaven.vn` | `Quanly@123` | Phân công, lập hoá đơn phí sửa chữa, duyệt thanh toán |
-| Thợ điện | `tho.dien@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
-| Thợ nước | `tho.nuoc@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
-| Thợ máy lạnh | `tho.maylanh@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
-| Thợ mộc | `tho.moc@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
-| Thợ nhôm kính | `tho.nhomkinh@luxehaven.vn` | `Tho@123` | Nhận việc, xử lý, báo hoàn tất |
+| Vai trò | Email | Ghi chú |
+|---|---|---|
+| Cư dân | `renter@luxehaven.vn` | Dùng để gửi sự cố |
+| Quản trị | `admin@luxehaven.vn` | Dùng để xem và phân công lại |
+| Quản lý tòa nhà | `quanly@luxehaven.vn` | Phân công, lập hoá đơn phí sửa chữa, duyệt thanh toán |
+| Thợ điện | `tho.dien@luxehaven.vn` | Nhận việc, xử lý, báo hoàn tất |
+| Thợ nước | `tho.nuoc@luxehaven.vn` | Nhận việc, xử lý, báo hoàn tất |
+| Thợ máy lạnh | `tho.maylanh@luxehaven.vn` | Nhận việc, xử lý, báo hoàn tất |
+| Thợ mộc | `tho.moc@luxehaven.vn` | Nhận việc, xử lý, báo hoàn tất |
+| Thợ nhôm kính | `tho.nhomkinh@luxehaven.vn` | Nhận việc, xử lý, báo hoàn tất |
 
 ## 3. Các bước
 

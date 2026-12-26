@@ -35,7 +35,7 @@ public sealed class ResidentInviteTests : IClassFixture<TestWebApplicationFactor
         var email = $"moi{Guid.NewGuid():N}"[..14] + "@example.com";
         var (aptId, unitCode) = await AnyVacantApartmentAsync();
 
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var token = await TokenAsync(admin, $"/Admin/Apartments/Details/{aptId}");
         var add = await admin.PostAsync("/Admin/Apartments/AddResident", Form(token, new()
         {

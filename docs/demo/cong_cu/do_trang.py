@@ -3,18 +3,20 @@
     python do_trang.py      # app phải đang chạy ở http://localhost:5073
 """
 import re
+import os
 import sys
 import time
 from collections import Counter, deque
 
 from playwright.sync_api import sync_playwright
 
+MAT_KHAU = os.environ["Demo__Password"]  # đúng giá trị trong t/.env của ứng dụng đang chạy
 GOC = "http://localhost:5073"
-# Tài khoản thử lấy từ t/Data/SeedData.cs, chỉ dùng trên localhost.
-VAI = {"quản trị": ("admin@luxehaven.vn", "Admin@123", "/Admin"),
-       "quản lý": ("quanly@luxehaven.vn", "Quanly@123", "/Admin"),
-       "thợ điện": ("tho.dien@luxehaven.vn", "Tho@123", "/Staff/Jobs"),
-       "cư dân": ("renter@luxehaven.vn", "Renter@123", "/Tenant")}
+# Tài khoản mẫu, chỉ dùng trên localhost.
+VAI = {"quản trị": ("admin@luxehaven.vn", MAT_KHAU, "/Admin"),
+       "quản lý": ("quanly@luxehaven.vn", MAT_KHAU, "/Admin"),
+       "thợ điện": ("tho.dien@luxehaven.vn", MAT_KHAU, "/Staff/Jobs"),
+       "cư dân": ("renter@luxehaven.vn", MAT_KHAU, "/Tenant")}
 BO_QUA = re.compile(r"logout|dangxuat|delete|xoa|export|download|\.(pdf|xlsx|csv|png|jpg|zip)$|/uploads/|#", re.I)
 MOI_MAU = 3          # mỗi kiểu đường dẫn (thay số bằng {id}) mở tối đa 3 lần
 CHAM = 3.0           # giây

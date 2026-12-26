@@ -25,11 +25,11 @@ public sealed class PaymentReportTests(TestWebApplicationFactory factory) : ICla
         var before = await FinanceAsync();
         var invoice = await OneOffAsync(2_000_000);
         var cancelled = await OneOffAsync(700_000);
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         await PostAsync(admin, "/Admin/Invoices/RecordPayment", new() { ["InvoiceId"] = $"{invoice}", ["Amount"] = "1200000", ["Method"] = "1" });
         await PostAsync(admin, "/Admin/Payments/Refund", new() { ["id"] = $"{await PaymentIdAsync(invoice)}", ["amount"] = "200000" });
         await PostAsync(admin, $"/Admin/Invoices/Cancel/{cancelled}", new());
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         await PostAsync(resident, "/Tenant/Invoices/SubmitPayment", new() { ["InvoiceId"] = $"{invoice}", ["Amount"] = "400000", ["Method"] = "1" });
 
         var after = await FinanceAsync();
@@ -50,9 +50,9 @@ public sealed class PaymentReportTests(TestWebApplicationFactory factory) : ICla
     public async Task RejectedPayment_ShowsReasonToResident()
     {
         var invoice = await OneOffAsync(300_000);
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         await PostAsync(resident, "/Tenant/Invoices/SubmitPayment", new() { ["InvoiceId"] = $"{invoice}", ["Amount"] = "300000", ["Method"] = "1" });
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         await PostAsync(admin, "/Admin/Invoices/RejectPayment", new() { ["paymentId"] = $"{await PaymentIdAsync(invoice)}", ["reason"] = "Sai ma giao dich" });
 
         Assert.Contains("Sai ma giao dich", await resident.GetStringAsync($"/Tenant/Invoices/Details/{invoice}"));

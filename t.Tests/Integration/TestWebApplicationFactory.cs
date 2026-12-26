@@ -31,6 +31,9 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
         new ServiceCollection()
             .AddEntityFrameworkInMemoryDatabase()
             .BuildServiceProvider();
+    /// <summary>Mật khẩu tài khoản mẫu, sinh mới mỗi lần chạy nên không nằm trong mã nguồn.</summary>
+    public static readonly string DemoPassword = "a1" + Guid.NewGuid().ToString("N");
+
     private readonly string _databaseName = $"tests-{Guid.NewGuid():N}";
 
     protected virtual string EnvironmentName => "Testing";
@@ -40,7 +43,7 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseEnvironment(EnvironmentName);
         // appsettings.json bật AI (Ollama:BaseUrl); test không gọi hay tự bật Ollama thật.
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(
-            new Dictionary<string, string?> { ["Ollama:BaseUrl"] = "" }));
+            new Dictionary<string, string?> { ["Ollama:BaseUrl"] = "", ["Demo:Password"] = DemoPassword }));
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<DbContextOptions<AppDbContext>>();

@@ -32,7 +32,11 @@ public static class SeedData
     public static async Task InitializeAsync(IServiceProvider services)
     {
         await SeedLock.WaitAsync();
-        try { await InitializeCoreAsync(services); }
+        try
+        {
+            await InitializeCoreAsync(services);
+            await EnableDemoAccountsAsync(services);
+        }
         finally { SeedLock.Release(); }
     }
 
@@ -218,7 +222,7 @@ public static class SeedData
         foreach (var (email, name, phone, unit, role) in accounts)
         {
             var user = new AppUser { UserName = email, Email = email, FullName = name, PhoneNumber = phone, EmailConfirmed = true };
-            if (!(await userMgr.CreateAsync(user, "Renter@123")).Succeeded) continue;
+            if (!(await userMgr.CreateAsync(user)).Succeeded) continue;
             await userMgr.AddToRoleAsync(user, RoleTenant);
 
             var apt = apartments.First(a => a.UnitCode == unit);
@@ -429,9 +433,35 @@ public static class SeedData
         await ctx.SaveChangesAsync();
     }
 
-    // Quản lý và thợ mẫu cho luồng báo sự cố, mật khẩu demo theo vai trò (Quanly@123 / Tho@123).
-    private const string ManagerDemoPassword = "Quanly@123";
-    private const string TechnicianDemoPassword = "Tho@123";
+    private const string DemoEmailDomain = "@luxehaven.vn";
+    private static readonly string[] DemoAccounts =
+        ["admin", "quanly", "tho.dien", "tho.nuoc", "tho.maylanh", "tho.moc", "tho.nhomkinh", "renter", "renter2", "renter3", "renter4"];
+
+    /// <summary>Tài khoản mẫu được tạo không có mật khẩu nên không đăng nhập được. Người chạy muốn dùng thì tự đặt Demo:Password
+    /// (Demo__Password trong .env); mật khẩu chỉ đặt cho tài khoản mẫu chưa có mật khẩu.</summary>
+    private static async Task EnableDemoAccountsAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var log = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(SeedData));
+        var password = scope.ServiceProvider.GetRequiredService<IConfiguration>()["Demo:Password"];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            log.LogInformation("Tài khoản mẫu mới đang tắt. Đặt Demo__Password trong .env nếu cần đăng nhập thử.");
+            return;
+        }
+        var userMgr = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        foreach (var name in DemoAccounts)
+        {
+            var user = await userMgr.FindByEmailAsync(name + DemoEmailDomain);
+            if (user == null || await userMgr.HasPasswordAsync(user)) continue;
+            var result = await userMgr.AddPasswordAsync(user, password);
+            if (result.Succeeded) continue;
+            log.LogError("Demo__Password không dùng được: {Errors}", string.Join(" ", result.Errors.Select(e => e.Description)));
+            return;
+        }
+    }
+
+    // Quản lý và thợ mẫu cho luồng báo sự cố.
 
     private static async Task SeedMaintenanceStaffAsync(UserManager<AppUser> userMgr)
     {
@@ -446,16 +476,9 @@ public static class SeedData
         };
         foreach (var (email, name, role) in staff)
         {
-            var password = role == RoleManager ? ManagerDemoPassword : TechnicianDemoPassword;
-            var user = await userMgr.FindByEmailAsync(email);
-            if (user != null)
-            {
-                // Tài khoản tạo từ bản cũ không có mật khẩu: bổ sung để đăng nhập được cổng kỹ thuật viên.
-                if (!await userMgr.HasPasswordAsync(user)) await userMgr.AddPasswordAsync(user, password);
-                continue;
-            }
-            user = new AppUser { UserName = email, Email = email, FullName = name, EmailConfirmed = true };
-            if ((await userMgr.CreateAsync(user, password)).Succeeded) await userMgr.AddToRoleAsync(user, role);
+            if (await userMgr.FindByEmailAsync(email) != null) continue;
+            var user = new AppUser { UserName = email, Email = email, FullName = name, EmailConfirmed = true };
+            if ((await userMgr.CreateAsync(user)).Succeeded) await userMgr.AddToRoleAsync(user, role);
         }
     }
 
@@ -470,7 +493,7 @@ public static class SeedData
             FullName = "Quản trị viên", PhoneNumber = "098 000 0001",
             EmailConfirmed = true
         };
-        var result = await userMgr.CreateAsync(admin, "Admin@123");
+        var result = await userMgr.CreateAsync(admin);
         return result.Succeeded ? admin : null;
     }
 }

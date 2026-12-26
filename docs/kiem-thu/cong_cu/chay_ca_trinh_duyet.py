@@ -13,6 +13,7 @@ import json
 import os
 import platform
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -35,11 +36,12 @@ KY = f"{HOM_NAY:%Y%m}"
 CA, KQ = {}, {}
 
 
+# Tài khoản mẫu bị tắt nếu ứng dụng không nhận Demo__Password; công cụ tự sinh mật khẩu mới mỗi lần chạy.
+MAT_KHAU = os.environ.get("Demo__Password") or "a1" + secrets.token_hex(8)
+
+
 def mat_khau(ten):
-    """Mật khẩu tài khoản mẫu đọc từ dữ liệu khởi tạo, không chép vào script."""
-    ma = SEED.read_text(encoding="utf-8")
-    mau = {"quan_ly": r'ManagerDemoPassword = "([^"]+)"', "tho_dien": r'TechnicianDemoPassword = "([^"]+)"'}
-    return re.search(mau.get(ten, r'CreateAsync\(user, "([^"]+)"\)'), ma).group(1)
+    return MAT_KHAU
 
 
 def ca(ma, vai, dieu_kien, buoc, ky_vong):
@@ -74,7 +76,7 @@ class May:
     def bat(self, **them):
         env = {k: v for k, v in os.environ.items() if not k.lower().startswith(("smtp", "connectionstrings", "ollama"))}
         env.update({"ConnectionStrings__DefaultConnection": ";".join(f"{k}={v}" for k, v in {**self.pg, "Database": self.db}.items()),
-                    "ASPNETCORE_URLS": self.goc, "ASPNETCORE_ENVIRONMENT": "Development", "Smtp__Password": "",
+                    "ASPNETCORE_URLS": self.goc, "Demo__Password": MAT_KHAU, "ASPNETCORE_ENVIRONMENT": "Development", "Smtp__Password": "",
                     "Ollama__BaseUrl": "http://192.0.2.1:11434", "Ollama__TimeoutSeconds": "2",
                     "Logging__LogLevel__Default": "Warning", **them})
         self.p = subprocess.Popen(["dotnet", "t.dll"], cwd=self.web, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

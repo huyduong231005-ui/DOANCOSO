@@ -47,7 +47,7 @@ def sql(q):
 class CuDan:
     def __init__(self):
         self.o = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-        self.post("/Home/Login", {"Email": "renter@luxehaven.vn", "Password": "Renter@123"})
+        self.post("/Home/Login", {"Email": "renter@luxehaven.vn", "Password": os.environ["Demo__Password"]})
         self.tk = self.token("/Tenant/Maintenance/Create")
 
     def token(self, trang):

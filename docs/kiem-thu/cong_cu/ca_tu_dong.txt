@@ -247,3 +247,4 @@ CreateStaff_SendsPasswordLink_ThatWorks | H | Quản trị viên, thợ điện 
 CreateStaff_RejectsResidentRole | H | Quản trị viên | Tạo tài khoản nhân viên với vai trò cư dân | Bị từ chối, không tạo tài khoản
 SaveSla_ValidatesAndStores | H | Quản trị viên | Lưu thời hạn hoàn tất ngắn hơn thời hạn phản hồi; lưu bộ thời hạn hợp lệ | Lần đầu bị từ chối, thời hạn giữ nguyên; lần sau được lưu
 Report_UsesChosenApartment_AndMoveOutWarnsAboutDebt | H | Người dùng, quản lý | Người ở hai căn báo sự cố cho căn thứ hai, rồi thử gửi cho căn khác; quản lý ghi nhận chuyển đi khi căn còn nợ | Yêu cầu gắn đúng căn đã chọn, căn khác bị từ chối; thông báo nhắc căn còn nợ
+DemoAccounts_AreOff_UntilPasswordIsSet | H | Khách, quản trị viên | Chạy ứng dụng khi chưa đặt mật khẩu cho tài khoản mẫu, đăng nhập admin; đặt Demo__Password rồi chạy lại | Lần đầu không đăng nhập được, không tài khoản nào có mật khẩu; lần sau đủ 11 tài khoản mẫu dùng được

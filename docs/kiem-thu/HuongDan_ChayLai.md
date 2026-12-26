@@ -73,7 +73,7 @@ $env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=c
 Set-Location ban-dung; ./t.exe --urls http://localhost:5099
 ```
 
-Tài khoản mẫu của từng vai trò nằm trong `SeedData.cs`. Ứng dụng chỉ nhận địa chỉ `localhost`; muốn mở từ máy khác thì đặt thêm `$env:AllowedHosts` bằng tên hoặc địa chỉ IP của máy chủ.
+Tài khoản mẫu bị tắt nếu chưa đặt mật khẩu: trước khi chạy, đặt `$env:Demo__Password` bằng một mật khẩu tự chọn (từ 6 ký tự, có chữ thường và chữ số), rồi đăng nhập bằng `admin@luxehaven.vn`, `quanly@luxehaven.vn`, `renter@luxehaven.vn`… với mật khẩu đó. Các công cụ kiểm thử tự sinh mật khẩu riêng nên không cần bước này. Ứng dụng chỉ nhận địa chỉ `localhost`; muốn mở từ máy khác thì đặt thêm `$env:AllowedHosts` bằng tên hoặc địa chỉ IP của máy chủ.
 
 ## 5. Dựng lại hồ sơ và bản dựng
 

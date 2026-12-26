@@ -106,7 +106,7 @@ public sealed class MediumLowFixTests : IClassFixture<TestWebApplicationFactory>
             Assert.Equal(200_000, saved.AmountPaid);
             Assert.Equal(InvoiceStatus.Overdue, saved.Status);
         }
-        using var resident = await LoginAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await LoginAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         Assert.Contains("quá hạn từ " + due.ToString("dd/MM"), WebUtility.HtmlDecode(await resident.GetStringAsync("/Tenant")));
     }
 
@@ -171,7 +171,7 @@ public sealed class MediumLowFixTests : IClassFixture<TestWebApplicationFactory>
             await db.SaveChangesAsync();
             id = request.Id;
         }
-        using var resident = await LoginAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await LoginAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         using var admin = await AdminAsync();
 
         var seen = WebUtility.HtmlDecode(await resident.GetStringAsync($"/Tenant/Maintenance/Details/{id}"));
@@ -194,7 +194,7 @@ public sealed class MediumLowFixTests : IClassFixture<TestWebApplicationFactory>
         return (user.Id, email);
     }
 
-    private Task<HttpClient> AdminAsync() => LoginAsync("admin@luxehaven.vn", "Admin@123");
+    private Task<HttpClient> AdminAsync() => LoginAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
 
     private async Task<HttpClient> LoginAsync(string email, string password)
     {

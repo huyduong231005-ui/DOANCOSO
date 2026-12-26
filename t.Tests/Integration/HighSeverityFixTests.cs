@@ -32,7 +32,7 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
     [Fact]
     public async Task Manager_CanListUsers_ButCannotEditUsersRolesOrPromoteSelf()
     {
-        using var ql = await ClientAsync("quanly@luxehaven.vn", "Quanly@123");
+        using var ql = await ClientAsync("quanly@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var managerId = await UserIdAsync("quanly@luxehaven.vn");
 
         Assert.Equal(HttpStatusCode.OK, (await ql.GetAsync("/Admin/Users")).StatusCode);
@@ -55,7 +55,7 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
     [Fact]
     public async Task Admin_CannotLockOwnAccount()
     {
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var adminId = await UserIdAsync("admin@luxehaven.vn");
         var token = await TokenAsync(admin, "/Admin/Users");
 
@@ -106,7 +106,7 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
         int aptId;
         using (var scope = _factory.Services.CreateScope())
             aptId = (await NewApartmentAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>())).Id;
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var token = await TokenAsync(admin, $"/Admin/Apartments/Details/{aptId}");
 
         await admin.PostAsync("/Admin/Apartments/AddResident", Form(token, new()
@@ -170,7 +170,7 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
                 apt.Id, "Thử", new[] { (repairId, 1m, 100_000m), (await ServiceIdAsync(db, "OTO"), 1m, 120_000m) }, DateTime.Today.AddDays(7));
             invId = res.InvoiceId!.Value;
         }
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var page = $"/Admin/Invoices/Details/{invId}";
 
         await admin.PostAsync("/Admin/Invoices/EditItems", Form(await TokenAsync(admin, page), new()
@@ -239,7 +239,7 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
             await db.SaveChangesAsync();
             id = req.Id;
         }
-        using var ql = await ClientAsync("quanly@luxehaven.vn", "Quanly@123");
+        using var ql = await ClientAsync("quanly@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var page = $"/Admin/Maintenance/Details/{id}";
         async Task Charge(string cost) =>
             await ql.PostAsync($"/Admin/Maintenance/Charge/{id}", Form(await TokenAsync(ql, page), new() { ["cost"] = cost }));
@@ -278,7 +278,7 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
             invId = (await scope.ServiceProvider.GetRequiredService<InvoiceGenerator>().GenerateOneOffInvoiceAsync(
                 apt.Id, "Thử", new[] { (await ServiceIdAsync(db, UtilityType.RepairCode), 1m, 300_000m) }, DateTime.Today.AddDays(7))).InvoiceId!.Value;
         }
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         await admin.PostAsync("/Admin/Invoices/RecordPayment", Form(await TokenAsync(admin, $"/Admin/Invoices/Details/{invId}"),
             new() { ["InvoiceId"] = invId.ToString(), ["Amount"] = "300000", ["Method"] = "0" }));
         int payId;
@@ -319,7 +319,7 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
             aptId = (await NewApartmentAsync(db)).Id;
             repairId = await ServiceIdAsync(db, UtilityType.RepairCode);
         }
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
 
         await admin.PostAsync("/Admin/Invoices/CreateOneOff", Form(await TokenAsync(admin, "/Admin/Invoices/CreateOneOff"), new()
         {
@@ -344,7 +344,7 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
             Assert.True((await scope.ServiceProvider.GetRequiredService<InvoiceGenerator>()
                 .GenerateMonthlyInvoiceAsync(aptId, new DateTime(2031, 6, 1))).Success);
         }
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         foreach (var month in new[] { "203106", "203113" })
             await admin.PostAsync("/Admin/Utilities/EditReading", Form(await TokenAsync(admin, "/Admin/Utilities/CreateReading"), new()
             {
@@ -363,7 +363,7 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
         int aptId;
         using (var scope = _factory.Services.CreateScope())
             aptId = (await NewApartmentAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>())).Id;
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var page = $"/Admin/Apartments/Details/{aptId}";
         var resident = new Dictionary<string, string>
         {

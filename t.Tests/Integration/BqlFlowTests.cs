@@ -292,7 +292,7 @@ public sealed class BqlFlowTests : IClassFixture<TestWebApplicationFactory>
         Assert.Contains("A-12.05", await admin.GetStringAsync($"/Admin/Apartments/Details/{aptId}"));
 
         using var tenant = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        await LoginAsync(tenant, "renter@luxehaven.vn", "Renter@123");
+        await LoginAsync(tenant, "renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var home = await tenant.GetStringAsync("/Tenant");
         Assert.Contains("A-12.05", home);
         Assert.Equal(HttpStatusCode.OK, (await tenant.GetAsync("/Tenant/Invoices")).StatusCode);
@@ -319,7 +319,7 @@ public sealed class BqlFlowTests : IClassFixture<TestWebApplicationFactory>
             invoiceId = inv.Id;
         }
         using var tenant = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        await LoginAsync(tenant, "renter@luxehaven.vn", "Renter@123");
+        await LoginAsync(tenant, "renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
 
         var html = await tenant.GetStringAsync($"/Tenant/Invoices/Details/{invoiceId}");
         Assert.Contains("<svg role=\"img\"", html);
@@ -373,7 +373,7 @@ public sealed class BqlFlowTests : IClassFixture<TestWebApplicationFactory>
     private async Task<HttpClient> AdminClientAsync()
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-        await LoginAsync(client, "admin@luxehaven.vn", "Admin@123");
+        await LoginAsync(client, "admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         return client;
     }
 

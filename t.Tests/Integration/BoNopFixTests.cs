@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using t.Data;
@@ -215,6 +216,24 @@ public sealed class BoNopFixTests : IClassFixture<TestWebApplicationFactory>
     }
 
     [Fact]
+    public async Task DemoAccounts_AreOff_UntilPasswordIsSet()
+    {
+        using var factory = new NoDemoPasswordFactory();
+        using var client = factory.CreateClient(new() { AllowAutoRedirect = false });
+        Dictionary<string, string> login = new()
+            { ["Email"] = "admin@luxehaven.vn", ["Password"] = TestWebApplicationFactory.DemoPassword, ["RememberMe"] = "false" };
+        Assert.Null((await PostAsync(client, "/Home/Login", "/Home/Login", login)).Headers.Location);
+        using (var scope = factory.Services.CreateScope())
+            Assert.False(await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.AnyAsync(u => u.PasswordHash != null));
+
+        factory.Services.GetRequiredService<IConfiguration>()["Demo:Password"] = TestWebApplicationFactory.DemoPassword;
+        await SeedData.InitializeAsync(factory.Services);
+        Assert.NotNull((await PostAsync(client, "/Home/Login", "/Home/Login", login)).Headers.Location);
+        using var after = factory.Services.CreateScope();
+        Assert.Equal(11, await after.ServiceProvider.GetRequiredService<AppDbContext>().Users.CountAsync(u => u.PasswordHash != null));
+    }
+
+    [Fact]
     public async Task SaveSla_ValidatesAndStores()
     {
         using var admin = await AdminAsync();
@@ -258,7 +277,7 @@ public sealed class BoNopFixTests : IClassFixture<TestWebApplicationFactory>
             await scope.ServiceProvider.GetRequiredService<InvoiceGenerator>().GenerateMonthlyInvoiceAsync(second.Id, VnTime.Today);
             (secondId, residentId) = (second.Id, resident.Id);
         }
-        using var renter = await LoginAsync("renter3@luxehaven.vn", "Renter@123");
+        using var renter = await LoginAsync("renter3@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         async Task<int> ReportAsync(int apartmentId)
         {
             await PostAsync(renter, "/Tenant/Maintenance/Create", "/Tenant/Maintenance/Create", new()
@@ -309,7 +328,7 @@ public sealed class BoNopFixTests : IClassFixture<TestWebApplicationFactory>
     }
 
     private HttpClient NewClient() => _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
-    private Task<HttpClient> AdminAsync() => LoginAsync("admin@luxehaven.vn", "Admin@123");
+    private Task<HttpClient> AdminAsync() => LoginAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
 
     private async Task<HttpClient> LoginAsync(string email, string password)
     {
@@ -327,5 +346,15 @@ public sealed class BoNopFixTests : IClassFixture<TestWebApplicationFactory>
         var m = TokenRegex.Match(await client.GetStringAsync(path));
         Assert.True(m.Success, $"Không thấy anti-forgery token ở {path}");
         return m.Groups[1].Value;
+    }
+}
+
+/// <summary>Chạy như người vừa tải mã về, chưa đặt Demo:Password.</summary>
+public sealed class NoDemoPasswordFactory : TestWebApplicationFactory
+{
+    protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?> { ["Demo:Password"] = "" }));
     }
 }

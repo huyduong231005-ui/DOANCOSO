@@ -11,13 +11,11 @@ public record ReviewRow(int Id, int RequestId, string Number, string? Model, Dat
     MaintenanceCategory? ModelCategory, MaintenancePriority? ModelPriority,
     MaintenanceCategory Category, MaintenancePriority Priority, bool? Approved);
 public record ReviewPage(List<ReviewRow> Items, string Filter, int Page, int Total, int Approved);
-public record ReviewForm(MaintenanceDecision Decision, MaintenanceReview? Current);
 
 public class ReviewInput
 {
     public int Id { get; set; }
     public uint RequestVersion { get; set; }
-    public int ReviewId { get; set; }
     public uint ReviewVersion { get; set; }
     public string? Text { get; set; }
     public string? Summary { get; set; }
@@ -53,33 +51,28 @@ public static class Feedback
         return null;
     }
 
-    public static IQueryable<MaintenanceDecision> Latest(AppDbContext db) =>
-        db.MaintenanceDecisions.AsNoTracking().Where(x => x.Kind == MaintenanceDecisionKind.AiTriage
-            && !x.MaintenanceRequest.AiPending && x.ModelCategory != null && x.ModelPriority != null
-            && !x.MaintenanceRequest.Decisions.Any(d => d.Id > x.Id &&
-                (d.Kind == MaintenanceDecisionKind.AiTriage || d.Kind == MaintenanceDecisionKind.AdditionalInfo)));
+    /// <summary>Lần phân loại hợp lệ mới nhất của mỗi yêu cầu; cư dân bổ sung mô tả thì lần cũ không còn dùng.</summary>
+    public static IQueryable<TriageRecord> Latest(AppDbContext db) =>
+        db.TriageRecords.Where(x => !x.MaintenanceRequest.AiPending && x.ModelCategory != null && x.ModelPriority != null
+            && !x.MaintenanceRequest.Triages.Any(d => d.Id > x.Id)
+            && !x.MaintenanceRequest.History.Any(h => h.Event == MaintenanceEvent.InfoAdded && h.ChangedAt > x.CreatedAt));
 
     // A new human correction invalidates an older export approval until the sample is checked again.
-    public static IQueryable<MaintenanceReview> Exportable(AppDbContext db)
-    {
-        var latest = Latest(db);
-        return db.MaintenanceReviews.AsNoTracking().Where(x => x.Approved &&
-            latest.Any(d => d.Id == x.DecisionId) &&
-            !x.Decision.MaintenanceRequest.Decisions.Any(d =>
-                d.Kind == MaintenanceDecisionKind.ManagerCorrection && d.CreatedAt >= x.ReviewedAt));
-    }
+    public static IQueryable<TriageRecord> Exportable(AppDbContext db) => Latest(db).Where(x => x.Approved == true
+        && !x.MaintenanceRequest.History.Any(h => h.Event == MaintenanceEvent.Reclassified && h.ChangedAt >= x.ReviewedAt));
 
-    public static string? JsonLine(MaintenanceReview review)
+    public static string? JsonLine(TriageRecord review)
     {
-        if (!review.Approved || !IsClean(review.TrainingText) || !IsClean(review.TrainingSummary)
+        if (review.Approved != true || !IsClean(review.TrainingText) || !IsClean(review.TrainingSummary)
             || (!string.IsNullOrEmpty(review.Question) && !IsClean(review.Question))
             || !MaintenanceTriageService.Handlers.Contains(review.Handler)
-            || !Enum.IsDefined(review.Category) || !Enum.IsDefined(review.Priority)) return null;
+            || review.ReviewCategory is not { } category || review.ReviewPriority is not { } priority
+            || !Enum.IsDefined(category) || !Enum.IsDefined(priority)) return null;
         return JsonSerializer.Serialize(new
         {
-            text = review.TrainingText, category = review.Category.ToString().ToLowerInvariant(),
-            handler = review.Handler, priority = review.Priority.ToString().ToLowerInvariant(),
-            is_dangerous = review.Dangerous, need_more_info = !string.IsNullOrWhiteSpace(review.Question),
+            text = review.TrainingText, category = category.ToString().ToLowerInvariant(),
+            handler = review.Handler, priority = priority.ToString().ToLowerInvariant(),
+            is_dangerous = review.Dangerous == true, need_more_info = !string.IsNullOrWhiteSpace(review.Question),
             follow_up_question = review.Question ?? "", summary = review.TrainingSummary
         });
     }

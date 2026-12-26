@@ -371,7 +371,7 @@ public static class SeedData
                 ApartmentId = apt.Id, ReporterId = reporterId, Title = title, Description = desc,
                 Category = cat, Priority = pri, Status = status, ReportedAt = reported,
                 DueAt = reported.AddMinutes(sla.ResolveMinutes),
-                // Đã xử lý thì phải có kết quả (CK_YeuCauBaoTri_KetQua).
+                // Đã xử lý thì phải có kết quả (CK_YeuCauSuCo_KetQua).
                 ResolutionNote = status == MaintenanceStatus.Resolved ? "Đã thay gioăng, vệ sinh ống thoát nước dàn lạnh." : null
             };
             req.History.Add(new MaintenanceStatusChange { ToStatus = MaintenanceStatus.Open, ChangedAt = reported, Note = "Tạo yêu cầu" });

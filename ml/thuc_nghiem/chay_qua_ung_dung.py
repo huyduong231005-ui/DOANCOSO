@@ -89,7 +89,7 @@ def main():
             except Exception:
                 time.sleep(1)
         time.sleep(12 if CHE_DO == "ai" else 2)      # chờ nạp sẵn mô hình
-        truoc = int(sql('select count(*) from "YeuCauBaoTri"'))
+        truoc = int(sql('select count(*) from "YeuCauSuCo"'))
         bat_dau = datetime.now()
         p, gui = CuDan(), {}
         for k, ca in enumerate(ds, 1):
@@ -99,12 +99,12 @@ def main():
         ket_thuc = datetime.now()
         ids = ",".join(str(v[0]) for v in gui.values())
         rows = {json.loads(x)["ma"]: json.loads(x) for x in sql(f'''select json_build_object(
-            'ma', y."YeuCauBaoTriId", 'so', y."SoYeuCau", 'loai', y."LoaiSuCo", 'muc', y."MucUuTienId", 'trang_thai', y."TrangThaiYeuCau",
-            'tho', n."Email", 'ai', y."PhanLoaiAi", 'phut_han', extract(epoch from (y."HanXuLy" - y."NgayBao"))/60,
-            'phut_sla', s."PhutHoanTat", 'lich_su', (select count(*) from "LichSuYeuCau" l where l."YeuCauBaoTriId"=y."YeuCauBaoTriId"),
-            'mo_ta', y."MoTa") from "YeuCauBaoTri" y left join "NguoiDung" n on n."NguoiDungId"=y."NguoiPhuTrachId"
-            join "MucUuTien" s on s."MucUuTienId"=y."MucUuTienId" where y."YeuCauBaoTriId" in ({ids})''').splitlines()}
-        them = int(sql('select count(*) from "YeuCauBaoTri"')) - truoc
+            'ma', y."YeuCauSuCoId", 'so', y."SoYeuCau", 'loai', y."LoaiSuCo", 'muc', y."MucUuTienId", 'trang_thai', y."TrangThaiYeuCau",
+            'tho', n."Email", 'ai', (select p."KetQuaMoHinh" from "NhatKyPhanLoai" p where p."YeuCauSuCoId"=y."YeuCauSuCoId" order by p."NhatKyPhanLoaiId" desc limit 1), 'phut_han', extract(epoch from (y."HanXuLy" - y."NgayBao"))/60,
+            'phut_sla', s."PhutHoanTat", 'lich_su', (select count(*) from "LichSuYeuCau" l where l."YeuCauSuCoId"=y."YeuCauSuCoId"),
+            'mo_ta', y."MoTa") from "YeuCauSuCo" y left join "NguoiDung" n on n."NguoiDungId"=y."NguoiPhuTrachId"
+            join "MucUuTien" s on s."MucUuTienId"=y."MucUuTienId" where y."YeuCauSuCoId" in ({ids})''').splitlines()}
+        them = int(sql('select count(*) from "YeuCauSuCo"')) - truoc
         with open(BO.parent / f"ket_qua_{CHE_DO}.jsonl", "w", encoding="utf8", newline="\n") as f:
             for ca in ds:
                 ma, giay, gio = gui[ca["id"]]

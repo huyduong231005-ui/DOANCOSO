@@ -410,20 +410,18 @@ ATTR = {
     "QUYEN": ["QuyenId*", "MaQuyen", "TenQuyen"],
     "NHAT_KY_HE_THONG": ["NhatKyHeThongId*", "TenBang", "LoaiThaoTac", "ThoiDiem"],
     "MUC_UU_TIEN": ["MucUuTienId*", "TenMucUuTien", "PhutPhanHoi", "PhutHoanTat"],
-    "YEU_CAU_BAO_TRI": ["YeuCauBaoTriId*", "SoYeuCau", "LoaiSuCo", "TrangThaiYeuCau", "NgayBao", "HanXuLy"],
+    "YEU_CAU_SU_CO": ["YeuCauSuCoId*", "SoYeuCau", "LoaiSuCo", "TrangThaiYeuCau", "NgayBao", "HanXuLy", "KetQuaXuLy"],
     "ANH_YEU_CAU": ["AnhYeuCauId*", "DuongDan", "GiaiDoan"],
-    "LICH_SU_YEU_CAU": ["LichSuYeuCauId*", "TrangThaiMoi", "ThoiDiem"],
+    "LICH_SU_YEU_CAU": ["LichSuYeuCauId*", "LoaiSuKien", "TrangThaiMoi", "ThoiDiem"],
     "LOAI_DICH_VU": ["LoaiDichVuId*", "TenLoaiDichVu", "DonViTinh", "DonGia", "CachTinh"],
     "CHI_SO_DICH_VU": ["ChiSoDichVuId*", "Ky", "ChiSoCu", "ChiSoMoi"],
     "HOA_DON": ["HoaDonId*", "SoHoaDon", "LoaiHoaDon", "Ky", "HanThanhToan", "TienPhi", "PhiTreHan", "/TongTien", "DaThu", "/ConNo", "TrangThaiHoaDon"],
     "THANH_TOAN": ["ThanhToanId*", "SoTien", "PhuongThuc", "TrangThaiThanhToan"],
-    # Điều phối, gộp sự cố, kiểm định AI và kiểm tra định kỳ.
-    "CAU_HINH_DIEU_PHOI_THO": ["NguoiDungId*", "SanSang", "PhutVaoCa", "PhutHetCa", "SoViecToiDa"],
-    "NHAT_KY_QUYET_DINH_BAO_TRI": ["NhatKyQuyetDinhBaoTriId*", "LoaiQuyetDinh", "ThoiDiem", "LoaiSuCoAi", "MucUuTienAi",
-                                   "LoaiSuCoSau", "MucUuTienSau"],
-    "DUYET_MAU_BAO_TRI": ["DuyetMauBaoTriId*", "DaDuyet", "NgayDuyet", "LoaiSuCo", "MucUuTien"],
-    "NHOM_SU_CO_BAO_TRI": ["NhomSuCoBaoTriId*", "NgayTao", "NguoiTao"],
-    "LICH_KIEM_TRA_BAO_TRI": ["LichKiemTraBaoTriId*", "SoTang", "LoaiSuCo", "NgayKiemTra", "NgayHoanThanh"],
+    # Điều phối, phân loại, duyệt mẫu và kiểm tra định kỳ.
+    "HO_SO_THO": ["NguoiDungId*", "SanSang", "PhutVaoCa", "PhutHetCa", "SoViecToiDa"],
+    "NHAT_KY_PHAN_LOAI": ["NhatKyPhanLoaiId*", "ThoiDiem", "LoaiSuCoAi", "MucUuTienAi", "LoaiSuCoSau", "MucUuTienSau",
+                          "DaDuyet", "LoaiSuCoDuyet", "MucUuTienDuyet"],
+    "LICH_KIEM_TRA": ["LichKiemTraId*", "SoTang", "LoaiSuCo", "NgayKiemTra", "NgayHoanThanh"],
 }
 # Thuộc tính của các mối kết hợp n – n (ghi trong khung nối vào hình thoi).
 CU_TRU_ATTR = ["VaiTroTrongHo", "LaDaiDien", "NgayVaoO", "NgayChuyenDi"]
@@ -517,15 +515,18 @@ class Er:
 
 
 def erd_tong():
-    """ERD toàn hệ thống, trải ngang. Cột trái: tài khoản, phân quyền, nhật ký; giữa: yêu cầu sự cố, quyết định và duyệt
-    mẫu; trên: cấu hình điều phối; phải: toà, căn, lịch kiểm tra; dưới phải: thu phí. Mọi đường đi vuông góc, vào đúng
+    """ERD toàn hệ thống, trải ngang. Cột trái: tài khoản, phân quyền, nhật ký; giữa: yêu cầu sự cố, nhật ký phân
+    loại; trên: hồ sơ thợ; phải: toà, căn, lịch kiểm tra; dưới phải: thu phí. Mọi đường đi vuông góc, vào đúng
     đỉnh hình thoi, không đường nào cắt đường nào. Tầng không có thuộc tính riêng nên là thuộc tính SoTang của căn."""
     e = Er("Hinh 2.1 ERD toan he thong", "ERD toàn hệ thống", "ERD – toàn hệ thống")
+    rong = {k: ent_size(k, ATTR[k])[0] / 2 for k in ("HO_SO_THO", "LICH_KIEM_TRA")}
+    CANH = {"HST_T": 760 - rong["HO_SO_THO"], "HST_P": 760 + rong["HO_SO_THO"],
+            "LKT_T": 1680 - rong["LICH_KIEM_TRA"]}
     for key, cx, cy in [("QUYEN", 80, 260), ("VAI_TRO", 80, 490), ("NGUOI_DUNG", 390, 490), ("NHAT_KY_HE_THONG", 100, 730),
-                        ("CAU_HINH_DIEU_PHOI_THO", 760, 130), ("ANH_YEU_CAU", 535, 260), ("MUC_UU_TIEN", 850, 262),
-                        ("NHOM_SU_CO_BAO_TRI", 1060, 262), ("YEU_CAU_BAO_TRI", 800, 490), ("LICH_SU_YEU_CAU", 780, 750),
-                        ("NHAT_KY_QUYET_DINH_BAO_TRI", 1030, 752), ("DUYET_MAU_BAO_TRI", 540, 895), ("TOA_NHA", 1330, 260),
-                        ("KHU", 1680, 260), ("LICH_KIEM_TRA_BAO_TRI", 1680, 125), ("CAN_HO", 1680, 490),
+                        ("HO_SO_THO", 760, 130), ("ANH_YEU_CAU", 535, 260), ("MUC_UU_TIEN", 850, 262),
+                        ("YEU_CAU_SU_CO", 800, 490), ("LICH_SU_YEU_CAU", 780, 750),
+                        ("NHAT_KY_PHAN_LOAI", 1040, 770), ("TOA_NHA", 1330, 260),
+                        ("KHU", 1680, 260), ("LICH_KIEM_TRA", 1680, 125), ("CAN_HO", 1680, 490),
                         ("CHI_SO_DICH_VU", 1700, 705), ("LOAI_DICH_VU", 1700, 940), ("HOA_DON", 1370, 920),
                         ("THANH_TOAN", 950, 945)]:
         e.tam(key, cx, cy)
@@ -534,7 +535,7 @@ def erd_tong():
     e.noi("r2", "có căn", (1505, 375), "TOA_NHA", "(0,n)", [(1350, 310), (1350, 375), "L"],
           "CAN_HO", "(1,1)", [(1680, 435), (1680, 375), "R"], 1, -1)
     e.noi("r30", "có lịch kiểm tra", (1450, 125), "TOA_NHA", "(0,n)", [(1345, 208), (1345, 125), "L"],
-          "LICH_KIEM_TRA_BAO_TRI", "(1,1)", [(1571, 125), "R"], -1, 1)
+          "LICH_KIEM_TRA", "(1,1)", [(CANH["LKT_T"], 125), "R"], -1, 1)
     # tài khoản
     e.noi("r6", "đóng vai", (230, 490), "NGUOI_DUNG", "(0,n)", [(336, 490), "R"], "VAI_TRO", "(0,n)", [(120, 490), "L"], 1, 1)
     e.noi("r7", "được cấp", (80, 375), "VAI_TRO", "(0,n)", [(80, 456), "B"], "QUYEN", "(0,n)", [(80, 302), "T"], -1, 1)
@@ -542,34 +543,33 @@ def erd_tong():
           "NHAT_KY_HE_THONG", "(0,1)", [(182, 730), "L"], -1, 1)
     e.noi("r5", "cư trú", (1225, 30), "NGUOI_DUNG", "(0,n)", [(360, 440), (360, 30), "L"],
           "CAN_HO", "(0,n)", [(1736, 490), (1812, 490), (1812, 30), "R"], 1, 1, CU_TRU_ATTR, (1225, 118))
-    e.noi("r25", "có cấu hình", (545, 130), "NGUOI_DUNG", "(0,1)", [(425, 440), (425, 130), "L"],
-          "CAU_HINH_DIEU_PHOI_THO", "(1,1)", [(645, 130), "R"], -1, -1)
+    e.noi("r25", "có hồ sơ thợ", (545, 130), "NGUOI_DUNG", "(0,1)", [(425, 440), (425, 130), "L"],
+          "HO_SO_THO", "(1,1)", [(CANH["HST_T"], 130), "R"], -1, -1)
     e.noi("r26", "phụ trách toà", (1010, 130), "TOA_NHA", "(0,n)", [(1312, 208), (1312, 174), (1112, 174), (1112, 130), "R"],
-          "CAU_HINH_DIEU_PHOI_THO", "(0,1)", [(875, 130), "L"], 1, 1)
+          "HO_SO_THO", "(0,1)", [(CANH["HST_P"], 130), "L"], 1, 1)
     # sự cố
     e.noi("r11", "báo sự cố", (590, 458), "NGUOI_DUNG", "(0,n)", [(444, 458), "L"],
-          "YEU_CAU_BAO_TRI", "(1,1)", [(720, 458), "R"], 1, -1)
+          "YEU_CAU_SU_CO", "(1,1)", [(728, 458), "R"], 1, -1)
     e.noi("r12", "phụ trách", (590, 524), "NGUOI_DUNG", "(0,n)", [(444, 524), "L"],
-          "YEU_CAU_BAO_TRI", "(0,1)", [(720, 524), "R"], -1, 1)
-    e.noi("r13", "có ảnh", (698, 260), "YEU_CAU_BAO_TRI", "(0,n)", [(757, 424), (757, 260), "R"],
+          "YEU_CAU_SU_CO", "(0,1)", [(728, 524), "R"], -1, 1)
+    e.noi("r13", "có ảnh", (698, 260), "YEU_CAU_SU_CO", "(0,n)", [(757, 412), (757, 260), "R"],
           "ANH_YEU_CAU", "(1,1)", [(600, 260), "L"], 1, 1)
     e.noi("r10", "có mức ưu tiên", (850, 361), "MUC_UU_TIEN", "(0,n)", [(850, 304), "T"],
-          "YEU_CAU_BAO_TRI", "(1,1)", [(850, 424), "B"], 1, -1)
-    e.noi("r27", "thuộc nhóm", (1060, 357), "NHOM_SU_CO_BAO_TRI", "(0,n)", [(1060, 304), "T"],
-          "YEU_CAU_BAO_TRI", "(0,1)", [(880, 434), (1060, 434), "B"], 1, 1)
+          "YEU_CAU_SU_CO", "(1,1)", [(850, 412), "B"], 1, 1)
+    # Nhóm sự cố liên quan: mỗi yêu cầu trỏ về tối đa một yêu cầu gốc, một yêu cầu gốc có nhiều thành viên.
+    e.noi("r27", "có yêu cầu gốc", (1070, 330), "YEU_CAU_SU_CO", "(0,n)", [(871, 422), (955, 422), (955, 330), "L"],
+          "YEU_CAU_SU_CO", "(0,1)", [(871, 448), (1070, 448), "B"], 1, 1)
     e.noi("r9", "ở khu vực chung", (1235, 385), "TOA_NHA", "(0,n)", [(1305, 310), (1305, 340), (1235, 340), "T"],
-          "YEU_CAU_BAO_TRI", "(0,1)", [(880, 466), (1235, 466), "B"], -1, 1)
-    e.noi("r8", "xảy ra tại căn", (1500, 498), "CAN_HO", "(0,n)", [(1622, 498), "R"],
-          "YEU_CAU_BAO_TRI", "(0,1)", [(880, 498), "L"], 1, 1)
-    e.noi("r15", "có lịch sử", (780, 630), "YEU_CAU_BAO_TRI", "(1,n)", [(780, 556), "T"],
+          "YEU_CAU_SU_CO", "(0,1)", [(871, 474), (1235, 474), "B"], -1, 1)
+    e.noi("r8", "xảy ra tại căn", (1500, 500), "CAN_HO", "(0,n)", [(1622, 500), "R"],
+          "YEU_CAU_SU_CO", "(0,1)", [(871, 500), "L"], 1, 1)
+    e.noi("r15", "có lịch sử", (780, 630), "YEU_CAU_SU_CO", "(1,n)", [(780, 568), "T"],
           "LICH_SU_YEU_CAU", "(1,1)", [(780, 708), "B"], 1, -1)
     e.noi("r16", "thực hiện", (560, 750), "NGUOI_DUNG", "(0,n)", [(425, 540), (425, 750), "L"],
           "LICH_SU_YEU_CAU", "(0,1)", [(700, 750), "R"], -1, 1)
-    e.noi("r28", "có quyết định", (1040, 612), "YEU_CAU_BAO_TRI", "(0,n)", [(858, 556), (858, 612), "L"],
-          "NHAT_KY_QUYET_DINH_BAO_TRI", "(1,1)", [(1040, 674), "B"], 1, -1)
-    e.noi("r29", "được duyệt", (760, 895), "NHAT_KY_QUYET_DINH_BAO_TRI", "(0,1)", [(950, 830), (950, 860), (870, 860), (870, 895), "R"],
-          "DUYET_MAU_BAO_TRI", "(1,1)", [(632, 895), "L"], 1, 1)
-    e.noi("r23", "phát sinh phí", (1240, 745), "YEU_CAU_BAO_TRI", "(0,n)", [(880, 538), (1240, 538), "T"],
+    e.noi("r28", "được phân loại", (1040, 612), "YEU_CAU_SU_CO", "(0,n)", [(858, 568), (858, 612), "L"],
+          "NHAT_KY_PHAN_LOAI", "(1,1)", [(1040, 674), "B"], 1, -1)
+    e.noi("r23", "phát sinh phí", (1240, 745), "YEU_CAU_SU_CO", "(0,n)", [(871, 545), (1240, 545), "T"],
           "HOA_DON", "(0,1)", [(1307, 870), (1240, 870), "B"], -1, 1)
     # thu phí
     e.noi("r17", "ghi chỉ số", (1705, 600), "CAN_HO", "(0,n)", [(1705, 551), "T"],
@@ -594,7 +594,7 @@ def erd_tong():
 # ======================================================================= lược đồ quan hệ (từ CSDL thật)
 SCHEMA = json.loads((HERE / "luoc_do.json").read_text(encoding="utf8"))
 def _table(ent):
-    """Tên thực thể ERD (YEU_CAU_BAO_TRI) → tên bảng (YeuCauBaoTri)."""
+    """Tên thực thể ERD (YEU_CAU_SU_CO) → tên bảng (YeuCauSuCo)."""
     return "".join(w.capitalize() for w in ent.split("_"))
 
 
@@ -730,11 +730,11 @@ def rd_tong():
     phải, thu phí phía dưới. Mọi đường vuông góc và không cắt nhau."""
     r = Rd("Hinh 2.2 Luoc do quan he toan he thong", "Lược đồ quan hệ toàn hệ thống", "RD – toàn hệ thống")
     for t, x, y in [("Quyen", 20, 220), ("VaiTro_Quyen", 20, 375), ("VaiTro", 20, 510), ("NguoiDung_VaiTro", 235, 510),
-                    ("NguoiDung", 480, 495), ("NhatKyHeThong", 20, 720), ("CuTru", 235, 60), ("CauHinhDieuPhoiTho", 760, 45),
-                    ("AnhYeuCau", 650, 235), ("MucUuTien", 857, 235), ("NhomSuCoBaoTri", 1059, 243), ("YeuCauBaoTri", 850, 430),
-                    ("LichSuYeuCau", 575, 760), ("NhatKyQuyetDinhBaoTri", 860, 760), ("DuyetMauBaoTri", 505, 960),
-                    ("ToaNha", 1290, 230), ("Khu", 1640, 245), ("LichKiemTraBaoTri", 1585, 60), ("CanHo", 1590, 490),
-                    ("HoaDon", 1150, 790), ("ThanhToan", 850, 975), ("DangKyDichVu", 1435, 690), ("ChiSoDichVu", 1700, 690),
+                    ("NguoiDung", 480, 495), ("NhatKyHeThong", 20, 720), ("CuTru", 235, 60), ("HoSoTho", 760, 45),
+                    ("AnhYeuCau", 650, 235), ("MucUuTien", 857, 235), ("YeuCauSuCo", 850, 430),
+                    ("LichSuYeuCau", 575, 760), ("NhatKyPhanLoai", 860, 755),
+                    ("ToaNha", 1290, 230), ("Khu", 1640, 245), ("LichKiemTra", 1585, 60), ("CanHo", 1590, 490),
+                    ("HoaDon", 1150, 790), ("ThanhToan", 850, 990), ("DangKyDichVu", 1435, 690), ("ChiSoDichVu", 1700, 690),
                     ("ChiTietHoaDon", 1435, 950), ("LoaiDichVu", 1700, 940)]:
         r.t(t, x, y)
     for cha, con, cot, diem in [
@@ -744,22 +744,21 @@ def rd_tong():
             ("NguoiDung", "NguoiDung_VaiTro", "NguoiDungId", [(480, 548), (427, 548)]),
             ("NguoiDung", "CuTru", "NguoiDungId", [(510, 495), (510, 150), (419, 150)]),
             ("CanHo", "CuTru", "CanHoId", [(1782, 560), (1830, 560), (1830, 25), (327, 25), (327, 60)]),
-            ("NguoiDung", "CauHinhDieuPhoiTho", "NguoiDungId", [(600, 495), (600, 115), (760, 115)]),
-            ("ToaNha", "CauHinhDieuPhoiTho", "ToaNhaId", [(1330, 230), (1330, 115), (950, 115)]),
-            ("ToaNha", "LichKiemTraBaoTri", "ToaNhaId", [(1415, 230), (1415, 130), (1585, 130)]),
+            ("NguoiDung", "HoSoTho", "NguoiDungId", [(600, 495), (600, 115), (760, 115)]),
+            ("ToaNha", "HoSoTho", "ToaNhaId", [(1330, 230), (1330, 115), (950, 115)]),
+            ("ToaNha", "LichKiemTra", "ToaNhaId", [(1415, 230), (1415, 130), (1585, 130)]),
             ("NguoiDung", "NhatKyHeThong", "NguoiThaoTacId", [(525, 603), (525, 782), (235, 782)]),
             ("NguoiDung", "LichSuYeuCau", "NguoiThucHienId", [(625, 603), (625, 760)]),
-            ("NguoiDung", "YeuCauBaoTri", "NguoiBaoId", [(656, 525), (850, 525)]),
-            ("NguoiDung", "YeuCauBaoTri", "NguoiPhuTrachId", [(656, 575), (850, 575)]),
-            ("YeuCauBaoTri", "AnhYeuCau", "YeuCauBaoTriId", [(880, 430), (880, 388), (744, 388), (744, 343)]),
-            ("MucUuTien", "YeuCauBaoTri", "MucUuTienId", [(955, 343), (955, 430)]),
-            ("NhomSuCoBaoTri", "YeuCauBaoTri", "NhomSuCoId", [(1167, 335), (1167, 385), (1030, 385), (1030, 430)]),
-            ("ToaNha", "YeuCauBaoTri", "ToaNhaId", [(1325, 354), (1325, 480), (1060, 480)]),
-            ("CanHo", "YeuCauBaoTri", "CanHoId", [(1590, 545), (1060, 545)]),
-            ("YeuCauBaoTri", "LichSuYeuCau", "YeuCauBaoTriId", [(880, 666), (880, 712), (740, 712), (740, 760)]),
-            ("YeuCauBaoTri", "NhatKyQuyetDinhBaoTri", "YeuCauBaoTriId", [(970, 666), (970, 760)]),
-            ("NhatKyQuyetDinhBaoTri", "DuyetMauBaoTri", "NhatKyQuyetDinhBaoTriId", [(860, 890), (815, 890), (815, 1030), (769, 1030)]),
-            ("YeuCauBaoTri", "HoaDon", "YeuCauBaoTriId", [(1060, 630), (1200, 630), (1200, 790)]),
+            ("NguoiDung", "YeuCauSuCo", "NguoiBaoId", [(656, 525), (850, 525)]),
+            ("NguoiDung", "YeuCauSuCo", "NguoiPhuTrachId", [(656, 575), (850, 575)]),
+            ("YeuCauSuCo", "AnhYeuCau", "YeuCauSuCoId", [(880, 430), (880, 388), (744, 388), (744, 343)]),
+            ("MucUuTien", "YeuCauSuCo", "MucUuTienId", [(955, 343), (955, 430)]),
+            ("YeuCauSuCo", "YeuCauSuCo", "YeuCauGocId", [(1030, 430), (1030, 385), (1130, 385), (1130, 450), (1060, 450)]),
+            ("ToaNha", "YeuCauSuCo", "ToaNhaId", [(1325, 354), (1325, 480), (1060, 480)]),
+            ("CanHo", "YeuCauSuCo", "CanHoId", [(1590, 545), (1060, 545)]),
+            ("YeuCauSuCo", "LichSuYeuCau", "YeuCauSuCoId", [(880, 682), (880, 715), (740, 715), (740, 760)]),
+            ("YeuCauSuCo", "NhatKyPhanLoai", "YeuCauSuCoId", [(970, 682), (970, 755)]),
+            ("YeuCauSuCo", "HoaDon", "YeuCauSuCoId", [(1060, 630), (1200, 630), (1200, 790)]),
             ("Khu", "ToaNha", "KhuId", [(1640, 291), (1453, 291)]),
             ("ToaNha", "CanHo", "ToaNhaId", [(1420, 354), (1420, 425), (1686, 425), (1686, 490)]),
             ("CanHo", "HoaDon", "CanHoId", [(1590, 605), (1320, 605), (1320, 790)]),
@@ -933,16 +932,17 @@ CLS = {
                   [_o("dangNhap"), _o("kichHoat", ["matKhau"]), _o("khoaTaiKhoan"), _o("xemViecDuocGiao")]),
     "VaiTro": ([_p("tenVaiTro", "string")], [_o("luuPhanQuyen")]),
     "Quyen": ([_p("maQuyen", "string"), _p("phanHe", "string"), _p("tenQuyen", "string")], [_o("dsVaiTro")]),
-    "YeuCauBaoTri": ([_p("soYeuCau", "string"), _p("tieuDe", "string"), _p("moTa", "string"),
+    "YeuCauSuCo": ([_p("soYeuCau", "string"), _p("tieuDe", "string"), _p("moTa", "string"),
                       _p("viTri", "string"), _p("loaiSuCo", "LoaiSuCo"), _p("trangThaiYeuCau", "TrangThaiYeuCau"),
                       _p("ngayBao", "datetime"), _p("hanXuLy", "datetime"), _p("diemDanhGia", "int")],
                      [_o("guiYeuCau"), _o("phanLoaiBangAI"), _o("tinhHanXuLy"), _o("giaoViec", ["kyThuatVien"]),
                       _o("chuyenTrangThai", ["trangThaiMoi", "ghiChu"]), _o("hoanTat", ["ketQuaXuLy"]), _o("boSungThongTin", ["noiDung"]),
-                      _o("xacNhanVaDanhGia", ["diem"]), _o("quaHan", ret="bool")]),
+                      _o("xacNhanVaDanhGia", ["diem"]), _o("quaHan", ret="bool"),
+                      _o("lienKetNhom", ["yeuCauKhac"]), _o("tachNhom")]),
     "MucUuTien": ([_p("tenMucUuTien", "string"), _p("phutPhanHoi", "int"), _p("phutHoanTat", "int")],
                   [_o("tinhHan", ["ngayBao"], "datetime")]),
     "AnhYeuCau": ([_p("duongDan", "string"), _p("giaiDoan", "int"), _p("ngayTai", "datetime")], [_o("luuAnh")]),
-    "LichSuYeuCau": ([_p("trangThaiMoi", "TrangThaiYeuCau"), _p("thoiDiem", "datetime"), _p("ghiChu", "string")],
+    "LichSuYeuCau": ([_p("loaiSuKien", "int"), _p("trangThaiMoi", "TrangThaiYeuCau"), _p("thoiDiem", "datetime"), _p("ghiChu", "string")],
                      [_o("ghiLichSu"), _o("trangThaiTruoc", ret="TrangThaiYeuCau")]),
     "NhatKyHeThong": ([_p("tenBang", "string"), _p("loaiThaoTac", "int"), _p("thoiDiem", "datetime")],
                       [_o("ghiNhatKy"), _o("xemNhatKy")]),
@@ -960,15 +960,12 @@ CLS = {
     "ThanhToan": ([_p("soThanhToan", "string"), _p("soTien", "decimal"), _p("phuongThuc", "int"),
                    _p("trangThaiThanhToan", "TrangThaiThanhToan"), _p("soTienHoanTra", "decimal")],
                   [_o("guiXacNhan"), _o("ghiNhanTrucTiep"), _o("duyet"), _o("tuChoi", ["lyDo"]), _o("hoanTien", ["soTien"])]),
-    "CauHinhDieuPhoiTho": ([_p("sanSang", "bool"), _p("phutVaoCa", "int"), _p("phutHetCa", "int"), _p("soViecToiDa", "int")],
+    "HoSoTho": ([_p("sanSang", "bool"), _p("phutVaoCa", "int"), _p("phutHetCa", "int"), _p("soViecToiDa", "int")],
                            [_o("capNhat"), _o("nhanDuocViec", ret="bool")]),
-    "NhatKyQuyetDinhBaoTri": ([_p("loaiQuyetDinh", "int"), _p("thoiDiem", "datetime"), _p("loaiSuCoAi", "LoaiSuCo"),
-                               _p("mucUuTienAi", "int"), _p("loaiSuCoSau", "LoaiSuCo"), _p("mucUuTienSau", "int")],
-                              [_o("ghiQuyetDinh")]),
-    "DuyetMauBaoTri": ([_p("daDuyet", "bool"), _p("ngayDuyet", "datetime"), _p("loaiSuCo", "LoaiSuCo"), _p("mucUuTien", "int")],
-                       [_o("duyetMau"), _o("loaiMau"), _o("xuatMau")]),
-    "NhomSuCoBaoTri": ([_p("ngayTao", "datetime"), _p("nguoiTao", "string")], [_o("gopYeuCau"), _o("tachYeuCau")]),
-    "LichKiemTraBaoTri": ([_p("soTang", "int"), _p("loaiSuCo", "LoaiSuCo"), _p("ngayKiemTra", "date"),
+    "NhatKyPhanLoai": ([_p("thoiDiem", "datetime"), _p("loaiSuCoAi", "LoaiSuCo"), _p("mucUuTienAi", "int"),
+                        _p("loaiSuCoSau", "LoaiSuCo"), _p("mucUuTienSau", "int"), _p("daDuyet", "bool"), _p("ngayDuyet", "datetime")],
+                       [_o("ghiPhanLoai"), _o("duyetMau"), _o("loaiMau"), _o("xuatMau")]),
+    "LichKiemTra": ([_p("soTang", "int"), _p("loaiSuCo", "LoaiSuCo"), _p("ngayKiemTra", "date"),
                            _p("ngayHoanThanh", "datetime"), _p("ketQua", "string")], [_o("lenLich"), _o("ghiKetQua", ["ketQua"])]),
 }
 ENUMS = {
@@ -1018,10 +1015,10 @@ def class_tong():
     """Sơ đồ lớp toàn hệ thống, trải ngang, cùng bố cục với ERD; kiểu liệt kê đặt ở rìa, không nối đường."""
     k = Cls("Hinh 3.8 So do lop tong", "Sơ đồ lớp của hệ thống")
     for key, x, y in [("Quyen", 20, 230), ("VaiTro", 20, 520), ("NguoiDung", 230, 470), ("NhatKyHeThong", 20, 740),
-                      ("CuTru", 210, 60), ("CauHinhDieuPhoiTho", 560, 45), ("AnhYeuCau", 510, 250), ("MucUuTien", 690, 250),
-                      ("NhomSuCoBaoTri", 910, 250), ("YeuCauBaoTri", 640, 430), ("LichSuYeuCau", 400, 820),
-                      ("NhatKyQuyetDinhBaoTri", 660, 820), ("DuyetMauBaoTri", 440, 990), ("ToaNha", 1110, 215), ("Khu", 1390, 240),
-                      ("LichKiemTraBaoTri", 1370, 45), ("CanHo", 1340, 480), ("ThanhToan", 730, 1000), ("HoaDon", 1060, 840),
+                      ("CuTru", 210, 60), ("HoSoTho", 560, 45), ("AnhYeuCau", 510, 250), ("MucUuTien", 690, 250),
+                      ("YeuCauSuCo", 640, 430), ("LichSuYeuCau", 400, 845),
+                      ("NhatKyPhanLoai", 700, 845), ("ToaNha", 1110, 215), ("Khu", 1390, 240),
+                      ("LichKiemTra", 1370, 45), ("CanHo", 1340, 480), ("ThanhToan", 400, 993), ("HoaDon", 1060, 840),
                       ("ChiTietHoaDon", 1362, 1000), ("DangKyDichVu", 1340, 760), ("ChiSoDichVu", 1560, 760),
                       ("LoaiDichVu", 1560, 980), ("TrangThaiYeuCau", 1610, 40), ("LoaiSuCo", 1620, 240), ("CachTinh", 1610, 450),
                       ("TrangThaiHoaDon", 20, 920), ("TrangThaiThanhToan", 170, 920)]:
@@ -1040,21 +1037,20 @@ def class_tong():
     a("NguoiDung", "NhatKyHeThong", "0..1", "0..*", pts=[[250, 645], [250, 800], [130, 800]])
     a("NguoiDung", "CuTru", "1", "0..*", pts=[[285, 470], [285, 236]])
     a("CanHo", "CuTru", "1", "0..*", pts=[[1490, 560], [1575, 560], [1575, 20], [285, 20], [285, 60]])
-    a("NguoiDung", "CauHinhDieuPhoiTho", "1", "0..1", comp=True, pts=[[345, 470], [345, 350], [440, 350], [440, 110], [560, 110]])
-    a("ToaNha", "CauHinhDieuPhoiTho", "0..1", "0..*", pts=[[1140, 215], [1140, 110], [700, 110]])
-    a("ToaNha", "LichKiemTraBaoTri", "1", "0..*", pts=[[1210, 215], [1210, 110], [1370, 110]])
-    a("NguoiDung", "YeuCauBaoTri", "1", "0..*", name="nguoiBao", pts=[[380, 520], [640, 520]])
-    a("NguoiDung", "YeuCauBaoTri", "0..1", "0..*", name="nguoiPhuTrach", pts=[[380, 590], [640, 590]])
-    a("NguoiDung", "LichSuYeuCau", "0..1", "0..*", pts=[[340, 645], [340, 870], [400, 870]])
-    a("YeuCauBaoTri", "AnhYeuCau", "1", "0..*", comp=True, pts=[[665, 430], [665, 390], [562, 390], [562, 346]])
-    a("MucUuTien", "YeuCauBaoTri", "1", "0..*", pts=[[767, 346], [767, 430]])
-    a("NhomSuCoBaoTri", "YeuCauBaoTri", "0..1", "0..*", pts=[[975, 340], [975, 390], [860, 390], [860, 430]])
-    a("YeuCauBaoTri", "LichSuYeuCau", "1", "1..*", comp=True, pts=[[690, 745], [690, 790], [500, 790], [500, 820]])
-    a("YeuCauBaoTri", "NhatKyQuyetDinhBaoTri", "1", "0..*", pts=[[765, 745], [765, 820]])
-    a("NhatKyQuyetDinhBaoTri", "DuyetMauBaoTri", "1", "0..1", pts=[[690, 975], [690, 1060], [580, 1060]])
-    a("ToaNha", "YeuCauBaoTri", "0..1", "0..*", name="toaNha", pts=[[1135, 380], [1135, 490], [890, 490]])
-    a("CanHo", "YeuCauBaoTri", "0..1", "0..*", pts=[[1340, 550], [890, 550]])
-    a("YeuCauBaoTri", "HoaDon", "0..1", "0..*", name="phiSuaChua", pts=[[890, 710], [1100, 710], [1100, 840]], nhan=(46, 1.57))
+    a("NguoiDung", "HoSoTho", "1", "0..1", comp=True, pts=[[345, 470], [345, 350], [440, 350], [440, 110], [560, 110]])
+    a("ToaNha", "HoSoTho", "0..1", "0..*", pts=[[1140, 215], [1140, 110], [700, 110]])
+    a("ToaNha", "LichKiemTra", "1", "0..*", pts=[[1210, 215], [1210, 110], [1370, 110]])
+    a("NguoiDung", "YeuCauSuCo", "1", "0..*", name="nguoiBao", pts=[[380, 520], [640, 520]])
+    a("NguoiDung", "YeuCauSuCo", "0..1", "0..*", name="nguoiPhuTrach", pts=[[380, 590], [640, 590]])
+    a("NguoiDung", "LichSuYeuCau", "0..1", "0..*", pts=[[340, 645], [340, 910], [400, 910]])
+    a("YeuCauSuCo", "AnhYeuCau", "1", "0..*", comp=True, pts=[[665, 430], [665, 390], [562, 390], [562, 346]])
+    a("MucUuTien", "YeuCauSuCo", "1", "0..*", pts=[[767, 346], [767, 430]])
+    a("YeuCauSuCo", "YeuCauSuCo", "0..1", "0..*", name="yeuCauGoc", pts=[[850, 430], [850, 388], [950, 388], [950, 455], [890, 455]], nhan=(46, 1.57))
+    a("YeuCauSuCo", "LichSuYeuCau", "1", "1..*", comp=True, pts=[[690, 790], [690, 822], [500, 822], [500, 845]])
+    a("YeuCauSuCo", "NhatKyPhanLoai", "1", "0..*", pts=[[790, 790], [790, 845]])
+    a("ToaNha", "YeuCauSuCo", "0..1", "0..*", name="toaNha", pts=[[1135, 380], [1135, 490], [890, 490]])
+    a("CanHo", "YeuCauSuCo", "0..1", "0..*", pts=[[1340, 550], [890, 550]])
+    a("YeuCauSuCo", "HoaDon", "0..1", "0..*", name="phiSuaChua", pts=[[890, 710], [1100, 710], [1100, 840]], nhan=(46, 1.57))
     a("Khu", "ToaNha", "1", "0..*", pts=[[1390, 290], [1235, 290]])
     a("ToaNha", "CanHo", "1", "0..*", pts=[[1210, 380], [1210, 420], [1415, 420], [1415, 480]])
     a("CanHo", "HoaDon", "1", "0..*", pts=[[1340, 640], [1200, 640], [1200, 840]])
@@ -1064,11 +1060,11 @@ def class_tong():
     a("LoaiDichVu", "DangKyDichVu", "1", "0..*", pts=[[1580, 980], [1580, 940], [1400, 940], [1400, 850]])
     a("LoaiDichVu", "ChiTietHoaDon", "1", "0..*", pts=[[1560, 1045], [1490, 1045]])
     a("HoaDon", "ChiTietHoaDon", "1", "1..*", comp=True, pts=[[1275, 1045], [1362, 1045]])
-    a("HoaDon", "ThanhToan", "1", "0..*", pts=[[1060, 1045], [975, 1045]])
+    a("HoaDon", "ThanhToan", "1", "0..*", pts=[[1060, 1083], [661, 1083]])
     # Hai liên kết căn hộ / toà loại trừ nhau (CHECK trong CSDL): ghi ràng buộc {xor}.
     k.nodes.append({"key": "xor", "kind": "note", "name": "{xor} Mỗi yêu cầu ở đúng một nơi:\ncăn hộ hoặc khu vực chung của toà",
                     "x": 930, "y": 580, "w": 232, "h": 46})
-    k.edges.append({"kind": "notelink", "from": "xor", "to": "YeuCauBaoTri"})
+    k.edges.append({"kind": "notelink", "from": "xor", "to": "YeuCauSuCo"})
     return k.spec()
 
 

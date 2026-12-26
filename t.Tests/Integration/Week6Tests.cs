@@ -30,14 +30,14 @@ public sealed class Week6Tests : IClassFixture<TestWebApplicationFactory>
         var tag = Guid.NewGuid().ToString("N")[..6];
         var overdue = New("OD-" + tag, MaintenanceStatus.InProgress, now.AddHours(-1));
         var closed = New("CL-" + tag, MaintenanceStatus.Closed, now.AddHours(-1));
-        closed.ResolutionNote = "Đã xử lý"; // đã đóng phải có kết quả (CK_YeuCauBaoTri_KetQua)
+        closed.ResolutionNote = "Đã xử lý"; // đã đóng phải có kết quả (CK_YeuCauSuCo_KetQua)
         var notYet = New("NY-" + tag, MaintenanceStatus.Acknowledged, now.AddHours(5));
         db.MaintenanceRequests.AddRange(overdue, closed, notYet);
         // Các yêu cầu mẫu khác có thể cũng đã quá hạn: đánh dấu sẵn để lượt quét chỉ thấy ba yêu cầu này.
         foreach (var r in await db.MaintenanceRequests.Where(MaintenanceWorkflow.IsOverdue(now)).ToListAsync())
             db.MaintenanceStatusChanges.Add(new MaintenanceStatusChange
             {
-                MaintenanceRequestId = r.Id, ToStatus = r.Status, ChangedAt = now,
+                MaintenanceRequestId = r.Id, Event = MaintenanceEvent.OverdueAlert, ToStatus = r.Status, ChangedAt = now,
                 Note = MaintenanceOverdueAlertService.AlertNote
             });
         await db.SaveChangesAsync();

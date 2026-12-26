@@ -135,10 +135,8 @@ public class MaintenanceTriageWorker : BackgroundService
         if (!Untouched(r) || r.Description != description) return;
         var (suggested, level) = MaintenanceTriageService.Apply(r.Category, r.Priority, triage);
         var (category, priority) = HazardRules.Apply(suggested, level, r.Category, hazard);
-        r.AiTriageJson = triage?.RawJson;
-        var decision = new MaintenanceDecision
+        var record = new TriageRecord
         {
-            Kind = MaintenanceDecisionKind.AiTriage,
             BeforeCategory = r.Category, BeforePriority = r.Priority,
             ModelName = bypass || !ai.IsEnabled ? null : sp.GetRequiredService<IConfiguration>()["Ollama:Model"],
             ModelCategory = triage?.Category, ModelPriority = triage?.Priority,
@@ -149,7 +147,7 @@ public class MaintenanceTriageWorker : BackgroundService
                 : "AI tắt; giữ phân loại đầu vào và luật an toàn.")
                 + $" Quy tắc nguy hiểm: {hazard}."
         };
-        var error = await new MaintenanceWorkflow(db).ReclassifyAsync(r, category, priority, ct, decision);
+        var error = await new MaintenanceWorkflow(db).ReclassifyAsync(r, category, priority, ct, record);
         if (error != null)
         {
             _log.LogWarning("Triage result not saved for {RequestNumber}: {Error}", r.RequestNumber, error);

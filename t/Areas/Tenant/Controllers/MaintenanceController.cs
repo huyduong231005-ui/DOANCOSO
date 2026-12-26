@@ -68,7 +68,7 @@ public class MaintenanceController : TenantBaseController
             .Include(x => x.CommonBuilding)
             .Include(x => x.AssignedTo)
             .Include(x => x.Photos)
-            .Include(x => x.History)
+            .Include(x => x.History).Include(x => x.Triages)
             .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id);
         if (r == null) return NotFound();
@@ -151,15 +151,8 @@ public class MaintenanceController : TenantBaseController
             Status = MaintenanceStatus.Open,
             ReportedAt = DateTime.UtcNow
         };
-        req.Decisions.Add(new MaintenanceDecision
-        {
-            Kind = MaintenanceDecisionKind.Intake, ActorId = CurrentUserId,
-            BeforeCategory = input.Category, BeforePriority = input.Priority,
-            FinalCategory = category, FinalPriority = priority,
-            Detail = $"Cư dân chọn loại / ưu tiên ban đầu. Quy tắc nguy hiểm: {HazardRules.DetectReport(input.Title, input.Description)}."
-        });
         req.Photos.AddRange(MaintenanceWorkflow.PhotosFrom(input.PhotoUrls, MaintenancePhotoStage.Report, CurrentUserId));
-        await _workflow.InitializeNewAsync(req, CurrentUserId);
+        await _workflow.InitializeNewAsync(req, CurrentUserId, chosen: input.Priority);
         Db.MaintenanceRequests.Add(req);
         try { await Db.SaveChangesAsync(); }
         catch (DbUpdateException ex) when (BillingNumberGenerator.IsUniqueConstraintError(ex))
@@ -180,7 +173,7 @@ public class MaintenanceController : TenantBaseController
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddInfo(int id, string? info)
     {
-        var r = await MyRequests().FirstOrDefaultAsync(x => x.Id == id);
+        var r = await MyRequests().Include(x => x.Triages).Include(x => x.History).AsSplitQuery().FirstOrDefaultAsync(x => x.Id == id);
         if (r == null) return NotFound();
         var text = $"{r.Description}\n\nBổ sung: {info?.Trim()}";
         var error = PendingQuestion(r) == null ? "Yêu cầu này không còn chờ bổ sung thông tin."
@@ -190,17 +183,8 @@ public class MaintenanceController : TenantBaseController
         if (error == null)
         {
             r.Description = text;
-            // Bỏ câu hỏi cũ để cư dân không trả lời lần nữa trong lúc AI phân loại lại trên mô tả đầy đủ.
-            r.AiTriageJson = null;
-            var (category, priority) = HazardRules.Apply(r.Category, r.Priority, r.Category, HazardRules.DetectReport(r.Title, text));
-            r.Decisions.Add(new MaintenanceDecision
-            {
-                Kind = MaintenanceDecisionKind.AdditionalInfo, ActorId = CurrentUserId,
-                BeforeCategory = r.Category, BeforePriority = r.Priority, FinalCategory = category, FinalPriority = priority,
-                Detail = $"Cư dân bổ sung mô tả, đánh giá lại. Quy tắc nguy hiểm: {HazardRules.DetectReport(r.Title, text)}."
-            });
-            (r.Category, r.Priority) = (category, priority);
-            r.AiPending = true;
+            (r.Category, r.Priority) = HazardRules.Apply(r.Category, r.Priority, r.Category, HazardRules.DetectReport(r.Title, text));
+            r.AiPending = true; // câu hỏi cũ ẩn đi trong lúc AI phân loại lại trên mô tả đầy đủ
             error = await _workflow.SaveAddedInfoAsync(r, CurrentUserId);
             if (error == null) _queue.Enqueue(r.Id, r.Priority == MaintenancePriority.Urgent);
         }
@@ -209,10 +193,11 @@ public class MaintenanceController : TenantBaseController
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    /// <summary>Câu hỏi đang chờ cư dân trả lời; null khi đã giao thợ, đã xử lý hoặc sự cố nguy hiểm cần quản lý ngay.</summary>
+    /// <summary>Câu hỏi của lần phân loại mới nhất đang chờ cư dân trả lời; null khi đang phân loại, đã giao thợ, đã xử lý hoặc sự cố nguy hiểm cần quản lý ngay.</summary>
     private static string? PendingQuestion(MaintenanceRequest r) =>
-        r.Status == MaintenanceStatus.Open && r.AssignedToId == null && r.Priority != MaintenancePriority.Urgent && !HazardRules.NeedsManager(HazardRules.DetectReport(r.Title, r.Description))
-            ? MaintenanceTriageService.Parse(r.AiTriageJson)?.FollowUpQuestion
+        r.Triages.MaxBy(x => x.Id) is { } last && !r.History.Any(h => h.Event == MaintenanceEvent.InfoAdded && h.ChangedAt > last.CreatedAt)
+            && !r.AiPending && r.Status == MaintenanceStatus.Open && r.AssignedToId == null && r.Priority != MaintenancePriority.Urgent && !HazardRules.NeedsManager(HazardRules.DetectReport(r.Title, r.Description))
+            ? MaintenanceTriageService.Parse(last.RawModelJson)?.FollowUpQuestion
             : null;
 
     /// <summary>Huỷ (trước khi kỹ thuật bắt đầu), xác nhận đã xong (kèm đánh giá) hoặc báo chưa khắc phục.</summary>

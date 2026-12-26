@@ -51,7 +51,7 @@ public sealed partial class MaintenanceFlowTests
         Assert.Equal(InProgress,final.Status);
         Assert.Equal(Urgent,final.Priority);
         Assert.Equal(final.ReportedAt.AddMinutes(120+30+15),final.DueAt!.Value,TimeSpan.FromSeconds(1));
-        Assert.Equal(3,final.History.Count(h=>h.ToStatus==OnHold));
+        Assert.Equal(3,final.History.Count(h=>h.ToStatus==OnHold && h.Event!=MaintenanceEvent.Reclassified));
         Assert.Contains(final.History,h=>h.ToStatus==InProgress && h.ChangedById==admin.Id && h.Note!.Contains("Khẩn cấp"));
         Assert.NotNull(await wf.TransitionAsync(r,OnHold,Manager,admin.Id,"Chờ"));
         Assert.False(MaintenanceWorkflow.OverdueWithHistory(final,final.DueAt.Value));

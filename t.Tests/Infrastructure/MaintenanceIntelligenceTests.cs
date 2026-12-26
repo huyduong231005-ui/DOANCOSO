@@ -87,16 +87,55 @@ public class MaintenanceIntelligenceTests
         var matcher = new MaintenanceIncidentMatching(db);
         Assert.Single(await matcher.CandidatesAsync(a));
         Assert.Null(await matcher.LinkAsync(a.Id, b.Id, "manager"));
-        Assert.NotNull(a.IncidentGroupId);
-        Assert.Equal(a.IncidentGroupId, b.IncidentGroupId);
+        Assert.Null(a.IncidentRootId); // a là yêu cầu gốc của nhóm
+        Assert.Equal(a.Id, b.IncidentRootId);
         Assert.Equal(MaintenanceStatus.Acknowledged, a.Status);
         Assert.Equal(Now.AddHours(8), b.DueAt);
-        Assert.Equal(2, await db.MaintenanceDecisions.CountAsync(d => d.Kind == MaintenanceDecisionKind.GroupLinked));
+        Assert.Equal(2, await db.MaintenanceStatusChanges.CountAsync(h => h.Event == MaintenanceEvent.GroupLinked));
         Assert.NotNull(await matcher.LinkAsync(a.Id, b.Id, "manager"));
         Assert.Null(await matcher.UnlinkAsync(b.Id, "manager"));
-        Assert.Null(b.IncidentGroupId);
-        Assert.NotNull(a.IncidentGroupId);
-        Assert.Single(await db.MaintenanceDecisions.Where(d => d.Kind == MaintenanceDecisionKind.GroupUnlinked).ToListAsync());
+        Assert.Null(b.IncidentRootId);
+        Assert.Single(await db.MaintenanceStatusChanges.Where(h => h.Event == MaintenanceEvent.GroupUnlinked).ToListAsync());
+        Assert.NotNull(await matcher.UnlinkAsync(a.Id, "manager")); // còn một mình thì không còn là nhóm
+    }
+
+    [Fact]
+    public async Task Unlinking_the_root_moves_the_group_to_the_next_member_and_groups_never_nest()
+    {
+        await using var db = NewDb();
+        var rows = Enumerable.Range(1, 5).Select(i => new MaintenanceRequest
+        {
+            RequestNumber = "root-" + i, ReporterId = "resident", CommonBuildingId = 3, Location = "Hành lang tầng 5",
+            Title = "Mất điện", Description = "Mất điện ở hành lang tầng 5.", Category = MaintenanceCategory.Electrical, ReportedAt = Now
+        }).ToList();
+        db.AddRange(rows); await db.SaveChangesAsync();
+        var matcher = new MaintenanceIncidentMatching(db);
+        Assert.Null(await matcher.LinkAsync(rows[0].Id, rows[1].Id, null));
+        Assert.Null(await matcher.LinkAsync(rows[1].Id, rows[2].Id, null)); // liên kết từ một thành viên: vẫn trỏ về gốc
+        Assert.Equal(rows[0].Id, rows[2].IncidentRootId);
+        Assert.Null(await matcher.LinkAsync(rows[3].Id, rows[4].Id, null));
+        Assert.NotNull(await matcher.LinkAsync(rows[0].Id, rows[3].Id, null)); // không gộp hai nhóm vào nhau
+        Assert.Empty(await matcher.CandidatesAsync(rows[3])); // các yêu cầu còn lại đã thuộc nhóm khác
+
+        Assert.Null(await matcher.UnlinkAsync(rows[0].Id, null));
+        Assert.Null(rows[0].IncidentRootId);
+        Assert.Null(rows[1].IncidentRootId);
+        Assert.Equal(rows[1].Id, rows[2].IncidentRootId);
+        Assert.Equal(2, await MaintenanceIncidentMatching.MembersOf(db, rows[1].Id).CountAsync());
+    }
+
+    [Fact]
+    public async Task Internal_events_do_not_move_the_resolved_milestone()
+    {
+        await using var db = NewDb();
+        var r = new MaintenanceRequest { RequestNumber = "moc-1", ReporterId = "resident", CommonBuildingId = 3, Location = "Sảnh",
+            Status = MaintenanceStatus.Resolved, ResolutionNote = "Xong", ReportedAt = Now };
+        r.History.Add(new MaintenanceStatusChange { ToStatus = MaintenanceStatus.Resolved, ChangedAt = Now.AddHours(1) });
+        r.IncidentMembers.Add(new MaintenanceRequest { RequestNumber = "moc-2", ReporterId = "resident", CommonBuildingId = 3, Location = "Sảnh", ReportedAt = Now });
+        db.Add(r); await db.SaveChangesAsync();
+        Assert.Null(await new MaintenanceIncidentMatching(db).UnlinkAsync(r.Id, null));
+        Assert.Equal(2, r.History.Count);
+        Assert.Equal(Now.AddHours(1), r.ResolvedAt);
     }
 
     [Fact]
@@ -105,19 +144,18 @@ public class MaintenanceIntelligenceTests
         await using var db = NewDb();
         var r = new MaintenanceRequest { RequestNumber = "audit-1", ReporterId = "resident", CommonBuildingId = 3,
             Location = "Sảnh", Category = MaintenanceCategory.Plumbing, Priority = MaintenancePriority.Medium,
-            AiPending = true, AiTriageJson = "{\"category\":\"plumbing\"}" };
-        r.Decisions.Add(new MaintenanceDecision { Kind = MaintenanceDecisionKind.AiTriage, ModelCategory = MaintenanceCategory.Plumbing,
-            ModelPriority = MaintenancePriority.Medium, RawModelJson = r.AiTriageJson, FinalCategory = MaintenanceCategory.Plumbing });
+            AiPending = true };
+        r.Triages.Add(new TriageRecord { ModelCategory = MaintenanceCategory.Plumbing,
+            ModelPriority = MaintenancePriority.Medium, RawModelJson = "{\"category\":\"plumbing\"}", FinalCategory = MaintenanceCategory.Plumbing });
         db.Add(r); await db.SaveChangesAsync();
         Assert.Null(await new MaintenanceWorkflow(db).ReclassifyAsync(r, MaintenanceCategory.Electrical, MaintenancePriority.High, actorId: "manager"));
         Assert.False(r.AiPending);
         Assert.Equal(MaintenanceCategory.Electrical, r.Category);
-        var events = await db.MaintenanceDecisions.OrderBy(e => e.Id).ToListAsync();
-        Assert.Equal(2, events.Count);
-        Assert.Equal(MaintenanceCategory.Plumbing, events[0].ModelCategory);
-        Assert.Equal(MaintenanceDecisionKind.ManagerCorrection, events[1].Kind);
-        Assert.Equal("manager", events[1].ActorId);
-        Assert.Equal(MaintenanceCategory.Electrical, events[1].FinalCategory);
+        Assert.Equal(MaintenanceCategory.Plumbing, Assert.Single(await db.TriageRecords.ToListAsync()).ModelCategory);
+        var correction = Assert.Single(await db.MaintenanceStatusChanges.ToListAsync());
+        Assert.Equal(MaintenanceEvent.Reclassified, correction.Event);
+        Assert.Equal("manager", correction.ChangedById);
+        Assert.StartsWith("Cấp / thoát nước / Trung bình → Điện / Cao.", correction.Note);
     }
 
     private static AppDbContext NewDb() => new(new DbContextOptionsBuilder<AppDbContext>()

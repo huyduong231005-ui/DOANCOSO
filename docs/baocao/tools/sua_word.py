@@ -21,11 +21,12 @@ def _ghi(t, s: str) -> None:
         t.set(qn("xml:space"), "preserve")
 
 
-def thay_doan(p, cu: str, moi: str) -> None:
-    """Thay cu bằng moi trong một đoạn, chữ mới nằm ở run đầu tiên bị chạm tới. cu phải xuất hiện đúng một lần."""
+def thay_doan(p, cu: str, moi: str, nhieu: bool = False) -> None:
+    """Thay cu bằng moi trong một đoạn, chữ mới nằm ở run đầu tiên bị chạm tới. cu phải xuất hiện đúng một lần
+    (nhieu=True: thay chỗ đầu tiên)."""
     ts = list(p.iter(qn("w:t")))
     toan = "".join(t.text or "" for t in ts)
-    if toan.count(cu) != 1:
+    if toan.count(cu) != 1 and not (nhieu and cu in toan):
         raise ValueError(f"tìm thấy {toan.count(cu)} lần: {cu!r} trong {toan[:120]!r}")
     a = toan.index(cu)
     b, vt, dat = a + len(cu), 0, False

@@ -37,15 +37,14 @@ public class IntelligenceController(AppDbContext db, MaintenanceTriageService ai
         var report = Benchmark.Reports.FirstOrDefault(x => x.Key == dataset) ?? Benchmark.Reports[0];
         var run = report.Runs.FirstOrDefault(x => x.Model == model) ?? report.Runs.Last();
         var since = DateTime.UtcNow.AddDays(-30);
-        var events = Db.MaintenanceDecisions.AsNoTracking()
-            .Where(x => x.Kind == MaintenanceDecisionKind.AiTriage && x.CreatedAt >= since);
+        var events = Db.TriageRecords.AsNoTracking().Where(x => x.CreatedAt >= since);
         var totals = await events.GroupBy(x => 1).Select(g => new
         {
             Count = g.Count(), Valid = g.Count(x => x.ModelCategory != null),
             Ms = g.Where(x => x.ModelCategory != null).Average(x => (double?)x.LatencyMs)
         }).FirstOrDefaultAsync(Ct);
         var checkedRows = await Feedback.Latest(Db).Where(d => d.CreatedAt >= since &&
-            d.MaintenanceRequest.Decisions.Any(e => e.Kind == MaintenanceDecisionKind.ManagerCorrection && e.Id > d.Id))
+            d.MaintenanceRequest.History.Any(h => h.Event == MaintenanceEvent.Reclassified && h.ChangedAt > d.CreatedAt))
             .Select(d => new { d.ModelCategory, d.ModelPriority, d.MaintenanceRequest.Category, d.MaintenanceRequest.Priority })
             .ToListAsync(Ct);
         var metrics = new OperationalMetrics(totals?.Count ?? 0, totals?.Valid ?? 0, checkedRows.Count,
@@ -87,12 +86,11 @@ public class IntelligenceController(AppDbContext db, MaintenanceTriageService ai
         var mode = filter is "approved" or "rejected" or "all" ? filter : "pending";
         var approved = Feedback.Exportable(Db);
         var candidates = Feedback.Latest(Db);
-        var rejected = Db.MaintenanceReviews.Where(x => !x.Approved);
         candidates = mode switch
         {
-            "approved" => candidates.Where(d => approved.Any(x => x.DecisionId == d.Id)),
-            "rejected" => candidates.Where(d => rejected.Any(x => x.DecisionId == d.Id)),
-            "pending" => candidates.Where(d => !approved.Any(x => x.DecisionId == d.Id) && !rejected.Any(x => x.DecisionId == d.Id)),
+            "approved" => candidates.Where(d => approved.Any(x => x.Id == d.Id)),
+            "rejected" => candidates.Where(d => d.Approved == false),
+            "pending" => candidates.Where(d => d.Approved != false && !approved.Any(x => x.Id == d.Id)),
             _ => candidates
         };
         var total = await candidates.CountAsync(Ct);
@@ -100,7 +98,7 @@ public class IntelligenceController(AppDbContext db, MaintenanceTriageService ai
         var batch = await candidates.OrderByDescending(d => d.Id).Skip((page - 1) * 20).Take(20)
             .Select(d => new { d.Id, d.MaintenanceRequestId, d.MaintenanceRequest.RequestNumber, d.ModelName,
                 d.CreatedAt, d.ModelCategory, d.ModelPriority, d.MaintenanceRequest.Category, d.MaintenanceRequest.Priority,
-                Approved = approved.Any(x => x.DecisionId == d.Id), Rejected = rejected.Any(x => x.DecisionId == d.Id) })
+                Approved = approved.Any(x => x.Id == d.Id), Rejected = d.Approved == false })
             .ToListAsync(Ct);
         var items = batch.Select(d => new ReviewRow(d.Id, d.MaintenanceRequestId, d.RequestNumber, d.ModelName,
             d.CreatedAt, d.ModelCategory, d.ModelPriority, d.Category, d.Priority, d.Approved ? true : d.Rejected ? false : null)).ToList();
@@ -111,36 +109,29 @@ public class IntelligenceController(AppDbContext db, MaintenanceTriageService ai
     public async Task<IActionResult> Review(int id)
     {
         Header("Kiểm duyệt mẫu");
-        var d = await Feedback.Latest(Db).Include(x => x.MaintenanceRequest).SingleOrDefaultAsync(x => x.Id == id, Ct);
-        if (d == null) return NotFound();
-        var review = await Db.MaintenanceReviews.AsNoTracking().SingleOrDefaultAsync(x => x.DecisionId == id, Ct);
-        return View(new ReviewForm(d, review));
+        var d = await Feedback.Latest(Db).AsNoTracking().Include(x => x.MaintenanceRequest).SingleOrDefaultAsync(x => x.Id == id, Ct);
+        return d == null ? NotFound() : View(d);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveReview(ReviewInput input)
     {
-        var decision = await Feedback.Latest(Db).Include(x => x.MaintenanceRequest).SingleOrDefaultAsync(x => x.Id == input.Id, Ct);
-        if (decision == null) return NotFound();
-        var current = await Db.MaintenanceReviews.SingleOrDefaultAsync(x => x.DecisionId == input.Id, Ct);
+        var row = await Feedback.Latest(Db).Include(x => x.MaintenanceRequest).SingleOrDefaultAsync(x => x.Id == input.Id, Ct);
+        if (row == null) return NotFound();
         var approve = input.ActionType == "approve";
         if (!ModelState.IsValid || input.ActionType is not ("approve" or "reject") ||
-            (current?.Id ?? 0) != input.ReviewId || (current?.Xmin ?? 0) != input.ReviewVersion ||
-            decision.MaintenanceRequest.Xmin != input.RequestVersion)
+            row.Xmin != input.ReviewVersion || row.MaintenanceRequest.Xmin != input.RequestVersion)
             return Conflict(MaintenanceWorkflow.ConflictMessage);
         if (approve && Feedback.Validate(input) is string reason)
         {
             Header("Kiểm duyệt mẫu");
             TempData["Danger"] = reason;
             ViewBag.Attempt = input;
-            return View("Review", new ReviewForm(decision, current));
+            return View("Review", row);
         }
         // Reserve the submitted request version during the same transaction as the review.
         // A concurrent edit must make this approval fail, even if it changes no review fields.
-        Db.Attach(decision.MaintenanceRequest);
-        Db.Entry(decision.MaintenanceRequest).Property(x => x.AiPending).IsModified = true;
-        var row = current ?? new MaintenanceReview { DecisionId = input.Id };
-        if (current == null) Db.MaintenanceReviews.Add(row);
+        Db.Entry(row.MaintenanceRequest).Property(x => x.AiPending).IsModified = true;
         row.Approved = approve;
         row.ReviewedAt = DateTime.UtcNow;
         row.Reviewer = Actor;
@@ -148,8 +139,8 @@ public class IntelligenceController(AppDbContext db, MaintenanceTriageService ai
         row.TrainingSummary = approve ? input.Summary!.Trim() : null;
         row.Handler = approve ? input.Handler : null;
         row.Question = approve ? input.Question?.Trim() : null;
-        row.Category = input.Category ?? decision.MaintenanceRequest.Category;
-        row.Priority = input.Priority ?? decision.MaintenanceRequest.Priority;
+        row.ReviewCategory = input.Category ?? row.MaintenanceRequest.Category;
+        row.ReviewPriority = input.Priority ?? row.MaintenanceRequest.Priority;
         row.Dangerous = input.Dangerous ?? false;
         try { await Db.SaveChangesAsync(Ct); }
         catch (DbUpdateException ex) when (ConflictOrDuplicate(ex)) { return Conflict(MaintenanceWorkflow.ConflictMessage); }
@@ -164,7 +155,7 @@ public class IntelligenceController(AppDbContext db, MaintenanceTriageService ai
     public async Task<IActionResult> Export()
     {
         var lines = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        await foreach (var row in Feedback.Exportable(Db).OrderBy(r => r.Id).AsAsyncEnumerable().WithCancellation(Ct))
+        await foreach (var row in Feedback.Exportable(Db).AsNoTracking().OrderBy(r => r.Id).AsAsyncEnumerable().WithCancellation(Ct))
         {
             if (Feedback.JsonLine(row) is not string json) continue;
             if (lines.TryGetValue(row.TrainingText!, out var prior) && prior != json)

@@ -623,7 +623,7 @@ namespace t.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
-                        .HasColumnName("LichKiemTraBaoTriId");
+                        .HasColumnName("LichKiemTraId");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
@@ -681,7 +681,7 @@ namespace t.Migrations
 
                     NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("BuildingId", "Floor", "Category"), false);
 
-                    b.ToTable("LichKiemTraBaoTri", (string)null);
+                    b.ToTable("LichKiemTra", (string)null);
                 });
 
             modelBuilder.Entity("t.Models.Entities.Invoice", b =>
@@ -757,7 +757,7 @@ namespace t.Migrations
 
                     b.Property<int?>("MaintenanceRequestId")
                         .HasColumnType("integer")
-                        .HasColumnName("YeuCauBaoTriId");
+                        .HasColumnName("YeuCauSuCoId");
 
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
@@ -803,7 +803,7 @@ namespace t.Migrations
                     b.HasIndex("MaintenanceRequestId")
                         .IsUnique()
                         .HasDatabaseName("UX_HoaDon_SuaChua_MoiYeuCau")
-                        .HasFilter("\"YeuCauBaoTriId\" IS NOT NULL AND \"TrangThaiHoaDon\" <> 5 AND \"DaXoa\" = false");
+                        .HasFilter("\"YeuCauSuCoId\" IS NOT NULL AND \"TrangThaiHoaDon\" <> 5 AND \"DaXoa\" = false");
 
                     b.HasIndex("Status");
 
@@ -862,109 +862,6 @@ namespace t.Migrations
                         });
                 });
 
-            modelBuilder.Entity("t.Models.Entities.MaintenanceDecision", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("NhatKyQuyetDinhBaoTriId");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ActorId")
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)")
-                        .HasColumnName("NguoiThucHien");
-
-                    b.Property<int?>("BeforeCategory")
-                        .HasColumnType("integer")
-                        .HasColumnName("LoaiSuCoTruoc");
-
-                    b.Property<int?>("BeforePriority")
-                        .HasColumnType("integer")
-                        .HasColumnName("MucUuTienTruoc");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
-                        .HasColumnName("ThoiDiem");
-
-                    b.Property<string>("Detail")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("NoiDung");
-
-                    b.Property<int?>("FinalCategory")
-                        .HasColumnType("integer")
-                        .HasColumnName("LoaiSuCoSau");
-
-                    b.Property<int?>("FinalPriority")
-                        .HasColumnType("integer")
-                        .HasColumnName("MucUuTienSau");
-
-                    b.Property<int>("Kind")
-                        .HasColumnType("integer")
-                        .HasColumnName("LoaiQuyetDinh");
-
-                    b.Property<int?>("LatencyMs")
-                        .HasColumnType("integer")
-                        .HasColumnName("ThoiGianPhanLoaiMs");
-
-                    b.Property<int>("MaintenanceRequestId")
-                        .HasColumnType("integer")
-                        .HasColumnName("YeuCauBaoTriId");
-
-                    b.Property<int?>("ModelCategory")
-                        .HasColumnType("integer")
-                        .HasColumnName("LoaiSuCoAi");
-
-                    b.Property<string>("ModelName")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("TenMoHinh");
-
-                    b.Property<int?>("ModelPriority")
-                        .HasColumnType("integer")
-                        .HasColumnName("MucUuTienAi");
-
-                    b.Property<string>("RawModelJson")
-                        .HasColumnType("text")
-                        .HasColumnName("KetQuaMoHinh");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("MaintenanceRequestId", "CreatedAt");
-
-                    b.ToTable("NhatKyQuyetDinhBaoTri", (string)null);
-                });
-
-            modelBuilder.Entity("t.Models.Entities.MaintenanceIncidentGroup", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("NhomSuCoBaoTriId");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp without time zone")
-                        .HasColumnName("NgayTao");
-
-                    b.Property<string>("CreatedById")
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)")
-                        .HasColumnName("NguoiTao");
-
-                    b.Property<int>("Revision")
-                        .IsConcurrencyToken()
-                        .HasColumnType("integer")
-                        .HasColumnName("PhienBan");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("NhomSuCoBaoTri", (string)null);
-                });
-
             modelBuilder.Entity("t.Models.Entities.MaintenancePhoto", b =>
                 {
                     b.Property<int>("Id")
@@ -976,7 +873,7 @@ namespace t.Migrations
 
                     b.Property<int>("MaintenanceRequestId")
                         .HasColumnType("integer")
-                        .HasColumnName("YeuCauBaoTriId");
+                        .HasColumnName("YeuCauSuCoId");
 
                     b.Property<int>("Stage")
                         .HasColumnType("integer")
@@ -1007,7 +904,7 @@ namespace t.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
-                        .HasColumnName("YeuCauBaoTriId");
+                        .HasColumnName("YeuCauSuCoId");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
@@ -1020,10 +917,6 @@ namespace t.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("ChoPhanLoaiAi");
-
-                    b.Property<string>("AiTriageJson")
-                        .HasColumnType("text")
-                        .HasColumnName("PhanLoaiAi");
 
                     b.Property<int?>("ApartmentId")
                         .HasColumnType("integer")
@@ -1074,9 +967,9 @@ namespace t.Migrations
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("HanXuLy");
 
-                    b.Property<int?>("IncidentGroupId")
+                    b.Property<int?>("IncidentRootId")
                         .HasColumnType("integer")
-                        .HasColumnName("NhomSuCoId");
+                        .HasColumnName("YeuCauGocId");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
@@ -1158,7 +1051,7 @@ namespace t.Migrations
 
                     b.HasIndex("DueAt");
 
-                    b.HasIndex("IncidentGroupId");
+                    b.HasIndex("IncidentRootId");
 
                     b.HasIndex("Priority");
 
@@ -1171,96 +1064,24 @@ namespace t.Migrations
 
                     b.HasIndex("Status");
 
-                    b.ToTable("YeuCauBaoTri", null, t =>
+                    b.ToTable("YeuCauSuCo", null, t =>
                         {
-                            t.HasCheckConstraint("CK_YeuCauBaoTri_ChiPhi", "\"ChiPhiSuaChua\" >= 0");
+                            t.HasCheckConstraint("CK_YeuCauSuCo_ChiPhi", "\"ChiPhiSuaChua\" >= 0");
 
-                            t.HasCheckConstraint("CK_YeuCauBaoTri_DanhGia", "\"DiemDanhGia\" IS NULL OR \"DiemDanhGia\" BETWEEN 1 AND 5");
+                            t.HasCheckConstraint("CK_YeuCauSuCo_DanhGia", "\"DiemDanhGia\" IS NULL OR \"DiemDanhGia\" BETWEEN 1 AND 5");
 
-                            t.HasCheckConstraint("CK_YeuCauBaoTri_HanXuLy", "\"HanXuLy\" IS NULL OR \"HanXuLy\" >= \"NgayBao\"");
+                            t.HasCheckConstraint("CK_YeuCauSuCo_HanXuLy", "\"HanXuLy\" IS NULL OR \"HanXuLy\" >= \"NgayBao\"");
 
-                            t.HasCheckConstraint("CK_YeuCauBaoTri_KetQua", "\"TrangThaiYeuCau\" NOT IN (3, 4) OR coalesce(btrim(\"KetQuaXuLy\"), '') <> ''");
+                            t.HasCheckConstraint("CK_YeuCauSuCo_KetQua", "\"TrangThaiYeuCau\" NOT IN (3, 4) OR coalesce(btrim(\"KetQuaXuLy\"), '') <> ''");
 
-                            t.HasCheckConstraint("CK_YeuCauBaoTri_LoaiSuCo", "\"LoaiSuCo\" IN (0, 1, 2, 3, 4, 5, 6, 99)");
+                            t.HasCheckConstraint("CK_YeuCauSuCo_LoaiSuCo", "\"LoaiSuCo\" IN (0, 1, 2, 3, 4, 5, 6, 99)");
 
-                            t.HasCheckConstraint("CK_YeuCauBaoTri_NoiXayRa", "(\"CanHoId\" IS NOT NULL AND \"ToaNhaId\" IS NULL) OR (\"CanHoId\" IS NULL AND \"ToaNhaId\" IS NOT NULL AND \"ViTri\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_YeuCauSuCo_NoiXayRa", "(\"CanHoId\" IS NOT NULL AND \"ToaNhaId\" IS NULL) OR (\"CanHoId\" IS NULL AND \"ToaNhaId\" IS NOT NULL AND \"ViTri\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_YeuCauBaoTri_TrangThai", "\"TrangThaiYeuCau\" BETWEEN 0 AND 7");
+                            t.HasCheckConstraint("CK_YeuCauSuCo_TrangThai", "\"TrangThaiYeuCau\" BETWEEN 0 AND 7");
+
+                            t.HasCheckConstraint("CK_YeuCauSuCo_YeuCauGoc", "\"YeuCauGocId\" <> \"YeuCauSuCoId\"");
                         });
-                });
-
-            modelBuilder.Entity("t.Models.Entities.MaintenanceReview", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasColumnName("DuyetMauBaoTriId");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Approved")
-                        .HasColumnType("boolean")
-                        .HasColumnName("DaDuyet");
-
-                    b.Property<int>("Category")
-                        .HasColumnType("integer")
-                        .HasColumnName("LoaiSuCo");
-
-                    b.Property<bool>("Dangerous")
-                        .HasColumnType("boolean")
-                        .HasColumnName("CoNguyHiem");
-
-                    b.Property<int>("DecisionId")
-                        .HasColumnType("integer")
-                        .HasColumnName("NhatKyQuyetDinhBaoTriId");
-
-                    b.Property<string>("Handler")
-                        .HasMaxLength(40)
-                        .HasColumnType("character varying(40)")
-                        .HasColumnName("NhomXuLy");
-
-                    b.Property<int>("Priority")
-                        .HasColumnType("integer")
-                        .HasColumnName("MucUuTien");
-
-                    b.Property<string>("Question")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("CauHoiLai");
-
-                    b.Property<DateTime>("ReviewedAt")
-                        .HasColumnType("timestamp without time zone")
-                        .HasColumnName("NgayDuyet");
-
-                    b.Property<string>("Reviewer")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("NguoiDuyet");
-
-                    b.Property<string>("TrainingSummary")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("TomTatMau");
-
-                    b.Property<string>("TrainingText")
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)")
-                        .HasColumnName("NoiDungMau");
-
-                    b.Property<uint>("Xmin")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DecisionId")
-                        .IsUnique();
-
-                    b.HasIndex("Approved", "ReviewedAt");
-
-                    b.ToTable("DuyetMauBaoTri", (string)null);
                 });
 
             modelBuilder.Entity("t.Models.Entities.MaintenanceStatusChange", b =>
@@ -1281,9 +1102,13 @@ namespace t.Migrations
                         .HasColumnType("character varying(36)")
                         .HasColumnName("NguoiThucHienId");
 
+                    b.Property<int>("Event")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuKien");
+
                     b.Property<int>("MaintenanceRequestId")
                         .HasColumnType("integer")
-                        .HasColumnName("YeuCauBaoTriId");
+                        .HasColumnName("YeuCauSuCoId");
 
                     b.Property<string>("Note")
                         .HasMaxLength(1000)
@@ -1300,7 +1125,10 @@ namespace t.Migrations
 
                     b.HasIndex("MaintenanceRequestId", "ChangedAt");
 
-                    b.ToTable("LichSuYeuCau", (string)null);
+                    b.ToTable("LichSuYeuCau", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_LichSuYeuCau_LoaiSuKien", "\"LoaiSuKien\" BETWEEN 0 AND 6");
+                        });
                 });
 
             modelBuilder.Entity("t.Models.Entities.Payment", b =>
@@ -1701,11 +1529,131 @@ namespace t.Migrations
 
                     b.HasIndex("BuildingId");
 
-                    b.ToTable("CauHinhDieuPhoiTho", null, t =>
+                    b.ToTable("HoSoTho", null, t =>
                         {
-                            t.HasCheckConstraint("CK_CauHinhDieuPhoiTho_CaLam", "\"PhutVaoCa\" BETWEEN 0 AND 1439 AND \"PhutHetCa\" BETWEEN 0 AND 1440");
+                            t.HasCheckConstraint("CK_HoSoTho_CaLam", "\"PhutVaoCa\" BETWEEN 0 AND 1439 AND \"PhutHetCa\" BETWEEN 0 AND 1440");
 
-                            t.HasCheckConstraint("CK_CauHinhDieuPhoiTho_SoViecToiDa", "\"SoViecToiDa\" BETWEEN 1 AND 100");
+                            t.HasCheckConstraint("CK_HoSoTho_SoViecToiDa", "\"SoViecToiDa\" BETWEEN 1 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("t.Models.Entities.TriageRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("NhatKyPhanLoaiId");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool?>("Approved")
+                        .HasColumnType("boolean")
+                        .HasColumnName("DaDuyet");
+
+                    b.Property<int?>("BeforeCategory")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuCoTruoc");
+
+                    b.Property<int?>("BeforePriority")
+                        .HasColumnType("integer")
+                        .HasColumnName("MucUuTienTruoc");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("ThoiDiem");
+
+                    b.Property<bool?>("Dangerous")
+                        .HasColumnType("boolean")
+                        .HasColumnName("CoNguyHiem");
+
+                    b.Property<string>("Detail")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("NoiDung");
+
+                    b.Property<int?>("FinalCategory")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuCoSau");
+
+                    b.Property<int?>("FinalPriority")
+                        .HasColumnType("integer")
+                        .HasColumnName("MucUuTienSau");
+
+                    b.Property<string>("Handler")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("NhomXuLy");
+
+                    b.Property<int?>("LatencyMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("ThoiGianPhanLoaiMs");
+
+                    b.Property<int>("MaintenanceRequestId")
+                        .HasColumnType("integer")
+                        .HasColumnName("YeuCauSuCoId");
+
+                    b.Property<int?>("ModelCategory")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuCoAi");
+
+                    b.Property<string>("ModelName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("TenMoHinh");
+
+                    b.Property<int?>("ModelPriority")
+                        .HasColumnType("integer")
+                        .HasColumnName("MucUuTienAi");
+
+                    b.Property<string>("Question")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("CauHoiLai");
+
+                    b.Property<string>("RawModelJson")
+                        .HasColumnType("text")
+                        .HasColumnName("KetQuaMoHinh");
+
+                    b.Property<int?>("ReviewCategory")
+                        .HasColumnType("integer")
+                        .HasColumnName("LoaiSuCoDuyet");
+
+                    b.Property<int?>("ReviewPriority")
+                        .HasColumnType("integer")
+                        .HasColumnName("MucUuTienDuyet");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayDuyet");
+
+                    b.Property<string>("Reviewer")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)")
+                        .HasColumnName("NguoiDuyet");
+
+                    b.Property<string>("TrainingSummary")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("TomTatMau");
+
+                    b.Property<string>("TrainingText")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("NoiDungMau");
+
+                    b.Property<uint>("Xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MaintenanceRequestId", "CreatedAt");
+
+                    b.ToTable("NhatKyPhanLoai", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_NhatKyPhanLoai_Duyet", "(\"DaDuyet\" IS NULL) = (\"NguoiDuyet\" IS NULL) AND (\"DaDuyet\" IS NULL) = (\"NgayDuyet\" IS NULL)");
                         });
                 });
 
@@ -2016,17 +1964,6 @@ namespace t.Migrations
                     b.Navigation("UtilityType");
                 });
 
-            modelBuilder.Entity("t.Models.Entities.MaintenanceDecision", b =>
-                {
-                    b.HasOne("t.Models.Entities.MaintenanceRequest", "MaintenanceRequest")
-                        .WithMany("Decisions")
-                        .HasForeignKey("MaintenanceRequestId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("MaintenanceRequest");
-                });
-
             modelBuilder.Entity("t.Models.Entities.MaintenancePhoto", b =>
                 {
                     b.HasOne("t.Models.Entities.MaintenanceRequest", "MaintenanceRequest")
@@ -2055,9 +1992,9 @@ namespace t.Migrations
                         .HasForeignKey("CommonBuildingId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("t.Models.Entities.MaintenanceIncidentGroup", "IncidentGroup")
-                        .WithMany("Requests")
-                        .HasForeignKey("IncidentGroupId")
+                    b.HasOne("t.Models.Entities.MaintenanceRequest", "IncidentRoot")
+                        .WithMany("IncidentMembers")
+                        .HasForeignKey("IncidentRootId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("t.Models.Entities.SlaPolicy", null)
@@ -2078,20 +2015,9 @@ namespace t.Migrations
 
                     b.Navigation("CommonBuilding");
 
-                    b.Navigation("IncidentGroup");
+                    b.Navigation("IncidentRoot");
 
                     b.Navigation("Reporter");
-                });
-
-            modelBuilder.Entity("t.Models.Entities.MaintenanceReview", b =>
-                {
-                    b.HasOne("t.Models.Entities.MaintenanceDecision", "Decision")
-                        .WithOne()
-                        .HasForeignKey("t.Models.Entities.MaintenanceReview", "DecisionId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Decision");
                 });
 
             modelBuilder.Entity("t.Models.Entities.MaintenanceStatusChange", b =>
@@ -2175,6 +2101,17 @@ namespace t.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("t.Models.Entities.TriageRecord", b =>
+                {
+                    b.HasOne("t.Models.Entities.MaintenanceRequest", "MaintenanceRequest")
+                        .WithMany("Triages")
+                        .HasForeignKey("MaintenanceRequestId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("MaintenanceRequest");
+                });
+
             modelBuilder.Entity("t.Models.Entities.UtilityReading", b =>
                 {
                     b.HasOne("t.Models.Entities.Apartment", "Apartment")
@@ -2224,18 +2161,15 @@ namespace t.Migrations
                     b.Navigation("Payments");
                 });
 
-            modelBuilder.Entity("t.Models.Entities.MaintenanceIncidentGroup", b =>
-                {
-                    b.Navigation("Requests");
-                });
-
             modelBuilder.Entity("t.Models.Entities.MaintenanceRequest", b =>
                 {
-                    b.Navigation("Decisions");
-
                     b.Navigation("History");
 
+                    b.Navigation("IncidentMembers");
+
                     b.Navigation("Photos");
+
+                    b.Navigation("Triages");
                 });
 
             modelBuilder.Entity("t.Models.Entities.Permission", b =>

@@ -1,19 +1,15 @@
 namespace t.Models.Entities;
 
-public enum MaintenanceDecisionKind
-{
-    Intake, AiTriage, ManagerCorrection, AutoDispatch, ManualDispatch, GroupLinked, GroupUnlinked, AdditionalInfo, ResidentFeedback
-}
-
-/// <summary>Append-only business evidence. Not a model confidence estimate.</summary>
-public class MaintenanceDecision
+/// <summary>
+/// Bảng NhatKyPhanLoai: mỗi dòng là một lần hệ thống phân loại yêu cầu (mô hình AI, hoặc chỉ luật an toàn khi khẩn cấp),
+/// kèm kết quả quản lý duyệt lần phân loại đó làm mẫu huấn luyện. Approved = null là chưa duyệt.
+/// </summary>
+public class TriageRecord
 {
     public int Id { get; set; }
     public int MaintenanceRequestId { get; set; }
     public MaintenanceRequest MaintenanceRequest { get; set; } = null!;
-    public MaintenanceDecisionKind Kind { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public string? ActorId { get; set; }
     public MaintenanceCategory? BeforeCategory { get; set; }
     public MaintenancePriority? BeforePriority { get; set; }
     public MaintenanceCategory? ModelCategory { get; set; }
@@ -24,6 +20,18 @@ public class MaintenanceDecision
     public string? RawModelJson { get; set; }
     public int? LatencyMs { get; set; }
     public string Detail { get; set; } = "";
+
+    public bool? Approved { get; set; }
+    public string? Reviewer { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public string? TrainingText { get; set; }
+    public string? TrainingSummary { get; set; }
+    public MaintenanceCategory? ReviewCategory { get; set; }
+    public MaintenancePriority? ReviewPriority { get; set; }
+    public bool? Dangerous { get; set; }
+    public string? Handler { get; set; }
+    public string? Question { get; set; }
+    public uint Xmin { get; set; }
 }
 
 /// <summary>Optional configuration. Staff without a profile keep the original global coverage.</summary>
@@ -36,14 +44,4 @@ public class TechnicianDispatchProfile
     public int EndMinute { get; set; } = 1440;
     public int MaxActive { get; set; } = 10;
     public uint Xmin { get; set; }
-}
-
-/// <summary>Confirmed related incident; member requests retain their own status, SLA and ownership.</summary>
-public class MaintenanceIncidentGroup
-{
-    public int Id { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public string? CreatedById { get; set; }
-    public int Revision { get; set; }
-    public List<MaintenanceRequest> Requests { get; set; } = new();
 }

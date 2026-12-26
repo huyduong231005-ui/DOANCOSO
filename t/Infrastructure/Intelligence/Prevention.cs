@@ -5,7 +5,7 @@ using t.Models.Entities;
 
 namespace t.Infrastructure.Intelligence;
 
-public record Signal(int Id, int BuildingId, int? Floor, MaintenanceCategory Category, DateTime At, int? GroupId);
+public record Signal(int Id, int BuildingId, int? Floor, MaintenanceCategory Category, DateTime At, int? RootId);
 public record Hotspot(int BuildingId, int? Floor, MaintenanceCategory Category, int Current, int Previous,
     int Days, int LastId, bool Repeat, bool Rising);
 public record Deadline(int Id, string Number, MaintenancePriority Priority, DateTime Due, string? Assignee);
@@ -21,7 +21,7 @@ public static class Prevention
             .GroupBy(x => new { x.BuildingId, x.Floor, x.Category })
             .Select(g =>
             {
-                var distinct = g.GroupBy(x => x.GroupId is int group ? -(long)group : x.Id)
+                var distinct = g.GroupBy(x => x.RootId ?? x.Id)
                     .Select(c => c.OrderBy(x => x.At).First()).OrderByDescending(x => x.At).ToList();
                 var current = distinct.Where(x => x.At > start).ToList();
                 var days = current.Select(x => VnTime.FromUtc(x.At).Date).Distinct().Count();
@@ -44,7 +44,7 @@ public static class Prevention
             .Where(x => x.ReportedAt > from && x.ReportedAt <= now && (x.CommonBuildingId != null || x.Apartment != null)
                 && x.Status != MaintenanceStatus.Cancelled && x.Status != MaintenanceStatus.Rejected && !x.AiPending)
             .Select(x => new Signal(x.Id, x.CommonBuildingId ?? x.Apartment!.BuildingId,
-                x.Apartment == null ? null : x.Apartment.FloorNumber, x.Category, x.ReportedAt, x.IncidentGroupId))
+                x.Apartment == null ? null : x.Apartment.FloorNumber, x.Category, x.ReportedAt, x.IncidentRootId))
             .ToListAsync(ct);
         return Analyze(events, now);
     }

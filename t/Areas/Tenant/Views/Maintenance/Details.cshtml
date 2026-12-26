@@ -23,12 +23,12 @@
         _ => "pill pill-neutral"
     };
     // Cư dân không thấy tên người thao tác nội bộ, chỉ thấy bước tiến độ.
-    // Dòng cảnh báo quá hạn là việc nội bộ của Ban quản lý, không phải một bước tiến độ.
-    var steps = MaintenanceStatusChange.WithFrom(Model.History).Where(x => x.Item1.Note != MaintenanceOverdueAlertService.AlertNote).ToList();
+    // Nhắc quá hạn, sửa phân loại, gom nhóm là việc nội bộ của Ban quản lý, không phải một bước tiến độ.
+    var steps = MaintenanceStatusChange.WithFrom(Model.History).Where(x => !x.Step.ManagerOnly && x.Step.Event != MaintenanceEvent.OverdueAlert).ToList();
     var question = (string?)ViewBag.PendingQuestion;
-    var resolvedAt = Model.History.Where(h => h.ToStatus == MaintenanceStatus.Resolved).Max(h => (DateTime?)h.ChangedAt);
+    var resolvedAt = Model.ResolvedAt;
     string StepText(MaintenanceStatusChange h, MaintenanceStatus? from) => from == null ? "Đã gửi yêu cầu"
-        : from == h.ToStatus ? (h.Note == MaintenanceWorkflow.AddInfoNote ? "Bạn đã bổ sung thông tin" : "Đã phân công kỹ thuật viên")
+        : from == h.ToStatus ? (h.Event == MaintenanceEvent.InfoAdded ? "Bạn đã bổ sung thông tin" : "Đã phân công kỹ thuật viên")
         : h.ToStatus switch
         {
             MaintenanceStatus.Acknowledged => "Ban quản lý đã tiếp nhận",

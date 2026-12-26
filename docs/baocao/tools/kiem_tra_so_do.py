@@ -356,8 +356,7 @@ def check_usecase(d):
 
 # ------------------------------------------------------------------ ERD / lớp so với CSDL
 def table_of(ent):
-    m = {"YEU_CAU_BAO_TRI": "YeuCauBaoTri", "LICH_SU_YEU_CAU": "LichSuYeuCau"}
-    return m.get(ent) or "".join(w.capitalize() for w in ent.lower().split("_"))
+    return "".join(w.capitalize() for w in ent.lower().split("_"))
 
 
 # Bảng của mối kết hợp n – n trên ERD: (thực thể hai đầu, thuộc tính ghi trên khung của mối kết hợp).
@@ -396,6 +395,8 @@ def check_erds(erds):
             if {a, b} != {parent, child} or i in used:
                 continue
             card_child, card_parent = (ca, cb) if a == child else (cb, ca)
+            if a == b and card_child.endswith("n)"):     # bảng tự trỏ về chính nó: đầu (.,1) là phía con
+                card_child, card_parent = card_parent, card_child
             if card_child.endswith("1)") and card_parent.endswith("1)" if mot else "n)") \
                     and (card_child == "(0,1)") == nullable:
                 used.add(i)

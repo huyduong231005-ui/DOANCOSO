@@ -31,9 +31,10 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         var r = await LoadAsync(id);
         Assert.Equal(MaintenanceStatus.Acknowledged, r.Status);           // hệ thống đã giao
         Assert.False(r.AiPending);
-        Assert.Contains(r.Decisions, d => d.Kind == MaintenanceDecisionKind.Intake);
-        Assert.Contains(r.Decisions, d => d.Kind == MaintenanceDecisionKind.AiTriage && d.FinalCategory.HasValue);
-        Assert.Contains(r.Decisions, d => d.Kind == MaintenanceDecisionKind.AutoDispatch);
+        var triage = Assert.Single(r.Triages);
+        Assert.NotNull(triage.FinalCategory);
+        Assert.Contains("Điều phối: Chọn ", triage.Detail);
+        Assert.Contains(r.History, h => h.Event == MaintenanceEvent.Assigned && h.ChangedById == null);
         Assert.NotNull(r.DueAt);                                          // có hạn SLA
         Assert.Equal("tho.nuoc@luxehaven.vn", await EmailOfAsync(r.AssignedToId));
 
@@ -105,7 +106,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         await EditAsync(id, r =>
         {
             r.Category = MaintenanceCategory.Plumbing;
-            r.AiTriageJson = """{"category":"plumbing","priority":"medium","is_dangerous":false,"need_more_info":true,"follow_up_question":"Hư cái gì ạ?"}""";
+            r.Triages.Add(new TriageRecord { RawModelJson = """{"category":"plumbing","priority":"medium","is_dangerous":false,"need_more_info":true,"follow_up_question":"Hư cái gì ạ?"}""" });
         });
         Assert.Contains("Hư cái gì ạ?", WebUtility.HtmlDecode(await resident.GetStringAsync($"/Tenant/Maintenance/Details/{id}")));
 
@@ -116,7 +117,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         var r = await LoadAsync(id);
         Assert.Contains("Vòi bồn rửa rỉ nước", r.Description);
         Assert.Equal(MaintenanceStatus.Acknowledged, r.Status);
-        Assert.Contains(r.History, h => h.Note == MaintenanceWorkflow.AddInfoNote);
+        Assert.Contains(r.History, h => h.Event == MaintenanceEvent.InfoAdded);
 
         // Đã giao thợ thì không còn câu hỏi chờ trả lời: lần gửi sau bị chặn.
         await PostAsync(resident, $"/Tenant/Maintenance/Details/{id}", $"/Tenant/Maintenance/AddInfo/{id}", new() { ["info"] = "Thêm lần hai" });
@@ -186,18 +187,22 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         var second = await ReportAsync(resident, "Cúp điện hành lang R2", "Cúp điện cả khu vực hành lang R2.", true, "Hành lang R2", MaintenanceCategory.Electrical);
         using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var html = await admin.GetStringAsync($"/Admin/Maintenance/Details/{first}");
-        Assert.Contains("Nhật ký quyết định AI", html);
+        Assert.Contains("Nhật ký phân loại AI", html);
         Assert.Contains((await LoadAsync(second)).RequestNumber, html);
         Assert.Contains("Xác nhận liên kết", html);
         await PostAsync(admin, $"/Admin/Maintenance/Details/{first}", "/Admin/Maintenance/LinkIncident",
             new() { ["id"] = first.ToString(), ["otherId"] = second.ToString() });
         var linked = await LoadAsync(first);
-        Assert.NotNull(linked.IncidentGroupId);
-        Assert.Equal(linked.IncidentGroupId, (await LoadAsync(second)).IncidentGroupId);
-        Assert.Contains(linked.RequestNumber, await admin.GetStringAsync($"/Admin/Maintenance?incidentGroupId={linked.IncidentGroupId}"));
+        Assert.Equal(first, (await LoadAsync(second)).IncidentRootId);
+        var group = await admin.GetStringAsync($"/Admin/Maintenance?incidentGroupId={first}");
+        Assert.Contains(linked.RequestNumber, group);
+        Assert.Contains((await LoadAsync(second)).RequestNumber, group);
+        Assert.Equal(2, Regex.Matches(group, $"Nhóm #{first}<").Count);
+        // Gom nhóm là việc nội bộ: cư dân không thấy số yêu cầu của người khác trong tiến độ của mình.
+        Assert.DoesNotContain((await LoadAsync(second)).RequestNumber, await resident.GetStringAsync($"/Tenant/Maintenance/Details/{first}"));
         await PostAsync(admin, $"/Admin/Maintenance/Details/{second}", "/Admin/Maintenance/UnlinkIncident",
             new() { ["id"] = second.ToString() });
-        Assert.Null((await LoadAsync(second)).IncidentGroupId);
+        Assert.Null((await LoadAsync(second)).IncidentRootId);
         var settings = await admin.GetStringAsync("/Admin/Maintenance/DispatchSettings");
         Assert.Contains("Điều phối kỹ thuật viên", settings);
         Assert.Contains("Điểm điều phối", settings);
@@ -241,7 +246,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         return await db.MaintenanceRequests.AsNoTracking()
-            .Include(x => x.History).Include(x => x.Photos).Include(x => x.Decisions)
+            .Include(x => x.History).Include(x => x.Photos).Include(x => x.Triages)
             .SingleAsync(x => x.Id == id);
     }
 

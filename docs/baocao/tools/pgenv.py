@@ -26,8 +26,8 @@ def psql(sql, *flags):
 
 if __name__ == "__main__":
     r = psql("""select version();
-select tgname from pg_trigger where not tgisinternal and tgrelid = '"YeuCauBaoTri"'::regclass;
+select tgname from pg_trigger where not tgisinternal and tgrelid = '"YeuCauSuCo"'::regclass;
 select proname from pg_proc where proname in ('fn_kiem_tra_chuyen_trang_thai','fn_han_xu_ly','sp_giao_viec');
-select "TrangThai", count(*) from "YeuCauBaoTri" group by 1 order by 1;
+select "TrangThai", count(*) from "YeuCauSuCo" group by 1 order by 1;
 select count(*) as nguoi_dung from "NguoiDung";""", "-A")
     print(r.returncode, r.stdout, r.stderr)

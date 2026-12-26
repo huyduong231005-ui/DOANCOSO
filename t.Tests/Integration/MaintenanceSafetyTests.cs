@@ -42,8 +42,8 @@ public sealed partial class MaintenanceFlowTests
         Assert.Equal(Urgent,r.Priority);
         Assert.Equal(r.ReportedAt.AddHours(2),r.DueAt!.Value,TimeSpan.FromSeconds(1));
         Assert.False(r.AiPending);
-        Assert.Contains(r.Decisions,d=>d.Kind==MaintenanceDecisionKind.Intake && d.FinalPriority==Urgent);
-        Assert.Contains(r.Decisions,d=>d.Kind==MaintenanceDecisionKind.AutoDispatch);
+        Assert.Contains(r.History,h=>h.Note!.Contains("Người báo chọn mức Thấp, luật an toàn nâng lên Khẩn cấp"));
+        Assert.Contains("Điều phối: ",Assert.Single(r.Triages).Detail);
         if(title.StartsWith("Rò gas")) Assert.Null(r.AssignedToId);
     }
 
@@ -60,10 +60,10 @@ public sealed partial class MaintenanceFlowTests
             ["ApartmentId"]=(await db.Apartments.Select(a=>a.Id).FirstAsync()).ToString(),
             ["Priority"]="Low",["Category"]="Other"
         });
-        var r=await db.MaintenanceRequests.Include(x=>x.Decisions).SingleAsync(x=>x.Title==title);
+        var r=await db.MaintenanceRequests.Include(x=>x.History).SingleAsync(x=>x.Title==title);
         Assert.Equal(Urgent,r.Priority);
         Assert.Equal(r.ReportedAt.AddHours(2),r.DueAt!.Value,TimeSpan.FromSeconds(1));
-        Assert.Contains(r.Decisions,d=>d.BeforePriority==Low && d.FinalPriority==Urgent);
+        Assert.Contains("Người báo chọn mức Thấp, luật an toàn nâng lên Khẩn cấp",Assert.Single(r.History).Note);
     }
 
     private async Task SafetyChange(int id, string level, bool verified, string reason)
@@ -86,7 +86,7 @@ public sealed partial class MaintenanceFlowTests
         var after=await LoadAsync(id);
         Assert.Equal(Urgent,after.Priority);
         Assert.Equal(before.DueAt,after.DueAt);
-        Assert.DoesNotContain(after.Decisions,d=>d.Kind==MaintenanceDecisionKind.ManagerCorrection);
+        Assert.DoesNotContain(after.History,h=>h.Event==MaintenanceEvent.Reclassified);
     }
 
     [Fact]
@@ -104,10 +104,13 @@ public sealed partial class MaintenanceFlowTests
         var r=await LoadAsync(id);
         Assert.Equal(High,r.Priority);
         Assert.Equal(r.ReportedAt.AddHours(8),r.DueAt!.Value,TimeSpan.FromSeconds(1));
-        var d=Assert.Single(r.Decisions,d=>d.Kind==MaintenanceDecisionKind.ManagerCorrection);
-        Assert.NotNull(d.ActorId); Assert.Contains("báo nhầm",d.Detail);
-        Assert.Contains("đã xác minh",d.Detail.ToLowerInvariant());
-        Assert.Equal(Urgent,d.BeforePriority); Assert.Equal(High,d.FinalPriority);
+        var h=Assert.Single(r.History,h=>h.Event==MaintenanceEvent.Reclassified);
+        Assert.NotNull(h.ChangedById); Assert.Contains("báo nhầm",h.Note);
+        Assert.Contains("đã xác minh",h.Note!.ToLowerInvariant());
+        Assert.StartsWith("Khác / Khẩn cấp → Khác / Cao.",h.Note);
+        // Cư dân không thấy lý do sửa phân loại nội bộ.
+        using var resident=await ClientAsync("renter@luxehaven.vn",TestWebApplicationFactory.DemoPassword);
+        Assert.DoesNotContain("báo nhầm",WebUtility.HtmlDecode(await resident.GetStringAsync($"/Tenant/Maintenance/Details/{id}")));
     }
 
     [Fact]
@@ -122,7 +125,7 @@ public sealed partial class MaintenanceFlowTests
             result.StatusCode==HttpStatusCode.Redirect && !result.Headers.Location!.OriginalString.StartsWith("/Admin/Maintenance/Details"));
         var r=await LoadAsync(id);
         Assert.Equal(Urgent,r.Priority);
-        Assert.DoesNotContain(r.Decisions,d=>d.Kind==MaintenanceDecisionKind.ManagerCorrection);
+        Assert.DoesNotContain(r.History,h=>h.Event==MaintenanceEvent.Reclassified);
     }
 
     [Theory]

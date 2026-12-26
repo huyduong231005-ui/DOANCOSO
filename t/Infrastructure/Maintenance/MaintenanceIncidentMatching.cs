@@ -74,14 +74,13 @@ public class MaintenanceIncidentMatching(AppDbContext db)
         if (building == null || !SafeAndActive(anchor)) return Array.Empty<RelatedIncident>();
         var min = anchor.ReportedAt - Window; var max = anchor.ReportedAt + Window;
         var candidates = await db.MaintenanceRequests.AsNoTracking().Include(r => r.Apartment)
-            .Where(r => r.Id != anchor.Id && r.IncidentGroupId == null && r.Category == anchor.Category
+            .Where(r => r.Id != anchor.Id && r.IncidentRootId == null && !r.IncidentMembers.Any() && r.Category == anchor.Category
                 && r.Priority != MaintenancePriority.Urgent && MaintenanceRequest.ActiveStatuses.Contains(r.Status)
                 && r.ReportedAt >= min && r.ReportedAt <= max
                 && (r.CommonBuildingId == building || (r.Apartment != null && r.Apartment.BuildingId == building)))
             .OrderByDescending(r => r.ReportedAt).Take(300).ToListAsync(ct);
-        var existingMembers = anchor.IncidentGroupId == null ? new List<MaintenanceRequest>() :
-            await db.MaintenanceRequests.AsNoTracking().Include(r => r.Apartment)
-                .Where(r => r.IncidentGroupId == anchor.IncidentGroupId && r.Id != anchor.Id).ToListAsync(ct);
+        var existingMembers = await MembersOf(db, anchor.IncidentRootId ?? anchor.Id).AsNoTracking().Include(r => r.Apartment)
+            .Where(r => r.Id != anchor.Id).ToListAsync(ct);
         if (existingMembers.Count >= 29) return Array.Empty<RelatedIncident>();
         return candidates.Where(r => existingMembers.All(m => Compare(m, r) != null))
             .Select(r => Compare(anchor, r)).OfType<RelatedIncident>()
@@ -96,52 +95,43 @@ public class MaintenanceIncidentMatching(AppDbContext db)
         var other = rows.FirstOrDefault(r => r.Id == otherId);
         if (anchor == null || other == null) return "Không tìm thấy yêu cầu.";
         var match = Compare(anchor, other);
-        if (match == null || other.IncidentGroupId.HasValue)
+        if (match == null || other.IncidentRootId.HasValue || await db.MaintenanceRequests.AnyAsync(r => r.IncidentRootId == otherId, ct))
             return "Hai yêu cầu không còn phù hợp để liên kết hoặc yêu cầu đã thuộc nhóm khác.";
-        if (anchor.IncidentGroupId.HasValue)
-        {
-            var currentGroup = await db.MaintenanceIncidentGroups.FindAsync([anchor.IncidentGroupId.Value], ct);
-            if (currentGroup == null) return "Nhóm không còn tồn tại.";
-            var existing = await db.MaintenanceRequests.Include(r => r.Apartment)
-                .Where(r => r.IncidentGroupId == anchor.IncidentGroupId && r.Id != anchor.Id).ToListAsync(ct);
-            if (existing.Count >= 29 || existing.Any(r => Compare(r, other) == null))
-                return "Yêu cầu không phù hợp với tất cả thành viên hiện tại hoặc nhóm đã đầy.";
-            currentGroup.Revision++;
-            other.IncidentGroupId = anchor.IncidentGroupId;
-            // Check the anchor's concurrency token even if its membership remains the same.
-            db.Entry(anchor).Property(r => r.IncidentGroupId).IsModified = true;
-        }
-        else
-        {
-            var group = new MaintenanceIncidentGroup { CreatedById = actor };
-            db.MaintenanceIncidentGroups.Add(group);
-            anchor.IncidentGroup = group;
-            other.IncidentGroup = group;
-        }
-        anchor.Decisions.Add(LinkDecision(other, actor, match.Reason));
-        other.Decisions.Add(LinkDecision(anchor, actor, match.Reason));
+        var rootId = anchor.IncidentRootId ?? anchor.Id;
+        var existing = await MembersOf(db, rootId).Include(r => r.Apartment).Where(r => r.Id != anchor.Id).ToListAsync(ct);
+        if (existing.Count >= 29 || existing.Any(r => Compare(r, other) == null))
+            return "Yêu cầu không phù hợp với tất cả thành viên hiện tại hoặc nhóm đã đầy.";
+        other.IncidentRootId = rootId;
+        // Ghi lại cả yêu cầu đang xem và yêu cầu gốc để hai người cùng sửa một nhóm thì người sau phải tải lại.
+        Touch(anchor);
+        if (existing.FirstOrDefault(r => r.Id == rootId) is { } root) Touch(root);
+        AddEvent(anchor, MaintenanceEvent.GroupLinked, actor, $"Liên kết với {other.RequestNumber}. {match.Reason}");
+        AddEvent(other, MaintenanceEvent.GroupLinked, actor, $"Liên kết với {anchor.RequestNumber}. {match.Reason}");
         return await SaveAsync(ct);
     }
 
     public async Task<string?> UnlinkAsync(int id, string? actor, CancellationToken ct = default)
     {
         var r = await db.MaintenanceRequests.FindAsync([id], ct);
-        if (r?.IncidentGroupId == null) return "Yêu cầu không thuộc nhóm.";
-        var groupId = r.IncidentGroupId;
-        var group = await db.MaintenanceIncidentGroups.FindAsync([groupId.Value], ct);
-        if (group == null) return "Nhóm không còn tồn tại.";
-        group.Revision++;
-        r.IncidentGroupId = null;
-        r.Decisions.Add(new MaintenanceDecision { Kind = MaintenanceDecisionKind.GroupUnlinked, ActorId = actor,
-            Detail = $"Quản lý tách yêu cầu khỏi nhóm #{groupId}. Không đổi trạng thái hay SLA." });
+        if (r == null) return "Không tìm thấy yêu cầu.";
+        var members = await db.MaintenanceRequests.Where(x => x.IncidentRootId == id).OrderBy(x => x.Id).ToListAsync(ct);
+        if (r.IncidentRootId == null && members.Count == 0) return "Yêu cầu không thuộc nhóm.";
+        r.IncidentRootId = null;
+        Touch(r);
+        // Tách đúng yêu cầu gốc: thành viên báo sớm nhất làm gốc mới, nhóm còn lại giữ nguyên.
+        foreach (var m in members) m.IncidentRootId = m.Id == members[0].Id ? null : members[0].Id;
+        AddEvent(r, MaintenanceEvent.GroupUnlinked, actor, "Tách khỏi nhóm sự cố, không đổi trạng thái hay hạn xử lý.");
         return await SaveAsync(ct);
     }
 
-    private static MaintenanceDecision LinkDecision(MaintenanceRequest other, string? actor, string reason) => new()
-    {
-        Kind = MaintenanceDecisionKind.GroupLinked, ActorId = actor,
-        Detail = $"Quản lý xác nhận liên kết với {other.RequestNumber}. {reason}"
-    };
+    /// <summary>Mọi yêu cầu trong nhóm có yêu cầu gốc này, kể cả yêu cầu gốc.</summary>
+    public static IQueryable<MaintenanceRequest> MembersOf(AppDbContext db, int rootId) =>
+        db.MaintenanceRequests.Where(r => r.Id == rootId || r.IncidentRootId == rootId);
+
+    private void Touch(MaintenanceRequest r) => db.Entry(r).Property(x => x.IncidentRootId).IsModified = true;
+
+    private void AddEvent(MaintenanceRequest r, MaintenanceEvent kind, string? actor, string note) =>
+        r.History.Add(new MaintenanceStatusChange { Event = kind, ToStatus = r.Status, ChangedById = actor, Note = note });
 
     private async Task<string?> SaveAsync(CancellationToken ct)
     {

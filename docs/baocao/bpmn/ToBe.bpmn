@@ -92,6 +92,7 @@
 <bpmn:sequenceFlow id="F_25" name="Không" sourceRef="g4" targetRef="chua"/>
 <bpmn:sequenceFlow id="F_26" name="" sourceRef="t3" targetRef="dong"/>
 <bpmn:sequenceFlow id="F_27" name="" sourceRef="chua" targetRef="xl"/>
+<bpmn:textAnnotation id="TA_0"><bpmn:text>Câu hỏi được gửi thư cho cả người dùng và quản lý</bpmn:text></bpmn:textAnnotation><bpmn:association id="AS_0" sourceRef="bs" targetRef="TA_0"/>
 </bpmn:process>
 <bpmndi:BPMNDiagram id="D_ToBe"><bpmndi:BPMNPlane id="P_ToBe" bpmnElement="Col_ToBe">
 <bpmndi:BPMNShape id="Pool_ToBe_bql_di" bpmnElement="Pool_ToBe_bql" isHorizontal="true"><dc:Bounds x="0" y="0" width="1982" height="1036"/></bpmndi:BPMNShape>
@@ -118,7 +119,7 @@
 <bpmndi:BPMNShape id="kq_di" bpmnElement="kq" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1496" y="909" width="142" height="98"/></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="thu_di" bpmnElement="thu" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1496" y="457" width="142" height="98"/></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="ktr_di" bpmnElement="ktr" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1496" y="33" width="142" height="98"/></bpmndi:BPMNShape>
-<bpmndi:BPMNShape id="t3_di" bpmnElement="t3" bioc:stroke="#A6A61E" bioc:fill="#FFFFFF" color:border-color="#A6A61E" color:background-color="#FFFFFF"><dc:Bounds x="1595" y="115" width="32" height="32"/><bpmndi:BPMNLabel><dc:Bounds x="1617" y="266" width="110" height="24"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="t3_di" bpmnElement="t3" bioc:stroke="#A6A61E" bioc:fill="#FFFFFF" color:border-color="#A6A61E" color:background-color="#FFFFFF"><dc:Bounds x="1595" y="115" width="32" height="32"/><bpmndi:BPMNLabel><dc:Bounds x="1608" y="266" width="104" height="24"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="g4_di" bpmnElement="g4" bioc:stroke="#A6A61E" bioc:fill="#FFFFCC" color:border-color="#A6A61E" color:background-color="#FFFFCC"><dc:Bounds x="1700" y="57" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="1651" y="29" width="148" height="24"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="xn_di" bpmnElement="xn" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1654" y="165" width="142" height="98"/></bpmndi:BPMNShape>
 <bpmndi:BPMNShape id="chua_di" bpmnElement="chua" bioc:stroke="#1F6FAE" bioc:fill="#E8EEFF" color:border-color="#1F6FAE" color:background-color="#E8EEFF"><dc:Bounds x="1812" y="33" width="142" height="98"/></bpmndi:BPMNShape>
@@ -152,4 +153,5 @@
 <bpmndi:BPMNEdge id="F_25_di" bpmnElement="F_25"><di:waypoint x="1750" y="82"/><di:waypoint x="1812" y="82"/><bpmndi:BPMNLabel><dc:Bounds x="1707" y="56" width="150" height="23"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="F_26_di" bpmnElement="F_26"><di:waypoint x="1611" y="147"/><di:waypoint x="1611" y="374"/><di:waypoint x="1654" y="374"/></bpmndi:BPMNEdge>
 <bpmndi:BPMNEdge id="F_27_di" bpmnElement="F_27"><di:waypoint x="1883" y="131"/><di:waypoint x="1883" y="1024"/><di:waypoint x="1409" y="1024"/><di:waypoint x="1409" y="1007"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNShape id="TA_0_di" bpmnElement="TA_0"><dc:Bounds x="864" y="45" width="236" height="74"/></bpmndi:BPMNShape><bpmndi:BPMNEdge id="AS_0_di" bpmnElement="AS_0"><di:waypoint x="848" y="82"/><di:waypoint x="864" y="82"/></bpmndi:BPMNEdge>
 </bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>

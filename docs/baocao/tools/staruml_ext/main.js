@@ -25,7 +25,7 @@ function style (v, size) {
 const NODE_ID = {
   actor: 'UMLActor', usecase: 'UMLUseCase', subject: 'UMLUseCaseSubject',
   partition: 'UMLActivityPartition', action: 'UMLAction', initial: 'UMLInitialNode',
-  final: 'UMLActivityFinalNode', decision: 'UMLDecisionNode', merge: 'UMLMergeNode',
+  final: 'UMLActivityFinalNode', flowfinal: 'UMLFlowFinalNode', decision: 'UMLDecisionNode', merge: 'UMLMergeNode',
   fork: 'UMLForkNode', join: 'UMLJoinNode',
   state: 'UMLState', pseudo: 'UMLPseudostate', finalstate: 'UMLFinalState',
   entity: 'ERDEntity', note: 'Note',

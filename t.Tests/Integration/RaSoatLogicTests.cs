@@ -115,7 +115,7 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
             invId = (await scope.ServiceProvider.GetRequiredService<InvoiceGenerator>()
                 .GenerateMonthlyInvoiceAsync(apt.Id, new DateTime(2032, 3, 1))).InvoiceId!.Value;
         }
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var page = $"/Admin/Invoices/Details/{invId}";
         var total = await InvoiceAsync(invId);
         await admin.PostAsync("/Admin/Invoices/RecordPayment", Form(await TokenAsync(admin, page),
@@ -196,7 +196,7 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
             invId = (await scope.ServiceProvider.GetRequiredService<InvoiceGenerator>()
                 .GenerateMonthlyInvoiceAsync(apt.Id, new DateTime(2032, 4, 1))).InvoiceId!.Value;
         }
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         await admin.PostAsync($"/Admin/Utilities/DeleteType/{typeId}", Form(await TokenAsync(admin, "/Admin/Utilities/Types"), new()));
 
         using var check = _factory.Services.CreateScope();
@@ -208,7 +208,7 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
     [Fact]
     public async Task L7_UsersFilteredByRole_ShowsMatchingUsersOnFirstPage()
     {
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var html = await admin.GetStringAsync("/Admin/Users?role=Admin");
         Assert.Contains("<div class=\"row-meta\">admin@luxehaven.vn</div>", html);
         Assert.Equal("1", Regex.Match(html, @"(\d+) tài khoản").Groups[1].Value); // tổng phải là số tài khoản Quản trị
@@ -247,7 +247,7 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
         int aptId;
         using (var scope = _factory.Services.CreateScope())
             aptId = (await NewApartmentAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>())).Id;
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var res = await admin.PostAsync("/Admin/Apartments/AddResident", Form(await TokenAsync(admin, $"/Admin/Apartments/Details/{aptId}"), new()
         {
             ["ApartmentId"] = aptId.ToString(), ["FullName"] = new string('A', 120), ["Role"] = "Owner",
@@ -268,7 +268,7 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
             code = a.UnitCode;
             otherBuilding = (await NewApartmentAsync(db)).BuildingId;
         }
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var res = await admin.PostAsync("/Admin/Apartments/Edit", Form(await TokenAsync(admin, "/Admin/Apartments/Create"), new()
         {
             ["Id"] = "0", ["UnitCode"] = code, ["BuildingId"] = otherBuilding.ToString(), ["FloorNumber"] = "1",
@@ -281,7 +281,7 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
     [Fact]
     public async Task L11_UploadedPhoto_IsServed()
     {
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var token = await TokenAsync(admin, "/Admin/Maintenance/Create");
         using var form = new MultipartFormDataContent();
         var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
@@ -340,7 +340,7 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
             invId = (await scope.ServiceProvider.GetRequiredService<InvoiceGenerator>()
                 .GenerateMonthlyInvoiceAsync(apt.Id, new DateTime(2032, 6, 1))).InvoiceId!.Value;
         }
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         await admin.PostAsync("/Admin/Invoices/BulkMarkOverdue", Form(await TokenAsync(admin, "/Admin/Invoices"),
             new() { ["ids"] = invId.ToString() }));
 

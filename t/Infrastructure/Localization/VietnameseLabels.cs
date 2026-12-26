@@ -70,7 +70,7 @@ public static class VietnameseLabels
         "MaintenanceRequest" => "Yêu cầu sự cố",
         "MaintenanceStatusChange" => "Lịch sử sự cố",
         "MaintenancePhoto" => "Ảnh sự cố",
-        "MaintenancePriorityLevel" => "Mức ưu tiên",
+        "SlaPolicy" => "Mức ưu tiên",
         _ => entity
     };
 

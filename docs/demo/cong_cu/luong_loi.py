@@ -5,13 +5,15 @@ gửi xác nhận chuyển khoản → quản lý duyệt → KPI.
     python luong_loi.py
 """
 import re
+import os
 import sys
 
 from playwright.sync_api import expect, sync_playwright
 
+MAT_KHAU = os.environ["Demo__Password"]  # đúng giá trị trong t/.env của ứng dụng đang chạy
 GOC = "http://localhost:5073"
-TK = {"cu_dan": ("renter@luxehaven.vn", "Renter@123"), "tho": ("tho.dien@luxehaven.vn", "Tho@123"),
-      "quan_ly": ("quanly@luxehaven.vn", "Quanly@123")}
+TK = {"cu_dan": ("renter@luxehaven.vn", MAT_KHAU), "tho": ("tho.dien@luxehaven.vn", MAT_KHAU),
+      "quan_ly": ("quanly@luxehaven.vn", MAT_KHAU)}
 MO_TA = "Ổ cắm trong bếp có tia lửa và mùi khét khi em cắm ấm siêu tốc, em đã rút điện ra rồi."
 
 

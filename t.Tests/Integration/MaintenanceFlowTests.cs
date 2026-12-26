@@ -25,7 +25,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
     [Fact]
     public async Task Resident_Reports_SystemAssignsPlumber_PlumberResolves_ResidentConfirmsWithRating()
     {
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var id = await ReportAsync(resident, "Vòi nước bếp rỉ nước", "Vòi rửa chén rỉ nước liên tục ở chân vòi.", commonArea: false);
 
         var r = await LoadAsync(id);
@@ -37,11 +37,11 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         Assert.NotNull(r.DueAt);                                          // có hạn SLA
         Assert.Equal("tho.nuoc@luxehaven.vn", await EmailOfAsync(r.AssignedToId));
 
-        using var plumber = await ClientAsync("tho.nuoc@luxehaven.vn", "Tho@123", expectRedirectTo: "/staff/jobs");
+        using var plumber = await ClientAsync("tho.nuoc@luxehaven.vn", TestWebApplicationFactory.DemoPassword, expectRedirectTo: "/staff/jobs");
         Assert.Contains(r.RequestNumber, await plumber.GetStringAsync("/Staff/Jobs"));
 
         // Thợ điện không thấy việc của thợ nước (BR-SC-04).
-        using var electrician = await ClientAsync("tho.dien@luxehaven.vn", "Tho@123");
+        using var electrician = await ClientAsync("tho.dien@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         Assert.Equal(HttpStatusCode.NotFound, (await electrician.GetAsync($"/Staff/Jobs/Details/{id}")).StatusCode);
 
         await PostAsync(plumber, $"/Staff/Jobs/Details/{id}", "/Staff/Jobs/ChangeStatus",
@@ -69,9 +69,9 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
     [Fact]
     public async Task Resident_CannotCancelOnceWorkHasStarted()
     {
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var id = await ReportAsync(resident, "Ống thoát sàn tắc", "Nước thoát sàn nhà tắm chảy rất chậm.", commonArea: false);
-        using var plumber = await ClientAsync("tho.nuoc@luxehaven.vn", "Tho@123");
+        using var plumber = await ClientAsync("tho.nuoc@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         await PostAsync(plumber, $"/Staff/Jobs/Details/{id}", "/Staff/Jobs/ChangeStatus",
             new() { ["id"] = id.ToString(), ["status"] = ((int)MaintenanceStatus.InProgress).ToString() });
 
@@ -84,7 +84,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
     [Fact]
     public async Task Resident_ReportsCommonArea_OfOwnBuilding()
     {
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var id = await ReportAsync(resident, "Đèn hành lang tắt", "Đèn hành lang tầng 12 tắt cả dãy.", commonArea: true, location: "Hành lang tầng 12");
 
         var r = await LoadAsync(id);
@@ -99,7 +99,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
     [Fact]
     public async Task Resident_AnswersFollowUpQuestion_ThenRequestIsDispatched()
     {
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         // Loại Khác không có thợ nên yêu cầu còn ở Mới gửi; gắn câu hỏi như khi AI thấy mô tả mơ hồ.
         var id = await ReportAsync(resident, "Nhà hư", "Nhà em bị hư rồi.", commonArea: false, category: MaintenanceCategory.Other);
         await EditAsync(id, r =>
@@ -126,7 +126,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
     [Fact]
     public async Task UnconfirmedRequest_IsClosedBySystemAfterThreeDays()
     {
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var old = await ReportAsync(resident, "Vòi rỉ 1", "Vòi rỉ nước.", commonArea: false);
         var recent = await ReportAsync(resident, "Vòi rỉ 2", "Vòi rỉ nước.", commonArea: false);
         var now = DateTime.UtcNow;
@@ -154,7 +154,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
     [Fact]
     public async Task UrgentGasReport_ShowsSafetyAdvice_AndStaysWithManagers()
     {
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var id = await ReportAsync(resident, "Mùi gas", "Bếp có mùi gas rất nặng.", commonArea: false);
 
         var r = await LoadAsync(id);
@@ -167,7 +167,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
     [Fact]
     public async Task DoubleSubmit_OpensExistingRequest_AndTriageStatusAnswersOwnerOnly()
     {
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var first = await ReportAsync(resident, "Ống xả máy giặt rò", "Ống xả máy giặt rò nước ra sàn.", commonArea: false);
         var second = await ReportAsync(resident, "Ống xả máy giặt rò", "Ống xả máy giặt rò nước ra sàn.", commonArea: false);
         Assert.Equal(first, second);
@@ -181,10 +181,10 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
     [Fact]
     public async Task Admin_can_review_decisions_configure_dispatch_and_confirm_related_incidents()
     {
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var first = await ReportAsync(resident, "Mất điện hành lang R2", "Mất điện ở hành lang R2.", true, "Hành lang R2", MaintenanceCategory.Electrical);
         var second = await ReportAsync(resident, "Cúp điện hành lang R2", "Cúp điện cả khu vực hành lang R2.", true, "Hành lang R2", MaintenanceCategory.Electrical);
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var html = await admin.GetStringAsync($"/Admin/Maintenance/Details/{first}");
         Assert.Contains("Nhật ký quyết định AI", html);
         Assert.Contains((await LoadAsync(second)).RequestNumber, html);

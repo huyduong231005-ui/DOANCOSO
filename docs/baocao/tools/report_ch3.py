@@ -59,7 +59,7 @@ def architecture(r):
         ("Tầng dữ liệu", "AppDbContext, Entity Framework Core, Npgsql", "Ánh xạ lớp ↔ bảng tiếng Việt, migration, "
          "mỗi SaveChanges là một giao dịch"),
         ("Gửi email", "IEmailSender: SmtpEmailSender (Gmail SMTP 587) hoặc LoggingEmailSender",
-         "Khi chưa cấu hình SMTP thì chỉ ghi log và lưu thư vào wwwroot/dev-emails để kiểm thử"),
+         "Khi chưa cấu hình SMTP thì chỉ ghi log và lưu thư vào thư mục dev-emails để kiểm thử"),
         ("Dịch vụ nền", "InvoiceGenerationService, NotificationReminderService", "Sinh hoá đơn định kỳ, nhắc hạn"),
         ("Máy chủ AI", "Ollama, mô hình qwen3-suco4 (Qwen3-4B tinh chỉnh QLoRA [5], định dạng GGUF q4_k_m)",
          "Trả về loại, mức ưu tiên, nguy hiểm, câu hỏi lại, nhóm xử lý dạng JSON"),

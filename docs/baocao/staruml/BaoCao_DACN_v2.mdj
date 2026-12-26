@@ -9044,7 +9044,7 @@
 							"_parent": {
 								"$ref": "AAAAAAGinoU08JT5U8s="
 							},
-							"name": "Hinh 1.5 So do trang thai yeu cau su co",
+							"name": "Trạng thái của yêu cầu sự cố",
 							"documentation": "Hinh 1.5 So do trang thai yeu cau su co",
 							"ownedViews": [
 								{
@@ -12346,7 +12346,7 @@
 					"_parent": {
 						"$ref": "AAAAAAGinoU6OJePeyA="
 					},
-					"name": "Hinh 1.6 So do use case tong quat",
+					"name": "Use case tổng quát",
 					"documentation": "Hinh 1.6 So do use case tong quat",
 					"ownedViews": [
 						{
@@ -30798,7 +30798,7 @@
 					"_parent": {
 						"$ref": "AAAAAAGinoVQ5L1dk0A="
 					},
-					"name": "Hinh 3.2 Use case phan he su co",
+					"name": "Use case phân hệ sự cố",
 					"documentation": "Hinh 3.2 Use case phan he su co",
 					"ownedViews": [
 						{

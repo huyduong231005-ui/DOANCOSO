@@ -32,7 +32,11 @@ public static class SeedData
     public static async Task InitializeAsync(IServiceProvider services)
     {
         await SeedLock.WaitAsync();
-        try { await InitializeCoreAsync(services); }
+        try
+        {
+            await InitializeCoreAsync(services);
+            await EnableDemoAccountsAsync(services);
+        }
         finally { SeedLock.Release(); }
     }
 
@@ -120,6 +124,7 @@ public static class SeedData
         await SeedResidentAccountsAsync(ctx, userMgr, apartments);
         SeedBillingHistory(ctx, apartments, water, rng);
         await SeedMaintenanceAsync(ctx, apartments);
+        await SeedIncidentHistory.AddAsync(ctx, userMgr, apartments, DateTime.UtcNow);
         await ctx.SaveChangesAsync();
     }
 
@@ -217,7 +222,7 @@ public static class SeedData
         foreach (var (email, name, phone, unit, role) in accounts)
         {
             var user = new AppUser { UserName = email, Email = email, FullName = name, PhoneNumber = phone, EmailConfirmed = true };
-            if (!(await userMgr.CreateAsync(user, "Renter@123")).Succeeded) continue;
+            if (!(await userMgr.CreateAsync(user)).Succeeded) continue;
             await userMgr.AddToRoleAsync(user, RoleTenant);
 
             var apt = apartments.First(a => a.UnitCode == unit);
@@ -242,6 +247,7 @@ public static class SeedData
     /// <summary>
     /// 3 kỳ phí gần nhất cho mọi căn đang ở: phí quản lý + nước + gửi xe.
     /// Hai kỳ trước phần lớn đã thanh toán (một ít còn nợ quá hạn), kỳ này một phần đã nộp.
+    /// Toà R2 thu thêm tiền điện qua ban quản lý; các toà khác trả thẳng cho đơn vị điện lực nên không có chỉ số điện.
     /// </summary>
     private static void SeedBillingHistory(AppDbContext ctx, List<Apartment> apartments, UtilityType water, Random rng)
     {
@@ -252,6 +258,9 @@ public static class SeedData
         var invoiceSeq = new Dictionary<int, int>();
         var paymentSeq = 0;
         var meter = occupied.ToDictionary(a => a.Id, _ => (decimal)rng.Next(80, 400));
+        var power = TypeOf(ctx, "DIEN");
+        var powerRng = new Random(3500); // riêng, để không làm đổi các số ngẫu nhiên khác
+        var powerMeter = occupied.Where(a => a.Building.Code == "R2").ToDictionary(a => a.Id, _ => (decimal)powerRng.Next(1_000, 9_000));
 
         for (var offset = -2; offset <= 0; offset++)
         {
@@ -275,6 +284,17 @@ public static class SeedData
                     new() { UtilityTypeId = fee.Id, Quantity = area, UnitPrice = fee.DefaultRate, LineTotal = t.Infrastructure.Billing.BillingRules.RoundDong(area * fee.DefaultRate) },
                     new() { UtilityTypeId = water.Id, Quantity = used, UnitPrice = WaterRate, LineTotal = used * WaterRate }
                 };
+                if (powerMeter.TryGetValue(a.Id, out var before))
+                {
+                    var kwh = (decimal)powerRng.Next(90, 160 + a.Bedrooms * 60);
+                    ctx.UtilityReadings.Add(new UtilityReading
+                    {
+                        ApartmentId = a.Id, UtilityTypeId = power.Id, BillingMonth = billingMonth,
+                        PreviousReading = before, CurrentReading = before + kwh, ReadAt = month.AddDays(-1)
+                    });
+                    powerMeter[a.Id] = before + kwh;
+                    items.Add(new InvoiceItem { UtilityTypeId = power.Id, Quantity = kwh, UnitPrice = power.DefaultRate, LineTotal = kwh * power.DefaultRate });
+                }
                 foreach (var c in charges[a.Id])
                 {
                     var rate = ctx.UtilityTypes.Local.First(t => t.Id == c.UtilityTypeId).DefaultRate;
@@ -413,9 +433,35 @@ public static class SeedData
         await ctx.SaveChangesAsync();
     }
 
-    // Quản lý và thợ mẫu cho luồng báo sự cố, mật khẩu demo theo vai trò (Quanly@123 / Tho@123).
-    private const string ManagerDemoPassword = "Quanly@123";
-    private const string TechnicianDemoPassword = "Tho@123";
+    private const string DemoEmailDomain = "@luxehaven.vn";
+    private static readonly string[] DemoAccounts =
+        ["admin", "quanly", "tho.dien", "tho.nuoc", "tho.maylanh", "tho.moc", "tho.nhomkinh", "renter", "renter2", "renter3", "renter4"];
+
+    /// <summary>Tài khoản mẫu được tạo không có mật khẩu nên không đăng nhập được. Người chạy muốn dùng thì tự đặt Demo:Password
+    /// (Demo__Password trong .env); mật khẩu chỉ đặt cho tài khoản mẫu chưa có mật khẩu.</summary>
+    private static async Task EnableDemoAccountsAsync(IServiceProvider services)
+    {
+        using var scope = services.CreateScope();
+        var log = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(SeedData));
+        var password = scope.ServiceProvider.GetRequiredService<IConfiguration>()["Demo:Password"];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            log.LogInformation("Tài khoản mẫu mới đang tắt. Đặt Demo__Password trong .env nếu cần đăng nhập thử.");
+            return;
+        }
+        var userMgr = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        foreach (var name in DemoAccounts)
+        {
+            var user = await userMgr.FindByEmailAsync(name + DemoEmailDomain);
+            if (user == null || await userMgr.HasPasswordAsync(user)) continue;
+            var result = await userMgr.AddPasswordAsync(user, password);
+            if (result.Succeeded) continue;
+            log.LogError("Demo__Password không dùng được: {Errors}", string.Join(" ", result.Errors.Select(e => e.Description)));
+            return;
+        }
+    }
+
+    // Quản lý và thợ mẫu cho luồng báo sự cố.
 
     private static async Task SeedMaintenanceStaffAsync(UserManager<AppUser> userMgr)
     {
@@ -430,16 +476,9 @@ public static class SeedData
         };
         foreach (var (email, name, role) in staff)
         {
-            var password = role == RoleManager ? ManagerDemoPassword : TechnicianDemoPassword;
-            var user = await userMgr.FindByEmailAsync(email);
-            if (user != null)
-            {
-                // Tài khoản tạo từ bản cũ không có mật khẩu: bổ sung để đăng nhập được cổng kỹ thuật viên.
-                if (!await userMgr.HasPasswordAsync(user)) await userMgr.AddPasswordAsync(user, password);
-                continue;
-            }
-            user = new AppUser { UserName = email, Email = email, FullName = name, EmailConfirmed = true };
-            if ((await userMgr.CreateAsync(user, password)).Succeeded) await userMgr.AddToRoleAsync(user, role);
+            if (await userMgr.FindByEmailAsync(email) != null) continue;
+            var user = new AppUser { UserName = email, Email = email, FullName = name, EmailConfirmed = true };
+            if ((await userMgr.CreateAsync(user)).Succeeded) await userMgr.AddToRoleAsync(user, role);
         }
     }
 
@@ -454,7 +493,7 @@ public static class SeedData
             FullName = "Quản trị viên", PhoneNumber = "098 000 0001",
             EmailConfirmed = true
         };
-        var result = await userMgr.CreateAsync(admin, "Admin@123");
+        var result = await userMgr.CreateAsync(admin);
         return result.Succeeded ? admin : null;
     }
 }

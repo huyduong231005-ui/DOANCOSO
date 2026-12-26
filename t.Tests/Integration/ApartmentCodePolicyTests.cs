@@ -268,7 +268,7 @@ public sealed class ApartmentCodePolicyTests(TestWebApplicationFactory factory) 
         using var login = await PostAsync(client, "/Home/Login", "/Home/Login", new()
         {
             ["Email"] = "admin@luxehaven.vn",
-            ["Password"] = "Admin@123"
+            ["Password"] = TestWebApplicationFactory.DemoPassword
         });
         Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
         return client;

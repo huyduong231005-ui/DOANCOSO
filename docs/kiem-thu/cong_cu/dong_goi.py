@@ -16,7 +16,7 @@ from pathlib import Path
 GOC = Path(__file__).resolve().parents[3]
 LAY = ["t", "t.Tests", "t.slnx", "docs/kiem-thu/cong_cu"]
 # Ảnh tải lên và thư ghi lúc chạy là dữ liệu máy; e2e_test.ps1 là script của bản cũ, có sẵn thông tin đăng nhập SQL Server.
-BO = re.compile(r"^t/wwwroot/(uploads|dev-emails)/|/__pycache__/|^t/scripts/e2e_test\.ps1$")
+BO = re.compile(r"^t/(wwwroot/(uploads|dev-emails)|dev-emails)/|/__pycache__/|^t/scripts/e2e_test\.ps1$")
 THU_VIEN = "/wwwroot/lib/"  # thư viện của bên thứ ba, có email tác giả
 DUOI_CHU = {".cs", ".cshtml", ".json", ".md", ".txt", ".py", ".xml", ".js", ".css", ".sql", ".ps1", ".sh", ".csproj", ".slnx", ".html", ".example"}
 RIENG = {

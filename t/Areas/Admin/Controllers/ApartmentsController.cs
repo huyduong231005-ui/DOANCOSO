@@ -517,6 +517,14 @@ public class ApartmentsController : AdminBaseController
                 ? $"Đã ghi nhận {target.User.FullName} chuyển đi." +
                   (old == target && next != null ? $" Đại diện mới là {next.User.FullName}." : "")
                 : $"{target.User.FullName} là người đại diện căn.";
+            if (movingOut)
+            {
+                var debts = await Db.Invoices.Where(i => i.ApartmentId == apartmentId && i.Balance > 0
+                    && (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue))
+                    .Select(i => i.Balance).ToListAsync();
+                if (debts.Count > 0)
+                    TempData["Warning"] = $"Căn còn nợ {debts.Sum():N0} đ của {debts.Count} hoá đơn. Thu hoặc thống nhất người trả trước khi bàn giao.";
+            }
             return RedirectToAction(nameof(Details), new { id = apartmentId });
         });
     }

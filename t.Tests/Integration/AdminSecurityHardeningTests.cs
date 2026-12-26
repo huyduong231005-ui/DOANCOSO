@@ -26,7 +26,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
     public async Task Upload_ShouldRejectAuthenticatedAdminPost_WhenAntiForgeryTokenIsMissing()
     {
         using var client = CreateClient();
-        await LoginAsync(client, "admin@luxehaven.vn", "Admin@123", "/admin");
+        await LoginAsync(client, "admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword, "/admin");
 
         using var content = new MultipartFormDataContent
         {
@@ -45,7 +45,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
     public async Task List_pages_treat_page_below_one_as_first_page(string url)
     {
         using var client = CreateClient();
-        await LoginAsync(client, "admin@luxehaven.vn", "Admin@123", "/admin");
+        await LoginAsync(client, "admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword, "/admin");
 
         var response = await client.GetAsync(url);
 
@@ -56,7 +56,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
     public async Task Upload_ShouldForbidTenantRole_ForStaffOnlyFolder()
     {
         using var client = CreateClient();
-        await LoginAsync(client, "renter@luxehaven.vn", "Renter@123", "/tenant");
+        await LoginAsync(client, "renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword, "/tenant");
 
         var token = await GetRequestVerificationTokenAsync(client, "/Tenant/Maintenance/Create");
         using var content = new MultipartFormDataContent
@@ -76,7 +76,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
     public async Task ForbiddenPage_ShouldExplainAndKeepSession_WhenTenantOpensAdminArea()
     {
         using var client = CreateClient();
-        await LoginAsync(client, "renter@luxehaven.vn", "Renter@123", "/tenant");
+        await LoginAsync(client, "renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword, "/tenant");
 
         var denied = await client.GetAsync("/admin");
         Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
@@ -96,7 +96,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
     public async Task Upload_ShouldAllowTenantRole_ForMaintenanceFolder()
     {
         using var client = CreateClient();
-        await LoginAsync(client, "renter@luxehaven.vn", "Renter@123", "/tenant");
+        await LoginAsync(client, "renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword, "/tenant");
 
         var token = await GetRequestVerificationTokenAsync(client, "/Tenant/Maintenance/Create");
         using var content = new MultipartFormDataContent
@@ -117,6 +117,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
         var env = scope.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
         foreach (var item in doc.RootElement.GetProperty("items").EnumerateArray())
         {
+            Assert.True(item.GetProperty("success").GetBoolean());
             if (item.TryGetProperty("url", out var url) && url.ValueKind == JsonValueKind.String)
             {
                 var abs = Path.Combine(env.WebRootPath, url.GetString()!.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
@@ -129,7 +130,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
     public async Task ApartmentStatusChange_ShouldIgnoreExternalReturnUrl()
     {
         using var client = CreateClient();
-        await LoginAsync(client, "admin@luxehaven.vn", "Admin@123", "/admin");
+        await LoginAsync(client, "admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword, "/admin");
 
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -188,6 +189,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
     {
         var bytes = new byte[1024];
         Random.Shared.NextBytes(bytes);
+        new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }.CopyTo(bytes, 0); // đầu tệp JPEG: máy chủ kiểm tra nội dung
         var content = new ByteArrayContent(bytes);
         content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
         return content;

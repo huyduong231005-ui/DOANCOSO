@@ -15,7 +15,7 @@ public sealed partial class MaintenanceFlowTests
 {
     private async Task<int> SafetyReport(string title, string text, MaintenancePriority level = Low)
     {
-        using var client = await ClientAsync("renter@luxehaven.vn","Renter@123");
+        using var client = await ClientAsync("renter@luxehaven.vn",TestWebApplicationFactory.DemoPassword);
         const string route = "/Tenant/Maintenance/Create";
         using var response = await client.PostAsync(route, Form(await TokenAsync(client, route), new()
         {
@@ -50,7 +50,7 @@ public sealed partial class MaintenanceFlowTests
     [Fact]
     public async Task Safety_AdminIntakeAppliesSameRules()
     {
-        using var admin=await ClientAsync("admin@luxehaven.vn","Admin@123");
+        using var admin=await ClientAsync("admin@luxehaven.vn",TestWebApplicationFactory.DemoPassword);
         using var scope=_factory.Services.CreateScope();
         var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
         string title="Bếp "+Guid.NewGuid().ToString("N");
@@ -68,7 +68,7 @@ public sealed partial class MaintenanceFlowTests
 
     private async Task SafetyChange(int id, string level, bool verified, string reason)
     {
-        using var admin=await ClientAsync("admin@luxehaven.vn","Admin@123");
+        using var admin=await ClientAsync("admin@luxehaven.vn",TestWebApplicationFactory.DemoPassword);
         await PostAsync(admin,$"/Admin/Maintenance/Details/{id}",$"/Admin/Maintenance/Reclassify/{id}",
             new(){["category"]="Other",["priority"]=level,["verified"]=verified.ToString(),["reason"]=reason});
     }
@@ -93,7 +93,7 @@ public sealed partial class MaintenanceFlowTests
     public async Task Safety_VerifiedCorrectionIsAuditedFromOriginalReport()
     {
         int id=await SafetyReport("Bếp có mùi lạ","Có mùi gas tại cửa");
-        using(var manager=await ClientAsync("quanly@luxehaven.vn","Quanly@123"))
+        using(var manager=await ClientAsync("quanly@luxehaven.vn",TestWebApplicationFactory.DemoPassword))
         {
             // Form phải có ô xác minh, nếu không quản lý không hạ mức được từ giao diện.
             var page=await manager.GetStringAsync($"/Admin/Maintenance/Details/{id}");
@@ -114,7 +114,7 @@ public sealed partial class MaintenanceFlowTests
     public async Task Safety_ResidentCannotReclassifyEvenWithVerification()
     {
         int id=await SafetyReport("Cần đến ngay","Cửa hành lang có tiếng nổ");
-        using var resident=await ClientAsync("renter@luxehaven.vn","Renter@123");
+        using var resident=await ClientAsync("renter@luxehaven.vn",TestWebApplicationFactory.DemoPassword);
         var token=await TokenAsync(resident,"/Tenant/Maintenance/Create");
         using var result=await resident.PostAsync($"/Admin/Maintenance/Reclassify/{id}",Form(token,
             new(){["priority"]="Low",["category"]="Other",["verified"]="true",["reason"]="Đã kiểm tra"}));
@@ -151,7 +151,7 @@ public sealed partial class MaintenanceFlowTests
     public async Task Safety_TechnicianCannotReclassify()
     {
         int id=await AssignedPlumbing();
-        using var tech=await ClientAsync("tho.nuoc@luxehaven.vn","Tho@123");
+        using var tech=await ClientAsync("tho.nuoc@luxehaven.vn",TestWebApplicationFactory.DemoPassword);
         var token=await TokenAsync(tech,$"/Staff/Jobs/Details/{id}");
         using var response=await tech.PostAsync($"/Admin/Maintenance/Reclassify/{id}",Form(token,
             new(){["priority"]="Low",["category"]="Other",["verified"]="true",["reason"]="Đã kiểm tra"}));

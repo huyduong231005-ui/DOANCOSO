@@ -47,6 +47,9 @@ public class CreateMaintenanceVm
     public MaintenancePriority Priority { get; set; } = MaintenancePriority.Medium;
     public string? PhotoUrls { get; set; }
 
+    /// <summary>Căn xảy ra sự cố (hoặc căn thuộc toà có khu vực chung cần báo) khi người dùng ở nhiều căn.</summary>
+    public int? ApartmentId { get; set; }
+
     /// <summary>Báo sự cố ở khu vực chung của toà mình đang ở (hành lang, thang máy…) thay vì trong căn.</summary>
     public bool CommonArea { get; set; }
     [StringLength(200)] public string? Location { get; set; }

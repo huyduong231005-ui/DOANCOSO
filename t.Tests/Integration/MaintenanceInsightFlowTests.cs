@@ -13,8 +13,8 @@ public sealed partial class MaintenanceFlowTests
     [Fact]
     public async Task Insights_admin_reviews_exports_revokes_and_schedules_with_duplicate_protection()
     {
-        using var admin = await ClientAsync("admin@luxehaven.vn", "Admin@123");
-        using var resident = await ClientAsync("renter@luxehaven.vn", "Renter@123");
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         const string root = "/Admin/Intelligence";
         foreach (var path in new[]{"", "/Samples", "/Prevent"})
             Assert.Contains((await resident.GetAsync(root+path)).StatusCode,

@@ -30,16 +30,6 @@ ANH = GOC / "docs/demo/_tam/bon_phan"
 AI = {"che_do": "that"}      # that | ban | tat
 CONG_AI, CONG_WEB = 5097, 5098
 tb.TK |= {"b0803": tb.TK["a1205"], "tho_nuoc": "tho.nuoc@luxehaven.vn", "quan_tri": "admin@luxehaven.vn"}
-_mk = tb.mat_khau
-
-
-def mat_khau(ten: str) -> str:
-    if ten == "quan_tri":
-        return re.search(r'CreateAsync\(admin, "([^"]+)"\)', tb.SEED.read_text(encoding="utf-8")).group(1)
-    return _mk("tho_dien" if ten.startswith("tho") else ten)
-
-
-tb.mat_khau = mat_khau
 
 
 class CongAi(BaseHTTPRequestHandler):
@@ -189,7 +179,7 @@ def di_het(may: tb.May) -> bool:
 
 
 def trinh_bay(may: tb.May) -> bool:
-    print(f"Ứng dụng: {may.goc}   CSDL tạm: {may.db}\nTài khoản: xem Bảng 4.1 của báo cáo (mật khẩu mẫu trong t/Data/SeedData.cs).\n"
+    print(f"Ứng dụng: {may.goc}   CSDL tạm: {may.db}\nTài khoản: xem Bảng 4.1 của báo cáo (mật khẩu chung: {tb.MAT_KHAU}).\n"
           "Lệnh: that | ban | tat (tình trạng AI), sql (phần 4), thoat")
     while (l := input(f"[AI: {AI['che_do']}] > ").strip().lower()) != "thoat":
         if l in ("that", "ban", "tat"):

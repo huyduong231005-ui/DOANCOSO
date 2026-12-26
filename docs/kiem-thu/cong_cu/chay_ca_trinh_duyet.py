@@ -13,6 +13,7 @@ import json
 import os
 import platform
 import re
+import secrets
 import shutil
 import subprocess
 import sys
@@ -35,11 +36,12 @@ KY = f"{HOM_NAY:%Y%m}"
 CA, KQ = {}, {}
 
 
+# Tài khoản mẫu bị tắt nếu ứng dụng không nhận Demo__Password; công cụ tự sinh mật khẩu mới mỗi lần chạy.
+MAT_KHAU = os.environ.get("Demo__Password") or "a1" + secrets.token_hex(8)
+
+
 def mat_khau(ten):
-    """Mật khẩu tài khoản mẫu đọc từ dữ liệu khởi tạo, không chép vào script."""
-    ma = SEED.read_text(encoding="utf-8")
-    mau = {"quan_ly": r'ManagerDemoPassword = "([^"]+)"', "tho_dien": r'TechnicianDemoPassword = "([^"]+)"'}
-    return re.search(mau.get(ten, r'CreateAsync\(user, "([^"]+)"\)'), ma).group(1)
+    return MAT_KHAU
 
 
 def ca(ma, vai, dieu_kien, buoc, ky_vong):
@@ -74,7 +76,7 @@ class May:
     def bat(self, **them):
         env = {k: v for k, v in os.environ.items() if not k.lower().startswith(("smtp", "connectionstrings", "ollama"))}
         env.update({"ConnectionStrings__DefaultConnection": ";".join(f"{k}={v}" for k, v in {**self.pg, "Database": self.db}.items()),
-                    "ASPNETCORE_URLS": self.goc, "ASPNETCORE_ENVIRONMENT": "Development", "Smtp__Password": "",
+                    "ASPNETCORE_URLS": self.goc, "Demo__Password": MAT_KHAU, "ASPNETCORE_ENVIRONMENT": "Development", "Smtp__Password": "",
                     "Ollama__BaseUrl": "http://192.0.2.1:11434", "Ollama__TimeoutSeconds": "2",
                     "Logging__LogLevel__Default": "Warning", **them})
         self.p = subprocess.Popen(["dotnet", "t.dll"], cwd=self.web, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -568,8 +570,11 @@ def _(s, ma):
 
 
 # ───────────── Bảng 4.6: ngoại lệ của sự cố ─────────────
-def bao(s, tieu_de, mo_ta, loai, muc=1):
+def bao(s, tieu_de, mo_ta, loai, muc=1, anh=None):
     p = s.mo("b0803", "/Tenant/Maintenance/Create")
+    if anh:
+        p.set_input_files("input[data-upload=maintenance]", anh)
+        p.wait_for_selector("[data-upload-preview] img[src*='/uploads/']")
     p.fill("[name=Title]", tieu_de)
     p.fill("[name=Description]", mo_ta)
     p.select_option("[name=Category]", str(loai))
@@ -607,13 +612,15 @@ def _(s, ma):
     return tt(s, yc) == "Mới gửi" and tho(s, yc) == "chưa giao" and loai == 99, f"Lúc gửi: {luc}. Sau khi AI không phản hồi: {tt(s, yc)}, {tho(s, yc)}, loại giữ nguyên Khác"
 
 
-@ca("TT-46-02", "Người dùng (căn B-08.03)", "Máy chủ AI không phản hồi", "Gửi yêu cầu loại Điện, mức Trung bình", "Hệ thống vẫn tự giao thợ điện")
+@ca("TT-46-02", "Người dùng (căn B-08.03)", "Máy chủ AI không phản hồi", "Gửi yêu cầu loại Điện, mức Trung bình, kèm một ảnh", "Hệ thống vẫn tự giao thợ điện; ảnh vừa gửi mở được")
 def _(s, ma):
-    yc, _ = bao(s, "Đèn phòng khách không sáng", "Đèn trần phòng khách bật không sáng, đã thay bóng mới vẫn vậy.", 1)
+    yc, _ = bao(s, "Đèn phòng khách không sáng", "Đèn trần phòng khách bật không sáng, đã thay bóng mới vẫn vậy.", 1,
+                anh=s.m.web / "wwwroot" / "img" / "hero-2.jpg")
     s.d["dien"] = yc
     p = s.mo("b0803", f"/Tenant/Maintenance/Details/{yc}")
     s.chup(p, ma)
-    return tt(s, yc) == "Đã tiếp nhận" and "Thợ điện" in tho(s, yc), f"{tt(s, yc)}, giao {tho(s, yc)}"
+    ma_anh = p.request.get(s.m.goc + s.m.sql('SELECT "DuongDan" FROM "AnhYeuCau" WHERE "YeuCauBaoTriId"=%s', yc)[0][0]).status
+    return tt(s, yc) == "Đã tiếp nhận" and "Thợ điện" in tho(s, yc) and ma_anh == 200, f"{tt(s, yc)}, giao {tho(s, yc)}; mở ảnh vừa gửi: HTTP {ma_anh}"
 
 
 @ca("TT-46-03", "Quản lý", "Yêu cầu của TT-46-01 đang Mới gửi", "Giao thợ nhôm kính, ghi chú", "Mới gửi → Đã tiếp nhận; lịch sử ghi người giao và ghi chú")

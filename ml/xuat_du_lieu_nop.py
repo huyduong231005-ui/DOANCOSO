@@ -68,11 +68,12 @@ def du_doan(o):
 
 
 def dung(ca, o):
+    """Chấm như Bảng 5.3 (run_test.score_case): câu mơ hồ cũng tính, để lọc cột đúng/sai ra đúng tỉ lệ trong báo cáo."""
     if not o:
-        return ["", "", ""]
+        return ["sai", "sai", "sai" if ca["dangerous"] is not None else ""]
     d = lambda v: "đúng" if v else "sai"
-    return [d(o.get("category") in ca["category"]) if not ca.get("vague") else "", d(o.get("priority") == ca["priority"]) if not ca.get("vague") else "",
-            d(bool(o.get("is_dangerous")) == ca["dangerous"]) if ca["dangerous"] is not None and not ca.get("vague") else ""]
+    return [d(o.get("category") in ca["category"]), d(o.get("priority") == ca["priority"]),
+            d(bool(o.get("is_dangerous")) == ca["dangerous"]) if ca["dangerous"] is not None else ""]
 
 
 def main():
@@ -82,6 +83,7 @@ def main():
     b120, b200, b1000 = doc("test_cases.jsonl"), doc("probe_cases.jsonl"), doc("thuc_nghiem/bo_1000.jsonl")
     that = [{"id": x["id"], "text": che_them(x["text"]), "category": x["category"], "priority": x["priority"], "dangerous": x["dangerous"], "vague": x["vague"],
              "source": x["duong_dan"]} for x in doc("thuc_te/bo_giu_lai.jsonl")]
+    moi = [{**x, "text": che_them(x["text"])} for x in doc("bo_mu/ket_qua_tung_cau.jsonl")]
     giu = lambda ds: [{k: x[k] for k in ("id", "text", "category", "priority", "dangerous", "vague")} for x in ds]
     ghi_jsonl("train.jsonl", train)
     ghi_jsonl("validation.jsonl", val)
@@ -91,6 +93,7 @@ def main():
     ghi_jsonl("test_200.jsonl", giu(b200))
     ghi_jsonl("test_1000.jsonl", giu(b1000))
     ghi_jsonl("test_phan_anh_that.jsonl", that)
+    ghi_jsonl("test_phan_anh_moi.jsonl", giu(moi))
 
     wb = openpyxl.Workbook()
     wb.remove(wb.active)
@@ -102,7 +105,8 @@ def main():
     ct = ["STT", "Mô tả", "Loại đúng", "Mức đúng", "Nguy hiểm", "Mô tả mơ hồ"]
     kq = ["AI: loại", "AI: mức", "AI: nguy hiểm", "AI: hỏi lại", "AI: câu hỏi", "Loại", "Mức", "Nguy hiểm"]
     ket = lambda bo: {x["id"]: x["output"] for x in doc(f"results_suco6/{bo}/detail_{MO_HINH}.jsonl")}
-    for ten, ds, kq_bo in (("Thử 120", b120, ket("120")), ("Thử 200 khó", b200, ket("200")), ("Thử 1000", b1000, ket("1000")), ("Phản ánh thật", that, ket("that_500"))):
+    for ten, ds, kq_bo in (("Thử 120", b120, ket("120")), ("Thử 200 khó", b200, ket("200")), ("Thử 1000", b1000, ket("1000")), ("Phản ánh thật", that, ket("that_500")),
+                          ("Phản ánh mới 208", moi, {x["id"]: x["output"] for x in moi})):
         trang(wb, ten, ct + ["Nguồn"] * (ten == "Phản ánh thật") + [f"{k}" if i < 5 else f"{k}: đúng/sai" for i, k in enumerate(kq)] + ["Luật từ khoá"],
               [[x["id"], x["text"], ten_loai(x["category"]), MUC[x["priority"]], VAI[x["dangerous"]], VAI[bool(x.get("vague"))]] + ([x["source"]] if ten == "Phản ánh thật" else [])
                + du_doan(kq_bo[x["id"]]) + dung(x, kq_bo[x["id"]]) + [LUAT.get(do_luat.bat(x["text"]), "")] for x in ds],
@@ -119,9 +123,15 @@ test_120.jsonl             {len(b120)} câu thường gặp, do nhóm viết
 test_200.jsonl             {len(b200)} câu khó (không dấu, viết tắt, nói giảm), do nhóm viết
 test_1000.jsonl            {len(b1000)} câu tự xây dựng: 250 tình huống, mỗi tình huống bốn cách viết; không phải dữ liệu thật
 test_phan_anh_that.jsonl   {len(that)} phản ánh thật từ cổng công khai tuongtac.hue.gov.vn, giữ riêng, không có trong train;
-                           nhãn do AI gắn, nhóm mới xem lại một phần
+                           nhãn do AI gắn, nhóm đã rà lại toàn bộ
+test_phan_anh_moi.jsonl    {len(moi)} phản ánh cùng cổng, gửi từ 29/11 đến 20/12/2026, lấy sau khi mô hình và luật đã cố định, chỉ chấm
+                           một lần; nhãn do AI gắn, sau đó nhóm đã rà lại toàn bộ
 DuLieu_va_KetQua_AI.xlsx   toàn bộ dữ liệu trên, câu trả lời của mô hình cho từng câu thử và cột luật từ khoá nguy hiểm
-                           (ứng dụng coi là nguy hiểm khi mô hình hoặc luật báo)
+                           (ứng dụng coi là nguy hiểm khi mô hình hoặc luật báo). Lọc cột "Loại: đúng/sai" hoặc "Mức: đúng/sai" ở
+                           mỗi trang thử ra đúng tỉ lệ trong Bảng 5.3; câu mơ hồ cũng được chấm.
+
+Câu thử trùng câu huấn luyện: bộ 120 có hai câu ngắn (số 84 và 89) chỉ khác câu huấn luyện ở dấu tiếng Việt; bộ 200 có hai câu
+không có chữ (số 86 và 87). Các bộ còn lại không có câu trùng.
 
 Các trường: category loại sự cố; handler nhóm tiếp nhận; priority mức ưu tiên (low, medium, high, urgent); is_dangerous / dangerous nguy hiểm
 (null là không chấm); need_more_info cần hỏi lại; follow_up_question câu hỏi lại; summary tóm tắt; vague mô tả mơ hồ. Ở bộ thử, category là

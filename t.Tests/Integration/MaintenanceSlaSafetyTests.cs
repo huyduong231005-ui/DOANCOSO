@@ -19,7 +19,7 @@ public sealed partial class MaintenanceFlowTests
 
     private async Task<int> AssignedPlumbing()
     {
-        using var client=await ClientAsync("renter@luxehaven.vn","Renter@123");
+        using var client=await ClientAsync("renter@luxehaven.vn",TestWebApplicationFactory.DemoPassword);
         return await ReportAsync(client,"Ống nước "+Guid.NewGuid().ToString("N"),"Van bếp bị rò nước.",false);
     }
 

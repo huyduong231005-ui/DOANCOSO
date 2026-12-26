@@ -12,9 +12,14 @@ public class UsersController : AdminBaseController
 {
     private readonly UserManager<AppUser> _userManager;
     private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly t.Infrastructure.Email.IEmailSender _email;
+    private readonly ILogger<UsersController> _log;
 
-    public UsersController(AppDbContext db, UserManager<AppUser> userManager, RoleManager<IdentityRole> roleManager) : base(db)
+    public UsersController(AppDbContext db, UserManager<AppUser> userManager, RoleManager<IdentityRole> roleManager,
+        t.Infrastructure.Email.IEmailSender email, ILogger<UsersController> log) : base(db)
     {
+        _email = email;
+        _log = log;
         _userManager = userManager;
         _roleManager = roleManager;
     }
@@ -87,6 +92,62 @@ public class UsersController : AdminBaseController
             })
             .ToListAsync();
         return Json(rows);
+    }
+
+    /// <summary>Vai trò gán được khi tạo tài khoản: cư dân tạo từ trang căn hộ kèm hồ sơ cư trú, không tạo ở đây.</summary>
+    private Task<List<string>> StaffRolesAsync() =>
+        _roleManager.Roles.Where(r => r.Name != SeedData.RoleTenant).Select(r => r.Name!).OrderBy(n => n).ToListAsync();
+
+    [t.Infrastructure.Security.Permission("users.manage")]
+    public async Task<IActionResult> Create()
+    {
+        SetActiveNav("users");
+        SetBreadcrumb(("Người dùng", Url.Action(nameof(Index))), ("Thêm nhân viên", null));
+        return View(nameof(Edit), new UserEditVm { AllRoles = await StaffRolesAsync() });
+    }
+
+    /// <summary>Tạo tài khoản quản lý hoặc kỹ thuật viên chưa có mật khẩu; người đó tự đặt mật khẩu qua liên kết trong thư.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(UserEditVm input)
+    {
+        SetActiveNav("users");
+        ModelState.Remove(nameof(input.Id));
+        input.Id = "";
+        input.AllRoles = await StaffRolesAsync();
+        if (input.SelectedRoles.Count == 0 || input.SelectedRoles.Except(input.AllRoles).Any())
+            ModelState.AddModelError(nameof(input.SelectedRoles), "Chọn ít nhất một vai trò nhân viên.");
+        if (!ModelState.IsValid) return View(nameof(Edit), input);
+
+        var u = t.Infrastructure.Residents.PendingAccounts.New(input.FullName, input.Phone, input.Email, null);
+        u.EmailConfirmed = true;
+        await using var tx = Db.Database.IsRelational() ? await Db.Database.BeginTransactionAsync() : null;
+        var created = await _userManager.CreateAsync(u);
+        if (created.Succeeded) created = await _userManager.AddToRolesAsync(u, input.SelectedRoles);
+        if (!created.Succeeded)
+        {
+            ModelState.AddModelError(nameof(input.Email), created.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName")
+                ? $"Email {input.Email} đã được tài khoản khác sử dụng."
+                : string.Join(" · ", created.Errors.Select(e => e.Description)));
+            return View(nameof(Edit), input);
+        }
+        if (tx != null) await tx.CommitAsync();
+
+        var link = Url.Action("ResetPassword", "Home",
+            new { area = "", email = u.Email, token = await _userManager.GeneratePasswordResetTokenAsync(u) }, Request.Scheme)!;
+        try
+        {
+            await _email.SendAsync(u.Email!, "Tài khoản nhân viên Ban quản lý",
+                $"<p>Chào {System.Net.WebUtility.HtmlEncode(u.FullName)},</p><p>Ban quản lý đã tạo tài khoản làm việc cho bạn.</p>" +
+                $"<p><a href=\"{System.Net.WebUtility.HtmlEncode(link)}\">Đặt mật khẩu để đăng nhập</a></p>" +
+                "<p>Liên kết có hiệu lực một ngày. Quá hạn thì dùng mục Quên mật khẩu ở trang đăng nhập.</p>");
+            TempData["Success"] = $"Đã tạo tài khoản {u.FullName} và gửi thư đặt mật khẩu tới {u.Email}.";
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Could not send staff account email");
+            TempData["Warning"] = $"Đã tạo tài khoản {u.FullName} nhưng chưa gửi được thư. Nhắc người đó dùng mục Quên mật khẩu.";
+        }
+        return RedirectToAction(nameof(Index));
     }
 
     [t.Infrastructure.Security.Permission("users.manage")]

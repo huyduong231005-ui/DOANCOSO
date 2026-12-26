@@ -20,6 +20,32 @@
         <p class="text-muted">Điểm này là quy tắc tối ưu điều phối, không phải độ tin cậy của mô hình AI.</p>
     </div>
 </div>
+<div class="card">
+    <div class="card-header"><h2>Thời hạn xử lý theo mức ưu tiên</h2></div>
+    <div class="card-body">
+        <form asp-action="SaveSla" method="post">
+            @Html.AntiForgeryToken()
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Mức ưu tiên</th><th class="num">Phản hồi (phút)</th><th class="num">Hoàn tất (phút)</th></tr></thead>
+                    <tbody>
+                    @{ var sla = (List<SlaPolicy>)ViewBag.Sla; }
+                    @for (var i = 0; i < sla.Count; i++)
+                    {
+                        <tr>
+                            <td>@sla[i].Name<input type="hidden" name="sla[@i].Priority" value="@((int)sla[i].Priority)" /></td>
+                            <td class="num"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResponseMinutes" value="@sla[i].ResponseMinutes" aria-label="Phút phản hồi mức @sla[i].Name" /></td>
+                            <td class="num"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResolveMinutes" value="@sla[i].ResolveMinutes" aria-label="Phút hoàn tất mức @sla[i].Name" /></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted mt-2">Thời hạn mới áp dụng cho yêu cầu gửi sau khi lưu. Yêu cầu đang mở giữ hạn đã báo với người dùng.</p>
+            <button class="btn btn-primary" type="submit">Lưu thời hạn</button>
+        </form>
+    </div>
+</div>
 @if (!Model.Any())
 {
     <div class="card"><div class="card-body">Chưa có tài khoản kỹ thuật viên đang hoạt động.</div></div>

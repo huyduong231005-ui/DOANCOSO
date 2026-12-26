@@ -12,6 +12,7 @@ import json
 import re
 import shutil
 import subprocess
+import os
 import sys
 import time
 import wave
@@ -24,14 +25,15 @@ from playwright.sync_api import sync_playwright
 HERE = Path(__file__).resolve().parent
 RA = HERE.parent
 TAM = RA / "_tam"
+MAT_KHAU = os.environ["Demo__Password"]  # đúng giá trị trong t/.env của ứng dụng đang chạy
 GOC = "http://localhost:5073"
 GIONG, TOC_DO = "vi-VN-HoaiMyNeural", "+4%"
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 KHUNG = {"width": 1280, "height": 720}
-TK = {"cu_dan": ("renter@luxehaven.vn", "Renter@123", "Cư dân · căn A-12.05"),
-      "quan_ly": ("quanly@luxehaven.vn", "Quanly@123", "Quản lý Ban quản lý"),
-      "tho": ("tho.dien@luxehaven.vn", "Tho@123", "Thợ điện"),
-      "admin": ("admin@luxehaven.vn", "Admin@123", "Quản trị viên")}
+TK = {"cu_dan": ("renter@luxehaven.vn", MAT_KHAU, "Cư dân · căn A-12.05"),
+      "quan_ly": ("quanly@luxehaven.vn", MAT_KHAU, "Quản lý Ban quản lý"),
+      "tho": ("tho.dien@luxehaven.vn", MAT_KHAU, "Thợ điện"),
+      "admin": ("admin@luxehaven.vn", MAT_KHAU, "Quản trị viên")}
 
 CON_TRO = """
 (() => {

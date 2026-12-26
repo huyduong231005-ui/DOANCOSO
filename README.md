@@ -31,6 +31,8 @@ Mở `t/.env` và điền dòng `ConnectionStrings__DefaultConnection`:
 ConnectionStrings__DefaultConnection=Host=localhost;Port=5432;Database=chungcu;Username=<tài khoản>;Password=<mật khẩu>
 ```
 
+Điền thêm một mật khẩu tự chọn vào dòng `Demo__Password` để đăng nhập được bằng tài khoản mẫu; để trống thì các tài khoản này bị tắt.
+
 Nên đặt tên một CSDL chưa có: lần chạy đầu ứng dụng tự tạo CSDL, tạo bảng và nạp dữ liệu mẫu. Tệp `.env` không được đưa lên kho mã. Giá trị trong `.env` được ưu tiên hơn biến môi trường cùng tên.
 
 Ứng dụng chỉ gửi thư thật khi đã điền `Smtp__User` và `Smtp__Password`.
@@ -51,11 +53,13 @@ Set-Location ml/train; ollama create qwen3-suco7 -f Modelfile.suco7; Set-Locatio
 Set-Location t; dotnet run
 ```
 
-Mở `http://localhost:5073`.
+Mở `http://localhost:5073`. Ứng dụng chỉ nhận địa chỉ `localhost`; muốn mở từ máy khác thì điền `AllowedHosts` trong `t/.env` bằng tên miền hoặc địa chỉ IP của máy chủ.
 
 ## Tài khoản thử
 
-Ứng dụng tự tạo tài khoản mẫu cho từng vai trò: `admin`, `quanly`, `tho.dien`, `tho.nuoc`, `tho.maylanh`, `tho.moc`, `tho.nhomkinh`, `renter`, `renter2`, `renter3`, `renter4`. Email đầy đủ và mật khẩu nằm trong `t/Data/SeedData.cs`. Các tài khoản này chỉ để thử; phải đổi mật khẩu hoặc xoá trước khi chạy thật.
+Ứng dụng tự tạo tài khoản mẫu cho từng vai trò: `admin`, `quanly`, `tho.dien`, `tho.nuoc`, `tho.maylanh`, `tho.moc`, `tho.nhomkinh`, `renter`, `renter2`, `renter3`, `renter4`. Email đầy đủ là tên đó cộng `@luxehaven.vn`.
+
+Các tài khoản này **mặc định bị tắt**, mã nguồn không chứa mật khẩu. Muốn đăng nhập thử thì điền `Demo__Password` trong `t/.env` (tự chọn, từ 6 ký tự, có chữ thường và chữ số) rồi chạy lại ứng dụng; cả 11 tài khoản dùng chung mật khẩu này. Không đặt giá trị này khi chạy thật.
 
 ## Kiểm thử
 

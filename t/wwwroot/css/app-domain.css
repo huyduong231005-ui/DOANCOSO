@@ -50,7 +50,7 @@
 .legend-dot.paid { background: var(--chart-1); }
 .legend-dot.occ { background: var(--st-occupied); } .legend-dot.vac { background: var(--input); }
 .legend-dot.nho { background: var(--border); } .legend-dot.maint { background: var(--st-maint); }
-.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: 1.5rem; align-items: start; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(36rem, 100%), 1fr)); gap: 1.5rem; align-items: start; }
 
 /* ── Thẻ khu / toà ── */
 .entity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1rem; }

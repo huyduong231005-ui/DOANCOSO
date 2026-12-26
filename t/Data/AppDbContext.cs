@@ -467,6 +467,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.Property(x => x.Unit).HasColumnName("DonViTinh").HasMaxLength(20);
             e.Property(x => x.DefaultRate).HasColumnName("DonGia").HasColumnType("decimal(18,2)");
             e.Property(x => x.Method).HasColumnName("CachTinh");
+            e.Ignore(x => x.IsSystem);
 
             e.HasIndex(x => x.Code).IsUnique();
         });

@@ -84,13 +84,13 @@ public class MaintenanceController : TenantBaseController
         SetActiveNav("maintenance");
         SetBreadcrumb(("Báo sự cố", Url.Action(nameof(Index))), ("Tạo yêu cầu", null));
 
-        var apartment = await GetMyApartmentAsync();
-        if (apartment == null)
+        var apartments = await MyApartments().ToListAsync();
+        if (apartments.Count == 0)
         {
             TempData["Danger"] = "Tài khoản chưa được Ban quản lý gắn với căn hộ nào nên chưa báo sự cố được.";
             return RedirectToAction(nameof(Index));
         }
-        ViewBag.Apartment = apartment;
+        ViewBag.Apartments = apartments;
         return View(new CreateMaintenanceVm());
     }
 
@@ -98,17 +98,24 @@ public class MaintenanceController : TenantBaseController
     public async Task<IActionResult> Create(CreateMaintenanceVm input)
     {
         // BR-SC-01: chỉ cư dân đang ở mới báo được, cho căn mình hoặc khu vực chung của toà mình.
-        var apartment = await GetMyApartmentAsync();
-        if (apartment == null)
+        var apartments = await MyApartments().ToListAsync();
+        if (apartments.Count == 0)
         {
             TempData["Danger"] = "Tài khoản chưa được Ban quản lý gắn với căn hộ nào.";
             return RedirectToAction(nameof(Index));
+        }
+        // Ở nhiều căn thì phải chọn đúng căn; chỉ có một căn thì biểu mẫu không gửi trường này.
+        var apartment = input.ApartmentId is null or 0 ? apartments[0] : apartments.Find(a => a.Id == input.ApartmentId);
+        if (apartment == null)
+        {
+            ModelState.AddModelError(nameof(input.ApartmentId), "Bạn không cư trú tại căn đã chọn.");
+            apartment = apartments[0];
         }
         if (input.CommonArea && string.IsNullOrWhiteSpace(input.Location))
             ModelState.AddModelError(nameof(input.Location), "Ghi rõ vị trí khu vực chung (ví dụ: hành lang tầng 12).");
         if (!ModelState.IsValid)
         {
-            ViewBag.Apartment = apartment;
+            ViewBag.Apartments = apartments;
             return View(input);
         }
 

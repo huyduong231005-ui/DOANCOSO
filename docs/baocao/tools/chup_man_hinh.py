@@ -4,15 +4,17 @@ Dùng: python chup_man_hinh.py [4.1 4.3 ...]   (bỏ trống = chụp cả 7 hì
 Tài khoản là tài khoản thử của dữ liệu mẫu (SeedData). Trước khi chụp, script ẩn đuôi email và tên mã của ứng
 dụng trên trang để báo cáo không lộ tên này (Bảng 4.1 cũng chỉ ghi phần tên trước @).
 """
+import os
 import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+MAT_KHAU = os.environ["Demo__Password"]  # đúng giá trị trong t/.env của ứng dụng đang chạy
 BASE = "http://localhost:5073"
 OUT = Path(__file__).resolve().parent.parent / "images_v2"
-QUAN_LY = ("quanly@luxehaven.vn", "Quanly@123")
-CU_DAN = ("renter@luxehaven.vn", "Renter@123")
+QUAN_LY = ("quanly@luxehaven.vn", MAT_KHAU)
+CU_DAN = ("renter@luxehaven.vn", MAT_KHAU)
 
 # (số hình, tên file, tài khoản, đường dẫn, cách chụp: "trang" | "khung" | selector chứa chữ, chữ phải có trên trang
 #  để chắc đúng bản ghi mà chú thích hình nêu, [chiều rộng khung])

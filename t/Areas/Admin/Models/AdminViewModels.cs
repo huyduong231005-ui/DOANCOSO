@@ -411,8 +411,9 @@ public class UtilityReadingEditVm
     public int ApartmentId { get; set; }
     public int UtilityTypeId { get; set; }
     [Range(202000, 209912)] public int BillingMonth { get; set; }
-    [Range(0, double.MaxValue, ErrorMessage = "Chỉ số không được âm.")] public decimal PreviousReading { get; set; }
-    [Range(0, double.MaxValue, ErrorMessage = "Chỉ số không được âm.")] public decimal CurrentReading { get; set; }
+    [Range(0, 9_999_999_999, ErrorMessage = "Chỉ số không được âm.")] public decimal PreviousReading { get; set; }
+    [Range(0, 9_999_999_999, ErrorMessage = "Chỉ số không được âm.")] public decimal CurrentReading { get; set; }
+    public bool MeterReplaced { get; set; }
 
     public List<ApartmentOption> Apartments { get; set; } = new();
     public List<UtilityType> UtilityTypes { get; set; } = new();
@@ -436,7 +437,7 @@ public class BulkReadingRow
     public string UnitCode { get; set; } = string.Empty;
     public int FloorNumber { get; set; }
     public decimal PreviousReading { get; set; }
-    public decimal? CurrentReading { get; set; }
+    [Range(0, 9_999_999_999, ErrorMessage = "Chỉ số không được âm.")] public decimal? CurrentReading { get; set; }
     public bool Locked { get; set; }
 }
 

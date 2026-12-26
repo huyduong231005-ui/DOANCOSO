@@ -1,14 +1,15 @@
 @model t.Areas.Admin.Models.UserEditVm
 @{
-    ViewData["Title"] = Model.FullName;
+    var isNew = Model.Id == "";
+    ViewData["Title"] = isNew ? "Thêm nhân viên" : Model.FullName;
 }
 
 <section class="page-header">
-    <div><h1>@Model.FullName</h1><p class="subtitle">@Model.Email</p></div>
+    <div><h1>@ViewData["Title"]</h1><p class="subtitle">@(isNew ? "Người được tạo tài khoản tự đặt mật khẩu qua liên kết gửi tới email." : Model.Email)</p></div>
     <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
 </section>
 
-<form asp-action="Edit" method="post" class="form-page">
+<form asp-action="@(isNew ? "Create" : "Edit")" method="post" class="form-page">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="All" class="alert alert-danger"></div>
@@ -55,7 +56,7 @@
 
     <div class="form-actions">
         <a class="btn btn-ghost" asp-action="Index">Huỷ</a>
-        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+        <button type="submit" class="btn btn-primary">@(isNew ? "Tạo tài khoản" : "Lưu thay đổi")</button>
     </div>
 </form>
 

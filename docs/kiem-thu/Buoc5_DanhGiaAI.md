@@ -1,5 +1,7 @@
 # Bước 5 · Đánh giá AI và tính độc lập của bộ thử (22/12/2026)
 
+> Cập nhật 26/12/2026: nhóm xác nhận đã rà lại toàn bộ nhãn của các bộ thử, sau khi đã chấm. Các dòng ghi "chưa có người kiểm" hoặc "chưa xác định" bên dưới là tình trạng ngày 22/12.
+
 ## 1. Kết luận
 
 - **Trên bộ thử mù 208 phản ánh mới, kết hợp bắt 48/70 ca nguy hiểm: recall 0,686 (khoảng tin cậy 95%: 0,570–0,782), precision 0,923.** Thấp hơn rõ so với 0,935 trên bộ 500 câu cũ. Nhãn bộ này **do AI (Claude) gắn, chưa có người kiểm** (mục 10).
@@ -18,7 +20,7 @@ python danh_gia_buoc5.py --ollama   # thêm: chạy lại 60 câu trên Ollama, 
 
 Đầu ra ở `ml/results_buoc5/`: `tong_hop.json` (mã băm, số đo, số mẫu theo lớp, ma trận nhầm lẫn), `tung_mau.csv` (từng câu, chỉ mã số và nhãn), `bo_sot_nguy_hiem.csv` (phản ánh thật chỉ ghi mã câu, không ghi nội dung).
 
-Mã nguồn: HEAD `8f840cc` cộng thay đổi chưa commit. Mô hình `qwen3-suco7` (Ollama ID `08a8dc593731`).
+Mã nguồn: HEAD `6ad4f4f` cộng thay đổi chưa commit. Mô hình `qwen3-suco7` (Ollama ID `08a8dc593731`).
 
 ## 3. Dữ liệu và phiên bản
 

@@ -1,12 +1,14 @@
 @model t.Areas.Tenant.Models.CreateMaintenanceVm
 @using t.Models.Entities
 @{
-    var apartment = (Apartment)ViewBag.Apartment;
+    var apartments = (List<Apartment>)ViewBag.Apartments;
+    var apartment = apartments[0];
+    var many = apartments.Count > 1;
     ViewData["Title"] = "Báo sự cố mới";
 }
 
 <section class="page-header">
-    <div><h1>Báo sự cố mới</h1><p class="subtitle">Căn @apartment.UnitCode · @apartment.Building.Name</p></div>
+    <div><h1>Báo sự cố mới</h1><p class="subtitle">@string.Join(", ", apartments.Select(a => $"Căn {a.UnitCode} · {a.Building.Name}"))</p></div>
     <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
 </section>
 
@@ -17,11 +19,21 @@
     <div class="card">
         <div class="card-body">
             <div class="form-grid">
+                @if (many)
+                {
+                <div class="form-field span-12">
+                    <label asp-for="ApartmentId">Căn hộ</label>
+                    <select asp-for="ApartmentId">
+                        @foreach (var a in apartments) { <option value="@a.Id">@a.UnitCode · @a.Building.Name</option> }
+                    </select>
+                    <span class="err" asp-validation-for="ApartmentId"></span>
+                </div>
+                }
                 <div class="form-field span-12">
                     <label>Sự cố ở đâu?</label>
                     <div class="hstack wrap gap-4">
-                        <label class="hstack"><input type="radio" name="CommonArea" value="false" checked="@(!Model.CommonArea)" data-reveal="loc-field" data-reveal-on="true" /> Trong căn @apartment.UnitCode</label>
-                        <label class="hstack"><input type="radio" name="CommonArea" value="true" checked="@Model.CommonArea" data-reveal="loc-field" data-reveal-on="true" /> Khu vực chung của @apartment.Building.Name</label>
+                        <label class="hstack"><input type="radio" name="CommonArea" value="false" checked="@(!Model.CommonArea)" data-reveal="loc-field" data-reveal-on="true" /> Trong căn @(many ? "đã chọn" : apartment.UnitCode)</label>
+                        <label class="hstack"><input type="radio" name="CommonArea" value="true" checked="@Model.CommonArea" data-reveal="loc-field" data-reveal-on="true" /> Khu vực chung của @(many ? "toà có căn đã chọn" : apartment.Building.Name)</label>
                     </div>
                 </div>
                 <div class="form-field span-12" id="loc-field" hidden="@(!Model.CommonArea)">

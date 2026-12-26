@@ -24,5 +24,7 @@ public class UtilityType : BaseEntity
     /// <summary>Mã loại dịch vụ phí quản lý và sửa chữa, dùng khi lập hoá đơn.</summary>
     public const string ManagementCode = "QL", RepairCode = "SC";
 
+    public bool IsSystem => Code is ManagementCode or RepairCode;
+
     public ICollection<UtilityReading> Readings { get; set; } = new List<UtilityReading>();
 }

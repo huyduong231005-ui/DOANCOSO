@@ -33,10 +33,11 @@ public abstract class TenantBaseController : Controller
             .Select(r => r.ApartmentId);
     }
 
-    protected Task<Apartment?> GetMyApartmentAsync() =>
+    protected Task<Apartment?> GetMyApartmentAsync() => MyApartments().FirstOrDefaultAsync();
+
+    protected IQueryable<Apartment> MyApartments() =>
         Db.Apartments
             .Include(a => a.Building).ThenInclude(b => b.Project)
             .Where(a => MyApartmentIds().Contains(a.Id))
-            .OrderBy(a => a.Id)
-            .FirstOrDefaultAsync();
+            .OrderBy(a => a.Id);
 }

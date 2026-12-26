@@ -100,7 +100,7 @@
                                     <button type="submit" class="btn btn-ghost btn-sm" title="Đặt làm đại diện" aria-label="Đặt @r.User.FullName làm đại diện"><span class="material-symbols-outlined" aria-hidden="true">star</span></button>
                                 </form>
                             }
-                            <form asp-action="MoveOut" method="post" class="m-0" data-confirm="Ghi nhận @r.User.FullName đã chuyển đi khỏi căn @a.UnitCode?" data-confirm-title="Ghi nhận chuyển đi" data-confirm-ok="Ghi nhận chuyển đi" data-confirm-tone="info">
+                            <form asp-action="MoveOut" method="post" class="m-0" data-confirm="Ghi nhận @r.User.FullName đã chuyển đi khỏi căn @a.UnitCode?@(Model.Balance > 0 ? $" Căn còn nợ {Money(Model.Balance)} đ." : "")" data-confirm-title="Ghi nhận chuyển đi" data-confirm-ok="Ghi nhận chuyển đi" data-confirm-tone="info">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="residentId" value="@r.Id" />
                                 <button type="submit" class="btn btn-ghost btn-sm" title="Ghi nhận chuyển đi" aria-label="Ghi nhận @r.User.FullName chuyển đi"><span class="material-symbols-outlined" aria-hidden="true">logout</span></button>

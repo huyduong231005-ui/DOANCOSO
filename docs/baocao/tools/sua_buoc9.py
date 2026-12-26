@@ -1,16 +1,18 @@
 """Bước 9 (26/12/2026): sửa tại chỗ báo cáo, phụ lục, hướng dẫn cho khớp bản mã sau khi rà bộ nộp.
 
-    python sua_buoc9.py <thư mục nguồn> <thư mục đích> [ảnh danh sách tài khoản]
+    python sua_buoc9.py <thư mục nguồn> <thư mục đích> [ảnh danh sách tài khoản] [ảnh phân công sự cố]
 
 Thư mục nguồn có ba tệp Word của bước 8 (BaoCao_DACN_sua_tuan8); câu gốc không khớp thì dừng. Sau đó chạy cap_nhat_word.ps1.
 """
+import re
 import sys
 from copy import deepcopy
 from pathlib import Path
 
 from docx.oxml.ns import qn
 
-from sua_word import TaiLieu, dat_o, ma_khong_ngat
+from sua_buoc8 import dong_luoc_do
+from sua_word import TaiLieu, chu, dat_o, ma_khong_ngat, thay_doan
 
 
 def bang_luat_va_ai(t: TaiLieu) -> None:
@@ -76,8 +78,67 @@ def so_do(t: TaiLieu) -> None:
     t.P(497, "gồm máy người dùng, máy chủ ứng dụng, máy chủ cơ sở dữ liệu và máy chủ AI.", "gồm máy người dùng, máy chủ ứng dụng, máy chủ cơ sở dữ liệu, máy chủ AI và máy chủ email.")
 
 
+# Đổi tên và gộp bảng ngày 26/12 (migration GopBangSuCo): 25 bảng còn 23.
+DOI_TEN = [("YeuCauBaoTri", "YeuCauSuCo"), ("CauHinhDieuPhoiTho", "HoSoTho"), ("LichKiemTraBaoTri", "LichKiemTra"),
+           ("YEU_CAU_BAO_TRI", "YEU_CAU_SU_CO"), ("CAU_HINH_DIEU_PHOI_THO", "HO_SO_THO"), ("LICH_KIEM_TRA_BAO_TRI", "LICH_KIEM_TRA")]
+
+
+def xoa(t: TaiLieu, *khoi) -> None:
+    for x in khoi:
+        e = t.b[x] if isinstance(x, int) else x
+        e.getparent().remove(e)
+
+
+def doi_ten_bang(t: TaiLieu) -> None:
+    for p in t.body.iter(qn("w:p")):
+        for cu, moi in DOI_TEN:
+            while cu in chu(p):     # tên có thể bị cắt làm nhiều run
+                thay_doan(p, cu, moi, nhieu=True)
+
+
+def gop_bang(t: TaiLieu) -> None:
+    """Chương 2, 3 theo lược đồ 23 bảng."""
+    for i, ten in ((375, "Hinh 2.1 ERD toan he thong"), (387, "Hinh 2.2 Luoc do quan he toan he thong"), (467, "Hinh 3.8 So do lop tong")):
+        w, h = t.hinh(i, ANH_V2 / f"{ten}.png", 700, 430)
+        print(f"  {ten}: {w:.0f} × {h:.0f} pt")
+    t.P(361, "20 thực thể", "18 thực thể")
+    t.P(361, "25 bảng", "23 bảng")
+    t.O(363, 13, 1, "Mỗi lần đổi", "Mỗi lần đổi trạng thái, giao việc, sửa phân loại, gộp nhóm")
+    t.O(363, 23, 0, "NHAT_KY", "NHAT_KY_PHAN_LOAI")
+    t.O(363, 23, 1, "Mỗi lần", "Mỗi lần phân loại: AI đề xuất gì, áp dụng gì, quản lý duyệt ra sao")
+    t.O(363, 23, 2, "Biết vì sao", "Biết vì sao yêu cầu được xếp loại; nhãn người duyệt không đè lên kết quả AI")
+    dong = t.dong(363)
+    xoa(t, dong[22], dong[24])
+    t.rong_cot(363, [2950, 3080, 3040])
+    t.P(377, "Hoá đơn phí sửa chữa ghi", "Các yêu cầu cùng một sự cố được gộp thành nhóm bằng cách trỏ về một yêu cầu gốc, nên “có yêu cầu gốc” "
+        "nối YEU_CAU_SU_CO với chính nó. Hoá đơn phí sửa chữa ghi")
+    # Điều này đã ghi ở khung chú thích trên Hình 2.1 và đoạn 378.
+    t.P(377, "Một yêu cầu xảy ra tại một căn hoặc ở khu vực chung của một toà, không đồng thời cả hai. ", "")
+    for i, bang in ((401, "YeuCauSuCo"), (403, "LichSuYeuCau"), (413, "NhatKyPhanLoai")):
+        t.b[i].addnext(dong_luoc_do(t, bang))
+        xoa(t, i)
+    xoa(t, 412, 414)
+    t.P(417, "24 trong 25 quan hệ", "22 trong 23 quan hệ")
+    t.P(417, "Riêng NhatKyQuyetDinhBaoTri vừa", "Riêng NhatKyPhanLoai vừa")
+    t.P(417, "nhóm chấp nhận vì ứng dụng chỉ thêm, không sửa dòng nhật ký.", "nhóm chấp nhận vì ba cột đó được ghi cùng lúc và không bao giờ sửa lại.")
+    t.P(420, "không lưu lại.", "không lưu lại. Nhóm sự cố không cần bảng riêng, vì các yêu cầu cùng nhóm trỏ về yêu cầu gốc.")
+    t.them_dong(430, 14, ["RB15", "YeuCauSuCo", "Yêu cầu gốc (nếu có) phải là một yêu cầu khác.", "Liên thuộc tính"])
+    cuoi = t.dong(430)[15]
+    moi = deepcopy(cuoi)
+    for tc, s in zip(moi.findall(qn("w:tc")), ["RB16", "NhatKyPhanLoai", "Kết quả duyệt, người duyệt và ngày duyệt cùng có hoặc cùng trống.", "Liên thuộc tính"], strict=True):
+        dat_o(tc, s)
+    cuoi.addnext(moi)
+    t.P(442, "25 bảng", "23 bảng")
+    t.P(472, "áp dụng đúng một MucUuTien.", "áp dụng đúng một MucUuTien. Các yêu cầu cùng một sự cố trỏ về một yêu cầu gốc (yeuCauGoc).")
+    t.D(473, "Điều phối và kiểm định AI", "Điều phối và kiểm định AI: HoSoTho là phần riêng của NguoiDung khi người đó là thợ (hợp thành, 0..1). NhatKyPhanLoai ghi từng lần phân loại "
+        "yêu cầu và kết quả quản lý duyệt lần đó. LichKiemTra gắn với ToaNha.")
+    t.P(513, "25 bảng", "23 bảng")
+    doi_ten_bang(t)
+
+
 def bao_cao(t: TaiLieu) -> None:
     so_do(t)
+    gop_bang(t)
     # Chương 1, 2: quy tắc
     t.C(335, 21, 1, "căn chưa bàn giao không lập.", "căn chưa bàn giao, hoặc có đồng hồ mà chưa ghi chỉ số của kỳ, thì chưa lập.")
     t.C(335, 24, 1, "chưa duyệt thì chưa bị cộng.", "chưa duyệt thì chưa bị cộng; nợ phát sinh lại do hoàn tiền sau hạn thì ân hạn tính từ ngày hoàn.")
@@ -93,11 +154,11 @@ def bao_cao(t: TaiLieu) -> None:
         "trang hoá đơn nhắc quản lý ghi số, ghi xong thì hoá đơn được lập ở lần chạy sau.")
     # Chương 5
     t.P(562, "Bảng 5.1 là kết quả chạy ngày 23/12/2026", "Bảng 5.1 là kết quả chạy ngày 26/12/2026")
-    t.P(562, "gồm 205 ca", "gồm 219 ca")
-    t.P(562, "tổng là 300 lượt", "tổng là 315 lượt")
+    t.P(562, "gồm 205 ca", "gồm 221 ca")
+    t.P(562, "tổng là 300 lượt", "tổng là 317 lượt")
     t.O(564, 4, 0, "Kiểm thử tự động (20 nhóm)", "Kiểm thử tự động (21 nhóm)")
-    t.O(564, 4, 1, "300 lượt", "315 lượt")
-    t.O(564, 4, 2, "300", "315")
+    t.O(564, 4, 1, "300 lượt", "317 lượt")
+    t.O(564, 4, 2, "300", "317")
     t.P(570, "Như vậy có 36 lỗi được tìm thêm và sửa sau đợt 06/11. Các lỗi này không phân mức nên không nằm trong Bảng 5.2; chi tiết từng lỗi có trong hồ sơ kiểm thử.",
         "Ngày 26/12/2026, nhóm rà lại bản dựng trước khi nộp và sửa thêm 14 mục, như lập phí khi chưa ghi đồng hồ làm hoá đơn thiếu tiền nước, "
         "ảnh tải lên không mở được trên bản dựng, hay chưa có màn hình tạo tài khoản nhân viên. Như vậy có 50 mục được tìm thêm và sửa sau đợt 06/11. "
@@ -117,6 +178,30 @@ def bao_cao(t: TaiLieu) -> None:
                       "lịch sao lưu CSDL. Các tài khoản mẫu bị tắt sẵn, chỉ dùng được khi người chạy tự đặt mật khẩu trong tệp cấu hình. Đến nay nhóm mới chạy hệ thống trên máy của mình, chưa đặt trên máy chủ thật.")
 
 
+def gop_bang_pl(t: TaiLieu) -> None:
+    """Phụ lục 3 lấy lại từ CSDL (tu_dien_du_lieu); bỏ Bảng PL.25, PL.27 cũ và đánh lại số các bảng sau."""
+    import luoc_do_chu
+    import tu_dien_du_lieu as td
+
+    t.P(34, "đến Bảng PL.28", "đến Bảng PL.26")
+    t.P(34, "Bảng NhomSuCoBaoTri còn cột PhienBan để phát hiện hai người cùng sửa một nhóm. ", "")
+    t.P(61, "mỗi lần đổi trạng thái hoặc giao việc", "mỗi sự kiện của yêu cầu")
+    t.P(81, "NhatKyQuyetDinhBaoTri – mỗi lần phân loại, giao việc hoặc gộp sự cố", "NhatKyPhanLoai – mỗi lần phân loại và kết quả quản lý duyệt")
+    for i, bang in ((58, "YeuCauSuCo"), (60, "AnhYeuCau"), (62, "LichSuYeuCau"), (72, "HoaDon"), (78, "HoSoTho"), (82, "NhatKyPhanLoai"), (86, "LichKiemTra")):
+        t.dat_bang(i, td.bang_tu_dien(bang)[1])
+    t.rong_cot(82, [int(g.get(qn("w:w"))) for g in t.b[62].find(qn("w:tblGrid"))])
+    t.dat_bang(89, td.dong_ban_so())
+    t.P(92, "Ở 24 quan hệ", "Ở 22 quan hệ")
+    t.P(92, "Riêng NhatKyQuyetDinhBaoTri có", "Riêng NhatKyPhanLoai có")
+    t.dat_bang(94, [td.dong_phu_thuoc(x) for x in luoc_do_chu.THU_TU])
+    xoa(t, 79, 80, 83, 84)
+    doi_ten_bang(t)
+    for p in t.body.iter(qn("w:p")):
+        for n in sorted({int(x) for x in re.findall(r"PL\.(\d+)", chu(p)) if int(x) > 27 or int(x) == 26}):
+            if "đến Bảng PL.26" not in chu(p):
+                thay_doan(p, f"PL.{n}", f"PL.{n - (1 if n == 26 else 2)}")
+
+
 def phu_luc(t: TaiLieu) -> None:
     t.O(8, 9, 3, "Đã có hướng dẫn", "Hoàn thành hồ sơ, hướng dẫn cài đặt và sử dụng; chưa có người dùng thử")
     t.O(8, 10, 3, "Đã sửa lỗi cuối", "Đã sửa lỗi cuối, khoá phiên bản ngày 26/12; chờ nghiệm thu với giảng viên hướng dẫn")
@@ -128,15 +213,16 @@ def phu_luc(t: TaiLieu) -> None:
         "Các tài khoản này bị tắt sẵn; muốn dùng thì đặt mật khẩu chung ở dòng Demo__Password của tệp t/.env trước khi chạy.")
     t.P(124, "ngày 23/12/2026", "ngày 26/12/2026")
     t.P(125, "ngày 23/12/2026", "ngày 26/12/2026")
-    for hang, cot, cu, moi in [(3, 1, "20", "23"), (3, 2, "22", "25"), (4, 1, "81", "92"), (4, 2, "112", "124")]:
+    for hang, cot, cu, moi in [(2, 1, "68", "70"), (2, 2, "125", "127"), (3, 1, "20", "23"), (3, 2, "22", "25"), (4, 1, "81", "92"), (4, 2, "112", "124")]:
         t.O(126, hang, cot, cu, moi)
     t.them_dong(129, 5, ["Hoá đơn tháng cần đủ chỉ số; phí trễ sau khi hoàn tiền", "TD-210, TD-211",
                          "Thiếu chỉ số thì chưa lập, ghi xong lập đúng lượng tiêu thụ; ân hạn tính từ ngày hoàn tiền"])
     t.P(130, "khoảng 6 phút", "khoảng 4 đến 6 phút")
+    gop_bang_pl(t)
     ma_khong_ngat(t)
 
 
-def huong_dan(t: TaiLieu, anh: Path | None) -> None:
+def huong_dan(t: TaiLieu, anh: Path | None, phan_cong: Path | None = None) -> None:
     t.P(98, "ví dụ hành lang tầng 12.", "ví dụ hành lang tầng 12. Người ở nhiều căn cần chọn đúng căn gặp sự cố trước.")
     t.P(158, "biểu tượng mũi tên dùng để ghi nhận chuyển đi.", "biểu tượng mũi tên dùng để ghi nhận chuyển đi. Nếu căn còn nợ, phần mềm nhắc số tiền trước khi bạn xác nhận.")
     t.P(164, "Đơn giá các dịch vụ", "Chỉ số cũ được lấy từ kỳ trước. Khi thay đồng hồ, bấm “Nhập lẻ một căn” rồi đánh dấu “Đã thay đồng hồ, chỉ số cũ tính theo đồng hồ mới”. "
@@ -151,6 +237,8 @@ def huong_dan(t: TaiLieu, anh: Path | None) -> None:
             e.set("cx", str(int(int(e.get("cx")) * 0.8)))
             e.set("cy", str(int(int(e.get("cy")) * 0.8)))
     t.P(244, "được liệt kê ở Bảng 4.1 của báo cáo.", "được liệt kê ở Bảng 4.1 của báo cáo, mật khẩu do người cài đặt tự đặt.")
+    if phan_cong:       # Hình 4.9: lịch sử có thêm dòng ghi mức người báo chọn và mức áp dụng
+        t.hinh(197, phan_cong, 439, 300)
     if anh:
         w, h = t.hinh(220, anh, 453, 300)
         print(f"  Hình 5.1: {w:.0f} × {h:.0f} pt")
@@ -161,9 +249,9 @@ def huong_dan(t: TaiLieu, anh: Path | None) -> None:
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     nguon, dich = Path(sys.argv[1]), Path(sys.argv[2])
-    anh = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    anh, phan_cong = ((Path(sys.argv[i]) if len(sys.argv) > i else None) for i in (3, 4))
     dich.mkdir(parents=True, exist_ok=True)
-    for ten, sua in (("BaoCao_DACN.docx", bao_cao), ("PhuLuc_BaoCao_DACN.docx", phu_luc), ("HuongDanSuDung_LuxeHaven.docx", lambda t: huong_dan(t, anh))):
+    for ten, sua in (("BaoCao_DACN.docx", bao_cao), ("PhuLuc_BaoCao_DACN.docx", phu_luc), ("HuongDanSuDung_LuxeHaven.docx", lambda t: huong_dan(t, anh, phan_cong))):
         t = TaiLieu(nguon / ten)
         sua(t)
         # Tên người sửa cuối của phụ lục còn là tên trong tệp mẫu tải về.

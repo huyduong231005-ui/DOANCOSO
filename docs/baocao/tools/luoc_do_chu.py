@@ -9,9 +9,8 @@ from docx.oxml.ns import qn
 
 # Thứ tự như Bảng 2.1 (thực thể trước, mối kết hợp n – n ngay sau thực thể liên quan).
 THU_TU = ["Khu", "ToaNha", "CanHo", "NguoiDung", "CuTru", "VaiTro", "Quyen", "NguoiDung_VaiTro", "VaiTro_Quyen",
-          "MucUuTien", "YeuCauBaoTri", "AnhYeuCau", "LichSuYeuCau", "NhatKyHeThong", "LoaiDichVu", "ChiSoDichVu",
-          "DangKyDichVu", "HoaDon", "ChiTietHoaDon", "ThanhToan", "CauHinhDieuPhoiTho", "NhomSuCoBaoTri",
-          "NhatKyQuyetDinhBaoTri", "DuyetMauBaoTri", "LichKiemTraBaoTri"]
+          "MucUuTien", "YeuCauSuCo", "AnhYeuCau", "LichSuYeuCau", "NhatKyHeThong", "LoaiDichVu", "ChiSoDichVu",
+          "DangKyDichVu", "HoaDon", "ChiTietHoaDon", "ThanhToan", "HoSoTho", "NhatKyPhanLoai", "LichKiemTra"]
 MOC = "Khi xoá một dòng cha, các dòng chỉ là bộ phận của nó"
 
 

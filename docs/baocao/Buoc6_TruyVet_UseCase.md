@@ -2,6 +2,8 @@
 
 Cập nhật 22/12/2026. Tài liệu làm việc của nhóm, dùng để sửa Word ở bước 8. Hai bản Word gốc chưa bị sửa.
 
+> **Đổi ngày 26/12/2026 (migration `GopBangSuCo`), 25 bảng còn 23.** Các mục dưới ghi theo tên lúc đó. Tên hiện nay: `YeuCauBaoTri` → `YeuCauSuCo`, `CauHinhDieuPhoiTho` → `HoSoTho`, `LichKiemTraBaoTri` → `LichKiemTra`; `NhomSuCoBaoTri` thành cột `YeuCauSuCo.YeuCauGocId`; `NhatKyQuyetDinhBaoTri` và `DuyetMauBaoTri` gộp thành `NhatKyPhanLoai`, phần sửa phân loại, gộp và tách nhóm chuyển sang `LichSuYeuCau` (cột `LoaiSuKien`).
+
 Tệp nguồn sửa được:
 
 - UML, ERD, lược đồ, ngữ cảnh: `docs/baocao/staruml/BaoCao_DACN_v2.mdj`, sinh từ `docs/baocao/tools/so_do_v2.py`.

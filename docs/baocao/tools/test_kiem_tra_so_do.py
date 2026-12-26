@@ -72,7 +72,7 @@ def wrong_cardinality(ds):
 
 def one_to_one_as_many(ds):
     d = find("Hinh 2.1", ds)
-    next(e for e in d["edges"] if e["from"] == "NHAT_KY_QUYET_DINH_BAO_TRI" and e["to"] == "r29")["mult1"] = "(0,n)"
+    next(e for e in d["edges"] if e["from"] == "NGUOI_DUNG" and e["to"] == "r25")["mult1"] = "(0,n)"
 
 
 def rd_missing_key(ds):
@@ -106,7 +106,7 @@ def test_each_injected_bug_is_caught():
                            (diamond_to_diamond, "hai hình thoi"), (rd_crossing_lines, "cắt đường"),
                            (use_case_line_through_ellipse, "đi xuyên"), (isolated_entity, "đứng lẻ"), (tiny_text, "chữ chỉ còn"),
                            (rd_missing_key, "thiếu khoá LoaiDichVuId"),
-                           (one_to_one_as_many, "DuyetMauBaoTri.NhatKyQuyetDinhBaoTriId"),
+                           (one_to_one_as_many, "HoSoTho.NguoiDungId"),
                            (use_case_outside_frame, "chạm khung")]:
         errs = run(mutate)
         assert any(needle in e for e in errs), (mutate.__name__, errs)

@@ -7,12 +7,10 @@ from pathlib import Path
 import pgenv
 
 TABLES = ["Khu", "ToaNha", "CanHo", "CuTru", "NguoiDung", "VaiTro", "NguoiDung_VaiTro", "Quyen",
-          "VaiTro_Quyen", "MucUuTien", "YeuCauBaoTri", "AnhYeuCau", "LichSuYeuCau", "NhatKyHeThong",
+          "VaiTro_Quyen", "MucUuTien", "YeuCauSuCo", "AnhYeuCau", "LichSuYeuCau", "NhatKyHeThong",
           "LoaiDichVu", "ChiSoDichVu", "DangKyDichVu", "HoaDon", "ChiTietHoaDon", "ThanhToan",
-          "CauHinhDieuPhoiTho", "NhatKyQuyetDinhBaoTri", "DuyetMauBaoTri", "NhomSuCoBaoTri", "LichKiemTraBaoTri"]
+          "HoSoTho", "NhatKyPhanLoai", "LichKiemTra"]
 AUDIT = {"NgayTao", "NguoiTao", "NgayCapNhat", "NguoiCapNhat", "DaXoa", "NgayXoa", "NguoiXoa", "PhienBan"}
-# Nhóm sự cố chỉ gồm người gộp và lúc gộp: ở bảng này hai cột đó là nội dung, không phải cột kỹ thuật.
-GIU = {"NhomSuCoBaoTri": {"NgayTao", "NguoiTao"}}
 IDENTITY_TECH = {"NormalizedUserName", "NormalizedEmail", "EmailConfirmed", "SecurityStamp", "ConcurrencyStamp",
                  "PhoneNumber", "PhoneNumberConfirmed", "TwoFactorEnabled", "LockoutEnd", "LockoutEnabled",
                  "AccessFailedCount", "NormalizedName"}
@@ -80,7 +78,7 @@ def main():
                          "pk": c["column_name"] in pk, "fk": fk.get(c["column_name"], [None])[0],
                          "on_delete": fk.get(c["column_name"], [None, None])[1],
                          "unique": c["column_name"] in uq_cols, "generated": c["is_generated"] == "ALWAYS"}
-                        for c in cs if c["column_name"] not in (AUDIT | IDENTITY_TECH) - GIU.get(t, set())],
+                        for c in cs if c["column_name"] not in (AUDIT | IDENTITY_TECH)],
             "unique": uq_defs,
             "checks": [{"name": k["conname"], "def": k["def"]} for k in checks if k["table_name"].strip('"') == t],
         }

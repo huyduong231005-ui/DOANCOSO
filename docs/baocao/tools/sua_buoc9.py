@@ -1,0 +1,98 @@
+"""Bước 9 (26/12/2026): sửa tại chỗ báo cáo, phụ lục, hướng dẫn cho khớp bản mã sau khi rà bộ nộp.
+
+    python sua_buoc9.py <thư mục nguồn> <thư mục đích> [ảnh danh sách tài khoản]
+
+Thư mục nguồn có ba tệp Word của bước 8 (BaoCao_DACN_sua_tuan8); câu gốc không khớp thì dừng. Sau đó chạy cap_nhat_word.ps1.
+"""
+import sys
+from pathlib import Path
+
+from docx.oxml.ns import qn
+
+from sua_word import TaiLieu, ma_khong_ngat
+
+
+def bao_cao(t: TaiLieu) -> None:
+    # Chương 1, 2: quy tắc
+    t.C(335, 21, 1, "căn chưa bàn giao không lập.", "căn chưa bàn giao, hoặc có đồng hồ mà chưa ghi chỉ số của kỳ, thì chưa lập.")
+    t.C(335, 24, 1, "chưa duyệt thì chưa bị cộng.", "chưa duyệt thì chưa bị cộng; nợ phát sinh lại do hoàn tiền sau hạn thì ân hạn tính từ ngày hoàn.")
+    t.P(336, "Quản trị viên chỉnh được thời hạn này trong bảng MucUuTien mà không cần sửa mã nguồn.",
+        "Ban quản lý chỉnh được thời hạn này ở trang điều phối kỹ thuật viên.")
+    t.O(434, 9, 3, "Ứng dụng điền sẵn", "Ứng dụng đối chiếu với kỳ trước; thay đồng hồ thì phải đánh dấu")
+    # Chương 4
+    t.P(513, "Ngày 23/12/2026, các ca", "Ngày 26/12/2026, các ca")
+    t.P(513, "với dữ liệu mẫu do ứng dụng tự nạp.", "với dữ liệu mẫu do ứng dụng tự nạp, trong đó có 96 sự cố mô phỏng của ba tháng gần nhất.")
+    t.P(520, "không gắn theo email trùng. Người quên", "không gắn theo email trùng. Tài khoản nhân viên do quản trị viên tạo; người được tạo tự đặt mật khẩu "
+        "qua liên kết trong thư. Người quên")
+    t.P(529, "lần chạy sau trong tháng sẽ lập bù.", "lần chạy sau trong tháng sẽ lập bù. Căn có đồng hồ mà chưa ghi chỉ số của kỳ thì chưa được lập; "
+        "trang hoá đơn nhắc quản lý ghi số, ghi xong thì hoá đơn được lập ở lần chạy sau.")
+    # Chương 5
+    t.P(562, "Bảng 5.1 là kết quả chạy ngày 23/12/2026", "Bảng 5.1 là kết quả chạy ngày 26/12/2026")
+    t.P(562, "gồm 205 ca", "gồm 218 ca")
+    t.P(562, "tổng là 300 lượt", "tổng là 314 lượt")
+    t.O(564, 4, 0, "Kiểm thử tự động (20 nhóm)", "Kiểm thử tự động (21 nhóm)")
+    t.O(564, 4, 1, "300 lượt", "314 lượt")
+    t.O(564, 4, 2, "300", "314")
+    t.P(570, "Như vậy có 36 lỗi được tìm thêm và sửa sau đợt 06/11. Các lỗi này không phân mức nên không nằm trong Bảng 5.2; chi tiết từng lỗi có trong hồ sơ kiểm thử.",
+        "Ngày 26/12/2026, nhóm rà lại bản dựng trước khi nộp và sửa thêm 13 mục, như lập phí khi chưa ghi đồng hồ làm hoá đơn thiếu tiền nước, "
+        "ảnh tải lên không mở được trên bản dựng, hay chưa có màn hình tạo tài khoản nhân viên. Như vậy có 49 mục được tìm thêm và sửa sau đợt 06/11. "
+        "Các mục này không phân mức nên không nằm trong Bảng 5.2 mà ghi trong hồ sơ kiểm thử.")
+    t.P(572, "Mô hình không được huấn luyện trên các bộ này, nhưng nhóm đã dựa vào chúng để chọn mô hình và chỉnh luật, nên",
+        "Các bộ này tách khỏi dữ liệu huấn luyện, trừ hai câu ngắn của bộ 120 câu chỉ khác câu huấn luyện ở dấu tiếng Việt. "
+        "Nhóm đã dựa vào chúng để chọn mô hình và chỉnh luật, nên")
+    t.P(582, "mới phản ánh dữ liệu thử (3 yêu cầu trong tháng 11) nên", "mới phản ánh dữ liệu thử và dữ liệu mô phỏng nên")
+
+    t.them_doan(584, 584, "Trước khi dùng thật, cần khai báo tên miền được phép truy cập, tài khoản gửi thư và tài khoản ngân hàng nhận chuyển khoản, đổi mật khẩu hoặc "
+                      "xoá các tài khoản mẫu, và đặt lịch sao lưu CSDL. Đến nay nhóm mới chạy hệ thống trên máy của mình, chưa đặt trên máy chủ thật.")
+
+
+def phu_luc(t: TaiLieu) -> None:
+    t.O(8, 9, 3, "Đã có hướng dẫn", "Hoàn thành hồ sơ, hướng dẫn cài đặt và sử dụng; chưa có người dùng thử")
+    t.O(8, 10, 3, "Đã sửa lỗi cuối", "Đã sửa lỗi cuối, khoá phiên bản ngày 26/12; chờ nghiệm thu với giảng viên hướng dẫn")
+    t.P(124, "ngày 23/12/2026", "ngày 26/12/2026")
+    t.P(125, "ngày 23/12/2026", "ngày 26/12/2026")
+    for hang, cot, cu, moi in [(3, 1, "20", "23"), (3, 2, "22", "25"), (4, 1, "81", "91"), (4, 2, "112", "123")]:
+        t.O(126, hang, cot, cu, moi)
+    t.them_dong(129, 5, ["Hoá đơn tháng cần đủ chỉ số; phí trễ sau khi hoàn tiền", "TD-210, TD-211",
+                         "Thiếu chỉ số thì chưa lập, ghi xong lập đúng lượng tiêu thụ; ân hạn tính từ ngày hoàn tiền"])
+    t.P(130, "khoảng 6 phút", "khoảng 4 đến 6 phút")
+    ma_khong_ngat(t)
+
+
+def huong_dan(t: TaiLieu, anh: Path | None) -> None:
+    t.P(98, "ví dụ hành lang tầng 12.", "ví dụ hành lang tầng 12. Người ở nhiều căn cần chọn đúng căn gặp sự cố trước.")
+    t.P(158, "biểu tượng mũi tên dùng để ghi nhận chuyển đi.", "biểu tượng mũi tên dùng để ghi nhận chuyển đi. Nếu căn còn nợ, phần mềm nhắc số tiền trước khi bạn xác nhận.")
+    t.P(164, "Đơn giá các dịch vụ", "Chỉ số cũ được lấy từ kỳ trước. Khi thay đồng hồ, bấm “Nhập lẻ một căn” rồi đánh dấu “Đã thay đồng hồ, chỉ số cũ tính theo đồng hồ mới”. "
+        "Đơn giá các dịch vụ")
+    t.P(168, "Căn đã có hoá đơn của kỳ đó", "Căn có đồng hồ nhưng chưa ghi chỉ số của kỳ thì chưa được lập hoá đơn; trang “Hoá đơn & công nợ” cho biết còn bao nhiêu căn như vậy. "
+        "Căn đã có hoá đơn của kỳ đó")
+    t.P(183, "tăng lại đúng số đã hoàn.", "tăng lại đúng số đã hoàn. Nếu hoá đơn đã quá hạn, số ngày ân hạn được tính lại từ ngày hoàn.")
+    t.P(204, "rồi bấm “Lưu cấu hình”.", "rồi bấm “Lưu cấu hình”. Các thời hạn ở Bảng 4.1 cũng được sửa tại trang này, ở phần “Thời hạn xử lý theo mức ưu tiên”. "
+        "Yêu cầu đang mở vẫn giữ hạn cũ.")
+    for i in (206, 215):  # thu Hình 4.10, 4.11 để không rớt sang trang riêng
+        for e in [e for e in t.b[i].iter() if e.tag in (qn("wp:extent"), qn("a:ext")) and e.get("cx")]:
+            e.set("cx", str(int(int(e.get("cx")) * 0.8)))
+            e.set("cy", str(int(int(e.get("cy")) * 0.8)))
+    if anh:
+        w, h = t.hinh(220, anh, 453, 300)
+        print(f"  Hình 5.1: {w:.0f} × {h:.0f} pt")
+    t.D(225, "Phiên bản này chưa có màn hình", "Để thêm nhân viên, bấm “Thêm nhân viên”, nhập họ tên, email, số điện thoại, chọn vai trò rồi bấm “Tạo tài khoản”. "
+        "Người đó nhận một thư có liên kết để tự đặt mật khẩu, liên kết có hiệu lực một ngày. Tài khoản cư dân không tạo ở đây mà qua thư mời (mục 1.3).")
+
+
+def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
+    nguon, dich = Path(sys.argv[1]), Path(sys.argv[2])
+    anh = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    dich.mkdir(parents=True, exist_ok=True)
+    for ten, sua in (("BaoCao_DACN.docx", bao_cao), ("PhuLuc_BaoCao_DACN.docx", phu_luc), ("HuongDanSuDung_LuxeHaven.docx", lambda t: huong_dan(t, anh))):
+        t = TaiLieu(nguon / ten)
+        sua(t)
+        # Tên người sửa cuối của phụ lục còn là tên trong tệp mẫu tải về.
+        t.doc.core_properties.last_modified_by = "Dương Gia Huy"
+        t.doc.save(dich / ten)
+        print(f"đã ghi {dich / ten}")
+
+
+if __name__ == "__main__":
+    main()

@@ -9,6 +9,10 @@
 
 <section class="page-header">
     <div><h1>Tài khoản &amp; phân quyền</h1><p class="subtitle">@pager.TotalCount tài khoản</p></div>
+    @if (ViewBag.CanManage == true)
+    {
+    <div class="actions"><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">person_add</span>Thêm nhân viên</a></div>
+    }
 </section>
 
 <partial name="_AccountTabs" />

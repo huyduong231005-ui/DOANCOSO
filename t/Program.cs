@@ -114,7 +114,7 @@ builder.Services.AddScoped<t.Infrastructure.Maintenance.MaintenanceWorkflow>();
 builder.Services.AddSingleton<t.Infrastructure.Maintenance.MaintenanceTriageQueue>();
 builder.Services.AddHostedService<t.Infrastructure.Maintenance.MaintenanceTriageWorker>();
 builder.Services.AddScoped<t.Infrastructure.Residents.ResidentInvites>();
-// Chưa cấu hình đủ Smtp:Host và Smtp:Password thì email chỉ ghi log và lưu vào wwwroot/dev-emails.
+// Chưa cấu hình đủ Smtp:Host và Smtp:Password thì email chỉ ghi log và lưu vào thư mục dev-emails cạnh wwwroot (không mở được qua web).
 if (string.IsNullOrWhiteSpace(builder.Configuration["Smtp:Host"]) || string.IsNullOrWhiteSpace(builder.Configuration["Smtp:Password"]))
     builder.Services.AddSingleton<IEmailSender, LoggingEmailSender>();
 else
@@ -132,6 +132,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// Mã lỗi không kèm nội dung (404, 400…) hiện trang báo lỗi thay cho trang trắng, giữ nguyên mã trả về.
+app.UseStatusCodePagesWithReExecute("/Home/Error", "?code={0}");
+
 app.UseHttpsRedirection();
 
 // Tiêu đề bảo mật cho mọi phản hồi: chặn nhúng khung (lừa bấm duyệt/huỷ), chặn đoán kiểu tệp tải lên, không lộ đường dẫn sang trang ngoài.
@@ -146,6 +149,15 @@ app.Use(async (ctx, next) =>
     h["Content-Security-Policy"] = "script-src 'self' https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js; "
         + "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
     await next();
+});
+
+// MapStaticAssets chỉ phục vụ tệp có sẵn lúc dựng; ảnh người dùng tải lên sau đó phải phục vụ riêng.
+var uploads = Path.Combine(app.Environment.WebRootPath, "uploads");
+Directory.CreateDirectory(uploads);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploads),
+    RequestPath = "/uploads"
 });
 
 app.UseRouting();

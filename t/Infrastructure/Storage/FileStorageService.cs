@@ -2,10 +2,6 @@ namespace t.Infrastructure.Storage;
 
 public class FileStorageService
 {
-    private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf"
-    };
     private const long MaxBytes = 10 * 1024 * 1024;
 
     private readonly IWebHostEnvironment _env;
@@ -22,9 +18,11 @@ public class FileStorageService
         if (file == null || file.Length == 0) return UploadResult.Fail("File rỗng.");
         if (file.Length > MaxBytes) return UploadResult.Fail($"File vượt quá {MaxBytes / 1024 / 1024} MB.");
 
-        var ext = Path.GetExtension(file.FileName);
-        if (string.IsNullOrEmpty(ext) || !AllowedExtensions.Contains(ext))
-            return UploadResult.Fail($"Định dạng không hỗ trợ: {ext}");
+        var header = new byte[12];
+        await using (var input = file.OpenReadStream())
+            await input.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, ct);
+        var ext = ImageExtension(header);
+        if (ext == null) return UploadResult.Fail("Chỉ nhận ảnh JPG, PNG, WebP hoặc GIF.");
 
         var safeFolder = string.Concat((folder ?? "misc").Where(c => char.IsLetterOrDigit(c) || c is '-' or '_'));
         if (string.IsNullOrEmpty(safeFolder)) safeFolder = "misc";
@@ -34,7 +32,7 @@ public class FileStorageService
         var absDir = Path.Combine(_env.WebRootPath, relDir);
         Directory.CreateDirectory(absDir);
 
-        var fileName = $"{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
+        var fileName = $"{Guid.NewGuid():N}{ext}";
         var absPath = Path.Combine(absDir, fileName);
         await using (var stream = File.Create(absPath))
             await file.CopyToAsync(stream, ct);
@@ -43,6 +41,14 @@ public class FileStorageService
         _log.LogInformation("Uploaded {File} ({Size} bytes) → {Url}", file.FileName, file.Length, url);
         return UploadResult.Ok(url, file.Length);
     }
+
+    /// <summary>Đuôi tệp lấy theo nội dung, không theo tên người dùng gửi: tệp HTML đổi tên thành .png bị từ chối.</summary>
+    public static string? ImageExtension(ReadOnlySpan<byte> header) =>
+        header.StartsWith((ReadOnlySpan<byte>)[0xFF, 0xD8, 0xFF]) ? ".jpg"
+        : header.StartsWith((ReadOnlySpan<byte>)[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) ? ".png"
+        : header.StartsWith("GIF8"u8) ? ".gif"
+        : header.StartsWith("RIFF"u8) && header.Length >= 12 && header[8..12].SequenceEqual("WEBP"u8) ? ".webp"
+        : null;
 }
 
 public record UploadResult(bool Success, string? Url, long Size, string? Error)

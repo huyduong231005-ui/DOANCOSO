@@ -132,6 +132,16 @@ public class UtilitiesController : AdminBaseController
             return View(input);
         }
 
+        // Chỉ số cũ phải nối tiếp kỳ trước: gõ 0 thay cho 404 là thu lại toàn bộ số nước đã thu. Chỉ khác khi thay đồng hồ.
+        var last = await LastReadingAsync(input.ApartmentId, input.UtilityTypeId, input.BillingMonth);
+        if (last.HasValue && last != input.PreviousReading && !input.MeterReplaced)
+        {
+            ModelState.AddModelError(nameof(input.PreviousReading),
+                $"Chỉ số cũ phải bằng chỉ số mới của kỳ trước ({last:0.##}). Nếu đã thay đồng hồ, đánh dấu ô xác nhận bên dưới.");
+            await PopulateReadingLookupsAsync(input);
+            return View(input);
+        }
+
         // Pre-check unique (ApartmentId, UtilityTypeId, BillingMonth) before letting the DB error.
         var duplicate = await Db.UtilityReadings.AnyAsync(x =>
             x.Id != input.Id &&
@@ -174,15 +184,15 @@ public class UtilitiesController : AdminBaseController
     }
 
     /// <summary>Fill PreviousReading from the most recent reading on the same apartment+type.</summary>
-    private async Task PrefillFromPreviousAsync(UtilityReadingEditVm vm)
-    {
-        var prev = await Db.UtilityReadings
-            .Where(r => r.ApartmentId == vm.ApartmentId && r.UtilityTypeId == vm.UtilityTypeId && r.BillingMonth < vm.BillingMonth)
+    private async Task PrefillFromPreviousAsync(UtilityReadingEditVm vm) =>
+        vm.PreviousReading = await LastReadingAsync(vm.ApartmentId, vm.UtilityTypeId, vm.BillingMonth) ?? vm.PreviousReading;
+
+    private Task<decimal?> LastReadingAsync(int apartmentId, int utilityTypeId, int beforeMonth) =>
+        Db.UtilityReadings
+            .Where(r => r.ApartmentId == apartmentId && r.UtilityTypeId == utilityTypeId && r.BillingMonth < beforeMonth)
             .OrderByDescending(r => r.BillingMonth)
             .Select(r => (decimal?)r.CurrentReading)
             .FirstOrDefaultAsync();
-        if (prev != null) vm.PreviousReading = prev.Value;
-    }
 
     // ── Ghi chỉ số hàng loạt: một toà, một loại đồng hồ, một kỳ ──
     public async Task<IActionResult> Bulk(int? buildingId, int? utilityTypeId, int? billingMonth)
@@ -211,7 +221,7 @@ public class UtilitiesController : AdminBaseController
         var ids = apartments.Select(a => a.Id).ToList();
         var readings = await Db.UtilityReadings
             .Where(r => ids.Contains(r.ApartmentId) && r.UtilityTypeId == vm.UtilityTypeId && r.BillingMonth <= vm.BillingMonth)
-            .Select(r => new { r.ApartmentId, r.BillingMonth, r.CurrentReading, Billed = r.Apartment.Invoices.Any(i => i.BillingMonth == r.BillingMonth
+            .Select(r => new { r.ApartmentId, r.BillingMonth, r.PreviousReading, r.CurrentReading, Billed = r.Apartment.Invoices.Any(i => i.BillingMonth == r.BillingMonth
                                                                                      && i.Kind == InvoiceKind.Monthly && i.Status != InvoiceStatus.Cancelled) })
             .ToListAsync();
 
@@ -223,7 +233,8 @@ public class UtilitiesController : AdminBaseController
             return new BulkReadingRow
             {
                 ApartmentId = a.Id, UnitCode = a.UnitCode, FloorNumber = a.FloorNumber,
-                PreviousReading = prev?.CurrentReading ?? 0,
+                // Kỳ này đã ghi thì giữ chỉ số cũ đã lưu (có thể là đồng hồ mới thay).
+                PreviousReading = current?.PreviousReading ?? prev?.CurrentReading ?? 0,
                 CurrentReading = current?.CurrentReading,
                 Locked = current?.Billed == true
             };
@@ -254,6 +265,12 @@ public class UtilitiesController : AdminBaseController
         var type = await MeterTypes().FirstOrDefaultAsync(t => t.Id == input.UtilityTypeId);
         if (type == null || !IsValidBillingMonth(input.BillingMonth)) return BadRequest();
 
+        if (ModelState.Any(e => e.Key.EndsWith("Reading", StringComparison.Ordinal) && e.Value!.Errors.Count > 0))
+        {
+            TempData["Danger"] = "Có chỉ số không hợp lệ (phải là số không âm). Chưa lưu chỉ số nào.";
+            return RedirectToAction(nameof(Bulk), new { input.BuildingId, input.UtilityTypeId, input.BillingMonth });
+        }
+
         var ids = input.Rows.Select(r => r.ApartmentId).ToList();
         var validIds = await Db.Apartments.Where(a => ids.Contains(a.Id) && a.BuildingId == input.BuildingId)
             .Select(a => a.Id).ToListAsync();
@@ -265,19 +282,26 @@ public class UtilitiesController : AdminBaseController
             .Include(r => r.Apartment.Invoices)
             .Where(r => validIds.Contains(r.ApartmentId) && r.UtilityTypeId == type.Id && r.BillingMonth == input.BillingMonth)
             .ToListAsync();
+        // Chỉ số cũ lấy từ CSDL, không lấy số trình duyệt gửi lên.
+        var lastReadings = (await Db.UtilityReadings
+                .Where(r => validIds.Contains(r.ApartmentId) && r.UtilityTypeId == type.Id && r.BillingMonth < input.BillingMonth)
+                .Select(r => new { r.ApartmentId, r.BillingMonth, r.CurrentReading }).ToListAsync())
+            .GroupBy(r => r.ApartmentId)
+            .ToDictionary(g => g.Key, g => g.MaxBy(r => r.BillingMonth)!.CurrentReading);
 
         int saved = 0, skipped = 0;
         foreach (var row in input.Rows.Where(r => r.CurrentReading.HasValue && validIds.Contains(r.ApartmentId)).DistinctBy(r => r.ApartmentId))
         {
-            if (row.CurrentReading < row.PreviousReading) { skipped++; continue; }
             var r = existing.FirstOrDefault(x => x.ApartmentId == row.ApartmentId);
+            var previous = r?.PreviousReading ?? (lastReadings.TryGetValue(row.ApartmentId, out var last) ? last : row.PreviousReading);
+            if (row.CurrentReading < previous) { skipped++; continue; }
             if (r?.Billed == true) { skipped++; continue; }
             if (r == null)
             {
                 r = new UtilityReading { ApartmentId = row.ApartmentId, UtilityTypeId = type.Id, BillingMonth = input.BillingMonth };
                 Db.UtilityReadings.Add(r);
             }
-            r.PreviousReading = row.PreviousReading;
+            r.PreviousReading = previous;
             r.CurrentReading = row.CurrentReading!.Value;
             r.ReadAt = DateTime.UtcNow;
             saved++;
@@ -348,6 +372,11 @@ public class UtilitiesController : AdminBaseController
         else
         {
             if ((t = (await Db.UtilityTypes.FindAsync(input.Id))!) is null) return NotFound(); // Id gửi lên không tồn tại
+            if (t.IsSystem && input.Code != t.Code)
+                ModelState.AddModelError(nameof(input.Code), $"Mã {t.Code} được hệ thống dùng khi lập hoá đơn nên không đổi được.");
+            if (input.Method != t.Method && (t.IsSystem || await IsTypeUsedAsync(t.Id)))
+                ModelState.AddModelError(nameof(input.Method), "Loại dịch vụ đã dùng để tính tiền nên không đổi được cách tính. Tạo loại mới nếu cần.");
+            if (!ModelState.IsValid) return View(input);
         }
         t.Code = input.Code; t.Name = input.Name; t.Unit = input.Unit;
         t.DefaultRate = input.DefaultRate;
@@ -362,10 +391,13 @@ public class UtilitiesController : AdminBaseController
     {
         var t = await Db.UtilityTypes.FirstOrDefaultAsync(x => x.Id == id);
         if (t == null) return NotFound();
+        if (t.IsSystem)
+        {
+            TempData["Danger"] = $"Loại {t.Name} được hệ thống dùng khi lập hoá đơn nên không xoá được.";
+            return RedirectToAction(nameof(Types));
+        }
         // Xoá mềm loại đang được dùng làm dòng hoá đơn cũ biến mất (bộ lọc xoá mềm) và tổng hoá đơn lệch với các dòng.
-        if (await Db.UtilityReadings.AnyAsync(r => r.UtilityTypeId == id)
-            || await Db.InvoiceItems.IgnoreQueryFilters().AnyAsync(i => i.UtilityTypeId == id)
-            || await Db.RecurringCharges.AnyAsync(c => c.UtilityTypeId == id))
+        if (await IsTypeUsedAsync(id))
         {
             TempData["Danger"] = "Không thể xoá vì loại dịch vụ đã có chỉ số, đăng ký của căn hoặc dòng hoá đơn.";
             return RedirectToAction(nameof(Types));
@@ -375,6 +407,11 @@ public class UtilitiesController : AdminBaseController
         TempData["Success"] = "Đã xoá.";
         return RedirectToAction(nameof(Types));
     }
+
+    private async Task<bool> IsTypeUsedAsync(int id) =>
+        await Db.UtilityReadings.AnyAsync(r => r.UtilityTypeId == id)
+        || await Db.InvoiceItems.IgnoreQueryFilters().AnyAsync(i => i.UtilityTypeId == id)
+        || await Db.RecurringCharges.AnyAsync(c => c.UtilityTypeId == id);
 
     private async Task PopulateReadingLookupsAsync(UtilityReadingEditVm vm)
     {

@@ -120,6 +120,7 @@ public static class SeedData
         await SeedResidentAccountsAsync(ctx, userMgr, apartments);
         SeedBillingHistory(ctx, apartments, water, rng);
         await SeedMaintenanceAsync(ctx, apartments);
+        await SeedIncidentHistory.AddAsync(ctx, userMgr, apartments, DateTime.UtcNow);
         await ctx.SaveChangesAsync();
     }
 
@@ -242,6 +243,7 @@ public static class SeedData
     /// <summary>
     /// 3 kỳ phí gần nhất cho mọi căn đang ở: phí quản lý + nước + gửi xe.
     /// Hai kỳ trước phần lớn đã thanh toán (một ít còn nợ quá hạn), kỳ này một phần đã nộp.
+    /// Toà R2 thu thêm tiền điện qua ban quản lý; các toà khác trả thẳng cho đơn vị điện lực nên không có chỉ số điện.
     /// </summary>
     private static void SeedBillingHistory(AppDbContext ctx, List<Apartment> apartments, UtilityType water, Random rng)
     {
@@ -252,6 +254,9 @@ public static class SeedData
         var invoiceSeq = new Dictionary<int, int>();
         var paymentSeq = 0;
         var meter = occupied.ToDictionary(a => a.Id, _ => (decimal)rng.Next(80, 400));
+        var power = TypeOf(ctx, "DIEN");
+        var powerRng = new Random(3500); // riêng, để không làm đổi các số ngẫu nhiên khác
+        var powerMeter = occupied.Where(a => a.Building.Code == "R2").ToDictionary(a => a.Id, _ => (decimal)powerRng.Next(1_000, 9_000));
 
         for (var offset = -2; offset <= 0; offset++)
         {
@@ -275,6 +280,17 @@ public static class SeedData
                     new() { UtilityTypeId = fee.Id, Quantity = area, UnitPrice = fee.DefaultRate, LineTotal = t.Infrastructure.Billing.BillingRules.RoundDong(area * fee.DefaultRate) },
                     new() { UtilityTypeId = water.Id, Quantity = used, UnitPrice = WaterRate, LineTotal = used * WaterRate }
                 };
+                if (powerMeter.TryGetValue(a.Id, out var before))
+                {
+                    var kwh = (decimal)powerRng.Next(90, 160 + a.Bedrooms * 60);
+                    ctx.UtilityReadings.Add(new UtilityReading
+                    {
+                        ApartmentId = a.Id, UtilityTypeId = power.Id, BillingMonth = billingMonth,
+                        PreviousReading = before, CurrentReading = before + kwh, ReadAt = month.AddDays(-1)
+                    });
+                    powerMeter[a.Id] = before + kwh;
+                    items.Add(new InvoiceItem { UtilityTypeId = power.Id, Quantity = kwh, UnitPrice = power.DefaultRate, LineTotal = kwh * power.DefaultRate });
+                }
                 foreach (var c in charges[a.Id])
                 {
                     var rate = ctx.UtilityTypes.Local.First(t => t.Id == c.UtilityTypeId).DefaultRate;

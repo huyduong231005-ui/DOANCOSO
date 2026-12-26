@@ -69,6 +69,10 @@ public class InvoicesController : AdminBaseController
         // Pending payment count for badge
         ViewBag.PendingPaymentsCount = await Db.Payments.CountAsync(p => p.Status == PaymentStatus.Pending);
 
+        var today = VnTime.Today;
+        ViewBag.AwaitingReadings = await _invoiceGen.AwaitingReadings(InvoiceGenerator.ToBillingMonth(today))
+            .CountAsync(a => a.Building.Status == BuildingStatus.Active && a.Building.DefaultBillingDay <= today.Day);
+
         // KPIs (across all filtered query, not just page)
         var kpis = await query
             .Where(i => i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Refunded)

@@ -51,7 +51,7 @@ Set-Location ml/train; ollama create qwen3-suco7 -f Modelfile.suco7; Set-Locatio
 Set-Location t; dotnet run
 ```
 
-Mở `http://localhost:5073`.
+Mở `http://localhost:5073`. Ứng dụng chỉ nhận địa chỉ `localhost`; muốn mở từ máy khác thì điền `AllowedHosts` trong `t/.env` bằng tên miền hoặc địa chỉ IP của máy chủ.
 
 ## Tài khoản thử
 

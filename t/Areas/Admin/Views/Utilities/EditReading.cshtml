@@ -52,6 +52,9 @@
                     <input asp-for="CurrentReading" type="number" step="0.01" />
                     <span class="err" asp-validation-for="CurrentReading"></span>
                 </div>
+                <div class="form-field span-12">
+                    <label class="hstack"><input asp-for="MeterReplaced" type="checkbox" /> Đã thay đồng hồ, chỉ số cũ tính theo đồng hồ mới</label>
+                </div>
 
             </div>
         </div>

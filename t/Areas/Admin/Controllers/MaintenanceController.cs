@@ -179,6 +179,7 @@ public class MaintenanceController : AdminBaseController
         var profiles = await Db.TechnicianDispatchProfiles.AsNoTracking().Where(x => ids.Contains(x.UserId))
             .ToDictionaryAsync(x => x.UserId);
         ViewBag.Buildings = await Db.Buildings.AsNoTracking().OrderBy(b => b.Code).ToListAsync();
+        ViewBag.Sla = await Db.SlaPolicies.AsNoTracking().OrderByDescending(x => x.Priority).ToListAsync();
         return View(rows.Select(x => new DispatchProfileRow(x.Id, x.FullName, profiles.GetValueOrDefault(x.Id))).ToList());
     }
 
@@ -218,6 +219,31 @@ public class MaintenanceController : AdminBaseController
             Db.ChangeTracker.Clear();
             Flash(MaintenanceWorkflow.ConflictMessage, "");
         }
+        return RedirectToAction(nameof(DispatchSettings));
+    }
+
+    private const int MaxSlaMinutes = 30 * 24 * 60;
+
+    /// <summary>Đổi thời hạn theo mức ưu tiên. Chỉ áp cho yêu cầu mới hoặc yêu cầu đổi mức sau đó; hạn đã báo với người dùng giữ nguyên.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveSla(List<SlaPolicy> sla)
+    {
+        var current = await Db.SlaPolicies.ToListAsync();
+        if (sla.Count != current.Count || sla.DistinctBy(x => x.Priority).Count() != current.Count
+            || sla.Any(x => current.All(c => c.Priority != x.Priority) || x.ResponseMinutes < 1
+                            || x.ResolveMinutes < x.ResponseMinutes || x.ResolveMinutes > MaxSlaMinutes))
+        {
+            Flash("Thời hạn không hợp lệ: phản hồi từ 1 phút, hoàn tất không ngắn hơn phản hồi và tối đa 30 ngày.", "");
+            return RedirectToAction(nameof(DispatchSettings));
+        }
+        foreach (var row in current)
+        {
+            var input = sla.Single(x => x.Priority == row.Priority);
+            row.ResponseMinutes = input.ResponseMinutes;
+            row.ResolveMinutes = input.ResolveMinutes;
+        }
+        await Db.SaveChangesAsync();
+        Flash(null, "Đã lưu thời hạn xử lý. Yêu cầu đang mở giữ hạn cũ.");
         return RedirectToAction(nameof(DispatchSettings));
     }
 

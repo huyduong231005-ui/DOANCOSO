@@ -1,19 +1,29 @@
 ﻿@model ErrorViewModel
 @{
-    ViewData["Title"] = "Có lỗi xảy ra";
+    var (icon, title, text) = Model.StatusCode switch
+    {
+        404 => ("travel_explore", "Không tìm thấy trang", "Địa chỉ không đúng, hoặc nội dung đã bị xoá hay không thuộc quyền xem của bạn."),
+        >= 400 and < 500 => ("report", "Yêu cầu không hợp lệ", "Biểu mẫu thiếu thông tin hoặc đã mở quá lâu. Quay lại, tải lại trang rồi gửi lần nữa."),
+        _ => ("error", "Không xử lý được yêu cầu", "Hệ thống gặp lỗi khi xử lý yêu cầu của bạn. Thử tải lại trang; nếu vẫn lỗi, báo Ban quản lý kèm mã bên dưới.")
+    };
+    var isServerError = Model.StatusCode is null or >= 500;
+    ViewData["Title"] = title;
 }
 
 <main class="status-page">
     <section class="status-card" aria-labelledby="error-title">
-        <div class="status-emblem" aria-hidden="true"><span class="material-symbols-outlined">error</span></div>
-        <h1 id="error-title">Không xử lý được yêu cầu</h1>
-        <p>Hệ thống gặp lỗi khi xử lý yêu cầu của bạn. Thử tải lại trang; nếu vẫn lỗi, báo Ban quản lý kèm mã bên dưới.</p>
-        @if (Model.ShowRequestId)
+        <div class="status-emblem" aria-hidden="true"><span class="material-symbols-outlined">@icon</span></div>
+        <h1 id="error-title">@title</h1>
+        <p>@text</p>
+        @if (isServerError && Model.ShowRequestId)
         {
             <p class="text-xs">Mã yêu cầu: <code>@Model.RequestId</code></p>
         }
         <div class="actions">
+            @if (isServerError)
+            {
             <button type="button" class="btn btn-primary" data-reload><span class="material-symbols-outlined" aria-hidden="true">refresh</span>Tải lại trang</button>
+            }
             <a class="btn btn-outline" href="/">Về trang chủ</a>
         </div>
     </section>

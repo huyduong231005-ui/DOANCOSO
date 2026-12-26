@@ -41,6 +41,11 @@
 
 <partial name="_BillingTabs" />
 
+@if (ViewBag.AwaitingReadings is int waiting && waiting > 0)
+{
+    <div class="alert alert-warning">@waiting căn chưa lập được phí tháng này vì chưa có chỉ số đồng hồ. <a asp-controller="Utilities" asp-action="Bulk" class="link">Ghi chỉ số theo toà</a></div>
+}
+
 <div class="card">
     <form method="get" class="filter-bar" role="search" aria-label="Lọc hoá đơn">
         <input type="search" name="q" value="@q" placeholder="Số hoá đơn hoặc mã căn…" aria-label="Tìm"

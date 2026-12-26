@@ -117,6 +117,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
         var env = scope.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
         foreach (var item in doc.RootElement.GetProperty("items").EnumerateArray())
         {
+            Assert.True(item.GetProperty("success").GetBoolean());
             if (item.TryGetProperty("url", out var url) && url.ValueKind == JsonValueKind.String)
             {
                 var abs = Path.Combine(env.WebRootPath, url.GetString()!.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
@@ -188,6 +189,7 @@ public sealed class AdminSecurityHardeningTests : IClassFixture<TestWebApplicati
     {
         var bytes = new byte[1024];
         Random.Shared.NextBytes(bytes);
+        new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }.CopyTo(bytes, 0); // đầu tệp JPEG: máy chủ kiểm tra nội dung
         var content = new ByteArrayContent(bytes);
         content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
         return content;

@@ -43,6 +43,11 @@ public class InvoiceGenerator
         var existing = await _db.Invoices.AnyAsync(UtilityReading.BillingInvoice(apartmentId, billingMonth), ct);
         if (existing) return new(false, $"Căn {apt.UnitCode} đã có hoá đơn tháng {billingMonth % 100:00}/{billingMonth / 100}.");
 
+        // Lập khi chưa có chỉ số thì hoá đơn thiếu tiền nước, điện và kỳ đó bị khoá không nhập chỉ số được nữa.
+        if (await AwaitingReadings(billingMonth).AnyAsync(a => a.Id == apartmentId, ct))
+            return new(false, $"Căn {apt.UnitCode} chưa có chỉ số đồng hồ kỳ {billingMonth % 100:00}/{billingMonth / 100}. "
+                + "Ghi chỉ số rồi lập hoá đơn; đồng hồ hỏng thì ghi chỉ số mới bằng chỉ số cũ.");
+
         // Hạn = ngày lập + 7: lập đúng ngày lập phí thì bằng ngày đó + 7; lập muộn (bù kỳ, lập tay)
         // vẫn đủ 7 ngày, không sinh ra đã quá hạn rồi bị tính phí trễ.
         var dueDate = forDate.Date.AddDays(PaymentTermDays);
@@ -96,6 +101,16 @@ public class InvoiceGenerator
         _log.LogInformation("Generated invoice {Number} for apartment {ApartmentId} ({Total} VND)", invoice.InvoiceNumber, apt.Id, subTotal);
         return new(true, $"Đã tạo hoá đơn {invoice.InvoiceNumber} ({subTotal:N0} đ).", invoice.Id);
     }
+
+    /// <summary>
+    /// Căn chưa lập được phí tháng của kỳ vì thiếu chỉ số: đồng hồ đã có chỉ số ở kỳ trước nhưng kỳ này chưa ghi.
+    /// Căn chưa từng ghi chỉ số (căn trống, dịch vụ không thu theo đồng hồ) không bị chặn.
+    /// </summary>
+    public IQueryable<Apartment> AwaitingReadings(int period) =>
+        _db.Apartments.Where(a => a.Condition != ApartmentCondition.NotHandedOver
+            && !a.Invoices.Any(i => i.BillingMonth == period && i.Kind == InvoiceKind.Monthly && i.Status != InvoiceStatus.Cancelled)
+            && a.UtilityReadings.Any(r => r.BillingMonth < period && r.UtilityType.Method == BillingMethod.ByMeter
+                && !a.UtilityReadings.Any(x => x.UtilityTypeId == r.UtilityTypeId && x.BillingMonth == period)));
 
     /// <summary>Phát hành phí tháng cho mọi căn đã bàn giao của một toà. Trả về số hoá đơn tạo được.</summary>
     public async Task<int> GenerateForBuildingAsync(int buildingId, DateTime forDate, CancellationToken ct = default, int? servicePeriod = null)
@@ -238,7 +253,7 @@ public class InvoiceGenerator
     {
         var due = await _db.Invoices
             .Include(i => i.Apartment).ThenInclude(a => a.Building)
-            .Include(i => i.Payments.Where(p => p.Status == PaymentStatus.Pending))
+            .Include(i => i.Payments.Where(p => p.Status == PaymentStatus.Pending || p.RefundedAt != null))
             .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue)
                         && i.Balance > 0
                         && i.DueDate < asOf
@@ -249,10 +264,14 @@ public class InvoiceGenerator
         foreach (var inv in due)
         {
             var building = inv.Apartment.Building;
-            if ((asOf - inv.DueDate).TotalDays < building.DefaultLateFeeAfterDays) continue;
+            // Ban quản lý hoàn tiền sau hạn thì khoản nợ mới có từ ngày hoàn: tính ngày trễ từ đó, không phạt người đã trả đúng hạn.
+            var refundedAt = inv.Payments.Max(p => p.RefundedAt);
+            var owedFrom = refundedAt.HasValue && VnTime.FromUtc(refundedAt.Value).Date > inv.DueDate.Date
+                ? VnTime.FromUtc(refundedAt.Value).Date : inv.DueDate;
+            if (asOf <= owedFrom || (asOf - owedFrom).TotalDays < building.DefaultLateFeeAfterDays) continue;
             // Cư dân đã gửi thanh toán trước ngày bắt đầu tính phí trễ mà quản lý chưa duyệt: chưa phạt.
             // Lần chạy sau sẽ xét lại: được duyệt đủ thì hết nợ, bị từ chối thì cộng phí như thường.
-            var firstFeeDay = inv.DueDate.Date.AddDays(Math.Max(building.DefaultLateFeeAfterDays, 1));
+            var firstFeeDay = owedFrom.Date.AddDays(Math.Max(building.DefaultLateFeeAfterDays, 1));
             // Lọc lại trạng thái: Include có lọc không bỏ các thanh toán context đã theo dõi từ trước.
             if (inv.Payments.Any(p => p.Status == PaymentStatus.Pending && VnTime.FromUtc(p.CreatedAt).Date < firstFeeDay)) continue;
 

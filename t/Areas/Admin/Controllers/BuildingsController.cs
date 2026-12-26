@@ -221,6 +221,9 @@ public class BuildingsController : AdminBaseController
             return RedirectToAction(nameof(Details), new { id });
         }
         var count = await _invoiceGen.GenerateForBuildingAsync(id, today, servicePeriod: month);
+        var waiting = await _invoiceGen.AwaitingReadings(month).CountAsync(a => a.BuildingId == id);
+        if (waiting > 0)
+            TempData["Warning"] = $"{waiting} căn chưa lập được hoá đơn vì chưa có chỉ số đồng hồ kỳ {month % 100:00}/{month / 100}. Ghi chỉ số ở mục Điện / Nước rồi phát hành lại.";
         TempData[count > 0 ? "Success" : "Info"] = count > 0
             ? $"Đã phát hành {count} hoá đơn phí tháng {month % 100:00}/{month / 100}."
             : "Không có hoá đơn mới (kiểm tra kỳ đã chọn và các khoản phí của căn).";

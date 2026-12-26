@@ -56,10 +56,10 @@ public class LoggingEmailSender : IEmailSender
     {
         _log.LogInformation("[EMAIL → {To}] {Subject}", to, subject);
 
-        // In development, also persist to wwwroot/dev-emails for inspection.
+        // Lưu bản xem thử ngoài wwwroot: thư chứa liên kết đặt lại mật khẩu, không được mở qua web.
         try
         {
-            var dir = Path.Combine(_env.WebRootPath, "dev-emails");
+            var dir = Path.Combine(_env.ContentRootPath, "dev-emails");
             Directory.CreateDirectory(dir);
             var safe = string.Concat(subject.Where(c => char.IsLetterOrDigit(c) || c == ' ')).Trim().Replace(' ', '_');
             if (safe.Length > 60) safe = safe.Substring(0, 60);

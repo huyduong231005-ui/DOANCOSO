@@ -155,8 +155,10 @@ public class MaintenanceStatusChange
     }
 }
 
-/// <summary>Thời hạn theo mức ưu tiên. Giá trị seed là giả định của nhóm, quản trị chỉnh trong DB.</summary>
-/// <summary>Bảng MucUuTien: danh mục mức ưu tiên của sự cố và thời hạn SLA của từng mức.</summary>
+/// <summary>
+/// Bảng MucUuTien: danh mục mức ưu tiên của sự cố và thời hạn SLA của từng mức.
+/// Giá trị ban đầu là giả định của nhóm; quản lý chỉnh ở màn Điều phối kỹ thuật viên.
+/// </summary>
 public class SlaPolicy
 {
     public MaintenancePriority Priority { get; set; }

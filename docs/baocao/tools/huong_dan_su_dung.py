@@ -309,7 +309,6 @@ def phan_6(r) -> None:
         ["Đã huỷ", "Cư dân hoặc quản lý đã huỷ", "Không còn thao tác"],
     ], [3, 6.2, 6.8])
     r.table("Trạng thái của hoá đơn", ["Trạng thái", "Ý nghĩa"], [
-        ["Bản nháp", "Chưa gửi cho cư dân, cư dân không nhìn thấy"],
         ["Đã phát hành", "Cư dân đã xem được, chưa trả"],
         ["Trả một phần", "Đã thu một phần, còn nợ"],
         ["Đã thanh toán", "Đã thu đủ"],

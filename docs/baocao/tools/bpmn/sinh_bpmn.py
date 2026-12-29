@@ -19,12 +19,14 @@ IMG = HERE.parents[1] / "images_v2"
 COL, X0, POOL_HDR, LANE_HDR, POOL_GAP = 158, 66, 30, 30, 70
 ROW0, ROW_GAP, LANE_H1 = 82, 132, 160
 SIZE = {"start": (36, 36), "end": (36, 36), "task": (142, 98), "service": (142, 98), "user": (142, 98),
-        "xor": (50, 50), "timer": (32, 32)}
+        "xor": (50, 50), "timer": (32, 32), "gio": (36, 36)}
 TAG = {"start": "startEvent", "end": "endEvent", "task": "task", "service": "serviceTask", "user": "userTask",
-       "xor": "exclusiveGateway", "timer": "boundaryEvent"}
+       "xor": "exclusiveGateway", "timer": "boundaryEvent",
+       "gio": "intermediateCatchEvent"}
 # Màu kiểu Bizagi như bản của nhóm khác cùng GVHD: bắt đầu xanh lá, kết thúc đỏ, cổng vàng, tác vụ xanh nhạt.
 MAU = {"start": ("#62A716", "#E6FF97"), "end": ("#A20000", "#EEA9A9"), "xor": ("#A6A61E", "#FFFFCC"),
-       "task": ("#1F6FAE", "#E8EEFF"), "service": ("#1F6FAE", "#E8EEFF"), "user": ("#1F6FAE", "#E8EEFF"), "timer": ("#A6A61E", "#FFFFFF")}
+       "task": ("#1F6FAE", "#E8EEFF"), "service": ("#1F6FAE", "#E8EEFF"), "user": ("#1F6FAE", "#E8EEFF"), "timer": ("#A6A61E", "#FFFFFF"),
+       "gio": ("#A6A61E", "#FFFFFF")}
 
 
 class Bpmn:
@@ -47,11 +49,11 @@ class Bpmn:
         """Chú thích chữ (textAnnotation) cùng làn, cùng hàng với nút toi, đặt ở cột col, nối bằng nét chấm."""
         self.ghi_chu.append({"text": text, "toi": toi, "col": col, "w": rong, "h": cao})
 
-    def hen_gio(self, key, name, host, dx=0):
+    def hen_gio(self, key, name, host, dx=0, nhan="tren"):
         """Sự kiện hẹn giờ gắn trên cạnh dưới của một công việc."""
         h = self.nodes[host]
         self.nodes[key] = {"kind": "timer", "name": name, "lane": h["lane"], "col": h["col"], "row": h["row"],
-                           "host": host, "dx": dx, "nhan": "tren"}
+                           "host": host, "dx": dx, "nhan": nhan}
 
     def f(self, a, b, name="", off=0, off_a=0, tren=False, qua=None):
         """off/off_a: dời đoạn đứng ở nút đích/nguồn để hai đường cùng chạm một nút không chồng nhau.
@@ -179,7 +181,7 @@ class Bpmn:
                 inc = "".join(f"<bpmn:incoming>F_{i}</bpmn:incoming>" for i, fl in seq if fl["b"] == nk)
                 og = "".join(f"<bpmn:outgoing>F_{i}</bpmn:outgoing>" for i, fl in seq if fl["a"] == nk)
                 host = f' attachedToRef="{v["host"]}"' if v["kind"] == "timer" else ""
-                gio = f'<bpmn:timerEventDefinition id="{nk}_def"/>' if host else ""
+                gio = f'<bpmn:timerEventDefinition id="{nk}_def"/>' if v["kind"] in ("timer", "gio") else ""
                 out.append(f'<bpmn:{TAG[v["kind"]]} id="{nk}" name="{escape(v["name"])}"{host}>{inc}{og}{gio}'
                            f'</bpmn:{TAG[v["kind"]]}>')
             for i, fl in seq:
@@ -212,6 +214,12 @@ class Bpmn:
                 ly = v["y"] - 4 - cao if v["nhan"] == "tren" else v["y"] + v["h"] + 4
                 lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 74}" y="{ly}" width="148" '
                        f'height="{cao}"/></bpmndi:BPMNLabel>')
+            elif v["kind"] == "gio":                          # hẹn giờ giữa luồng: nhãn nằm trên, phía dưới có đường vào
+                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 80}" y="{v["y"] - 27}" width="160" '
+                       f'height="24"/></bpmndi:BPMNLabel>')
+            elif v["kind"] == "timer" and v["nhan"] == "trai":
+                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["x"] - 80}" y="{v["cy"] + 10}" width="84" '
+                       f'height="24"/></bpmndi:BPMNLabel>')
             elif v["kind"] == "timer":
                 lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 3}" y="{v["cy"] + ROW_GAP + 3}" width="104" '
                        f'height="24"/></bpmndi:BPMNLabel>')
@@ -323,29 +331,41 @@ def su_co_to_be() -> Bpmn:
 
 
 def thu_phi() -> Bpmn:
-    """Hoá đơn tháng do hệ thống tự lập vào ngày lập phí của toà (InvoiceGenerationService)."""
+    """Hoá đơn tháng do tác vụ nền lập vào ngày lập phí của toà (InvoiceGenerationService); cùng tác vụ đó chuyển
+    hoá đơn quá ngày đến hạn sang Quá hạn và cộng phí trễ. Quản lý cũng ghi được khoản thu trực tiếp (RecordPayment)."""
     p = Bpmn("ThuPhi", [("bql", "Thu phí và thanh toán", [("cd", "Người dùng"), ("ht", "Hệ thống"),
                                                            ("ql", "Quản lý BQL")])])
     p.n("s", "start", "Đến kỳ ghi chỉ số", "ql", 0)
     p.n("cs", "user", "Ghi chỉ số điện nước", "ql", 1)
-    p.n("lap", "service", "Lập hoá đơn vào ngày lập phí", "ht", 1)
-    p.n("xem", "user", "Xem hoá đơn, lấy mã VietQR", "cd", 1)
-    p.n("ck", "task", "Chuyển khoản tại ngân hàng", "cd", 2)
-    p.n("gui", "user", "Gửi xác nhận chuyển khoản", "cd", 3)
-    p.n("cho", "service", "Ghi thanh toán Chờ xác nhận", "ht", 3)
-    p.n("dc", "user", "Đối chiếu sao kê", "ql", 3)
-    p.n("g", "xor", "Khớp sao kê?", "ql", 4)
-    p.n("tc", "user", "Từ chối, ghi lý do", "ql", 4, 1)
-    p.n("duyet", "user", "Duyệt thanh toán", "ql", 5)
-    p.n("cn", "service", "Cập nhật số đã thu của hoá đơn", "ht", 5)
-    p.n("g2", "xor", "Đã trả đủ?", "ht", 6, nhan="duoi")
-    p.n("e", "end", "Hoá đơn đã thanh toán", "ht", 7)
-    for a, b in [("s", "cs"), ("cs", "lap"), ("lap", "xem"), ("xem", "ck"), ("ck", "gui"), ("gui", "cho"),
+    p.n("lich", "gio", "Đến ngày lập phí", "ht", 1)
+    p.n("lap", "service", "Lập hoá đơn tháng", "ht", 2)
+    p.n("xem", "user", "Xem hoá đơn, lấy mã VietQR", "cd", 2)
+    p.hen_gio("qg", "Quá hạn", "xem", dx=-44, nhan="trai")
+    p.n("qh", "service", "Chuyển Quá hạn, cộng phí trễ", "ht", 0)
+    p.n("cach", "xor", "Chuyển khoản?", "cd", 3)
+    p.n("ck", "task", "Chuyển khoản tại ngân hàng", "cd", 4)
+    p.n("gui", "user", "Gửi xác nhận chuyển khoản", "cd", 5)
+    p.n("tt", "user", "Thu tại BQL, ghi nhận", "ql", 3)
+    p.n("cho", "service", "Ghi thanh toán Chờ xác nhận", "ht", 5)
+    p.n("dc", "user", "Đối chiếu sao kê", "ql", 5)
+    p.n("g", "xor", "Khớp sao kê?", "ql", 6)
+    p.n("tc", "user", "Từ chối, ghi lý do", "ql", 6, 1)
+    p.n("duyet", "user", "Duyệt thanh toán", "ql", 7)
+    p.n("cn", "service", "Cập nhật số đã thu của hoá đơn", "ht", 7)
+    p.n("g2", "xor", "Đã trả đủ?", "ht", 8, nhan="duoi")
+    p.n("e", "end", "Hoá đơn đã thanh toán", "ht", 9)
+    for a, b in [("s", "cs"), ("lich", "lap"), ("lap", "xem"), ("xem", "cach"), ("ck", "gui"), ("gui", "cho"),
                  ("cho", "dc"), ("dc", "g"), ("duyet", "cn"), ("cn", "g2")]:
         p.f(a, b)
+    p.f("cs", "lich")
+    p.f("cach", "ck", "Có")
+    p.f("cach", "tt", "Không")
+    p.f("tt", "cn", off=-40, qua=("R", [("x", 3, COL // 2), ("y", "ht", -14)], "B"))
+    p.f("qg", "qh", qua=("B", [("y", "ht", 14), ("x", 0, 0)], "T"))
+    p.f("qh", "xem", qua=("L", [("x", 0, -COL // 2 - 2), ("y", "cd", ROW0)], "L"))
     p.f("g", "duyet", "Có")
     p.f("g", "tc", "Không")
-    p.f("tc", "xem", off=40, qua=("L", [("x", 2, 0), ("y", "cd", -14)], "B"))
+    p.f("tc", "xem", off=44, qua=("L", [("x", 2, COL // 2), ("y", "cd", -14)], "B"))
     p.f("g2", "e", "Có")
     p.f("g2", "xem", "Không", qua=("T", [("y", "cd", 14)], "T"))
     return p

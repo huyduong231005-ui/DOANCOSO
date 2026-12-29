@@ -427,14 +427,15 @@ def check_attributes(erds, classes):
                     shown[t].add(name)
                     if name not in cols:
                         err(d, f"thuộc tính {n['key']}.{a['name']} không có trong bảng {t}")
-                    elif cols[name]["fk"] and not cols[name]["pk"]:   # khoá chính mượn của bảng cha (1 – 1) vẫn ghi
+                    elif cols[name]["fk"]:
                         err(d, f"ERD không vẽ khoá ngoại: {n['key']}.{a['name']}")
                     elif cols[name].get("generated") != a["name"].startswith("/"):
                         err(d, f"{n['key']}.{a['name']}: dấu / phải đi đúng với cột tự tính")
     for t, v in sd.SCHEMA.items():
         if t in NN:
             continue
-        pk = [c["name"] for c in v["columns"] if c["pk"]]
+        # Khoá chính mượn của bảng cha (quan hệ 1 – 1) là khoá ngoại: thực thể yếu, không ghi.
+        pk = [c["name"] for c in v["columns"] if c["pk"] and not c["fk"]]
         if not shown[t]:
             ERRORS.append(f"[ERD] bảng {t} không có thực thể trên ERD")
         elif any(k not in shown[t] for k in pk):

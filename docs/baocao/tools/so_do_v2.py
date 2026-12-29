@@ -306,15 +306,15 @@ def activity_ai():
     # Trong lúc chờ AI, quản lý có thể đã giao việc hoặc người dùng đã huỷ: khi đó không ghi đè, không điều phối.
     a.act("b4", M, 13, "Kiểm tra trạng thái yêu cầu", w=232)
     a.dec("d4", M, 14, "Chưa ai tiếp nhận?")
-    a.final("fb", M, 15, dx=L)
+    a.het_luong("fb", M, 15, dx=L)
     a.act("b5", M, 15, "Cập nhật phân loại", w=180)
     a.act("b6", M, 15, "Điều phối yêu cầu", dx=R, w=180)
     # Thư báo AI lỗi gửi lúc điều phối (DispatchAsync), chỉ khi đã gọi AI mà không có kết quả hợp lệ.
     a.act("b7", M, 16, "Kiểm tra lỗi AI", dx=R, w=180)
     a.dec("d5", M, 17, "AI bị lỗi?", dx=R)
     a.act("x3", M, 17, "Báo quản trị AI lỗi", w=180)
-    a.final("f", M, 18, dx=R)
-    a.final("fx3", M, 17, dx=L)
+    a.het_luong("f", M, 18, dx=R)
+    a.het_luong("fx3", M, 17, dx=L)
     for x, y in [("i", "m0"), ("m0", "a1"), ("a1", "w1"), ("w1", "d1"), ("w2", "w5"), ("w5", "w3"), ("w4", "k"), ("a2", "fa"),
                  ("b0", "d2"), ("b1", "b2"), ("b2", "d3"), ("b3", "m1"), ("m1", "b4"), ("b4", "d4"), ("b5", "b6"), ("b6", "b7"),
                  ("b7", "d5"), ("x3", "fx3")]:
@@ -348,41 +348,44 @@ def activity_dieu_phoi():
             widths=[225, 260, 690], fs=17)
     V, C, M = 0, 1, 2
     G, P, K = -133, 167, 322    # cột chính, cột gửi thư, cột nút kết thúc trong làn Model
-    # Trang chi tiết hỏi trạng thái phân loại.
-    a.start("iv", V, 0)
-    a.merge("mv", V, 1)
-    a.act("v1", V, 2, "Hỏi đã phân loại xong", w=190)
-    a.act("c1", C, 2, "Kiểm tra hàng đợi", w=200)
-    a.dec("dc", C, 3, "Phân loại xong?")
-    a.act("v0", V, 3, "Chờ 2 giây", w=190)
-    a.act("v2", V, 4, "Tải lại trang chi tiết", w=190)
-    a.final("fv", V, 5)
-    for x, y in [("iv", "mv"), ("mv", "v1"), ("v1", "c1"), ("c1", "dc"), ("v2", "fv")]:
+    # Một nút bắt đầu (yêu cầu đã lưu), tách hai luồng song song: trang chi tiết hỏi trạng thái; Model điều phối.
+    a.start("i", C, 0)
+    a.fork("k", C, 1, w=200)
+    a.merge("mv", V, 2)
+    a.act("v1", V, 3, "Hỏi đã phân loại xong", w=190)
+    a.act("c1", C, 3, "Kiểm tra hàng đợi", w=200)
+    a.dec("dc", C, 4, "Phân loại xong?")
+    a.act("v0", V, 4, "Chờ 2 giây", w=190)
+    a.act("v2", V, 5, "Tải lại trang chi tiết", w=190)
+    a.het_luong("fv", V, 6)      # chỉ hết luồng hỏi; Model vẫn điều phối tiếp
+    for x, y in [("i", "k"), ("mv", "v1"), ("v1", "c1"), ("c1", "dc"), ("v2", "fv")]:
         a.flow(x, y)
     a.flow("dc", "v0", "không", [a.L("dc"), a.R("v0")])
     xl = a.x0[V] + 12
     a.flow("v0", "mv", points=[a.L("v0"), [xl, a.L("v0")[1]], [xl, a.L("mv")[1]], a.L("mv")])
     a.flow("dc", "v2", "có", [a.B("dc"), [a.B("dc")[0], a.R("v2")[1]], a.R("v2")])
     # Model điều phối.
-    a.start("i", M, 0, dx=G)
-    a.act("w1", M, 1, "Kiểm tra dấu hiệu nguy hiểm", dx=G, w=250)
-    a.dec("d1", M, 2, "Rò gas hoặc mắc kẹt?", dx=G)
-    a.act("e0", M, 2, "Báo quản lý điều người", dx=P, w=200)
-    a.act("w2", M, 3, "Kiểm tra mô tả", dx=G, w=250)
-    a.dec("d2", M, 4, "Khẩn cấp hoặc mô tả rõ?", dx=G)
-    a.act("e1", M, 4, "Gửi câu hỏi làm rõ", dx=P, w=200)
-    a.act("e5", M, 5, "Báo quản lý hỏi lại", dx=P, w=200)
+    a.act("w1", M, 2, "Kiểm tra dấu hiệu nguy hiểm", dx=G, w=250)
+    a.dec("d1", M, 3, "Rò gas hoặc mắc kẹt?", dx=G)
+    a.act("e0", M, 3, "Báo quản lý điều người", dx=P, w=200)
+    a.act("w2", M, 4, "Kiểm tra mô tả", dx=G, w=250)
+    a.dec("d2", M, 5, "Khẩn cấp hoặc mô tả rõ?", dx=G)
+    a.act("e1", M, 5, "Gửi câu hỏi làm rõ", dx=P, w=200)
+    a.act("e5", M, 6, "Báo quản lý cần làm rõ", dx=P, w=215)
     # Chấm điểm: đúng toà, tải việc, việc gần hạn; loại thợ nghỉ, ngoài ca, đủ tải (MaintenanceDispatchScoring).
-    a.act("w3", M, 5, "Kiểm tra thợ đúng chuyên môn", dx=G, w=250)
-    a.dec("d3", M, 6, "Có thợ nhận được?", dx=G)
-    a.act("e2", M, 6, "Báo quản lý phân công", dx=P, w=200)
-    a.act("w4", M, 7, "Giao việc cho thợ", dx=G, w=250)
-    a.act("w5", M, 8, "Kiểm tra mức ưu tiên", dx=G, w=250)
-    a.dec("d4", M, 9, "Mức khẩn cấp?", dx=G)
-    a.act("e3", M, 9, "Gửi thư giao việc", dx=P, w=200)
-    a.act("e4", M, 10, "Báo cả thợ và quản lý", dx=P, w=200)
-    for x, y in [("i", "w1"), ("w1", "d1"), ("w2", "d2"), ("w3", "d3"), ("w4", "w5"), ("w5", "d4")]:
+    a.act("w3", M, 6, "Kiểm tra thợ đúng chuyên môn", dx=G, w=250)
+    a.dec("d3", M, 7, "Có thợ nhận được?", dx=G)
+    a.act("e2", M, 7, "Báo quản lý phân công", dx=P, w=200)
+    a.act("w4", M, 8, "Giao việc cho thợ", dx=G, w=250)
+    a.act("w5", M, 9, "Kiểm tra mức ưu tiên", dx=G, w=250)
+    a.dec("d4", M, 10, "Mức khẩn cấp?", dx=G)
+    a.act("e3", M, 10, "Gửi thư giao việc", dx=P, w=200)
+    a.act("e4", M, 11, "Báo cả thợ và quản lý", dx=P, w=200)
+    for x, y in [("w1", "d1"), ("w2", "d2"), ("w3", "d3"), ("w4", "w5"), ("w5", "d4")]:
         a.flow(x, y)
+    kx, ky = a.g["k"][0], a.B("k")[1]
+    a.flow("k", "mv", points=[[kx + 10, ky], [kx + 10, ky + 14], [a.T("mv")[0], ky + 14], a.T("mv")])
+    a.flow("k", "w1", points=[[kx + 190, ky], [kx + 190, ky + 14], [a.T("w1")[0], ky + 14], a.T("w1")])
     a.flow("d1", "e0", "có", [a.R("d1"), a.L("e0")])
     a.flow("d1", "w2", "không")
     a.flow("d2", "e1", "không", [a.R("d2"), a.L("e1")])
@@ -394,7 +397,7 @@ def activity_dieu_phoi():
     a.flow("d4", "e4", "có", [a.B("d4"), [a.B("d4")[0], a.L("e4")[1]], a.L("e4")])
     a.flow("e1", "e5")          # mô tả mơ hồ: thư gửi cho cả người báo và quản lý (ManagerMail)
     # Mỗi nhánh gửi thư xong là hết luồng (⊗); trang chi tiết vẫn hỏi tiếp tới khi tải lại nên không dùng ◉.
-    for e, row in (("e0", 2), ("e5", 5), ("e2", 6), ("e3", 9), ("e4", 10)):
+    for e, row in (("e0", 3), ("e5", 6), ("e2", 7), ("e3", 10), ("e4", 11)):
         a.het_luong("f" + e, M, row, dx=K)
         a.flow(e, "f" + e)
     return a.spec()
@@ -403,28 +406,29 @@ def activity_dieu_phoi():
 # Mỗi thực thể chỉ ghi khoá và các thuộc tính chính để ERD tổng vừa một trang.
 ATTR = {
     "KHU": ["KhuId*", "TenKhu", "DiaChi"],
-    "TOA_NHA": ["ToaNhaId*", "MaToaNha", "NgayLapPhi", "TiLePhiTre"],
-    "CAN_HO": ["CanHoId*", "MaCanHo", "SoTang", "DienTich", "TinhTrangCanHo"],
-    "NGUOI_DUNG": ["NguoiDungId*", "HoTen", "Email", "SoDienThoai"],
+    "TOA_NHA": ["ToaNhaId*", "MaToaNha", "TrangThaiToaNha", "NgayLapPhi", "TiLePhiTre", "SoNgayAnHan"],
+    "CAN_HO": ["CanHoId*", "MaCanHo", "SoTang", "DienTich", "SoPhongNgu", "TinhTrangCanHo"],
+    "NGUOI_DUNG": ["NguoiDungId*", "HoTen", "Email", "SoDienThoai", "MatKhauBam"],
     "VAI_TRO": ["VaiTroId*", "TenVaiTro"],
     "QUYEN": ["QuyenId*", "MaQuyen", "TenQuyen"],
     "NHAT_KY_HE_THONG": ["NhatKyHeThongId*", "TenBang", "LoaiThaoTac", "ThoiDiem"],
     "MUC_UU_TIEN": ["MucUuTienId*", "TenMucUuTien", "PhutPhanHoi", "PhutHoanTat"],
-    "YEU_CAU_SU_CO": ["YeuCauSuCoId*", "SoYeuCau", "LoaiSuCo", "TrangThaiYeuCau", "NgayBao", "HanXuLy", "KetQuaXuLy"],
+    "YEU_CAU_SU_CO": ["YeuCauSuCoId*", "SoYeuCau", "TieuDe", "MoTa", "ViTri", "LoaiSuCo", "TrangThaiYeuCau", "NgayBao", "HanXuLy",
+                      "KetQuaXuLy", "ChiPhiSuaChua", "DiemDanhGia"],
     "ANH_YEU_CAU": ["AnhYeuCauId*", "DuongDan", "GiaiDoan"],
     "LICH_SU_YEU_CAU": ["LichSuYeuCauId*", "LoaiSuKien", "TrangThaiMoi", "ThoiDiem"],
     "LOAI_DICH_VU": ["LoaiDichVuId*", "TenLoaiDichVu", "DonViTinh", "DonGia", "CachTinh"],
     "CHI_SO_DICH_VU": ["ChiSoDichVuId*", "Ky", "ChiSoCu", "ChiSoMoi"],
-    "HOA_DON": ["HoaDonId*", "SoHoaDon", "LoaiHoaDon", "Ky", "HanThanhToan", "TienPhi", "PhiTreHan", "/TongTien", "DaThu", "/ConNo", "TrangThaiHoaDon"],
-    "THANH_TOAN": ["ThanhToanId*", "SoTien", "PhuongThuc", "TrangThaiThanhToan"],
+    "HOA_DON": ["HoaDonId*", "SoHoaDon", "LoaiHoaDon", "Ky", "NgayLap", "HanThanhToan", "TienPhi", "PhiTreHan", "/TongTien", "DaThu", "/ConNo", "TrangThaiHoaDon"],
+    "THANH_TOAN": ["ThanhToanId*", "SoThanhToan", "SoTien", "SoTienHoanTra", "PhuongThuc", "TrangThaiThanhToan"],
     # Điều phối, phân loại, duyệt mẫu và kiểm tra định kỳ.
-    "HO_SO_THO": ["NguoiDungId*", "SanSang", "PhutVaoCa", "PhutHetCa", "SoViecToiDa"],
+    "HO_SO_THO": ["SanSang", "PhutVaoCa", "PhutHetCa", "SoViecToiDa"],
     "NHAT_KY_PHAN_LOAI": ["NhatKyPhanLoaiId*", "ThoiDiem", "LoaiSuCoAi", "MucUuTienAi", "LoaiSuCoSau", "MucUuTienSau",
-                          "DaDuyet", "LoaiSuCoDuyet", "MucUuTienDuyet"],
+                          "KetQuaMoHinh", "DaDuyet", "NguoiDuyet", "NgayDuyet", "LoaiSuCoDuyet", "MucUuTienDuyet"],
     "LICH_KIEM_TRA": ["LichKiemTraId*", "SoTang", "LoaiSuCo", "NgayKiemTra", "NgayHoanThanh"],
 }
 # Thuộc tính của các mối kết hợp n – n (ghi trong khung nối vào hình thoi).
-CU_TRU_ATTR = ["VaiTroTrongHo", "LaDaiDien", "NgayVaoO", "NgayChuyenDi"]
+CU_TRU_ATTR = ["VaiTroTrongHo", "LaDaiDien", "NgayVaoO", "NgayChuyenDi", "NgayXacNhan"]
 DANG_KY_ATTR = ["SoLuong"]
 CHI_TIET_ATTR = ["SoLuong", "DonGia", "/ThanhTien"]
 
@@ -525,10 +529,10 @@ def erd_tong():
     for key, cx, cy in [("QUYEN", 80, 260), ("VAI_TRO", 80, 490), ("NGUOI_DUNG", 390, 490), ("NHAT_KY_HE_THONG", 100, 730),
                         ("HO_SO_THO", 760, 130), ("ANH_YEU_CAU", 535, 260), ("MUC_UU_TIEN", 850, 262),
                         ("YEU_CAU_SU_CO", 800, 490), ("LICH_SU_YEU_CAU", 780, 750),
-                        ("NHAT_KY_PHAN_LOAI", 1040, 770), ("TOA_NHA", 1330, 260),
+                        ("NHAT_KY_PHAN_LOAI", 1040, 800), ("TOA_NHA", 1330, 272),
                         ("KHU", 1680, 260), ("LICH_KIEM_TRA", 1680, 125), ("CAN_HO", 1680, 490),
                         ("CHI_SO_DICH_VU", 1700, 705), ("LOAI_DICH_VU", 1700, 940), ("HOA_DON", 1370, 920),
-                        ("THANH_TOAN", 950, 945)]:
+                        ("THANH_TOAN", 950, 1000)]:
         e.tam(key, cx, cy)
     # cơ cấu
     e.noi("r1", "gồm toà", (1505, 260), "KHU", "(0,n)", [(1652, 260), "R"], "TOA_NHA", "(1,1)", [(1374, 260), "L"], 1, 1)
@@ -542,9 +546,11 @@ def erd_tong():
     e.noi("r24", "thao tác", (280, 730), "NGUOI_DUNG", "(0,n)", [(360, 540), (360, 730), "R"],
           "NHAT_KY_HE_THONG", "(0,1)", [(182, 730), "L"], -1, 1)
     e.noi("r5", "cư trú", (1225, 30), "NGUOI_DUNG", "(0,n)", [(360, 440), (360, 30), "L"],
-          "CAN_HO", "(0,n)", [(1736, 490), (1812, 490), (1812, 30), "R"], 1, 1, CU_TRU_ATTR, (1225, 118))
+          "CAN_HO", "(0,n)", [(1736, 490), (1812, 490), (1812, 30), "R"], 1, 1, CU_TRU_ATTR, (1190, 115))
     e.noi("r25", "có hồ sơ thợ", (545, 130), "NGUOI_DUNG", "(0,1)", [(425, 440), (425, 130), "L"],
           "HO_SO_THO", "(1,1)", [(CANH["HST_T"], 130), "R"], -1, -1)
+    # Hồ sơ thợ không có khoá riêng, cũng không ghi khoá ngoại trên ERD.
+    e.ghi_chu("yeu", "Thực thể yếu, nhận diện\ntheo người dùng", (1015, 194), ["HO_SO_THO"])
     e.noi("r26", "phụ trách toà", (1010, 130), "TOA_NHA", "(0,n)", [(1312, 208), (1312, 174), (1112, 174), (1112, 130), "R"],
           "HO_SO_THO", "(0,1)", [(CANH["HST_P"], 130), "L"], 1, 1)
     # sự cố
@@ -559,8 +565,8 @@ def erd_tong():
     # Nhóm sự cố liên quan: mỗi yêu cầu trỏ về tối đa một yêu cầu gốc, một yêu cầu gốc có nhiều thành viên.
     e.noi("r27", "có yêu cầu gốc", (1070, 330), "YEU_CAU_SU_CO", "(0,n)", [(871, 422), (955, 422), (955, 330), "L"],
           "YEU_CAU_SU_CO", "(0,1)", [(871, 448), (1070, 448), "B"], 1, 1)
-    e.noi("r9", "ở khu vực chung", (1235, 385), "TOA_NHA", "(0,n)", [(1305, 310), (1305, 340), (1235, 340), "T"],
-          "YEU_CAU_SU_CO", "(0,1)", [(871, 474), (1235, 474), "B"], -1, 1)
+    e.noi("r9", "ở khu vực chung", (1270, 385), "TOA_NHA", "(0,n)", [(1270, 322), "T"],
+          "YEU_CAU_SU_CO", "(0,1)", [(871, 474), (1270, 474), "B"], -1, 1)
     e.noi("r8", "xảy ra tại căn", (1500, 500), "CAN_HO", "(0,n)", [(1622, 500), "R"],
           "YEU_CAU_SU_CO", "(0,1)", [(871, 500), "L"], 1, 1)
     e.noi("r15", "có lịch sử", (780, 630), "YEU_CAU_SU_CO", "(1,n)", [(780, 568), "T"],
@@ -568,7 +574,7 @@ def erd_tong():
     e.noi("r16", "thực hiện", (560, 750), "NGUOI_DUNG", "(0,n)", [(425, 540), (425, 750), "L"],
           "LICH_SU_YEU_CAU", "(0,1)", [(700, 750), "R"], -1, 1)
     e.noi("r28", "được phân loại", (1040, 612), "YEU_CAU_SU_CO", "(0,n)", [(858, 568), (858, 612), "L"],
-          "NHAT_KY_PHAN_LOAI", "(1,1)", [(1040, 674), "B"], 1, -1)
+          "NHAT_KY_PHAN_LOAI", "(1,1)", [(1040, 704), "B"], 1, -1)
     e.noi("r23", "phát sinh phí", (1240, 745), "YEU_CAU_SU_CO", "(0,n)", [(871, 545), (1240, 545), "T"],
           "HOA_DON", "(0,1)", [(1307, 870), (1240, 870), "B"], -1, 1)
     # thu phí
@@ -582,13 +588,23 @@ def erd_tong():
           "LOAI_DICH_VU", "(0,n)", [(1637, 900), (1540, 900), "B"], 1, -1, DANG_KY_ATTR, (1458, 768))
     e.noi("r21", "gồm dịch vụ", (1535, 965), "HOA_DON", "(1,n)", [(1433, 965), "L"],
           "LOAI_DICH_VU", "(0,n)", [(1637, 965), "R"], -1, 1, CHI_TIET_ATTR, (1535, 1055))
-    e.noi("r22", "được thanh toán", (1170, 945), "HOA_DON", "(0,n)", [(1307, 945), "R"],
+    e.noi("r22", "được thanh toán", (1215, 945), "HOA_DON", "(0,n)", [(1307, 945), "R"],
           "THANH_TOAN", "(1,1)", [(1022, 945), "L"], 1, 1)
     # Ràng buộc có điều kiện và ràng buộc giữa các bảng (CSDL kiểm tra bằng CHECK, trigger).
     e.ghi_chu("xor", "Mỗi yêu cầu ở đúng\nmột trong hai nơi", (1430, 432), ["r8", "r9"])
     e.ghi_chu("dd", "Căn đang có người ở có\nđúng một người đại diện", (1000, 58), ["r5"])
-    e.ghi_chu("tt", "Tổng đã thu không vượt\nTongTien của hoá đơn", (1170, 1040), ["r22"])
-    return e.spec()
+    e.ghi_chu("tt", "Tổng đã thu không vượt\nTongTien của hoá đơn", (1215, 1040), ["r22"])
+    return gian_doc(e.spec(), lambda y: y + 44 * (y >= 420) + 44 * (y >= 560))
+
+
+def gian_doc(spec, fy):
+    """Giãn sơ đồ theo chiều dọc khi có hộp cao thêm: dời tâm mỗi nút và mỗi điểm gấp qua fy, giữ nguyên bề cao."""
+    for n in spec["nodes"]:
+        n["y"] = round(fy(n["y"] + n["h"] / 2) - n["h"] / 2)
+    for e in spec["edges"]:
+        if "points" in e:
+            e["points"] = [[x, fy(y)] for x, y in e["points"]]
+    return spec
 
 
 # ======================================================================= lược đồ quan hệ (từ CSDL thật)
@@ -731,10 +747,10 @@ def rd_tong():
     r = Rd("Hinh 2.2 Luoc do quan he toan he thong", "Lược đồ quan hệ toàn hệ thống", "RD – toàn hệ thống")
     for t, x, y in [("Quyen", 20, 220), ("VaiTro_Quyen", 20, 375), ("VaiTro", 20, 510), ("NguoiDung_VaiTro", 235, 510),
                     ("NguoiDung", 480, 495), ("NhatKyHeThong", 20, 720), ("CuTru", 235, 60), ("HoSoTho", 760, 45),
-                    ("AnhYeuCau", 650, 235), ("MucUuTien", 857, 235), ("YeuCauSuCo", 850, 430),
+                    ("AnhYeuCau", 650, 235), ("MucUuTien", 857, 235), ("YeuCauSuCo", 850, 410),
                     ("LichSuYeuCau", 575, 760), ("NhatKyPhanLoai", 860, 755),
                     ("ToaNha", 1290, 230), ("Khu", 1640, 245), ("LichKiemTra", 1585, 60), ("CanHo", 1590, 490),
-                    ("HoaDon", 1150, 790), ("ThanhToan", 850, 990), ("DangKyDichVu", 1435, 690), ("ChiSoDichVu", 1700, 690),
+                    ("HoaDon", 1150, 790), ("ThanhToan", 850, 1030), ("DangKyDichVu", 1435, 690), ("ChiSoDichVu", 1700, 690),
                     ("ChiTietHoaDon", 1435, 950), ("LoaiDichVu", 1700, 940)]:
         r.t(t, x, y)
     for cha, con, cot, diem in [
@@ -751,16 +767,16 @@ def rd_tong():
             ("NguoiDung", "LichSuYeuCau", "NguoiThucHienId", [(625, 603), (625, 760)]),
             ("NguoiDung", "YeuCauSuCo", "NguoiBaoId", [(656, 525), (850, 525)]),
             ("NguoiDung", "YeuCauSuCo", "NguoiPhuTrachId", [(656, 575), (850, 575)]),
-            ("YeuCauSuCo", "AnhYeuCau", "YeuCauSuCoId", [(880, 430), (880, 388), (744, 388), (744, 343)]),
-            ("MucUuTien", "YeuCauSuCo", "MucUuTienId", [(955, 343), (955, 430)]),
-            ("YeuCauSuCo", "YeuCauSuCo", "YeuCauGocId", [(1030, 430), (1030, 385), (1130, 385), (1130, 450), (1060, 450)]),
-            ("ToaNha", "YeuCauSuCo", "ToaNhaId", [(1325, 354), (1325, 480), (1060, 480)]),
+            ("YeuCauSuCo", "AnhYeuCau", "YeuCauSuCoId", [(880, 410), (880, 376), (744, 376), (744, 343)]),
+            ("MucUuTien", "YeuCauSuCo", "MucUuTienId", [(955, 343), (955, 410)]),
+            ("YeuCauSuCo", "YeuCauSuCo", "YeuCauGocId", [(1030, 410), (1030, 365), (1130, 365), (1130, 430), (1060, 430)]),
+            ("ToaNha", "YeuCauSuCo", "ToaNhaId", [(1325, 386), (1325, 480), (1060, 480)]),
             ("CanHo", "YeuCauSuCo", "CanHoId", [(1590, 545), (1060, 545)]),
-            ("YeuCauSuCo", "LichSuYeuCau", "YeuCauSuCoId", [(880, 682), (880, 715), (740, 715), (740, 760)]),
-            ("YeuCauSuCo", "NhatKyPhanLoai", "YeuCauSuCoId", [(970, 682), (970, 755)]),
+            ("YeuCauSuCo", "LichSuYeuCau", "YeuCauSuCoId", [(880, 710), (880, 730), (740, 730), (740, 760)]),
+            ("YeuCauSuCo", "NhatKyPhanLoai", "YeuCauSuCoId", [(970, 710), (970, 755)]),
             ("YeuCauSuCo", "HoaDon", "YeuCauSuCoId", [(1060, 630), (1200, 630), (1200, 790)]),
             ("Khu", "ToaNha", "KhuId", [(1640, 291), (1453, 291)]),
-            ("ToaNha", "CanHo", "ToaNhaId", [(1420, 354), (1420, 425), (1686, 425), (1686, 490)]),
+            ("ToaNha", "CanHo", "ToaNhaId", [(1420, 386), (1420, 425), (1686, 425), (1686, 490)]),
             ("CanHo", "HoaDon", "CanHoId", [(1590, 605), (1320, 605), (1320, 790)]),
             ("CanHo", "DangKyDichVu", "CanHoId", [(1612, 630), (1612, 690)]),
             ("CanHo", "ChiSoDichVu", "CanHoId", [(1748, 630), (1748, 690)]),
@@ -768,9 +784,10 @@ def rd_tong():
             ("LoaiDichVu", "DangKyDichVu", "LoaiDichVuId", [(1735, 940), (1735, 885), (1535, 885), (1535, 782)]),
             ("LoaiDichVu", "ChiTietHoaDon", "LoaiDichVuId", [(1700, 1010), (1631, 1010)]),
             ("HoaDon", "ChiTietHoaDon", "HoaDonId", [(1363, 1010), (1435, 1010)]),
-            ("HoaDon", "ThanhToan", "HoaDonId", [(1150, 1015), (1066, 1015)])]:
+            ("HoaDon", "ThanhToan", "HoaDonId", [(1150, 1050), (1066, 1050)])]:
         r.route(cha, con, cot, lambda b, d=diem: [list(q) for q in d])
-    return r.spec()
+    # Hộp người dùng, căn hộ (cao thêm 16) và yêu cầu sự cố (cao thêm 80) đẩy phần phía dưới xuống.
+    return gian_doc(r.spec(), lambda y: y + 16 * (y >= 600) + 16 * (y >= 682))
 
 
 # ======================================================================= use case
@@ -809,33 +826,37 @@ def lui_cung(dy, w, h, gan=250, ho=9):
 def use_case_overview():
     """Mỗi use case là một mục tiêu tác nhân đạt được trọn vẹn; nhập liệu, đính kèm ảnh, bấm nút nằm ở đặc tả và sơ đồ
     hoạt động. Đăng nhập là tiền điều kiện nên không vẽ. Hai cột theo phía tác nhân: trái là người dùng, kỹ thuật viên;
-    phải là quản lý BQL (sự cố, cư trú, thu phí), quản trị viên. Tác nhân phụ (Mô hình AI, Dịch vụ email) ở hình
-    phân hệ sự cố."""
+    phải là quản lý BQL (sự cố, cư trú, thu phí), quản trị viên. Hai tác nhân phụ (Mô hình AI, Dịch vụ email) đặt
+    phía trên, nối như ở hình phân hệ sự cố."""
     cd = [("uc03", "UC03 Báo sự cố"), ("uc22", "UC22 Bổ sung thông tin sự cố"), ("uc04", "UC04 Theo dõi sự cố"),
           ("uc05", "UC05 Huỷ yêu cầu sự cố"), ("uc06", "UC06 Nghiệm thu kết quả xử lý"),
           ("uc19", "UC19 Thanh toán hoá đơn"), ("uc02", "UC02 Kích hoạt tài khoản")]
-    # UC27: quản lý nhập yêu cầu cho người gọi điện, không qua AI và không tự giao thợ nên không phải UC03.
-    ql = [("uc27", "UC27 Tạo yêu cầu thay người dùng"), ("uc11", "UC11 Điều phối xử lý sự cố"), ("uc08", "UC08 Thu phí sửa chữa"),
-          ("uc12", "UC12 Đánh giá hiệu quả xử lý sự cố"), ("uc25", "UC25 Phòng ngừa sự cố lặp lại"),
-          ("uc26", "UC26 Kiểm định phân loại AI"), ("uc10", "UC10 Quản lý cư trú"),
+    # UC15: quản lý nhập yêu cầu cho người gọi điện, không qua AI và không tự giao thợ nên không phải UC03.
+    ql = [("uc27", "UC15 Tạo yêu cầu thay người dùng"), ("uc11", "UC11 Điều phối xử lý sự cố"), ("uc08", "UC08 Thu phí sửa chữa"),
+          ("uc12", "UC12 Đánh giá hiệu quả xử lý sự cố"), ("uc25", "UC01 Phòng ngừa sự cố lặp lại"),
+          ("uc26", "UC07 Kiểm định phân loại AI"), ("uc10", "UC10 Quản lý cư trú"),
           ("uc09", "UC09 Quản lý khu, toà, căn hộ"), ("uc24", "UC24 Quản lý bảng giá dịch vụ"),
           ("uc17", "UC17 Ghi chỉ số điện nước"), ("uc18", "UC18 Lập hoá đơn"), ("uc20", "UC20 Đối soát thanh toán"),
           ("uc23", "UC23 Hoàn tiền"), ("uc21", "UC21 Theo dõi thu phí và công nợ"),
           ("uc14", "UC14 Truy vết thay đổi dữ liệu")]
     qt = [("uc13", "UC13 Quản lý tài khoản, quyền")]
-    TA, W, H, Y0, B = 105, 330, 38, 66, 50
+    TA, W, H, Y0, B = 105, 330, 38, 176, 50
     lui, lui_trai = lui_cung([B * (i - 7) for i in range(15)], W, H), lui_cung([88 * (i - 3) for i in range(7)], W, H)
     PA = TA + max(lui_trai) + W + 40 + max(lui)
-    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": TA + 65, "y": 0, "w": PA - TA - 130, "h": Y0 + B * 15 + 40},
-             {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": (TA + PA) // 2 - 125, "y": 8, "w": 250, "h": 20}]
+    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": TA + 65, "y": Y0 - 66, "w": PA - TA - 130, "h": B * 15 + 106},
+             {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": (TA + PA) // 2 - 125, "y": Y0 - 58, "w": 250, "h": 20}]
     o = lambda k, n, x, y: {"key": k, "kind": "usecase", "name": n, "x": x - W // 2, "y": y - H // 2, "w": W, "h": H}
     nodes += [o(k, n, TA + lui_trai[i], Y0 + 88 * i) for i, (k, n) in enumerate(cd)]
     nodes += [o("uc16", "UC16 Xử lý sự cố được giao", TA + 250, Y0 + B * 15)]
     nodes += [o(k, n, PA - d, Y0 + B * i) for i, ((k, n), d) in enumerate(zip(ql + qt, lui + [250]))]
     nodes += [_actor("cd", "Người dùng", TA, Y0 + 88 * 3 - 40), _actor("ktv", "Kỹ thuật viên", TA, Y0 + B * 15 - 40),
-              _actor("ql", "Quản lý BQL", PA, Y0 + B * 7 - 40), _actor("qt", "Quản trị viên", PA, Y0 + B * 15 - 40)]
+              _actor("ql", "Quản lý BQL", PA, Y0 + B * 7 - 40), _actor("qt", "Quản trị viên", PA, Y0 + B * 15 - 40),
+              _actor("ai", "Mô hình AI", TA, 0), _actor("mail", "Dịch vụ email", (TA + PA) // 2 - 30, 0)]
     a = lambda x, y: {"kind": "assoc", "from": x, "to": y, "lineStyle": 1}
     edges = [a("cd", k) for k, _ in cd] + [a("ktv", "uc16")] + [a("ql", k) for k, _ in ql] + [a("qt", k) for k, _ in qt]
+    edges += [a("ai", "uc03")] + [a("mail", k) for k in ("uc03", "uc11")]
+    # Đường tới UC16 bẻ xuống khoảng trống giữa hai cột để không cắt use case nào.
+    edges += [{**a("mail", "uc16"), "points": [[TA + 625, 80], [TA + 541, 160], [TA + 541, Y0 + B * 15], [TA + 415, Y0 + B * 15]]}]
     # Phân loại xong mà mô tả chưa đủ rõ thì người dùng trả lời câu hỏi, yêu cầu được phân loại lại.
     edges += [{"kind": "extend", "from": "uc22", "to": "uc03", "lineStyle": 1, "stLabelAlpha": -2.3, "stLabelDistance": 44}]
     # Quản trị viên có mọi quyền của quản lý.
@@ -850,9 +871,9 @@ def uc_su_co():
     W, H = 330, 44
     trai = [("uc03", "UC03 Báo sự cố", 170), ("uc22", "UC22 Bổ sung thông tin sự cố", 275), ("uc04", "UC04 Theo dõi sự cố", 385),
             ("uc05", "UC05 Huỷ yêu cầu sự cố", 470), ("uc06", "UC06 Nghiệm thu kết quả xử lý", 555)]
-    phai = [("uc11", "UC11 Điều phối xử lý sự cố", 170), ("uc27", "UC27 Tạo yêu cầu thay người dùng", 246),
+    phai = [("uc11", "UC11 Điều phối xử lý sự cố", 170), ("uc27", "UC15 Tạo yêu cầu thay người dùng", 246),
             ("uc08", "UC08 Thu phí sửa chữa", 322), ("uc12", "UC12 Đánh giá hiệu quả xử lý sự cố", 398),
-            ("uc25", "UC25 Phòng ngừa sự cố lặp lại", 474), ("uc26", "UC26 Kiểm định phân loại AI", 550)]
+            ("uc25", "UC01 Phòng ngừa sự cố lặp lại", 474), ("uc26", "UC07 Kiểm định phân loại AI", 550)]
     PA = 1450
     ucs = [(k, n, 50 + d, y) for (k, n, y), d in zip(trai, lui_cung([y - 380 for *_, y in trai], W, H, 305))]
     ucs += [(k, n, PA - d, y) for (k, n, y), d in zip(phai, lui_cung([y - 360 for *_, y in phai], W, H, 305))]
@@ -1252,8 +1273,9 @@ def seq_duyet_thanh_toan():
     """Hai phần của một khoản chuyển khoản: người dùng gửi xác nhận, quản lý đối soát rồi duyệt. Tiền chuyển ở
     ngân hàng, ngoài hệ thống. Hai tác nhân đặt bên trái để mọi lời gọi đi sang phải (lời gọi ngược chiều làm
     StarUML đặt nhãn đè lên nhãn trả về)."""
-    s = SeqTang([("nd", "Người dùng"), ("ql", "Quản lý BQL"), ("v", ":Trang hoá đơn", "View"),
-                 ("c", ":Điều khiển thanh toán", "Controller"), ("m", ":Hoá đơn, thanh toán", "Model"),
+    s = SeqTang([("nd", "Người dùng"), ("ql", "Quản lý BQL"), ("v", ":Hoá đơn của tôi", "View"),
+                 ("c", ":Điều khiển người dùng", "Controller"),
+                 ("v2", ":Trang đối soát", "View"), ("c2", ":Điều khiển quản lý", "Controller"), ("m", ":Hoá đơn, thanh toán", "Model"),
                  ("db", ":PostgreSQL", "CSDL")])
     s.m("nd", "v", "nhập số tiền đã chuyển; bấm Gửi xác nhận")
     s.m("v", "c", "gửi xác nhận chuyển khoản")
@@ -1272,22 +1294,22 @@ def seq_duyet_thanh_toan():
     s.m("m", "c", "đã lưu", "reply")
     s.m("c", "v", "trả trang hoá đơn", "reply")
     s.m("v", "nd", "thanh toán Chờ xác nhận", "reply")
-    s.m("ql", "v", "đối chiếu sao kê; bấm Duyệt")
-    s.m("v", "c", "duyệt thanh toán")
-    s.m("c", "m", "duyệt(thanh toán)")
+    s.m("ql", "v2", "đối chiếu sao kê; bấm Duyệt")
+    s.m("v2", "c2", "duyệt thanh toán")
+    s.m("c2", "m", "duyệt(thanh toán)")
     s.m("m", "db", "đọc thanh toán, hoá đơn")
     s.m("db", "m", "thanh toán, số còn nợ", "reply")
     s.m("m", "m", "kiểm tra Chờ xác nhận, số tiền ≤ còn nợ")
     s.begin("alt", "không hợp lệ", "ql", "db")
-    s.m("m", "c", "lỗi, không lưu", "reply", close=False)
-    s.m("c", "v", "trả trang kèm lỗi", "reply", close=False)
-    s.m("v", "ql", "hiện lỗi", "reply", close=False)
+    s.m("m", "c2", "lỗi, không lưu", "reply", close=False)
+    s.m("c2", "v2", "trả trang kèm lỗi", "reply", close=False)
+    s.m("v2", "ql", "hiện lỗi", "reply", close=False)
     s.other("hợp lệ")
     s.m("m", "db", "cộng số đã trả, cập nhật trạng thái hoá đơn")
     s.m("db", "m", "đã lưu", "reply")
-    s.m("m", "c", "đã lưu", "reply")
-    s.m("c", "v", "trả trang hoá đơn", "reply")
-    s.m("v", "ql", "đã duyệt, hoá đơn cập nhật số đã trả", "reply")
+    s.m("m", "c2", "đã lưu", "reply")
+    s.m("c2", "v2", "trả trang đối soát", "reply")
+    s.m("v2", "ql", "đã duyệt, hoá đơn cập nhật số đã trả", "reply")
     s.end()
     return s.diagram("Hinh 3.14 Tuan tu quan ly duyet thanh toan", "Thanh toán hoá đơn: gửi xác nhận và duyệt")
 

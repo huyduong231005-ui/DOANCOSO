@@ -39,7 +39,7 @@
             {
                 foreach (var u in Model)
                 {
-                    <tr data-href="@Url.Action("Edit", new { id = u.Id })" title="Bấm để sửa">
+                    <tr @(ViewBag.CanManage == true ? Html.Raw($"data-href=\"{Url.Action("Edit", new { id = u.Id })}\" title=\"Bấm để sửa\"") : null)>
                         <td><div class="row-title">@u.FullName</div><div class="row-meta">@u.Email</div></td>
                         <td>
                             @if (u.Roles.Any())

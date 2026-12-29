@@ -36,6 +36,10 @@ public sealed class HighSeverityFixTests : IClassFixture<TestWebApplicationFacto
         var managerId = await UserIdAsync("quanly@luxehaven.vn");
 
         Assert.Equal(HttpStatusCode.OK, (await ql.GetAsync("/Admin/Users")).StatusCode);
+        // Không có quyền sửa thì dòng không được "bấm để sửa" (trước đây bấm vào là 403); quản trị viên vẫn bấm được.
+        Assert.DoesNotContain("data-href", await ql.GetStringAsync("/Admin/Users"));
+        using var ad = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
+        Assert.Contains("data-href=\"/Admin/Users/Edit/", await ad.GetStringAsync("/Admin/Users"));
         Assert.Contains("/Home/AccessDenied", (await ql.GetAsync($"/Admin/Users/Edit/{managerId}")).Headers.Location?.OriginalString);
         Assert.Contains("/Home/AccessDenied", (await ql.GetAsync("/Admin/Roles")).Headers.Location?.OriginalString);
 

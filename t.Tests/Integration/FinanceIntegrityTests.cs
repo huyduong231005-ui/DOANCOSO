@@ -326,6 +326,39 @@ public sealed class FinanceIntegrityTests(FinanceFactory factory, ITestOutputHel
         Assert.Equal(p.Status==PaymentStatus.Succeeded ? InvoiceStatus.Paid : InvoiceStatus.Issued,final.Status);
     }
 
+    // TG1–TG3 ở mục 2.5.3: gõ thẳng SQL, không qua ứng dụng.
+    [PgFact]
+    public async Task SqlGuard_RejectsBadStatusLockedReadingAndOverpayment()
+    {
+        var seed=await Seed(150000);
+        using var scope=factory.Services.CreateScope();
+        var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        async Task Deny(FormattableString sql)
+        {
+            var e=await Assert.ThrowsAsync<Npgsql.PostgresException>(()=>db.Database.ExecuteSqlInterpolatedAsync(sql));
+            Assert.Equal("P0001",e.SqlState);
+            log.WriteLine($"Rejected: {e.MessageText}");
+        }
+        var request=new MaintenanceRequest { RequestNumber="SQL-"+Key()[..8], ApartmentId=seed.ApartmentId, Title="Thử", Description="Thử",
+            ReporterId=await db.Users.Select(x=>x.Id).FirstAsync() };
+        db.MaintenanceRequests.Add(request);
+        var period=InvoiceGenerator.ToBillingMonth(VnTime.Today);
+        var reading=new UtilityReading { ApartmentId=seed.ApartmentId, UtilityTypeId=await db.UtilityTypes.Select(t=>t.Id).FirstAsync(),
+            BillingMonth=period, PreviousReading=0, CurrentReading=7 };
+        db.UtilityReadings.Add(reading);
+        db.Invoices.Add(new Invoice { InvoiceNumber=Key(), ApartmentId=seed.ApartmentId, Kind=InvoiceKind.Monthly, IssueDate=VnTime.Today,
+            DueDate=VnTime.Today.AddDays(7), BillingMonth=period, Status=InvoiceStatus.Issued });
+        await db.SaveChangesAsync();
+
+        // TG1: Mới -> Hoàn tất không có trong bảng chuyển trạng thái.
+        await Deny($"""UPDATE "YeuCauSuCo" SET "TrangThaiYeuCau"=3 WHERE "YeuCauSuCoId"={request.Id}""");
+        // TG2: chỉ số của kỳ đã có hoá đơn phí tháng.
+        await Deny($"""UPDATE "ChiSoDichVu" SET "ChiSoMoi"=8 WHERE "ChiSoDichVuId"={reading.Id}""");
+        await Deny($"""DELETE FROM "ChiSoDichVu" WHERE "ChiSoDichVuId"={reading.Id}""");
+        // TG3: duyệt khoản 150.000 cho hoá đơn 100.000.
+        await Deny($"""UPDATE "ThanhToan" SET "TrangThaiThanhToan"=1 WHERE "ThanhToanId"={seed.Payments.Single().Id}""");
+    }
+
     [PgFact]
     public async Task IssuingPreviousPeriod_UsesOnlyThatMeterReading()
     {

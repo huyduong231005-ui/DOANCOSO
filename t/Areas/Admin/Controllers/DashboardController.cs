@@ -100,7 +100,7 @@ public class DashboardController : AdminBaseController
         vm.MoMGrowthPct = vm.RevenueLastMonth == 0 ? 0
             : Math.Round((double)((vm.RevenueThisMonth - vm.RevenueLastMonth) * 100m / vm.RevenueLastMonth), 1);
 
-        // Doanh thu trung bình 12 tháng (chỉ tính các tháng có dữ liệu)
+        // Trung bình các tháng có thu trong 12 tháng gần nhất
         var revenueByMonthRaw = collected.GroupBy(p => new { p.Day.Year, p.Day.Month })
             .Select(g => new RevenueByMonthRow { Year = g.Key.Year, Month = g.Key.Month, Total = g.Sum(p => p.Net) })
             .ToList();

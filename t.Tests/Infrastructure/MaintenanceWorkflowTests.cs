@@ -12,6 +12,34 @@ public class MaintenanceWorkflowTests
     private static MaintenanceRequest Req(MaintenanceStatus status, string? assignee = Tech) =>
         new() { Status = status, AssignedToId = assignee };
 
+    // BR-SC-03: quản lý, khi đủ người phụ trách, lý do và kết quả, đi được đúng 11 trên 56 cặp (từ, sang).
+    [Fact]
+    public void EveryStatusPair_IsAllowedOnlyByTheTransitionTable()
+    {
+        var allowed = new HashSet<(MaintenanceStatus, MaintenanceStatus)>
+        {
+            (MaintenanceStatus.Open, MaintenanceStatus.Acknowledged),
+            (MaintenanceStatus.Open, MaintenanceStatus.Rejected),
+            (MaintenanceStatus.Open, MaintenanceStatus.Cancelled),
+            (MaintenanceStatus.Acknowledged, MaintenanceStatus.InProgress),
+            (MaintenanceStatus.Acknowledged, MaintenanceStatus.Rejected),
+            (MaintenanceStatus.Acknowledged, MaintenanceStatus.Cancelled),
+            (MaintenanceStatus.InProgress, MaintenanceStatus.OnHold),
+            (MaintenanceStatus.InProgress, MaintenanceStatus.Resolved),
+            (MaintenanceStatus.OnHold, MaintenanceStatus.InProgress),
+            (MaintenanceStatus.Resolved, MaintenanceStatus.Closed),
+            (MaintenanceStatus.Resolved, MaintenanceStatus.InProgress),
+        };
+        var pairs = (from a in Enum.GetValues<MaintenanceStatus>()
+                     from b in Enum.GetValues<MaintenanceStatus>()
+                     where a != b
+                     select (a, b)).ToList();
+
+        Assert.Equal(56, pairs.Count);
+        Assert.All(pairs, p => Assert.Equal(allowed.Contains(p),
+            MaintenanceWorkflow.Check(Req(p.a), p.b, WorkflowActor.Manager, "manager-1", "lý do", "kết quả") == null));
+    }
+
     [Fact]
     public void Technician_StartsOwnAssignedJob()
     {

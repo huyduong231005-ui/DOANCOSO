@@ -28,7 +28,7 @@ public class DashboardViewModel
 
     // ── Phân tích tài chính nâng cao ──
     public decimal RevenueLastMonth { get; set; }          // Doanh thu tháng trước (để tính MoM)
-    public decimal RevenueAvgPerMonth { get; set; }        // Trung bình doanh thu/tháng (12 tháng)
+    public decimal RevenueAvgPerMonth { get; set; }        // Trung bình các tháng có thu (trong 12 tháng)
     public double MoMGrowthPct { get; set; }               // % tăng/giảm so với tháng trước
     public double CollectionRate { get; set; }             // Tỉ lệ thu thành công = AmountPaid / Total
 

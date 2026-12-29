@@ -1,54 +1,54 @@
 @model MaintenanceRequest
 @{
-    ViewData["Title"] = Model.RequestNumber;
+    ViewData["Title"] = Model.Title;
     var next = (IReadOnlyList<MaintenanceStatus>)ViewBag.NextStatuses;
     string Local(DateTime d) => d.ToLocalTime().ToString("HH:mm dd/MM/yyyy");
     var building = Model.Apartment?.Building ?? Model.CommonBuilding;
     var contact = Model.Apartment?.PrimaryResident;
+    var phone = contact != null ? contact.User.PhoneNumber : Model.Reporter?.PhoneNumber;
+    var who = contact?.User.FullName ?? Model.Reporter?.FullName;
     var overdue = t.Infrastructure.Maintenance.MaintenanceWorkflow.OverdueWithHistory(Model, DateTime.UtcNow);
 }
 
 <section class="page-header">
     <div>
-        <h1>@Model.RequestNumber</h1>
-        <p class="subtitle">@Model.Title · @Model.PlaceLabel@(building != null ? " · " + building.Name : "")</p>
-        <div class="hstack wrap mt-2">
-            <span class="pill pill-info">@Model.Status.Vi()</span>
-            <span class="pill @(Model.Priority == MaintenancePriority.Urgent ? "pill-danger" : "pill-neutral")">@Model.Priority.Vi()</span>
-            @if (overdue) { <span class="pill pill-danger">Quá hạn</span> }
-        </div>
+        <h1>@Model.Title</h1>
+        <p class="lead-facts">
+            <span>@Model.PlaceLabel@(building != null ? ", " + building.Name : "")</span>
+            <span>@Model.Status.Vi()</span>
+            @if (Model.Priority >= MaintenancePriority.High) { <span class="@Model.Priority.Tone()">@Model.Priority.Vi()</span> }
+            @if (Model.DueAt.HasValue) { <span class="@(overdue ? "text-attn" : null)">@(Model.Status == MaintenanceStatus.OnHold ? "Hạn trước khi tạm dừng" : overdue ? "Quá hạn" : "Hạn") @Local(Model.DueAt.Value)</span> }
+        </p>
     </div>
     <div class="actions">
-        <a class="btn btn-ghost" asp-action="Index"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Danh sách việc</a>
+        @if (!string.IsNullOrEmpty(phone)) { <a class="btn btn-outline" href="tel:@phone.Replace(" ", "")">Gọi cư dân</a> }
+        @if (next.Contains(MaintenanceStatus.OnHold))
+        {
+            <details class="more">
+                <summary class="btn btn-outline">Tạm dừng<span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+                <div class="more-panel wide">
+                    <form asp-action="ChangeStatus" method="post" class="card-body vstack gap-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="status" value="@((int)MaintenanceStatus.OnHold)" />
+                        <label for="hold-note">Lý do</label>
+                        <input id="hold-note" name="note" required maxlength="500" class="input" placeholder="Chờ vật tư, chờ cư dân hẹn lại" />
+                        <button type="submit" class="btn btn-primary">Tạm dừng</button>
+                    </form>
+                </div>
+            </details>
+        }
+        @if (next.Contains(MaintenanceStatus.InProgress))
+        {
+            <form asp-action="ChangeStatus" method="post" class="m-0">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <input type="hidden" name="status" value="@((int)MaintenanceStatus.InProgress)" />
+                <button type="submit" class="btn btn-primary">@(Model.Status == MaintenanceStatus.OnHold ? "Tiếp tục xử lý" : "Bắt đầu xử lý")</button>
+            </form>
+        }
     </div>
 </section>
-
-@if (next.Any())
-{
-    <div class="card">
-        <div class="card-body hstack wrap">
-            @if (next.Contains(MaintenanceStatus.InProgress))
-            {
-                <form asp-action="ChangeStatus" method="post" class="m-0">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="id" value="@Model.Id" />
-                    <input type="hidden" name="status" value="@((int)MaintenanceStatus.InProgress)" />
-                    <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">play_arrow</span>@(Model.Status == MaintenanceStatus.OnHold ? "Tiếp tục xử lý" : "Bắt đầu xử lý")</button>
-                </form>
-            }
-            @if (next.Contains(MaintenanceStatus.OnHold))
-            {
-                <form asp-action="ChangeStatus" method="post" class="hstack gap-1 m-0">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="id" value="@Model.Id" />
-                    <input type="hidden" name="status" value="@((int)MaintenanceStatus.OnHold)" />
-                    <input name="note" required maxlength="500" class="inline-input" aria-label="Lý do tạm dừng" placeholder="Chờ vật tư, chờ cư dân hẹn lại…" />
-                    <button type="submit" class="btn btn-outline"><span class="material-symbols-outlined" aria-hidden="true">pause</span>Tạm dừng</button>
-                </form>
-            }
-        </div>
-    </div>
-}
 
 <div class="grid-2 wide-left">
     <div class="section-gap">
@@ -76,7 +76,7 @@
                             <span class="hint" data-upload-status></span>
                             <textarea id="staff-result-photos" name="photoUrls" hidden></textarea>
                         </label>
-                        <div class="full"><button type="submit" class="btn btn-success btn-sm"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Báo hoàn tất</button></div>
+                        <div class="full"><button type="submit" class="btn btn-primary">Báo hoàn tất</button></div>
                     </form>
                 </div>
             </div>
@@ -96,12 +96,10 @@
             <div class="card-header"><h2>Thông tin</h2></div>
             <div class="card-body">
                 <dl class="dl-pairs">
-                    <dt>Nơi xảy ra</dt><dd>@Model.PlaceLabel</dd>
-                    @if (contact != null) { <dt>Liên hệ</dt><dd>@contact.User.FullName @(contact.User.PhoneNumber != null ? "· " + contact.User.PhoneNumber : "")</dd> }
-                    else if (Model.Reporter != null) { <dt>Người báo</dt><dd>@Model.Reporter.FullName @(Model.Reporter.PhoneNumber != null ? "· " + Model.Reporter.PhoneNumber : "")</dd> }
+                    <dt>Mã yêu cầu</dt><dd>@Model.RequestNumber</dd>
+                    @if (who != null) { <dt>@(contact != null ? "Liên hệ" : "Người báo")</dt><dd>@who@(phone != null ? ", " + phone : "")</dd> }
                     <dt>Loại</dt><dd>@Model.Category.Vi()</dd>
                     <dt>Báo lúc</dt><dd>@Local(Model.ReportedAt)</dd>
-                    @if (Model.DueAt.HasValue) { <dt>@(Model.Status == MaintenanceStatus.OnHold ? "Hạn trước khi tạm dừng" : "Hạn hoàn tất")</dt><dd class="@(overdue ? "text-attn" : null)">@Local(Model.DueAt.Value)@(overdue ? " · quá hạn" : "")</dd> }
                 </dl>
             </div>
         </div>
@@ -112,7 +110,7 @@
                     @foreach (var (h, from) in MaintenanceStatusChange.WithFrom(Model.History).Where(x => !x.Step.ManagerOnly))
                     {
                         <div class="row">
-                            <span>@(from == null ? "Tạo yêu cầu" : from == h.ToStatus ? h.Event.Vi() : h.ToStatus.Vi())@(h.Note != null && from != null ? " · " + h.Note : "")</span>
+                            <span>@(from == null ? "Tạo yêu cầu" : from == h.ToStatus ? h.Event.Vi() : h.ToStatus.Vi())@(h.Note != null && from != null ? ": " + h.Note : "")</span>
                             <span class="muted no-wrap">@Local(h.ChangedAt)</span>
                         </div>
                     }

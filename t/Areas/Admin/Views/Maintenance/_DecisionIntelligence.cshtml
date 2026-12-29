@@ -1,3 +1,4 @@
+@* Hai thẻ cuối của trang chi tiết sự cố: sự cố liên quan và nhật ký phân loại AI. *@
 @model MaintenanceRequest
 @using t.Infrastructure.Maintenance
 @using t.Infrastructure.Time
@@ -7,86 +8,89 @@
     var members = (List<MaintenanceRequest>)ViewBag.IncidentMembers;
     var groupId = Model.IncidentRootId ?? (members.Count > 0 ? Model.Id : (int?)null);
     string Classification(MaintenanceCategory? category, MaintenancePriority? priority) =>
-        category.HasValue && priority.HasValue ? category.Value.Vi() + " / " + priority.Value.Vi() : "—";
+        category.HasValue && priority.HasValue ? category.Value.Vi() + ", " + priority.Value.Vi().ToLower() : "Không có";
 }
-<div class="card">
-    <div class="card-header"><h2><span class="material-symbols-outlined" aria-hidden="true">hub</span> Nhóm sự cố liên quan</h2>
-        @if (groupId.HasValue) { <span class="pill pill-info">Nhóm #@groupId</span> }
-    </div>
-    <div class="card-body">
-        @if (groupId.HasValue)
-        {
-            <p><a asp-action="Index" asp-route-incidentGroupId="@groupId"><strong>@(members.Count + 1) yêu cầu trong nhóm.</strong></a> Điều phối theo nhóm không thay đổi trạng thái, người báo, hóa đơn hoặc SLA từng yêu cầu.</p>
-            <ul>
-            @foreach (var m in members)
-            {
-                <li><a asp-action="Details" asp-route-id="@m.Id">@m.RequestNumber — @m.Title</a> · @m.PlaceLabel · @m.Status.Vi()</li>
-            }
+<div id="lien-quan" data-tab-panel>
+    @if (groupId.HasValue)
+    {
+        <section class="card">
+            <div class="card-header">
+                <h2><a class="link" asp-action="Index" asp-route-incidentGroupId="@groupId">Nhóm sự cố #@groupId</a></h2>
+                <form method="post" asp-action="UnlinkIncident" class="m-0" data-confirm="Các yêu cầu khác trong nhóm giữ nguyên." data-confirm-title="Tách yêu cầu này khỏi nhóm?" data-confirm-ok="Tách khỏi nhóm" data-confirm-tone="info">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button class="btn btn-outline btn-sm" type="submit">Tách khỏi nhóm</button>
+                </form>
+            </div>
+            <ul class="line-list">
+                @foreach (var m in members)
+                {
+                    <li><div class="main"><a class="link" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><small>@m.RequestNumber, @m.PlaceLabel</small></div><span class="@m.Status.Tone()">@m.Status.Vi()</span></li>
+                }
             </ul>
-            <form method="post" asp-action="UnlinkIncident" data-confirm="Tách yêu cầu khỏi nhóm sự cố?">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="id" value="@Model.Id" />
-                <button class="btn btn-outline btn-sm" type="submit">Tách yêu cầu này khỏi nhóm</button>
-            </form>
-        }
+        </section>
+    }
+    <section class="card">
+        <div class="card-header"><h2>Có thể cùng nguyên nhân</h2></div>
         @if (candidates.Count == 0)
         {
-            <p class="text-muted">Không tìm thấy đề xuất phù hợp trong cùng toà và khoảng 24 giờ.</p>
+            <p class="card-body text-muted m-0">Không có yêu cầu nào giống về vị trí và nội dung ở cùng toà trong khoảng 24 giờ.</p>
         }
         else
         {
-            <p>Đề xuất dựa trên vị trí, thời gian và nội dung. Chỉ liên kết sau khi kiểm tra nguyên nhân.</p>
-            @foreach (var candidate in candidates)
-            {
-                var r = candidate.Request;
-                <div class="hstack wrap" style="border-top:1px solid #d9e2ec;padding:12px 0;justify-content:space-between">
-                    <div>
-                        <a asp-action="Details" asp-route-id="@r.Id"><strong>@r.RequestNumber</strong> · @r.Title</a>
-                        <div class="text-muted">@r.PlaceLabel · @r.Status.Vi() · @candidate.Reason</div>
-                        <span class="pill pill-info">Điểm tương đồng: @candidate.Score/100</span>
-                    </div>
-                    <form asp-action="LinkIncident" method="post" data-confirm="Xác nhận đây là sự cố liên quan?">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="id" value="@Model.Id" />
-                        <input type="hidden" name="otherId" value="@r.Id" />
-                        <button class="btn btn-primary btn-sm" type="submit">Xác nhận liên kết</button>
-                    </form>
-                </div>
-            }
+            <ul class="line-list">
+                @foreach (var candidate in candidates)
+                {
+                    var r = candidate.Request;
+                    <li>
+                        <div class="main"><a class="link" asp-action="Details" asp-route-id="@r.Id">@r.Title</a><small>@r.RequestNumber, @r.PlaceLabel, @r.Status.Vi().ToLower()</small><small>Giống @candidate.Score/100: @candidate.Reason</small></div>
+                        <form asp-action="LinkIncident" method="post" data-confirm="Hai yêu cầu vào cùng một nhóm, mỗi yêu cầu vẫn có tiến độ và hạn riêng." data-confirm-title="Hai sự cố cùng nguyên nhân?" data-confirm-ok="Xác nhận liên kết" data-confirm-tone="info">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="otherId" value="@r.Id" />
+                            <button class="btn btn-outline btn-sm" type="submit">Xác nhận liên kết</button>
+                        </form>
+                    </li>
+                }
+            </ul>
         }
-    </div>
+    </section>
 </div>
-<details class="card fold" open>
-    <summary class="card-header"><h2><span class="material-symbols-outlined" aria-hidden="true">psychology</span> Nhật ký phân loại AI</h2>
-        <span class="pill pill-info">@records.Count lần</span></summary>
-    <div class="card-body">
-    @if (!Model.AiPending && records.FirstOrDefault() is { ModelCategory: not null } lastAi)
-    {
-        <a class="btn btn-outline btn-sm" asp-controller="Intelligence" asp-action="Review" asp-route-id="@lastAi.Id">Duyệt mẫu huấn luyện</a>
-    }
-    @if (records.Count == 0)
-    {
-        <p class="text-muted">Yêu cầu này chưa qua phân loại tự động.</p>
-    }
-    @foreach (var e in records)
-    {
-        <div style="border-bottom:1px solid #d9e2ec;padding:14px 0">
-            <div class="hstack wrap">
-                <strong>@(e.RawModelJson != null ? "Phân loại bằng AI" : "Phân loại theo luật an toàn")</strong>
-                <span class="text-muted">@VnTime.FromUtc(e.CreatedAt).ToString("HH:mm dd/MM/yyyy")</span>
-            </div>
-            <div class="hstack wrap mt-2">
-                <span class="pill pill-neutral">Đầu vào: @Classification(e.BeforeCategory, e.BeforePriority)</span>
-                <span class="pill pill-info">Mô hình: @Classification(e.ModelCategory, e.ModelPriority)</span>
-                <span class="pill pill-success">Áp dụng: @Classification(e.FinalCategory, e.FinalPriority)</span>
-            </div>
-            <p class="text-muted">Mô hình: @(e.ModelName ?? (e.RawModelJson != null ? "Không ghi lại" : "Không gọi")) · Thời gian: @(e.LatencyMs.HasValue ? (e.LatencyMs.Value / 1000.0).ToString("0.00") + " giây" : "—")</p>
-            <div class="prewrap">@e.Detail</div>
-            @if (!string.IsNullOrEmpty(e.RawModelJson))
+
+<div id="ai" data-tab-panel>
+    <section class="card">
+        <div class="card-header">
+            <h2>Nhật ký phân loại AI</h2>
+            @if (!Model.AiPending && records.FirstOrDefault() is { ModelCategory: not null } lastAi)
             {
-                <details class="mt-2"><summary>JSON gốc của mô hình</summary><pre class="prewrap" style="white-space:pre-wrap;overflow-wrap:anywhere">@e.RawModelJson</pre></details>
+                <a class="btn btn-outline btn-sm" asp-controller="Intelligence" asp-action="Review" asp-route-id="@lastAi.Id">Duyệt mẫu huấn luyện</a>
             }
         </div>
-    }
-    </div>
-</details>
+        @if (records.Count == 0)
+        {
+            <p class="card-body text-muted m-0">Yêu cầu này chưa qua phân loại tự động.</p>
+        }
+        <ul class="line-list">
+            @foreach (var e in records)
+            {
+                <li>
+                    <div class="main">
+                        <b>@(e.RawModelJson != null ? "Phân loại bằng AI" : "Phân loại theo luật an toàn")</b>
+                        <small>@VnTime.FromUtc(e.CreatedAt).ToString("HH:mm dd/MM/yyyy")</small>
+                        <dl class="dl-pairs mt-3">
+                            <dt>Người báo chọn</dt><dd>@Classification(e.BeforeCategory, e.BeforePriority)</dd>
+                            <dt>Mô hình đề xuất</dt><dd>@Classification(e.ModelCategory, e.ModelPriority)</dd>
+                            <dt>Đã áp dụng</dt><dd>@Classification(e.FinalCategory, e.FinalPriority)</dd>
+                            <dt>Mô hình</dt><dd>@(e.ModelName ?? (e.RawModelJson != null ? "Không ghi lại" : "Không gọi"))@(e.LatencyMs.HasValue ? ", trả lời sau " + (e.LatencyMs.Value / 1000.0).ToString("0.00") + " giây" : "")</dd>
+                            <dt>Giải thích</dt><dd class="prewrap">@e.Detail</dd>
+                        </dl>
+                        @if (!string.IsNullOrEmpty(e.RawModelJson))
+                        {
+                            <details class="reveal mt-3"><summary class="link">Xem trả lời gốc của mô hình</summary><pre class="raw-json">@e.RawModelJson</pre></details>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+</div>

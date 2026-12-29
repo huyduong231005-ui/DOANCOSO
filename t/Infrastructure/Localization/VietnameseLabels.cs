@@ -52,6 +52,7 @@ public static class VietnameseLabels
     {
         "Apartment" => "Căn hộ",
         "ApartmentResident" => "Cư trú",
+        "Contract" => "Hợp đồng",
         "AppUser" => "Người dùng",
         "Building" => "Toà nhà",
         "Project" => "Khu",
@@ -83,6 +84,16 @@ public static class VietnameseLabels
         ResidentRole.Tenant => "Người thuê",
         ResidentRole.Member => "Thành viên",
         _ => r.ToString()
+    };
+
+    public static string Vi(this ContractState s) => s switch
+    {
+        ContractState.Upcoming => "Chưa bắt đầu",
+        ContractState.Active => "Đang hiệu lực",
+        ContractState.Expiring => "Sắp hết hạn",
+        ContractState.Expired => "Đã hết hạn",
+        ContractState.Ended => "Đã chấm dứt",
+        _ => s.ToString()
     };
 
     public static string Vi(this InvoiceStatus s) => s switch

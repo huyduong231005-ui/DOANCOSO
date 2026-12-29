@@ -24,36 +24,44 @@
         Cls(u), u.HasOverdue ? "debt" : "", u.OpenMaintenance > 0 ? "issue" : ""
     }.Where(x => x != ""));
     string Tip(t.Areas.Admin.Models.UnitCellVm u) =>
-        $"{u.UnitCode} · {u.Area:0.#} m² · {u.Bedrooms}PN · {(u.IsRented ? "Cho thuê" : u.Occupancy.Vi())}"
-        + (u.RepresentativeName != null ? $" · {u.RepresentativeName}" : "")
-        + (u.HasOverdue ? $" · Nợ quá hạn {u.Balance:N0} đ" : "");
+        $"{u.UnitCode}, {u.Bedrooms} phòng ngủ, {(u.IsRented ? "cho thuê" : u.Occupancy.Vi().ToLower())}"
+        + (u.RepresentativeName != null ? $"\n{u.RepresentativeName}" : "")
+        + (u.HasOverdue ? $"\nNợ quá hạn, còn phải thu {u.Balance:N0} đ" : "");
 }
 
 <section class="page-header">
     <div>
-        <span class="eyebrow"><span class="material-symbols-outlined">domain</span>@(b.Project?.Name ?? "Chưa thuộc khu")</span>
-        <h1>@b.Name <span class="h1-sub">· mã @b.Code</span></h1>
-        <p class="subtitle">
-            @Model.Floors.Count tầng · @total căn · @Model.ResidentCount cư dân
-        </p>
-        <p class="summary-line mt-2">
-            <span><b>@occupied/@total</b> căn có người ở (@(total == 0 ? 0 : Math.Round(occupied * 100.0 / total, 1))%)</span>
-            <span>Phí quản lý <b>@Money(Model.ManagementFeePerM2) đ/m²</b> · dự kiến <b>@Money(Model.MonthlyFeeEstimate)</b>/tháng</span>
-            <span>Chốt kỳ ngày <b>@b.DefaultBillingDay</b></span>
+        <h1>@b.Name</h1>
+        <p class="lead-facts">
+            <span>@b.Project?.Name</span>
+            <span><b>@occupied/@total</b> căn có người ở</span>
+            <span>@Model.ResidentCount cư dân</span>
+            <span>Phí quản lý @Money(Model.ManagementFeePerM2) đ/m², chốt kỳ ngày @b.DefaultBillingDay</span>
         </p>
     </div>
     <div class="actions">
-        <form asp-action="GenerateInvoices" asp-route-id="@b.Id" method="post"
-              data-confirm="Phát hành hoá đơn phí theo kỳ đã chọn cho các căn đã bàn giao của @b.Name? Căn đã có hoá đơn cùng kỳ sẽ được bỏ qua."
-              data-confirm-title="Phát hành phí tháng" data-confirm-ok="Phát hành" data-confirm-tone="info">
-            @Html.AntiForgeryToken()
-            <label for="billing-period">Kỳ dịch vụ</label>
-            <input id="billing-period" type="month" name="period" value="@t.Infrastructure.Time.VnTime.Today.ToString("yyyy-MM")" required />
-            <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Phát hành phí tháng</button>
-        </form>
-        <a class="btn btn-outline" asp-controller="Utilities" asp-action="Bulk" asp-route-buildingId="@b.Id"><span class="material-symbols-outlined" aria-hidden="true">water_drop</span>Ghi chỉ số</a>
-        <a class="btn btn-outline" asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm căn</a>
-        <a class="btn btn-ghost btn-icon-only" asp-action="Edit" asp-route-id="@b.Id" title="Sửa thông tin toà" aria-label="Sửa thông tin toà"><span class="material-symbols-outlined" aria-hidden="true">settings</span></a>
+        <details class="more">
+            <summary class="btn btn-primary">Phát hành phí tháng<span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+            <div class="more-panel wide">
+                <form asp-action="GenerateInvoices" asp-route-id="@b.Id" method="post" class="card-body vstack gap-3"
+                      data-confirm="Lập hoá đơn cho các căn đã bàn giao của @b.Name. Căn đã có hoá đơn cùng kỳ được bỏ qua."
+                      data-confirm-title="Phát hành phí tháng?" data-confirm-ok="Phát hành" data-confirm-tone="info">
+                    @Html.AntiForgeryToken()
+                    <label for="billing-period">Kỳ dịch vụ</label>
+                    <input id="billing-period" type="month" name="period" value="@t.Infrastructure.Time.VnTime.Today.ToString("yyyy-MM")" required />
+                    <span class="text-muted text-sm">Dự kiến phí cố định @Money(Model.MonthlyFeeEstimate) đ, chưa gồm điện nước.</span>
+                    <button type="submit" class="btn btn-primary">Phát hành</button>
+                </form>
+            </div>
+        </details>
+        <a class="btn btn-outline" asp-controller="Utilities" asp-action="Bulk" asp-route-buildingId="@b.Id">Ghi chỉ số</a>
+        <details class="more">
+            <summary class="btn btn-outline btn-icon-only" aria-label="Thao tác khác"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></summary>
+            <div class="more-panel">
+                <a class="menu-item" asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id">Thêm căn</a>
+                <a class="menu-item" asp-action="Edit" asp-route-id="@b.Id">Sửa thông tin toà</a>
+            </div>
+        </details>
     </div>
 </section>
 
@@ -68,28 +76,26 @@
             <button type="button" class="chip" data-plan-filter="debt"><span class="sw debt"></span>Nợ quá hạn <span class="n">@debtCount</span></button>
             <button type="button" class="chip" data-plan-filter="issue"><span class="material-symbols-outlined" aria-hidden="true">build</span>Có sự cố <span class="n">@maintCount</span></button>
         </div>
-        <input type="search" class="plan-search" data-plan-search placeholder="Tìm mã căn hoặc tên cư dân…" aria-label="Tìm căn" />
+        <input type="search" class="plan-search" data-plan-search placeholder="Mã căn hoặc tên cư dân" aria-label="Tìm căn" />
     </div>
 
     @if (!Model.Floors.Any())
     {
-        <div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">stacks</span><h3>Toà chưa có căn</h3><p>Sơ đồ toà hiện các tầng và căn sau khi thêm căn. Mỗi ô là một căn, màu theo tình trạng.</p><a class="btn btn-primary btn-sm" asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id">Thêm căn đầu tiên</a></div>
+        <div class="empty-state"><h3>Toà chưa có căn</h3><p>Sơ đồ toà hiện các tầng và căn sau khi thêm căn. Mỗi ô là một căn, màu theo tình trạng.</p><a class="btn btn-primary btn-sm" asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id">Thêm căn đầu tiên</a></div>
     }
     else
     {
         <div class="plan" data-plan style="--cols:@cols">
             @foreach (var row in Model.Floors)
             {
-                var inUse = row.Units.Count(u => u.Occupancy == ApartmentOccupancy.Occupied);
                 <div class="plan-row">
                     <div class="plan-floor">
                         <b>Tầng @row.Number</b>
-                        <small>@inUse/@row.Units.Count đang ở</small>
                     </div>
                     @if (!row.Units.Any())
                     {
                         <div class="plan-empty">
-                            Chưa có căn · <a asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id" asp-route-floor="@row.Number" class="link">thêm căn</a>
+                            Chưa có căn, <a asp-controller="Apartments" asp-action="Create" asp-route-buildingId="@b.Id" asp-route-floor="@row.Number" class="link">thêm căn</a>
                         </div>
                     }
                     else
@@ -103,7 +109,7 @@
                                         data-drawer-url="@Url.Action("Panel", "Apartments", new { id = u.Id })"
                                         data-href="@Url.Action("Details", "Apartments", new { id = u.Id })">
                                     <span class="u-code">@u.ShortCode</span>
-                                    <span class="u-meta">@u.Bedrooms PN · @u.Area.ToString("0") m²</span>
+                                    <span class="u-meta">@u.Area.ToString("0") m²</span>
                                     <span class="u-flags">
                                         @if (u.OpenMaintenance > 0) { <span class="material-symbols-outlined" aria-hidden="true">build</span><span class="sr-only">Có sự cố</span> }
                                         @if (u.HasOverdue) { <span class="debt" aria-hidden="true"></span><span class="sr-only">Nợ quá hạn</span> }

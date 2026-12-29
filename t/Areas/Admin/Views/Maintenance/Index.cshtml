@@ -1,8 +1,7 @@
 @model List<t.Areas.Admin.Models.MaintenanceListVm>
-@using t.Models.Entities
 @{
     ViewData["Title"] = "Sự cố & bảo trì";
-    var pager = (t.Areas.Admin.Models.PageInfo)ViewBag.Pager;
+    var pager = (PageInfo)ViewBag.Pager;
     var q = (string?)ViewBag.Q;
     var status = (MaintenanceStatus?)ViewBag.Status;
     var prio = (MaintenancePriority?)ViewBag.Priority;
@@ -10,129 +9,109 @@
     var bldId = (int?)ViewBag.BuildingId;
     var buildings = (List<Building>)ViewBag.Buildings;
     var overdue = (bool)ViewBag.Overdue;
+    var closed = (bool)ViewBag.Closed;
     var group = (int?)ViewBag.IncidentGroupId;
     var counts = (Dictionary<MaintenanceStatus, int>)ViewBag.StatusCounts;
     var overdueCount = (int)ViewBag.OverdueCount;
-
-    string StatusPill(MaintenanceStatus s) => s switch
-    {
-        MaintenanceStatus.Open => "pill pill-warning",
-        MaintenanceStatus.Acknowledged => "pill pill-info",
-        MaintenanceStatus.InProgress => "pill pill-accent",
-        MaintenanceStatus.Resolved => "pill pill-success",
-        MaintenanceStatus.Closed => "pill pill-neutral",
-        MaintenanceStatus.Rejected => "pill pill-danger",
-        _ => "pill"
-    };
-    string PrioPill(MaintenancePriority p) => p switch
-    {
-        MaintenancePriority.Urgent => "pill pill-danger",
-        MaintenancePriority.High => "pill pill-warning",
-        MaintenancePriority.Medium => "pill pill-info",
-        _ => "pill pill-neutral"
-    };
-    string CatIcon(MaintenanceCategory c) => c switch
-    {
-        MaintenanceCategory.Plumbing => "plumbing",
-        MaintenanceCategory.Electrical => "bolt",
-        MaintenanceCategory.Appliance => "kitchen",
-        MaintenanceCategory.Structural => "construction",
-        MaintenanceCategory.Cleaning => "cleaning_services",
-        MaintenanceCategory.Pest => "pest_control",
-        MaintenanceCategory.Network => "wifi",
-        _ => "build"
-    };
+    var searching = !string.IsNullOrWhiteSpace(q) && status == null && !overdue && !closed;
+    var active = !searching && group == null && status == null && !overdue && !closed;
+    string? On(bool on) => on ? "page" : null;
+    string When(DateTime utc) => t.Infrastructure.Time.VnTime.FromUtc(utc).ToString("HH:mm dd/MM");
 }
 
 <section class="page-header">
-    <div><h1>Sự cố &amp; bảo trì</h1><p class="subtitle">@pager.TotalCount yêu cầu</p></div>
-    <div class="actions"><a class="btn btn-outline" asp-controller="Intelligence" asp-action="Prevent">Cảnh báo &amp; lịch kiểm tra</a><a class="btn btn-outline" asp-action="DispatchSettings">Điều phối kỹ thuật viên</a><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Tạo yêu cầu</a></div>
+    <h1>Sự cố &amp; bảo trì</h1>
+    <div class="actions">
+        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Tạo yêu cầu</a>
+        <details class="more">
+            <summary class="btn btn-outline btn-icon-only" aria-label="Thao tác khác"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></summary>
+            <div class="more-panel">
+                <a class="menu-item" asp-action="DispatchSettings">Điều phối kỹ thuật viên</a>
+                <a class="menu-item" asp-controller="Intelligence" asp-action="Prevent">Cảnh báo và lịch kiểm tra</a>
+            </div>
+        </details>
+    </div>
 </section>
 
-@* Đếm theo trạng thái, bấm để lọc nhanh (bấm lại chip đang chọn để bỏ lọc). *@
-@if (group.HasValue)
-{
-    <div class="card"><div class="card-body hstack wrap"><strong>Nhóm sự cố #@group</strong><a class="btn btn-outline btn-sm" asp-action="Index">Xem toàn bộ yêu cầu</a></div></div>
-}
-<nav class="plan-chips" aria-label="Lọc theo trạng thái">
-    @if (overdueCount > 0 || overdue)
-    {
-        <a class="chip attn @(overdue ? "active" : "")" asp-action="Index" asp-route-overdue="@(!overdue)" aria-current="@(overdue ? "true" : null)">Quá hạn SLA <span class="n">@overdueCount</span></a>
-    }
-    @foreach (var s in new[] { MaintenanceStatus.Open, MaintenanceStatus.Acknowledged, MaintenanceStatus.InProgress, MaintenanceStatus.OnHold, MaintenanceStatus.Resolved })
-    {
-        <a class="chip @(status == s ? "active" : "")" asp-action="Index" asp-route-status="@(status == s ? null : (int?)s)" aria-current="@(status == s ? "true" : null)">@s.Vi() <span class="n">@counts.GetValueOrDefault(s)</span></a>
-    }
-    @if ((int)ViewBag.UrgentCount > 0)
-    {
-        <a class="chip attn @(prio == MaintenancePriority.Urgent ? "active" : "")" asp-action="Index" asp-route-priority="@((int)MaintenancePriority.Urgent)">Khẩn cấp đang mở <span class="n">@ViewBag.UrgentCount</span></a>
-    }
+<nav class="subnav" aria-label="Lọc theo tình trạng">
+    <a asp-action="Index" aria-current="@On(active)">Còn phải làm <span class="count">@MaintenanceRequest.ActiveStatuses.Sum(s => counts.GetValueOrDefault(s))</span></a>
+    <a asp-action="Index" asp-route-overdue="true" aria-current="@On(overdue)">Quá hạn @if (overdueCount > 0) { <span class="count bad">@overdueCount</span> }</a>
+    <a asp-action="Index" asp-route-status="@((int)MaintenanceStatus.Open)" aria-current="@On(status == MaintenanceStatus.Open)">@MaintenanceStatus.Open.Vi() @if (counts.GetValueOrDefault(MaintenanceStatus.Open) is var fresh && fresh > 0) { <span class="count warn">@fresh</span> }</a>
+    <a asp-action="Index" asp-route-status="@((int)MaintenanceStatus.Resolved)" aria-current="@On(status == MaintenanceStatus.Resolved)">Chờ cư dân xác nhận @if (counts.GetValueOrDefault(MaintenanceStatus.Resolved) is var resolved && resolved > 0) { <span class="count">@resolved</span> }</a>
+    <a asp-action="Index" asp-route-closed="true" aria-current="@On(closed)">Đã đóng</a>
 </nav>
 
+@if (group.HasValue)
+{
+    <div class="hstack between wrap"><h2>Nhóm sự cố #@group</h2><a class="link" asp-action="Index">Xem toàn bộ yêu cầu</a></div>
+}
+
 <div class="card">
-<form method="get" class="filter-bar">
-    @if (group.HasValue) { <input type="hidden" name="incidentGroupId" value="@group" /> }
-    <input type="search" name="q" value="@q" placeholder="Mã, tiêu đề, mô tả..."
-       data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="build" />
-    <select name="status" aria-label="Trạng thái">
-        <option value="">Trạng thái</option>
-        @foreach (var s in Enum.GetValues<MaintenanceStatus>()) { <option value="@((int)s)" selected="@(status == s)">@s.Vi()</option> }
-    </select>
-    <select name="priority" aria-label="Mức độ">
-        <option value="">Mức độ</option>
-        @foreach (var p in Enum.GetValues<MaintenancePriority>()) { <option value="@((int)p)" selected="@(prio == p)">@p.Vi()</option> }
-    </select>
-    <select name="category" aria-label="Loại">
-        <option value="">Loại</option>
-        @foreach (var c in Enum.GetValues<MaintenanceCategory>()) { <option value="@((int)c)" selected="@(cat == c)">@c.Vi()</option> }
-    </select>
-    <select name="buildingId" aria-label="Toà nhà">
-        <option value="">Toà nhà</option>
-        @foreach (var b in buildings) { <option value="@b.Id" selected="@(bldId == b.Id)">@b.Name</option> }
-    </select>
-    <button type="submit" class="btn btn-outline">Lọc</button>
-</form>
+    <form method="get" class="filter-bar">
+        @if (group.HasValue) { <input type="hidden" name="incidentGroupId" value="@group" /> }
+        @if (overdue) { <input type="hidden" name="overdue" value="true" /> }
+        @if (closed) { <input type="hidden" name="closed" value="true" /> }
+        <input type="search" name="q" value="@q" placeholder="Tên sự cố, mã yêu cầu hoặc mã căn" aria-label="Tìm"
+               data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="build" />
+        <details class="filter-more">
+            <summary class="btn btn-outline"><span class="material-symbols-outlined" aria-hidden="true">tune</span>Bộ lọc</summary>
+            <div class="filter-panel">
+                <label>Trạng thái
+                    <select name="status" aria-label="Trạng thái">
+                        <option value="">Tất cả</option>
+                        @foreach (var s in Enum.GetValues<MaintenanceStatus>()) { <option value="@((int)s)" selected="@(status == s)">@s.Vi()</option> }
+                    </select>
+                </label>
+                <label>Mức ưu tiên
+                    <select name="priority" aria-label="Mức ưu tiên">
+                        <option value="">Tất cả</option>
+                        @foreach (var p in Enum.GetValues<MaintenancePriority>()) { <option value="@((int)p)" selected="@(prio == p)">@p.Vi()</option> }
+                    </select>
+                </label>
+                <label>Loại
+                    <select name="category" aria-label="Loại">
+                        <option value="">Tất cả</option>
+                        @foreach (var c in Enum.GetValues<MaintenanceCategory>()) { <option value="@((int)c)" selected="@(cat == c)">@c.Vi()</option> }
+                    </select>
+                </label>
+                <label>Toà
+                    <select name="buildingId" aria-label="Toà">
+                        <option value="">Tất cả</option>
+                        @foreach (var b in buildings) { <option value="@b.Id" selected="@(bldId == b.Id)">@b.Name</option> }
+                    </select>
+                </label>
+                <button type="submit" class="btn btn-primary">Áp dụng</button>
+            </div>
+        </details>
+    </form>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Mã / Tiêu đề</th><th>Loại</th><th>Mức độ</th><th>Nơi xảy ra</th><th>Phụ trách</th><th>Báo lúc</th><th>Hạn</th><th>Trạng thái</th></tr></thead>
+            <thead><tr><th>Sự cố</th><th>Nơi xảy ra</th><th>Ưu tiên</th><th>Phụ trách</th><th>@(closed ? "Báo lúc" : "Hạn xử lý")</th><th>Trạng thái</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                var filtered = !string.IsNullOrEmpty(q) || status != null || prio != null || cat != null || bldId != null || overdue;
-                <tr><td colspan="8"><div class="empty-state">
-                    <span class="material-symbols-outlined" aria-hidden="true">@(filtered ? "search_off" : "build")</span>
-                    @if (filtered)
+                <tr><td colspan="6"><div class="empty-state compact">
+                    @if (active && prio == null && cat == null && bldId == null)
                     {
-                        <h3>Không có yêu cầu khớp bộ lọc</h3>
-                        <p>Thử bỏ bớt điều kiện lọc hoặc tìm theo mã khác.</p>
-                        <a class="btn btn-outline" asp-action="Index">Xoá lọc</a>
+                        <h3>Không còn sự cố nào phải làm</h3><p>Yêu cầu do cư dân gửi hoặc ban quản lý tạo sẽ hiện ở đây.</p>
                     }
                     else
                     {
-                        <h3>Chưa có yêu cầu sự cố nào</h3>
-                        <p>Yêu cầu do cư dân gửi hoặc ban quản lý tạo sẽ hiện ở đây.</p>
-                        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Tạo yêu cầu</a>
+                        <h3>Không có yêu cầu nào khớp</h3><p>Thử bỏ bớt điều kiện hoặc tìm bằng mã căn.</p><a class="btn btn-outline btn-sm" asp-action="Index">Xoá lọc</a>
                     }
                 </div></td></tr>
             }
-            else
+            @foreach (var r in Model)
             {
-                foreach (var r in Model)
-                {
-                    <tr data-href="@Url.Action("Details", new { id = r.Id })" title="Bấm để xem chi tiết">
-                        <td><span class="row-title">@r.RequestNumber</span><div class="row-meta">@r.Title</div>
-                            @if (r.IncidentGroupId.HasValue) { <span class="pill pill-info">Nhóm #@r.IncidentGroupId</span> }
-                            @if (r.AiPending) { <span class="pill pill-neutral">Chờ phân loại AI</span> }
-                        </td>
-                        <td class="no-wrap"><span class="material-symbols-outlined cell-icon" aria-hidden="true">@CatIcon(r.Category)</span> @r.Category.Vi()</td>
-                        <td><span class="@PrioPill(r.Priority)">@r.Priority.Vi()</span></td>
-                        <td>@r.Place<div class="row-meta">@(r.BuildingName ?? "—")</div></td>
-                        <td>@(r.AssignedToName ?? "—")<div class="row-meta">Báo: @(r.ReporterName ?? "—")</div></td>
-                        <td class="text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(r.ReportedAt).ToString("HH:mm dd/MM")</td>
-                        <td class="no-wrap @(r.IsOverdue ? "text-attn" : "text-muted")">@(r.DueAt?.ToLocalTime().ToString("HH:mm dd/MM") ?? "—")@if (r.IsOverdue) { <span class="sr-only"> (quá hạn)</span> }</td>
-                        <td><span class="@StatusPill(r.Status)">@r.Status.Vi()</span></td>
-                    </tr>
-                }
+                <tr data-href="@Url.Action("Details", new { id = r.Id })">
+                    <td><a class="row-title" asp-action="Details" asp-route-id="@r.Id">@r.Title</a>
+                        <div class="row-meta"><span class="no-wrap">@r.RequestNumber</span>, @r.Category.Vi().ToLower()@if (r.AiPending) { <text>, chờ phân loại AI</text> } @if (r.IncidentGroupId.HasValue) { <span class="tag-inline">Nhóm #@r.IncidentGroupId</span> }</div></td>
+                    <td>@if (r.UnitCode != null) { <span class="plate">@r.UnitCode</span> } else { @r.Location<div class="row-meta">@r.BuildingName</div> }</td>
+                    <td><span class="@(closed ? "pill pill-neutral" : r.Priority.Tone())">@r.Priority.Vi()</span></td>
+                    <td>@(r.AssignedToName ?? (r.Status is MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled or MaintenanceStatus.Closed ? "" : "Chưa giao"))</td>
+                    <td class="no-wrap">@if (closed) { @When(r.ReportedAt) } else if (r.DueAt is { } due) { <span class="@(r.IsOverdue ? "pill pill-danger" : null)">@When(due)@if (r.IsOverdue) { <span class="sr-only"> (quá hạn)</span> }</span> }</td>
+                    <td><span class="@r.Status.Tone()">@r.Status.Vi()</span></td>
+                </tr>
             }
             </tbody>
         </table>

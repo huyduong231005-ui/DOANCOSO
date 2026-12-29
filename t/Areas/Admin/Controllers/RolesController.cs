@@ -22,7 +22,7 @@ public class RolesController : AdminBaseController
         SetActiveNav("roles");
         SetBreadcrumb(("Vai trò & quyền", null));
 
-        var roles = await _roleManager.Roles.OrderBy(r => r.Name).ToListAsync();
+        var roles = await MatrixRolesAsync();
         var perms = await Db.Permissions.OrderBy(p => p.Module).ThenBy(p => p.Code).ToListAsync();
         var rps = await Db.RolePermissions.ToListAsync();
 
@@ -49,12 +49,18 @@ public class RolesController : AdminBaseController
         return View(matrix);
     }
 
+    /// <summary>Trang quản trị chỉ mở cho hai vai trò này (AdminBaseController); thợ và cư dân dùng cổng riêng, không xét các quyền ở đây.</summary>
+    private Task<List<IdentityRole>> MatrixRolesAsync() =>
+        _roleManager.Roles.Where(r => r.Name == SeedData.RoleAdmin || r.Name == SeedData.RoleManager).OrderBy(r => r.Name).ToListAsync();
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(IFormCollection form)
     {
-        var roles = await _roleManager.Roles.ToListAsync();
+        var roles = await MatrixRolesAsync();
+        var roleIds = roles.Select(r => r.Id).ToList();
         var perms = await Db.Permissions.ToListAsync();
-        var existing = await Db.RolePermissions.ToListAsync();
+        // Vai trò không có cột trên trang thì giữ nguyên quyền đã cấp.
+        var existing = await Db.RolePermissions.Where(rp => roleIds.Contains(rp.RoleId)).ToListAsync();
 
         Db.RolePermissions.RemoveRange(existing);
 

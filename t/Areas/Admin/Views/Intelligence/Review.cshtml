@@ -19,20 +19,22 @@
         <div class="card-header"><h2><a asp-controller="Maintenance" asp-action="Details" asp-route-id="@ticket.Id">@ticket.RequestNumber</a></h2></div>
         <div class="card-body">
             <p class="prewrap">@ticket.Description</p>
-            <p><strong>@d.ModelName</strong> · @d.ModelCategory?.Vi() / @d.ModelPriority?.Vi()</p>
-            <p>Đang xử lý · @ticket.Category.Vi() / @ticket.Priority.Vi()</p>
+            <dl class="dl-pairs">
+                <dt>@d.ModelName</dt><dd>@d.ModelCategory?.Vi(), @d.ModelPriority?.Vi().ToLower()</dd>
+                <dt>Đang áp dụng</dt><dd>@ticket.Category.Vi(), @ticket.Priority.Vi().ToLower()</dd>
+            </dl>
             <p>@d.Detail</p>
-            @if(ticket.Rating != null){<p>Cư dân đánh giá @ticket.Rating/5 · @ticket.RatingComment</p>}
+            @if(ticket.Rating != null){<p>Cư dân chấm @ticket.Rating/5. @ticket.RatingComment</p>}
             <details><summary>Kết quả mô hình</summary><pre>@d.RawModelJson</pre></details>
         </div>
     </section>
     <section class="card">
-        <div class="card-header"><h2>Mẫu huấn luyện riêng</h2></div>
+        <div class="card-header"><h2>Mẫu huấn luyện</h2></div>
         <form class="card-body section-gap" asp-action="SaveReview" method="post">
             <input type="hidden" name="Id" value="@d.Id" />
             <input type="hidden" name="RequestVersion" value="@ticket.Xmin" />
             <input type="hidden" name="ReviewVersion" value="@d.Xmin" />
-            <p>Viết lại tình huống, bỏ tên người, địa chỉ, số phòng và liên hệ. Các nhãn tại đây chỉ dùng cho huấn luyện. Thao tác này không sửa phiếu hoặc tự huấn luyện lại mô hình.</p>
+            <p>Viết lại tình huống, bỏ tên người, địa chỉ, số phòng và liên hệ. Yêu cầu gốc không bị sửa.</p>
             <label>Mô tả đã ẩn danh<textarea name="Text" rows="4" minlength="8" maxlength="1000" required>@(draft?.Text ?? prev?.TrainingText)</textarea></label>
             <label>Tóm tắt đã kiểm duyệt (tối đa 20 từ)<input name="Summary" minlength="3" maxlength="200" value="@(draft?.Summary ?? prev?.TrainingSummary)" required /></label>
             <div class="grid-2">

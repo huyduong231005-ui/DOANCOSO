@@ -318,7 +318,7 @@ public class InvoicesController : AdminBaseController
             .Select(p => new PaymentListVm
             {
                 Id = p.Id, PaymentNumber = p.PaymentNumber,
-                InvoiceNumber = p.Invoice.InvoiceNumber,
+                InvoiceId = p.InvoiceId, InvoiceNumber = p.Invoice.InvoiceNumber,
                 UnitCode = p.Invoice.Apartment.UnitCode,
                 Amount = p.Amount, Method = p.Method, Status = p.Status,
                 PaidAt = p.CreatedAt,

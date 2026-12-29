@@ -15,7 +15,7 @@ public class UtilitiesController : AdminBaseController
     public async Task<IActionResult> Index(int? apartmentId, int? buildingId, int? utilityTypeId, int? billingMonth, int page = 1)
     {
         SetActiveNav("utilities");
-        SetBreadcrumb(("Điện / Nước", null));
+        SetBreadcrumb(("Chỉ số điện, nước", null));
 
         const int pageSize = 30;
         var query = Db.UtilityReadings
@@ -61,7 +61,7 @@ public class UtilitiesController : AdminBaseController
     public async Task<IActionResult> CreateReading(int? apartmentId, int? utilityTypeId)
     {
         SetActiveNav("utilities");
-        SetBreadcrumb(("Điện / Nước", Url.Action(nameof(Index))), ("Nhập chỉ số", null));
+        SetBreadcrumb(("Chỉ số điện, nước", Url.Action(nameof(Index))), ("Nhập chỉ số", null));
 
         var now = VnTime.Now;
         var vm = new UtilityReadingEditVm
@@ -86,7 +86,7 @@ public class UtilitiesController : AdminBaseController
             TempData["Danger"] = "Chỉ số đã được tính vào hoá đơn — không thể sửa. Liên hệ kế toán để điều chỉnh hoá đơn.";
             return RedirectToAction(nameof(Index));
         }
-        SetBreadcrumb(("Điện / Nước", Url.Action(nameof(Index))), ($"#{id}", null));
+        SetBreadcrumb(("Chỉ số điện, nước", Url.Action(nameof(Index))), ($"#{id}", null));
 
         var vm = new UtilityReadingEditVm
         {
@@ -120,7 +120,7 @@ public class UtilitiesController : AdminBaseController
         var utilityType = await MeterTypes().FirstOrDefaultAsync(t => t.Id == input.UtilityTypeId);
         if (utilityType == null)
         {
-            ModelState.AddModelError(nameof(input.UtilityTypeId), "Loại tiện ích không tồn tại.");
+            ModelState.AddModelError(nameof(input.UtilityTypeId), "Loại dịch vụ không tồn tại.");
             await PopulateReadingLookupsAsync(input);
             return View(input);
         }
@@ -198,7 +198,7 @@ public class UtilitiesController : AdminBaseController
     public async Task<IActionResult> Bulk(int? buildingId, int? utilityTypeId, int? billingMonth)
     {
         SetActiveNav("utilities");
-        SetBreadcrumb(("Điện / Nước", Url.Action(nameof(Index))), ("Ghi chỉ số theo toà", null));
+        SetBreadcrumb(("Chỉ số điện, nước", Url.Action(nameof(Index))), ("Ghi chỉ số theo toà", null));
 
         var now = VnTime.Now;
         var vm = new BulkReadingVm
@@ -329,7 +329,7 @@ public class UtilitiesController : AdminBaseController
     public async Task<IActionResult> Types()
     {
         SetActiveNav("utilities");
-        SetBreadcrumb(("Điện / Nước", Url.Action(nameof(Index))), ("Loại tiện ích", null));
+        SetBreadcrumb(("Chỉ số điện, nước", Url.Action(nameof(Index))), ("Loại dịch vụ và đơn giá", null));
         var rows = await Db.UtilityTypes.OrderBy(x => x.Name).ToListAsync();
         return View(rows);
     }
@@ -337,7 +337,7 @@ public class UtilitiesController : AdminBaseController
     public IActionResult CreateType()
     {
         SetActiveNav("utilities");
-        SetBreadcrumb(("Điện / Nước", Url.Action(nameof(Index))), ("Loại tiện ích", Url.Action(nameof(Types))), ("Thêm", null));
+        SetBreadcrumb(("Chỉ số điện, nước", Url.Action(nameof(Index))), ("Loại dịch vụ và đơn giá", Url.Action(nameof(Types))), ("Thêm", null));
         return View("EditType", new UtilityTypeEditVm());
     }
 
@@ -346,7 +346,7 @@ public class UtilitiesController : AdminBaseController
         SetActiveNav("utilities");
         var t = await Db.UtilityTypes.FindAsync(id);
         if (t == null) return NotFound();
-        SetBreadcrumb(("Điện / Nước", Url.Action(nameof(Index))), ("Loại tiện ích", Url.Action(nameof(Types))), (t.Name, null));
+        SetBreadcrumb(("Chỉ số điện, nước", Url.Action(nameof(Index))), ("Loại dịch vụ và đơn giá", Url.Action(nameof(Types))), (t.Name, null));
         var vm = new UtilityTypeEditVm
         {
             Id = t.Id, Code = t.Code, Name = t.Name, Unit = t.Unit,

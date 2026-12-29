@@ -1,187 +1,85 @@
-﻿@model t.Areas.Admin.Models.DashboardViewModel
+@model t.Areas.Admin.Models.DashboardViewModel
 @{
-    ViewData["Title"] = "Bảng điều khiển";
+    ViewData["Title"] = "Trang chính";
+    var today = t.Infrastructure.Time.VnTime.Today;
     string Money(decimal v) => v.ToString("N0");
-    // Thẻ KPI hẹp: rút gọn thành "343,0 tr" / "1,53 tỷ", số đầy đủ để ở tooltip.
+    // Dải số liệu hẹp: rút gọn thành "343 tr", "1,53 tỷ"; số đầy đủ ở tooltip.
     string Short(decimal v) => v >= 1_000_000_000m ? (v / 1_000_000_000m).ToString("0.##") + " tỷ"
-                             : v >= 1_000_000m ? (v / 1_000_000m).ToString("0.#") + " tr" : Money(v);
-    decimal maxMonth = Model.RevenueByMonth.Count == 0 ? 0 : Model.RevenueByMonth.Max(r => r.Total);
-    decimal sumBreakdown = Model.BreakdownManagement + Model.BreakdownUtilities + Model.BreakdownServices;
-    var trendCls = Model.MoMGrowthPct > 0 ? "up" : Model.MoMGrowthPct < 0 ? "down" : "flat";
-    var trendIcon = Model.MoMGrowthPct > 0 ? "arrow_upward" : Model.MoMGrowthPct < 0 ? "arrow_downward" : "arrow_forward";
-    string PriPill(MaintenancePriority p) => p switch
-    {
-        MaintenancePriority.Urgent => "pill pill-danger",
-        MaintenancePriority.High => "pill pill-warning",
-        MaintenancePriority.Medium => "pill pill-info",
-        _ => "pill pill-neutral"
-    };
-    string Pct(decimal part) => sumBreakdown == 0 ? "0" : (part * 100 / sumBreakdown).ToString("0.0");
+                             : v >= 1_000_000m ? (v / 1_000_000m).ToString("0.#") + " tr" : Money(v) + " đ";
+    var hasRevenue = Model.CollectedByMonth.Any(m => m.Paid > 0);
 }
 
 <section class="page-header">
-    <div>
-        <h1>Bảng điều khiển</h1>
-        <p class="subtitle">Số liệu vận hành cập nhật lúc @t.Infrastructure.Time.VnTime.Now.ToString("HH:mm dd/MM/yyyy")</p>
-    </div>
+    <div><h1>Việc đang chờ</h1></div>
     <div class="actions">
-        <a class="btn btn-outline" asp-controller="Projects" asp-action="Index"><span class="material-symbols-outlined" aria-hidden="true">location_city</span>Sơ đồ khu &amp; toà</a>
-        <a class="btn btn-primary" asp-controller="Utilities" asp-action="Bulk"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span>Ghi chỉ số tháng</a>
+        <a class="btn btn-outline" asp-controller="Maintenance" asp-action="Create">Ghi sự cố</a>
+        <a class="btn btn-outline" asp-controller="Utilities" asp-action="Bulk">Ghi chỉ số</a>
     </div>
 </section>
 
-<section class="kpi-grid" aria-label="Chỉ số chính">
+<section class="card" aria-label="Việc đang chờ">
+    @if (Model.Work.Count == 0)
+    {
+        <p class="work-done"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Không còn việc nào chờ xử lý.</p>
+    }
+    <ul class="work-list">
+        @foreach (var w in Model.Work)
+        {
+            <li class="@w.Tone"><a href="@w.Url"><span class="n">@Money(w.Count)</span><div><b>@w.Title</b><small>@w.Detail</small></div><span class="material-symbols-outlined go" aria-hidden="true">chevron_right</span></a></li>
+        }
+    </ul>
+</section>
+
+<section class="kpi-grid" aria-label="Số liệu chung">
     <a class="kpi-card" asp-controller="Projects" asp-action="Index">
-        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">apartment</span>
-        <span class="kpi-label">Căn hộ có người ở</span>
-        <span class="kpi-value">@Model.OccupancyRate<span class="kpi-unit">%</span></span>
-        <span class="kpi-meta">@Model.UnitsOccupied/@Model.UnitsTotal căn · @Model.BuildingsTotal toà · @Model.ResidentsTotal cư dân</span>
-    </a>
-    <div class="kpi-card kpi-featured">
-        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
-        <span class="kpi-label">Đã thu tháng này</span>
-        <span class="kpi-value" title="@Money(Model.RevenueThisMonth) đ">@Short(Model.RevenueThisMonth)</span>
-        <span class="kpi-meta">
-            <span class="trend @trendCls"><span class="material-symbols-outlined" aria-hidden="true">@trendIcon</span>@(Model.MoMGrowthPct > 0 ? "+" : "")@Model.MoMGrowthPct%</span>
-            so với tháng trước · tỉ lệ thu @Model.CollectionRate%
-        </span>
-    </div>
-    <a class="kpi-card" asp-controller="Payments" asp-action="Index">
-        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">receipt_long</span>
-        <span class="kpi-label">Công nợ phải thu</span>
-        <span class="kpi-value" title="@Money(Model.ArrearsTotal) đ">@Short(Model.ArrearsTotal)</span>
-        <span class="kpi-meta">@Model.InvoicesUnpaid hoá đơn chưa thu</span>
+        <span class="kpi-label">Căn có người ở</span>
+        <span class="kpi-value">@Model.UnitsOccupied<span class="kpi-unit">/@Model.UnitsTotal</span></span>
     </a>
     <a class="kpi-card" asp-controller="Maintenance" asp-action="Index">
-        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">handyman</span>
         <span class="kpi-label">Sự cố đang mở</span>
-        <span class="kpi-value" data-kpi-count="@Model.MaintenanceOpen">@Model.MaintenanceOpen</span>
-        @if (Model.MaintenanceOverdue > 0)
-        {
-            <span class="kpi-meta"><span class="attn"><span class="material-symbols-outlined" aria-hidden="true">schedule</span> @Model.MaintenanceOverdue quá hạn SLA</span></span>
-        }
-        else
-        {
-            <span class="kpi-meta">Không có việc quá hạn SLA</span>
-        }
+        <span class="kpi-value">@Model.MaintenanceOpen</span>
+    </a>
+    <a class="kpi-card" asp-controller="Payments" asp-action="Index">
+        <span class="kpi-label">Còn phải thu</span>
+        <span class="kpi-value" title="@Money(Model.Outstanding) đ">@Short(Model.Outstanding)</span>
+    </a>
+    <a class="kpi-card" asp-controller="Reports" asp-action="Finance">
+        <span class="kpi-label">Đã thu tháng @today.Month</span>
+        <span class="kpi-value" title="@Money(Model.CollectedThisMonth) đ">@Short(Model.CollectedThisMonth)</span>
     </a>
 </section>
 
-<section class="dashboard-grid" aria-label="Doanh thu">
-    <details class="card fold" data-fold="revenue" open>
-        <summary class="card-header">
-            <h2>Tiền thu theo tháng</h2>
-            <span class="text-muted">Trung bình @Short(Model.RevenueAvgPerMonth) mỗi tháng có thu · 12 tháng gần nhất</span>
-        </summary>
-        <div class="card-body">
-            @if (maxMonth == 0)
-            {
-                <div class="empty-state compact empty-illustrated">
-                    <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
-                    <h3>Chưa có khoản thu nào</h3>
-                    <p>Biểu đồ hiện khi có thanh toán được duyệt. Lập hoá đơn tháng ở trang toà nhà để bắt đầu thu.</p>
-                    <a class="btn btn-outline btn-sm" asp-controller="Projects" asp-action="Index">Đến khu &amp; toà nhà</a>
-                </div>
-            }
-            else
-            {
-                <div class="chart-box"><canvas id="revenueMonthChart" role="img" aria-label="Biểu đồ cột tiền đã thu 12 tháng gần nhất"></canvas></div>
-            }
-        </div>
-    </details>
-
-    <details class="card fold" data-fold="breakdown" open>
-        <summary class="card-header"><h2>Cơ cấu khoản thu</h2></summary>
-        <div class="card-body">
-            @if (sumBreakdown == 0)
-            {
-                <div class="empty-state compact">
-                    <span class="material-symbols-outlined" aria-hidden="true">donut_large</span>
-                    <h3>Chưa có dữ liệu</h3>
-                    <p>Cơ cấu được tính từ các khoản đã thu.</p>
-                </div>
-            }
-            else
-            {
-                <div class="chart-box sm"><canvas id="breakdownChart" role="img" aria-label="Biểu đồ tỉ lệ các khoản thu"></canvas></div>
-                <div class="mini-list mt-3">
-                    <div class="row"><span><span class="legend-dot" data-chart-color="1"></span>Phí quản lý</span><b>@Money(Model.BreakdownManagement) · @Pct(Model.BreakdownManagement)%</b></div>
-                    <div class="row"><span><span class="legend-dot" data-chart-color="2"></span>Điện / nước</span><b>@Money(Model.BreakdownUtilities) · @Pct(Model.BreakdownUtilities)%</b></div>
-                    <div class="row"><span><span class="legend-dot" data-chart-color="3"></span>Gửi xe &amp; khác</span><b>@Money(Model.BreakdownServices) · @Pct(Model.BreakdownServices)%</b></div>
-                </div>
-            }
-        </div>
-    </details>
-</section>
-
-<section class="dashboard-grid" aria-label="Sự cố và công nợ">
-    <details class="card fold" data-fold="maintenance" open>
-        <summary class="card-header">
-            <h2>Sự cố cần xử lý</h2>
-            <a class="btn btn-ghost btn-sm" asp-controller="Maintenance" asp-action="Index">Xem tất cả<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></a>
-        </summary>
-        @if (!Model.RecentMaintenance.Any())
+<section class="card">
+    <div class="card-header"><h2>Tiền thu theo tháng</h2></div>
+    <div class="card-body">
+        @if (!hasRevenue)
         {
             <div class="empty-state compact">
-                <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
-                <h3>Không có sự cố tồn đọng</h3>
-                <p>Yêu cầu mới của cư dân sẽ hiện ở đây.</p>
+                <h3>Chưa có khoản thu nào</h3>
+                <p>Biểu đồ hiện khi có thanh toán được duyệt.</p>
             </div>
         }
         else
         {
-            <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="Danh sách sự cố cần xử lý">
-                <table class="data-table">
-                    <thead><tr><th>Yêu cầu</th><th>Căn</th><th>Ưu tiên</th><th>Trạng thái</th><th>Báo lúc</th></tr></thead>
-                    <tbody>
-                    @foreach (var m in Model.RecentMaintenance)
-                    {
-                        <tr data-href="@Url.Action("Details", "Maintenance", new { id = m.Id })">
-                            <td><a class="row-title" asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber</div></td>
-                            <td class="no-wrap">@m.UnitCode</td>
-                            <td><span class="@PriPill(m.Priority)">@m.Priority.Vi()</span></td>
-                            <td>@m.Status.Vi()</td>
-                            <td class="text-muted no-wrap">@m.ReportedAt.ToLocalTime().ToString("dd/MM HH:mm")</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
+            <div class="chart-box"><canvas id="revenueMonthChart" role="img" aria-label="Biểu đồ cột tiền đã thu theo tháng"></canvas></div>
+            <div class="sr-only"><table>
+                <caption>Tiền thu theo tháng</caption>
+                <thead><tr><th>Tháng</th><th>Đã thu</th></tr></thead>
+                <tbody>@foreach (var m in Model.CollectedByMonth) { <tr><td>@m.Month.ToString("MM/yyyy")</td><td>@Money(m.Paid) đ</td></tr> }</tbody>
+            </table></div>
         }
-    </details>
-
-    <details class="card fold" data-fold="debt-by-building" open>
-        <summary class="card-header"><h2>Công nợ theo toà</h2></summary>
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="Danh sách công nợ theo toà">
-            <table class="data-table">
-                <thead><tr><th>Toà</th><th class="num">Đang ở</th><th class="num">Còn phải thu (đ)</th></tr></thead>
-                <tbody>
-                @foreach (var b in Model.TopBuildings)
-                {
-                    var rate = b.Units == 0 ? 0 : Math.Round(b.Occupied * 100.0 / b.Units, 0);
-                    <tr data-href="@Url.Action("Details", "Buildings", new { id = b.Id })">
-                        <td><a class="row-title" asp-controller="Buildings" asp-action="Details" asp-route-id="@b.Id">@b.Name</a></td>
-                        <td class="num">@b.Occupied/@b.Units <span class="text-muted">(@rate%)</span></td>
-                        <td class="num @(b.MonthlyRevenue > 0 ? "text-attn" : "")">@Money(b.MonthlyRevenue)</td>
-                    </tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    </details>
+    </div>
 </section>
 
 @section Scripts {
-    @if (maxMonth > 0 || sumBreakdown > 0)
+    @if (hasRevenue)
     {
         <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
                 integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
         <script type="application/json" id="dashboard-chart-data">@Json.Serialize(new
         {
-            labels = Model.RevenueByMonth.Select(m => m.Label),
-            data = Model.RevenueByMonth.Select(m => m.Total),
-            avg = Model.RevenueAvgPerMonth,
-            parts = new[] { Model.BreakdownManagement, Model.BreakdownUtilities, Model.BreakdownServices }
+            labels = Model.CollectedByMonth.Select(m => m.Month.ToString("MM/yy")),
+            data = Model.CollectedByMonth.Select(m => m.Paid)
         })</script>
         <script src="~/js/dashboard-charts.js" asp-append-version="true"></script>
     }

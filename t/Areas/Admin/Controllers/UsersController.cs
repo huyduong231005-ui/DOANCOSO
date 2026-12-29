@@ -27,12 +27,15 @@ public class UsersController : AdminBaseController
     public async Task<IActionResult> Index(string? q, string? role, int page = 1)
     {
         SetActiveNav("users");
-        SetBreadcrumb(("Người dùng", null));
+        SetBreadcrumb(("Tài khoản & phân quyền", null));
 
         const int pageSize = 25;
         var query = _userManager.Users.AsQueryable();
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(u => (u.Email != null && u.Email.ToLower().Contains(q.ToLower())) || u.FullName.ToLower().Contains(q.ToLower()) || (u.PhoneNumber != null && u.PhoneNumber.ToLower().Contains(q.ToLower())));
+        else
+            // Người chỉ có hồ sơ liên hệ (chưa có email đăng nhập) nằm ở trang Cư dân; tìm theo tên hoặc số điện thoại thì vẫn ra.
+            query = query.Where(u => u.Email != null);
         // Lọc vai trò trong câu truy vấn, trước khi chia trang (lọc sau thì trang thiếu dòng và tổng sai).
         if (!string.IsNullOrEmpty(role))
             query = query.Where(u => Db.UserRoles.Any(ur => ur.UserId == u.Id && Db.Roles.Any(r => r.Id == ur.RoleId && r.Name == role)));
@@ -86,7 +89,7 @@ public class UsersController : AdminBaseController
             .Select(u => new
             {
                 title = u.FullName,
-                subtitle = u.Email + (u.PhoneNumber != null ? " · " + u.PhoneNumber : ""),
+                subtitle = u.Email + (u.Email != null && u.PhoneNumber != null ? ", " : "") + u.PhoneNumber,
                 url = Url.Action(nameof(Edit), new { id = u.Id }) ?? "#",
                 icon = "person"
             })

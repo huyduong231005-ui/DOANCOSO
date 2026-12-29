@@ -12,69 +12,18 @@ public class PageInfo
     public Func<int, string> Url { get; set; } = p => "?page=" + p;
 }
 
+/// <summary>Một việc đang chờ trên Trang chính. Tone là lớp màu của con số: bad (đã trễ), warn (sắp trễ), rỗng (làm dần).</summary>
+public record WorkItem(int Count, string Tone, string Title, string Detail, string Url);
+
 public class DashboardViewModel
 {
-    public int BuildingsTotal { get; set; }
+    public List<WorkItem> Work { get; set; } = new();
     public int UnitsTotal { get; set; }
     public int UnitsOccupied { get; set; }
-    public int UnitsAvailable { get; set; }
-    public double OccupancyRate { get; set; }
-    public int ResidentsTotal { get; set; }
     public int MaintenanceOpen { get; set; }
-    public int MaintenanceOverdue { get; set; }
-    public decimal RevenueThisMonth { get; set; }
-    public decimal ArrearsTotal { get; set; }
-    public int InvoicesUnpaid { get; set; }
-
-    // ── Phân tích tài chính nâng cao ──
-    public decimal RevenueLastMonth { get; set; }          // Doanh thu tháng trước (để tính MoM)
-    public decimal RevenueAvgPerMonth { get; set; }        // Trung bình các tháng có thu (trong 12 tháng)
-    public double MoMGrowthPct { get; set; }               // % tăng/giảm so với tháng trước
-    public double CollectionRate { get; set; }             // Tỉ lệ thu thành công = AmountPaid / Total
-
-    public decimal BreakdownManagement { get; set; }       // Phí quản lý (cộng dồn)
-    public decimal BreakdownUtilities { get; set; }        // Điện + Nước
-    public decimal BreakdownServices { get; set; }         // Gửi xe + phí cố định + khác
-
-    public List<RecentMaintenanceRow> RecentMaintenance { get; set; } = new();
-    public List<TopBuildingRow> TopBuildings { get; set; } = new();
-    public List<RevenueByDayRow> RevenueByDay { get; set; } = new();
-    public List<RevenueByMonthRow> RevenueByMonth { get; set; } = new();
-}
-
-public class RevenueByMonthRow
-{
-    public int Year { get; set; }
-    public int Month { get; set; }
-    public decimal Total { get; set; }
-    public string Label => $"{Month:00}/{Year}";
-}
-
-
-public class RecentMaintenanceRow
-{
-    public int Id { get; set; }
-    public string RequestNumber { get; set; } = string.Empty;
-    public string Title { get; set; } = string.Empty;
-    public string UnitCode { get; set; } = string.Empty;
-    public MaintenancePriority Priority { get; set; }
-    public MaintenanceStatus Status { get; set; }
-    public DateTime ReportedAt { get; set; }
-}
-
-public class TopBuildingRow
-{
-    public int Id { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public int Units { get; set; }
-    public int Occupied { get; set; }
-    public decimal MonthlyRevenue { get; set; }
-}
-
-public class RevenueByDayRow
-{
-    public DateTime Day { get; set; }
-    public decimal Total { get; set; }
+    public decimal CollectedThisMonth { get; set; }
+    public decimal Outstanding { get; set; }
+    public List<MonthlyFinanceRow> CollectedByMonth { get; set; } = new();
 }
 
 // ───────────────────── Buildings ─────────────────────
@@ -201,6 +150,9 @@ public class ApartmentDetailVm
     public List<MaintenanceRequest> Maintenance { get; set; } = new();
     public decimal Balance { get; set; }
     public decimal OverdueBalance { get; set; }
+    /// <summary>Hợp đồng chưa chấm dứt của người đang ở, mỗi người bản mới nhất đang hoặc sắp có hiệu lực (hết hạn thì bản cuối).</summary>
+    public List<Contract> Contracts { get; set; } = new();
+    public List<ApartmentResident> WithoutContract { get; set; } = new();
     public ResidentEditVm NewResident { get; set; } = new();
     public RecurringChargeEditVm NewCharge { get; set; } = new();
 
@@ -346,6 +298,7 @@ public class EditInvoiceItemsVm
 public class PaymentListVm
 {
     public int Id { get; set; }
+    public int InvoiceId { get; set; }
     public string PaymentNumber { get; set; } = string.Empty;
     public string InvoiceNumber { get; set; } = string.Empty;
     public string UnitCode { get; set; } = string.Empty;
@@ -368,9 +321,6 @@ public class PaymentInvoiceListVm
     public int BillingMonth { get; set; }
     public DateTime IssueDate { get; set; }
     public DateTime DueDate { get; set; }
-    public decimal ManagementAmount { get; set; }
-    public decimal UtilityAmount { get; set; }
-    public decimal OtherAmount { get; set; }
     public decimal Total { get; set; }
     public decimal AmountPaid { get; set; }
     public decimal Balance { get; set; }
@@ -509,7 +459,7 @@ public class ArrearsRow
     public DateTime DueDate { get; set; }
     public int DaysLate { get; set; }
     public decimal Balance { get; set; }
-    public string Bucket { get; set; } = string.Empty;
+    public int Bucket { get; set; }
 }
 
 // ───────────────────── Maintenance ─────────────────────

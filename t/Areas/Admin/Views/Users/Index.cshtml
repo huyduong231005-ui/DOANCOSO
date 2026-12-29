@@ -8,7 +8,7 @@
 }
 
 <section class="page-header">
-    <div><h1>Tài khoản &amp; phân quyền</h1><p class="subtitle">@pager.TotalCount tài khoản</p></div>
+    <h1>Tài khoản &amp; phân quyền</h1>
     @if (ViewBag.CanManage == true)
     {
     <div class="actions"><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">person_add</span>Thêm nhân viên</a></div>
@@ -18,55 +18,46 @@
 <partial name="_AccountTabs" />
 
 <div class="card">
-<form method="get" class="filter-bar">
-    <input type="search" name="q" value="@q" placeholder="Email, tên, SĐT..."
-       data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="person" />
-    <select name="role" aria-label="Vai trò">
-        <option value="">Vai trò</option>
-        @foreach (var r in roles) { <option value="@r" selected="@(role == r)">@t.Infrastructure.Localization.VietnameseLabels.RoleVi(r)</option> }
-    </select>
-    <button type="submit" class="btn btn-outline">Lọc</button>
-</form>
+    <form method="get" class="filter-bar">
+        <input type="search" name="q" value="@q" placeholder="Tên, email hoặc số điện thoại" aria-label="Tìm"
+               data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="person" />
+        <select name="role" aria-label="Vai trò" data-autosubmit>
+            <option value="">Mọi vai trò</option>
+            @foreach (var r in roles) { <option value="@r" selected="@(role == r)">@VietnameseLabels.RoleVi(r)</option> }
+        </select>
+        <button type="submit" class="sr-only">Lọc</button>
+    </form>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>SĐT</th><th>Căn đang ở</th><th>Trạng thái</th><th></th></tr></thead>
+            <thead><tr><th>Tài khoản</th><th>Vai trò</th><th>Điện thoại</th><th>Căn</th><th><span class="sr-only">Thao tác</span></th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">group</span><h3>Không có tài khoản khớp</h3><p>Thử tìm theo tên, email hoặc số điện thoại khác.</p><a class="btn btn-outline" asp-action="Index">Xoá lọc</a></div></td></tr>
+                <tr><td colspan="5"><div class="empty-state compact"><h3>Không có tài khoản nào khớp</h3><a class="btn btn-outline btn-sm" asp-action="Index">Xoá lọc</a></div></td></tr>
             }
-            else
+            @foreach (var u in Model)
             {
-                foreach (var u in Model)
-                {
-                    <tr @(ViewBag.CanManage == true ? Html.Raw($"data-href=\"{Url.Action("Edit", new { id = u.Id })}\" title=\"Bấm để sửa\"") : null)>
-                        <td><div class="row-title">@u.FullName</div><div class="row-meta">@u.Email</div></td>
-                        <td>
-                            @if (u.Roles.Any())
-                            {
-                                foreach (var r in u.Roles) { <span class="pill pill-neutral no-dot mr-1">@t.Infrastructure.Localization.VietnameseLabels.RoleVi(r)</span> }
-                            }
-                            else { <span class="text-muted">—</span> }
-                        </td>
-                        <td>@(u.Phone ?? "—")</td>
-                        <td>@(u.ApartmentCodes ?? "—")</td>
-                        <td>
-                            @if (u.LockedOut) { <span class="pill pill-danger">Đã khoá</span> } else { <span class="pill pill-success">Hoạt động</span> }
-                        </td>
-                        <td class="actions-cell">
-                            @if (ViewBag.CanManage == true)
-                            {
-                            <a class="btn btn-ghost btn-sm" asp-action="Edit" asp-route-id="@u.Id" title="Sửa"><span class="material-symbols-outlined" aria-hidden="true">edit</span></a>
-                            <form asp-action="ToggleLock" asp-route-id="@u.Id" method="post" class="d-inline" data-confirm="@(u.LockedOut ? "Mở khoá" : "Khoá") tài khoản này?" data-confirm-title="@(u.LockedOut ? "Mở khoá tài khoản" : "Khoá tài khoản")" data-confirm-ok="@(u.LockedOut ? "Mở khoá" : "Khoá")">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-ghost btn-sm" title="@(u.LockedOut ? "Mở khoá" : "Khoá")">
-                                    <span class="material-symbols-outlined" aria-hidden="true">@(u.LockedOut ? "lock_open" : "lock")</span>
-                                </button>
-                            </form>
-                            }
-                        </td>
-                    </tr>
-                }
+                <tr @(ViewBag.CanManage == true ? Html.Raw($"data-href=\"{Url.Action("Edit", new { id = u.Id })}\"") : null)>
+                    <td><div class="row-title">@u.FullName @if (u.LockedOut) { <span class="pill pill-danger">Đã khoá</span> }</div><div class="row-meta">@(u.Email.Length > 0 ? u.Email : "Chưa có tài khoản đăng nhập")</div></td>
+                    <td>@string.Join(", ", u.Roles.Select(VietnameseLabels.RoleVi))</td>
+                    <td class="no-wrap">@u.Phone</td>
+                    <td>@u.ApartmentCodes</td>
+                    <td class="actions-cell no-row-click">
+                        @if (ViewBag.CanManage == true)
+                        {
+                            <details class="more">
+                                <summary class="icon-btn" aria-label="Thao tác với @u.FullName"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></summary>
+                                <div class="more-panel">
+                                    <a class="menu-item" asp-action="Edit" asp-route-id="@u.Id">Sửa thông tin và vai trò</a>
+                                    <form asp-action="ToggleLock" asp-route-id="@u.Id" method="post" data-confirm="@(u.LockedOut ? "Người này đăng nhập lại được ngay." : "Người này bị đăng xuất và không đăng nhập được cho đến khi mở khoá.")" data-confirm-title="@(u.LockedOut ? "Mở khoá" : "Khoá") tài khoản @u.FullName?" data-confirm-ok="@(u.LockedOut ? "Mở khoá" : "Khoá")">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="menu-item @(u.LockedOut ? null : "danger")">@(u.LockedOut ? "Mở khoá" : "Khoá tài khoản")</button>
+                                    </form>
+                                </div>
+                            </details>
+                        }
+                    </td>
+                </tr>
             }
             </tbody>
         </table>

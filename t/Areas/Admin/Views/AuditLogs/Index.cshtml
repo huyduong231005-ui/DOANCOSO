@@ -9,59 +9,50 @@
     var from = (DateTime?)ViewBag.From;
     var to = (DateTime?)ViewBag.To;
     var entities = (List<string>)ViewBag.EntityNames;
-    string Pill(AuditAction a) => a switch
-    {
-        AuditAction.Create => "pill pill-success",
-        AuditAction.Update => "pill pill-info",
-        AuditAction.Delete or AuditAction.SoftDelete => "pill pill-danger",
-        AuditAction.Restore => "pill pill-warning",
-        AuditAction.Login => "pill pill-neutral",
-        AuditAction.Logout => "pill pill-neutral",
-        _ => "pill"
-    };
 }
 
-<section class="page-header">
-    <div><h1>Nhật ký hệ thống</h1><p class="subtitle">@pager.TotalCount sự kiện</p></div>
-</section>
+<section class="page-header"><h1>Nhật ký hệ thống</h1></section>
 
 <div class="card">
-<form method="get" class="filter-bar">
-    <select name="entity" aria-label="Đối tượng">
-        <option value="">Đối tượng</option>
-        @foreach (var e in entities) { <option value="@e" selected="@(entity == e)">@t.Infrastructure.Localization.VietnameseLabels.EntityVi(e)</option> }
-    </select>
-    <select name="action" aria-label="Hành động">
-        <option value="">Hành động</option>
-        @foreach (var a in Enum.GetValues<AuditAction>()) { <option value="@((int)a)" selected="@(action == a)">@a.Vi()</option> }
-    </select>
-    <input type="search" name="user" value="@user" placeholder="Tên tài khoản…" aria-label="Tài khoản" />
-    <input type="date" name="from" value="@(from?.ToString("yyyy-MM-dd"))" aria-label="Từ ngày" />
-    <input type="date" name="to" value="@(to?.ToString("yyyy-MM-dd"))" aria-label="Đến ngày" />
-    <button type="submit" class="btn btn-outline">Lọc</button>
-</form>
+    <form method="get" class="filter-bar">
+        <input type="search" name="user" value="@user" placeholder="Tên người thao tác" aria-label="Người thao tác" />
+        <details class="filter-more">
+            <summary class="btn btn-outline"><span class="material-symbols-outlined" aria-hidden="true">tune</span>Bộ lọc</summary>
+            <div class="filter-panel">
+                <label>Đối tượng
+                    <select name="entity" aria-label="Đối tượng">
+                        <option value="">Tất cả</option>
+                        @foreach (var e in entities) { <option value="@e" selected="@(entity == e)">@VietnameseLabels.EntityVi(e)</option> }
+                    </select>
+                </label>
+                <label>Hành động
+                    <select name="action" aria-label="Hành động">
+                        <option value="">Tất cả</option>
+                        @foreach (var a in Enum.GetValues<AuditAction>()) { <option value="@((int)a)" selected="@(action == a)">@a.Vi()</option> }
+                    </select>
+                </label>
+                <label>Từ ngày<input type="date" name="from" value="@(from?.ToString("yyyy-MM-dd"))" aria-label="Từ ngày" /></label>
+                <label>Đến ngày<input type="date" name="to" value="@(to?.ToString("yyyy-MM-dd"))" aria-label="Đến ngày" /></label>
+                <button type="submit" class="btn btn-primary">Áp dụng</button>
+            </div>
+        </details>
+    </form>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Lúc</th><th>Hành động</th><th>Đối tượng</th><th>Khoá</th><th>Người dùng</th><th>IP</th><th></th></tr></thead>
+            <thead><tr><th>Lúc</th><th>Người thao tác</th><th>Hành động</th><th>Đối tượng</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="7"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">history</span><h3>Không có sự kiện nào khớp</h3><p>Nhật ký ghi lại mọi thao tác thêm, sửa, xoá và đăng nhập. Thử nới khoảng ngày hoặc bỏ bớt điều kiện lọc.</p></div></td></tr>
+                <tr><td colspan="4"><div class="empty-state compact"><h3>Không có sự kiện nào khớp</h3><p>Thử nới khoảng ngày hoặc bỏ bớt điều kiện lọc.</p></div></td></tr>
             }
-            else
+            @foreach (var l in Model)
             {
-                foreach (var l in Model)
-                {
-                    <tr>
-                        <td class="text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(l.Timestamp).ToString("HH:mm:ss dd/MM/yyyy")</td>
-                        <td><span class="@Pill(l.Action)">@l.Action.Vi()</span></td>
-                        <td class="row-title">@t.Infrastructure.Localization.VietnameseLabels.EntityVi(l.EntityName)</td>
-                        <td>@(l.EntityKey ?? "—")</td>
-                        <td>@(l.UserName ?? "—")</td>
-                        <td class="text-muted">@(l.IpAddress ?? "—")</td>
-                        <td class="actions-cell"><a class="btn btn-ghost btn-sm btn-icon-only" asp-action="Details" asp-route-id="@l.Id" title="Xem chi tiết" aria-label="Xem chi tiết sự kiện #@l.Id"><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></a></td>
-                    </tr>
-                }
+                <tr data-href="@Url.Action("Details", new { id = l.Id })">
+                    <td class="no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(l.Timestamp).ToString("HH:mm:ss dd/MM/yyyy")</td>
+                    <td>@(l.UserName ?? "Hệ thống")</td>
+                    <td><span class="@(l.Action is AuditAction.Delete or AuditAction.SoftDelete ? "pill pill-danger" : "pill")">@l.Action.Vi()</span></td>
+                    <td><a class="link" asp-action="Details" asp-route-id="@l.Id">@VietnameseLabels.EntityVi(l.EntityName)@(l.EntityKey is { Length: <= 12 } key ? " " + key : "")</a></td>
+                </tr>
             }
             </tbody>
         </table>

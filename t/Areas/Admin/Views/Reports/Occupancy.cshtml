@@ -10,8 +10,8 @@
 
 <section class="page-header">
     <div>
-        <h1>Tình trạng căn hộ theo toà</h1>
-        @if (Model.Any()) { <p class="subtitle">@totalUnits căn · đang ở @rate%</p> }
+        <h1>Báo cáo</h1>
+        @if (Model.Any()) { <p class="summary-line mt-2"><span><b>@totalOcc/@totalUnits</b> căn có người ở (@rate%)</span></p> }
     </div>
 </section>
 
@@ -20,12 +20,11 @@
 <div class="card">
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Toà</th><th class="num">Tổng</th><th class="num">Đang ở</th><th class="num">Cho thuê</th><th class="num">Trống</th><th class="num">Chưa bàn giao</th><th class="num">Sửa chữa</th><th class="col-md">Phân bổ</th><th class="num">Còn phải thu</th></tr></thead>
+            <thead><tr><th>Toà</th><th class="num">Tổng</th><th class="num">Đang ở</th><th class="num">Cho thuê</th><th class="num">Trống</th><th class="num">Chưa bàn giao</th><th class="num">Sửa chữa</th><th class="col-md">Phân bổ</th><th class="num">Còn phải thu (đ)</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
                 <tr><td colspan="9"><div class="empty-state">
-                    <span class="material-symbols-outlined" aria-hidden="true">domain</span>
                     <h3>Chưa có toà nào</h3>
                     <p>Thêm khu và toà nhà để theo dõi tình trạng căn hộ.</p>
                     <a class="btn btn-primary" asp-controller="Projects" asp-action="Index">Đến Khu &amp; toà nhà</a>
@@ -50,7 +49,7 @@
                             <span class="maint" style="width:@Pct(P(r.UnderMaintenance))%"></span>
                         </div>
                     </td>
-                    <td class="num @(r.Outstanding > 0 ? "text-attn" : null)">@Money(r.Outstanding)</td>
+                    <td class="num">@Money(r.Outstanding)</td>
                 </tr>
             }
             </tbody>
@@ -66,7 +65,7 @@
                         <td class="num">@Model.Sum(x => x.NotHandedOver)</td>
                         <td class="num">@Model.Sum(x => x.UnderMaintenance)</td>
                         <td></td>
-                        <td class="num text-attn">@Money(Model.Sum(x => x.Outstanding))</td>
+                        <td class="num">@Money(Model.Sum(x => x.Outstanding))</td>
                     </tr>
                 </tfoot>
             }

@@ -4,8 +4,10 @@
 }
 
 <section class="page-header">
-    <div><h1>Nhật ký #@Model.Id</h1><p class="subtitle">@t.Infrastructure.Localization.VietnameseLabels.EntityVi(Model.EntityName) · @Model.Action.Vi()</p></div>
-    <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
+    <div>
+        <h1>@Model.Action.Vi() @t.Infrastructure.Localization.VietnameseLabels.EntityVi(Model.EntityName).ToLower()</h1>
+        <p class="lead-facts"><span>@t.Infrastructure.Time.VnTime.FromUtc(Model.Timestamp).ToString("HH:mm:ss dd/MM/yyyy")</span><span>@(ViewBag.UserName ?? "Hệ thống")</span></p>
+    </div>
 </section>
 
 <div class="grid-2">
@@ -13,12 +15,9 @@
         <div class="card-header"><h2>Thông tin</h2></div>
         <div class="card-body">
             <dl class="dl-pairs">
-                <dt>Lúc</dt><dd>@t.Infrastructure.Time.VnTime.FromUtc(Model.Timestamp).ToString("HH:mm:ss dd/MM/yyyy")</dd>
-                <dt>Đối tượng</dt><dd>@t.Infrastructure.Localization.VietnameseLabels.EntityVi(Model.EntityName)</dd>
-                <dt>Khoá</dt><dd>@(Model.EntityKey ?? "—")</dd>
-                <dt>Hành động</dt><dd>@Model.Action.Vi()</dd>
-                <dt>Người dùng</dt><dd>@(ViewBag.UserName ?? "—") <span class="text-muted">@(Model.UserId ?? "")</span></dd>
-                <dt>IP</dt><dd>@(Model.IpAddress ?? "—")</dd>
+                <dt>Mã bản ghi</dt><dd>@(Model.EntityKey ?? "Không có")</dd>
+                <dt>Mã người thao tác</dt><dd>@(Model.UserId ?? "Không có")</dd>
+                <dt>Địa chỉ IP</dt><dd>@(Model.IpAddress ?? "Không có")</dd>
             </dl>
         </div>
     </div>

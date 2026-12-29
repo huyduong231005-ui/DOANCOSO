@@ -4,6 +4,7 @@ using t.Areas.Admin.Models;
 using t.Data;
 using t.Infrastructure.Billing;
 using t.Infrastructure.Localization;
+using t.Infrastructure.Time;
 using t.Models.Entities;
 
 namespace t.Areas.Admin.Controllers;
@@ -23,7 +24,6 @@ public class PaymentsController : AdminBaseController
         // Only invoices that still need collecting (Balance > 0, not Draft/Cancelled/Refunded/Paid).
         var query = Db.Invoices
             .Include(i => i.Apartment).ThenInclude(a => a.Building)
-            .Include(i => i.Items)
             .Where(i => i.Balance > 0
                         && i.Status != InvoiceStatus.Draft
                         && i.Status != InvoiceStatus.Cancelled
@@ -39,11 +39,12 @@ public class PaymentsController : AdminBaseController
 
         var total = await query.CountAsync();
 
+        var today = VnTime.Today;
         // KPIs across filtered query.
         var kpis = await query.GroupBy(_ => 1).Select(g => new
         {
             Outstanding = g.Sum(x => x.Balance),
-            Overdue = g.Where(x => x.Status == InvoiceStatus.Overdue).Sum(x => x.Balance),
+            Overdue = g.Where(x => x.DueDate < today).Sum(x => x.Balance),
             Invoices = g.Count()
         }).FirstOrDefaultAsync();
         ViewBag.SumOutstanding = kpis?.Outstanding ?? 0m;
@@ -52,8 +53,7 @@ public class PaymentsController : AdminBaseController
         ViewBag.PendingPaymentsCount = await Db.Payments.CountAsync(p => p.Status == PaymentStatus.Pending);
 
         var invoices = await query
-            .OrderBy(i => i.Status == InvoiceStatus.Overdue ? 0 : 1)
-            .ThenBy(i => i.DueDate)
+            .OrderBy(i => i.DueDate).ThenBy(i => i.Id)
             .Skip((page - 1) * pageSize).Take(pageSize)
             .ToListAsync();
 
@@ -63,38 +63,22 @@ public class PaymentsController : AdminBaseController
             .ToListAsync();
         var pendingSet = pendingByInvoice.ToHashSet();
 
-        var rows = invoices.Select(i =>
+        var rows = invoices.Select(i => new PaymentInvoiceListVm
         {
-            decimal management = 0, util = 0, other = 0;
-            if (i.Kind == InvoiceKind.Monthly)
-            {
-                management = i.Items.Where(x => x.UtilityType.Method == BillingMethod.ByArea).Sum(x => x.LineTotal);
-                util = i.Items.Where(x => x.UtilityType.Method != BillingMethod.ByArea).Sum(x => x.LineTotal);
-            }
-            else
-            {
-                other = i.Items.Sum(x => x.LineTotal);
-            }
-            return new PaymentInvoiceListVm
-            {
-                Id = i.Id,
-                InvoiceNumber = i.InvoiceNumber,
-                ApartmentId = i.ApartmentId,
-                UnitCode = i.Apartment.UnitCode,
-                BuildingName = "Toà " + i.Apartment.Building.Code,
-                Kind = i.Kind,
-                BillingMonth = i.BillingMonth,
-                IssueDate = i.IssueDate,
-                DueDate = i.DueDate,
-                ManagementAmount = management,
-                UtilityAmount = util,
-                OtherAmount = other,
-                Total = i.Total,
-                AmountPaid = i.AmountPaid,
-                Balance = i.Balance,
-                Status = i.Status,
-                HasPendingPayment = pendingSet.Contains(i.Id)
-            };
+            Id = i.Id,
+            InvoiceNumber = i.InvoiceNumber,
+            ApartmentId = i.ApartmentId,
+            UnitCode = i.Apartment.UnitCode,
+            BuildingName = "Toà " + i.Apartment.Building.Code,
+            Kind = i.Kind,
+            BillingMonth = i.BillingMonth,
+            IssueDate = i.IssueDate,
+            DueDate = i.DueDate,
+            Total = i.Total,
+            AmountPaid = i.AmountPaid,
+            Balance = i.Balance,
+            Status = i.Status,
+            HasPendingPayment = pendingSet.Contains(i.Id)
         }).ToList();
 
         ViewBag.Q = q; ViewBag.Status = status; ViewBag.Month = month; ViewBag.BuildingId = buildingId;

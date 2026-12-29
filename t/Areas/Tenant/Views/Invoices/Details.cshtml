@@ -2,145 +2,98 @@
 @using t.Models.Entities
 @inject t.Infrastructure.Payments.VietQrService Qr
 @{
-    ViewData["Title"] = Model.InvoiceNumber;
+    var period = Model.BillingMonth > 0 ? $" {Model.BillingMonth % 100}/{Model.BillingMonth / 100}" : "";
+    ViewData["Title"] = Model.Kind.Vi() + period;
     string Money(decimal v) => v.ToString("N0");
-    string Pill(InvoiceStatus s) => s switch
-    {
-        InvoiceStatus.Paid => "pill pill-success",
-        InvoiceStatus.Issued => "pill pill-info",
-        InvoiceStatus.PartiallyPaid => "pill pill-accent",
-        InvoiceStatus.Overdue => "pill pill-danger",
-        _ => "pill pill-neutral"
-    };
-    string PayPill(PaymentStatus s) => s switch
-    {
-        PaymentStatus.Succeeded => "pill pill-success",
-        PaymentStatus.Pending => "pill pill-warning",
-        PaymentStatus.Failed => "pill pill-danger",
-        _ => "pill pill-neutral"
-    };
+    var closed = Model.Status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded;
+    var unpaid = Model.Balance > 0 && !closed && Model.Status != InvoiceStatus.Draft;
     var pendingTotal = Model.Payments.Where(p => p.Status == PaymentStatus.Pending).Sum(p => p.Amount);
     var daysToDue = (int)(Model.DueDate.Date - t.Infrastructure.Time.VnTime.Today).TotalDays;
 }
 
 <section class="page-header">
     <div>
-        <h1>@Model.InvoiceNumber</h1>
-        <p class="subtitle">Căn @Model.Apartment.UnitCode · @Model.Apartment.Building.Name</p>
-        <div class="hstack wrap mt-2"><span class="@Pill(Model.Status)">@Model.Status.Vi()</span></div>
+        <h1>@ViewData["Title"] <span class="plate">@Model.Apartment.UnitCode</span></h1>
+        <p class="lead-facts">
+            <span>@Model.InvoiceNumber</span>
+            <span class="@Model.Status.Tone()">@Model.Status.Vi()</span>
+            @if (unpaid)
+            {
+                <span class="@(daysToDue < 0 ? "text-attn" : null)">Hạn @Model.DueDate.ToString("dd/MM/yyyy")@(daysToDue < 0 ? $", trễ {-daysToDue} ngày" : daysToDue == 0 ? ", hôm nay" : $", còn {daysToDue} ngày")</span>
+            }
+        </p>
     </div>
-    <div class="actions">
-        <a class="btn btn-ghost" asp-action="Index"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Danh sách</a>
-        <a class="btn btn-outline" asp-action="Pdf" asp-route-id="@Model.Id" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>Tải PDF</a>
-    </div>
+    <div class="actions"><a class="btn btn-outline" asp-action="Pdf" asp-route-id="@Model.Id" target="_blank" rel="noopener">Tải PDF</a></div>
 </section>
 
-<div class="grid-2 lean-left">
-    <div class="vstack">
+<div class="@(unpaid || pendingTotal > 0 ? "grid-2 lean-left" : null)">
+    <div class="section-gap">
         <div class="card">
-            <div class="card-header"><h2>Chi tiết</h2></div>
             <div class="table-wrap">
                 <table class="data-table">
-                    <thead><tr><th>Mô tả</th><th class="num">SL</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead>
+                    <thead><tr><th>Khoản</th><th class="num hide-sm">Số lượng</th><th class="num hide-sm">Đơn giá (đ)</th><th class="num">Thành tiền (đ)</th></tr></thead>
                     <tbody>
                     @foreach (var item in Model.Items.OrderBy(x => x.UtilityType?.Method).ThenBy(x => x.UtilityTypeId))
                     {
-                        <tr><td>@item.Description</td><td class="num">@item.Quantity.ToString("0.##")</td><td class="num">@Money(item.UnitPrice)</td><td class="num">@Money(item.LineTotal)</td></tr>
+                        <tr><td>@item.Description<div class="row-meta only-sm">@item.Quantity.ToString("0.##") × @Money(item.UnitPrice)</div></td><td class="num hide-sm">@item.Quantity.ToString("0.##")</td><td class="num hide-sm">@Money(item.UnitPrice)</td><td class="num">@Money(item.LineTotal)</td></tr>
                     }
                     </tbody>
-                    <tfoot>
-                        <tr><td colspan="3" class="num">Tiền phí</td><td class="num">@Money(Model.SubTotal)</td></tr>
-                        @if (Model.LateFee > 0) { <tr><td colspan="3" class="num">Phí trễ</td><td class="num">@Money(Model.LateFee)</td></tr> }
-                        <tr><td colspan="3" class="num"><strong>Tổng cộng</strong></td><td class="num"><strong>@Money(Model.Total)</strong></td></tr>
-                        <tr><td colspan="3" class="num">Đã thanh toán</td><td class="num">@Money(Model.AmountPaid)</td></tr>
-                        <tr><td colspan="3" class="num"><strong>Còn lại</strong></td><td class="num"><strong>@(Model.Status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded ? "—" : Money(Model.Balance))</strong></td></tr>
-                    </tfoot>
                 </table>
             </div>
+            <dl class="totals">
+                @if (Model.LateFee > 0) { <dt>Tiền phí</dt><dd>@Money(Model.SubTotal)</dd> <dt>Phí trễ hạn</dt><dd>@Money(Model.LateFee)</dd> }
+                <dt class="strong">Tổng cộng</dt><dd class="strong">@Money(Model.Total)</dd>
+                <dt>Đã thanh toán</dt><dd>@Money(Model.AmountPaid)</dd>
+                <dt class="strong">Còn lại</dt><dd class="strong">@(closed ? "Không phải trả" : Money(Model.Balance))</dd>
+            </dl>
         </div>
 
-        <div class="card">
-            <div class="card-header"><h2>Lịch sử thanh toán</h2></div>
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead><tr><th>Mã</th><th class="num">Số tiền</th><th>Phương thức</th><th>Lúc</th><th>Trạng thái</th></tr></thead>
-                    <tbody>
-                    @if (!Model.Payments.Any())
+        @if (Model.Payments.Any())
+        {
+            <div class="card">
+                <div class="card-header"><h2>Các lần thanh toán</h2></div>
+                <ul class="line-list">
+                    @foreach (var p in Model.Payments.OrderByDescending(x => x.PaidAt ?? x.CreatedAt))
                     {
-                        <tr><td colspan="5"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">payments</span><h3>Chưa có thanh toán</h3><p>Thanh toán bạn gửi sẽ hiện ở đây kèm trạng thái xác nhận.</p></div></td></tr>
+                        <li>
+                            <div class="main">
+                                <b>@Money(p.Amount) đ</b>
+                                <small>@p.Method.Vi(), @t.Infrastructure.Time.VnTime.FromUtc(p.PaidAt ?? p.CreatedAt).ToString("HH:mm dd/MM/yyyy")</small>
+                                @* Lý do ban quản lý từ chối nằm trong ghi chú của khoản thanh toán. *@
+                                @if (p.Status == PaymentStatus.Failed && !string.IsNullOrEmpty(p.Note)) { <small class="prewrap">@p.Note</small> }
+                            </div>
+                            <span class="side"><span class="@p.Status.Tone()">@p.Status.Vi()</span></span>
+                        </li>
                     }
-                    else
-                    {
-                        foreach (var p in Model.Payments.OrderByDescending(x => x.PaidAt ?? x.CreatedAt))
-                        {
-                            <tr>
-                                <td class="row-title">@p.PaymentNumber
-                                    @* Lý do ban quản lý từ chối nằm trong ghi chú của khoản thanh toán. *@
-                                    @if (p.Status == PaymentStatus.Failed && !string.IsNullOrEmpty(p.Note)) { <div class="row-meta prewrap">@p.Note</div> }
-                                </td>
-                                <td class="num">@Money(p.Amount)</td>
-                                <td>@p.Method.Vi()</td>
-                                <td>@t.Infrastructure.Time.VnTime.FromUtc(p.PaidAt ?? p.CreatedAt).ToString("HH:mm dd/MM")</td>
-                                <td><span class="@PayPill(p.Status)">@p.Status.Vi()</span></td>
-                            </tr>
-                        }
-                    }
-                    </tbody>
-                </table>
+                </ul>
             </div>
-        </div>
+        }
     </div>
 
     <div class="vstack">
-        <div class="card">
-            <div class="card-header"><h2>Thông tin</h2></div>
-            <div class="card-body">
-                <dl class="dl-pairs">
-                    <dt>Loại</dt><dd>@Model.Kind.Vi()</dd>
-                    @if (Model.BillingMonth > 0) { <dt>Kỳ</dt><dd>@(Model.BillingMonth%100)/@(Model.BillingMonth/100)</dd> }
-                    <dt>Phát hành</dt><dd>@Model.IssueDate.ToString("dd/MM/yyyy")</dd>
-                    <dt>Đến hạn</dt><dd>@Model.DueDate.ToString("dd/MM/yyyy")</dd>
-                </dl>
-            </div>
-        </div>
-
         @if (pendingTotal > 0)
         {
             <div class="alert alert-warning">
                 <span class="material-symbols-outlined" aria-hidden="true">hourglass_top</span>
-                <div>Đang chờ ban quản lý xác nhận <strong>@Money(pendingTotal) VNĐ</strong>.</div>
+                <div>Ban quản lý đang đối chiếu <strong>@Money(pendingTotal) đ</strong> bạn đã báo chuyển.</div>
             </div>
         }
-        @if (Model.Balance > 0 && Model.Status is not (InvoiceStatus.Cancelled or InvoiceStatus.Draft or InvoiceStatus.Refunded))
+        @if (unpaid)
         {
-            if (daysToDue < 0)
-            {
-                <div class="alert alert-danger">
-                    <span class="material-symbols-outlined" aria-hidden="true">warning</span>
-                    <div>Đã trễ hạn <strong>@Math.Abs(daysToDue) ngày</strong> — vui lòng thanh toán sớm.</div>
-                </div>
-            }
-            else if (daysToDue <= 3)
-            {
-                <div class="alert alert-warning">
-                    <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-                    <div>Còn <strong>@daysToDue ngày</strong> đến hạn (@Model.DueDate.ToString("dd/MM/yyyy")).</div>
-                </div>
-            }
             var bank = Qr.GetBank();
             var memo = t.Infrastructure.Payments.VietQrService.MemoFor(Model.InvoiceNumber);
             var qrPayload = Qr.BuildPayload(Model.Balance, memo);
             if (bank != null)
             {
                 <div class="card payment-qr" id="vietqr">
-                    <div class="card-header"><h2>Quét VietQR</h2></div>
+                    <div class="card-header"><h2>Quét mã để trả</h2></div>
                     <div class="card-body text-center">
                         @if (qrPayload != null)
                         {
                             @* SVG do QRCoder sinh từ chuỗi đã lọc (chỉ chữ, số), không chứa dữ liệu người dùng nhập. *@
                             <figure class="qr-tile">
                                 @Html.Raw(t.Infrastructure.Payments.VietQrService.Svg(qrPayload, $"Mã VietQR chuyển {Money(Model.Balance)} VNĐ cho hoá đơn {Model.InvoiceNumber}"))
-                                <figcaption>Mở app ngân hàng, chọn quét QR</figcaption>
+                                
                             </figure>
                             @* Đang xem trên chính điện thoại dùng để chuyển khoản: lưu ảnh rồi quét từ thư viện ảnh trong app ngân hàng. *@
                             <a class="btn btn-outline btn-sm mt-2" asp-action="Qr" asp-route-id="@Model.Id" download>
@@ -149,11 +102,11 @@
                         }
                         <dl class="dl-pairs mt-2 text-left">
                             <dt>Ngân hàng</dt><dd>@bank.BankName</dd>
-                            <dt>STK</dt>
+                            <dt>Số tài khoản</dt>
                             <dd class="copy-row"><strong>@bank.AccountNumber</strong><button type="button" class="icon-btn copy-btn" data-copy="@bank.AccountNumber" aria-label="Sao chép số tài khoản"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button></dd>
-                            <dt>Chủ TK</dt><dd>@bank.AccountName</dd>
+                            <dt>Chủ tài khoản</dt><dd>@bank.AccountName</dd>
                             <dt>Số tiền</dt>
-                            <dd class="copy-row"><strong>@Money(Model.Balance) VNĐ</strong><button type="button" class="icon-btn copy-btn" data-copy="@Model.Balance.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" aria-label="Sao chép số tiền"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button></dd>
+                            <dd class="copy-row"><strong>@Money(Model.Balance) đ</strong><button type="button" class="icon-btn copy-btn" data-copy="@Model.Balance.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" aria-label="Sao chép số tiền"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button></dd>
                             <dt>Nội dung</dt>
                             <dd class="copy-row"><code>@memo</code><button type="button" class="icon-btn copy-btn" data-copy="@memo" aria-label="Sao chép nội dung chuyển khoản"><span class="material-symbols-outlined" aria-hidden="true">content_copy</span></button></dd>
                         </dl>
@@ -161,17 +114,24 @@
                 </div>
             }
             <div class="card">
-                <div class="card-header"><h2>Gửi thông tin thanh toán</h2></div>
+                <div class="card-header"><h2>Báo đã chuyển khoản</h2></div>
                 <div class="card-body">
-                    <p class="text-muted text-sm">Sau khi chuyển khoản, gửi thông tin để ban quản lý xác nhận.</p>
                     <form asp-action="SubmitPayment" method="post">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="InvoiceId" value="@Model.Id" />
                         <div class="form-grid">
                             <div class="form-field span-12">
-                                <label for="pay-amount">Số tiền đã chuyển (VNĐ)</label>
+                                <label for="pay-amount">Số tiền đã chuyển (đ)</label>
                                 <input id="pay-amount" type="number" name="Amount" value="@Model.Balance.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" min="1" step="1" inputmode="numeric" required />
                             </div>
+                            <div class="form-field span-12">
+                                <label for="pay-ref">Mã giao dịch <span class="opt">(không bắt buộc)</span></label>
+                                <input id="pay-ref" type="text" name="TransactionRef" />
+                            </div>
+                        </div>
+                        <details class="fold-inline mt-2">
+                            <summary class="link">Trả cách khác hoặc thêm ghi chú</summary>
+                            <div class="form-grid mt-2">
                             <div class="form-field span-12">
                                 <label for="pay-method">Phương thức</label>
                                 <select id="pay-method" name="Method">
@@ -179,15 +139,12 @@
                                 </select>
                             </div>
                             <div class="form-field span-12">
-                                <label for="pay-ref">Mã giao dịch / nội dung CK <span class="opt">(không bắt buộc)</span></label>
-                                <input id="pay-ref" type="text" name="TransactionRef" />
-                            </div>
-                            <div class="form-field span-12">
                                 <label for="pay-note">Ghi chú <span class="opt">(không bắt buộc)</span></label>
                                 <textarea id="pay-note" name="Note" rows="2"></textarea>
                             </div>
-                        </div>
-                        <button type="submit" class="btn btn-primary btn-block mt-3"><span class="material-symbols-outlined" aria-hidden="true">send</span>Gửi xác nhận</button>
+                            </div>
+                        </details>
+                        <button type="submit" class="btn btn-primary btn-block mt-3">Gửi cho ban quản lý</button>
                     </form>
                 </div>
             </div>

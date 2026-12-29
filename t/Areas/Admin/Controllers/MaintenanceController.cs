@@ -36,10 +36,10 @@ public class MaintenanceController : AdminBaseController
     private string? Me => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
     public async Task<IActionResult> Index(string? q, MaintenanceStatus? status, MaintenancePriority? priority,
-        MaintenanceCategory? category, int? buildingId, bool overdue = false, int page = 1, int? incidentGroupId = null)
+        MaintenanceCategory? category, int? buildingId, bool overdue = false, bool closed = false, int page = 1, int? incidentGroupId = null)
     {
         SetActiveNav("maintenance");
-        SetBreadcrumb(("Bảo trì / Sự cố", null));
+        SetBreadcrumb(("Sự cố & bảo trì", null));
 
         const int pageSize = 25;
         var now = DateTime.UtcNow;
@@ -48,7 +48,11 @@ public class MaintenanceController : AdminBaseController
         if (!string.IsNullOrWhiteSpace(q))
             query = query.Where(r => r.RequestNumber.ToLower().Contains(q.ToLower()) || r.Title.ToLower().Contains(q.ToLower()) || r.Description.ToLower().Contains(q.ToLower())
                 || (r.Apartment != null && r.Apartment.UnitCode.ToLower().Contains(q.ToLower())) || (r.Location != null && r.Location.ToLower().Contains(q.ToLower())));
+        // Mặc định chỉ hiện việc còn phải làm. Khi tìm theo chữ hoặc xem một nhóm thì tìm trong mọi yêu cầu, kể cả đã đóng.
         if (status.HasValue) query = query.Where(r => r.Status == status.Value);
+        else if (closed) query = query.Where(r => r.Status == MaintenanceStatus.Closed || r.Status == MaintenanceStatus.Rejected || r.Status == MaintenanceStatus.Cancelled);
+        else if (!overdue && string.IsNullOrWhiteSpace(q) && incidentGroupId == null)
+            query = query.Where(r => MaintenanceRequest.ActiveStatuses.Contains(r.Status));
         if (priority.HasValue) query = query.Where(r => r.Priority == priority.Value);
         if (category.HasValue) query = query.Where(r => r.Category == category.Value);
         if (buildingId.HasValue)
@@ -58,7 +62,7 @@ public class MaintenanceController : AdminBaseController
 
         var total = await query.CountAsync();
         var rows = await query
-            .OrderByDescending(r => r.Priority).ThenByDescending(r => r.ReportedAt)
+            .OrderByDescending(r => closed ? 0 : (int)r.Priority).ThenByDescending(r => r.ReportedAt)
             .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(r => new MaintenanceListVm
             {
@@ -82,12 +86,12 @@ public class MaintenanceController : AdminBaseController
 
         ViewBag.IncidentGroupId = incidentGroupId;
         ViewBag.Q = q; ViewBag.Status = status; ViewBag.Priority = priority;
-        ViewBag.Category = category; ViewBag.BuildingId = buildingId; ViewBag.Overdue = overdue;
+        ViewBag.Category = category; ViewBag.BuildingId = buildingId; ViewBag.Overdue = overdue; ViewBag.Closed = closed;
         ViewBag.Buildings = await Db.Buildings.AsNoTracking().OrderBy(b => b.Code).ToListAsync();
         ViewBag.Pager = new PageInfo
         {
             Page = page, PageSize = pageSize, TotalCount = total,
-            Url = pp => Url.Action(nameof(Index), new { q, status, priority, category, buildingId, overdue, page = pp, incidentGroupId }) ?? "#"
+            Url = pp => Url.Action(nameof(Index), new { q, status, priority, category, buildingId, overdue, closed, page = pp, incidentGroupId }) ?? "#"
         };
 
         var counts = await Db.MaintenanceRequests
@@ -96,9 +100,6 @@ public class MaintenanceController : AdminBaseController
             .ToDictionaryAsync(x => x.Key, x => x.Count);
         ViewBag.StatusCounts = counts;
         ViewBag.OverdueCount = await Db.MaintenanceRequests.CountAsync(MaintenanceWorkflow.IsOverdue(now));
-        ViewBag.UrgentCount = await Db.MaintenanceRequests
-            .CountAsync(r => r.Priority == MaintenancePriority.Urgent && MaintenanceRequest.ActiveStatuses.Contains(r.Status));
-
         return View(rows);
     }
 
@@ -136,7 +137,7 @@ public class MaintenanceController : AdminBaseController
             .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id);
         if (r == null) return NotFound();
-        SetBreadcrumb(("Bảo trì", Url.Action(nameof(Index))), (r.RequestNumber, null));
+        SetBreadcrumb(("Sự cố & bảo trì", Url.Action(nameof(Index))), (r.RequestNumber, null));
 
         var matcher = new MaintenanceIncidentMatching(Db);
         ViewBag.RelatedIncidents = await matcher.CandidatesAsync(r);
@@ -169,7 +170,7 @@ public class MaintenanceController : AdminBaseController
     public async Task<IActionResult> DispatchSettings()
     {
         SetActiveNav("maintenance");
-        SetBreadcrumb(("Bảo trì", Url.Action(nameof(Index))), ("Điều phối kỹ thuật viên", null));
+        SetBreadcrumb(("Sự cố & bảo trì", Url.Action(nameof(Index))), ("Điều phối kỹ thuật viên", null));
         var rows = await TechnicianAccounts().OrderBy(x => x.FullName).ToListAsync();
         var ids = rows.Select(x => x.Id).ToList();
         var profiles = await Db.TechnicianDispatchProfiles.AsNoTracking().Where(x => ids.Contains(x.UserId))
@@ -256,7 +257,7 @@ public class MaintenanceController : AdminBaseController
     public async Task<IActionResult> Create(int? apartmentId)
     {
         SetActiveNav("maintenance");
-        SetBreadcrumb(("Bảo trì", Url.Action(nameof(Index))), ("Tạo yêu cầu", null));
+        SetBreadcrumb(("Sự cố & bảo trì", Url.Action(nameof(Index))), ("Tạo yêu cầu", null));
         var vm = new MaintenanceEditVm
         {
             RequestNumber = await BillingNumberGenerator.NextMaintenanceNumberAsync(Db),

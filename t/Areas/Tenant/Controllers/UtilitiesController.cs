@@ -11,7 +11,7 @@ public class UtilitiesController : TenantBaseController
     public async Task<IActionResult> Index()
     {
         SetActiveNav("utilities");
-        SetBreadcrumb(("Điện / Nước", null));
+        SetBreadcrumb(("Chỉ số điện, nước", null));
 
         // Hoá đơn phí tháng của các căn nạp một lần (EF gắn vào Apartment.Invoices cho cờ "đã tính tiền"),
         // không Include cho từng dòng chỉ số.

@@ -316,21 +316,25 @@
     // ───────────── Chip bộ lọc đang áp dụng + Xoá lọc ─────────────
     function initFilterChips(form) {
         if (form.hasAttribute('data-no-chips')) return; // bộ lọc luôn có giá trị mặc định (khoảng ngày báo cáo)
-        const fields = Array.from(form.elements).filter(el => el.name && !el.disabled && el.type !== 'hidden' && el.type !== 'submit' && el.type !== 'button');
+        const fields = Array.from(form.elements).filter(el => (el.name || el.dataset.monthTo) && !el.disabled && el.type !== 'hidden' && el.type !== 'submit' && el.type !== 'button');
         const active = fields.filter(el => (el.type === 'checkbox' ? el.checked : el.value.trim() !== '') && !(el.tagName === 'SELECT' && el.selectedIndex === 0 && el.options[0] && el.options[0].value === ''));
         if (!active.length) return;
+        const reset = el => {
+            if (el.tagName === 'SELECT') el.selectedIndex = 0; else if (el.type === 'checkbox') el.checked = false; else el.value = '';
+            if (el.dataset.monthTo) document.getElementById(el.dataset.monthTo).value = '';
+        };
         const box = document.createElement('div');
         box.className = 'filter-chips';
         box.setAttribute('aria-label', 'Bộ lọc đang áp dụng');
         active.forEach(el => {
             const name = el.getAttribute('aria-label') || (el.labels && el.labels[0] && el.labels[0].textContent.trim()) || el.placeholder || el.name;
-            const val = el.tagName === 'SELECT' ? el.options[el.selectedIndex].text : el.value;
+            const val = el.tagName === 'SELECT' ? el.options[el.selectedIndex].text : el.type === 'checkbox' ? 'có' : el.type === 'month' ? el.value.split('-').reverse().join('/') : el.value;
             const chip = document.createElement('span');
             chip.className = 'filter-chip';
             chip.innerHTML = '<span>' + esc(name.replace(/…$/, '')) + ': <b>' + esc(val) + '</b></span>' +
                 '<button type="button" aria-label="Bỏ lọc ' + esc(name) + '"><span class="material-symbols-outlined">close</span></button>';
             chip.querySelector('button').addEventListener('click', () => {
-                if (el.tagName === 'SELECT') el.selectedIndex = 0; else if (el.type === 'checkbox') el.checked = false; else el.value = '';
+                reset(el);
                 form.requestSubmit ? form.requestSubmit() : form.submit();
             });
             box.appendChild(chip);
@@ -338,7 +342,7 @@
         const clear = document.createElement('button');
         clear.type = 'button'; clear.className = 'filter-clear'; clear.textContent = 'Xoá lọc';
         clear.addEventListener('click', () => {
-            fields.forEach(el => { if (el.tagName === 'SELECT') el.selectedIndex = 0; else if (el.type === 'checkbox') el.checked = false; else el.value = ''; });
+            fields.forEach(reset);
             form.requestSubmit ? form.requestSubmit() : form.submit();
         });
         box.appendChild(clear);
@@ -461,33 +465,84 @@
         setTimeout(tick, POLL_MS);
     }
 
-    // Số KPI đếm lên trong 450ms, chỉ lần đầu mở trang đó trong phiên (DESIGN_GUIDE 7.4), không lặp mỗi lần tải lại.
-    // Chỉ đếm số nguyên viết kiểu 1.047.000 (có thể kèm đơn vị: "1.047.000đ"); số rút gọn ("1,2 tỷ"), số lẻ để nguyên.
-    const COUNT_MS = 450;
-    const COUNTABLE = /^(\d{1,3}(?:\.\d{3})*)(\D*)$/;
-    function initCountUp() {
-        const key = 'kpi-seen:' + location.pathname;
-        const items = [...document.querySelectorAll('.kpi-value')].map(el => {
-            const node = el.firstChild;
-            const m = node && node.nodeType === Node.TEXT_NODE && COUNTABLE.exec(node.textContent.trim());
-            return m && { node, text: node.textContent, target: Number(m[1].replace(/\./g, '')), suffix: m[2],
-                          optIn: el.hasAttribute('data-kpi-count') };
-        }).filter(x => x && (x.target >= 10 || (x.optIn && x.target > 0))); // data-kpi-count: đếm cả số nhỏ (sự cố đang mở)
-        if (!items.length) return;
-        try {
-            if (sessionStorage.getItem(key) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-            sessionStorage.setItem(key, '1');
-        } catch (e) { return; }
-        const start = performance.now();
-        const step = now => {
-            const t = Math.min(1, Math.max(0, (now - start) / COUNT_MS)); // khung rAF đầu có thể sớm hơn start → tránh "-0"
-            const k = 1 - Math.pow(1 - t, 3);
-            items.forEach(x => {
-                x.node.textContent = t < 1 ? Math.round(x.target * k).toLocaleString('vi-VN') + x.suffix : x.text;
+    // Trang chi tiết chia thẻ: <nav data-tabs> gồm các liên kết #id tới khối data-tab-panel. Tắt JS thì mọi khối đều hiện.
+    // Nhớ thẻ đang mở theo địa chỉ trang để gửi form xong vẫn ở đúng thẻ vừa thao tác.
+    function initTabs() {
+        document.querySelectorAll('[data-tabs]').forEach(nav => {
+            const tabs = [...nav.querySelectorAll('a[href^="#"]')];
+            const panel = a => document.getElementById(a.hash.slice(1));
+            const key = 'tab:' + location.pathname.toLowerCase();
+            const show = (tab, focus) => {
+                tabs.forEach(a => {
+                    const on = a === tab;
+                    a.setAttribute('aria-selected', String(on));
+                    a.classList.toggle('active', on);
+                    a.tabIndex = on ? 0 : -1;
+                    panel(a).hidden = !on;
+                });
+                try { sessionStorage.setItem(key, tab.hash); } catch (e) { /* không nhớ được thì mở thẻ đầu */ }
+                if (focus) tab.focus();
+            };
+            nav.setAttribute('role', 'tablist');
+            tabs.forEach(a => {
+                a.setAttribute('role', 'tab');
+                a.setAttribute('aria-controls', a.hash.slice(1));
+                panel(a).setAttribute('role', 'tabpanel');
             });
-            if (t < 1) requestAnimationFrame(step);
+            nav.addEventListener('click', e => {
+                const a = e.target.closest('a[href^="#"]');
+                if (!a) return;
+                e.preventDefault();
+                show(a);
+                history.replaceState(null, '', a.hash);
+            });
+            nav.addEventListener('keydown', e => {
+                const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+                if (!step) return;
+                e.preventDefault();
+                show(tabs[(tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length], true);
+            });
+            // Liên kết trong trang trỏ tới một thẻ ("Xem hoá đơn") cũng mở đúng thẻ đó.
+            window.addEventListener('hashchange', () => { const a = tabs.find(x => x.hash === location.hash); if (a) show(a); });
+            let saved = null;
+            try { saved = sessionStorage.getItem(key); } catch (e) { /* bỏ qua */ }
+            show(tabs.find(a => a.hash === location.hash) || tabs.find(a => a.hash === saved) || tabs[0]);
+        });
+    }
+
+    // Thời hạn hợp đồng: chọn "1 năm" thì ngày kết thúc tự tính từ ngày bắt đầu; sửa tay ngày kết thúc thì về "Khác".
+    function initTerm() {
+        const term = document.querySelector('[data-term]');
+        if (!term) return;
+        const start = document.getElementById(term.dataset.start), end = document.getElementById(term.dataset.end);
+        const endOf = months => {
+            const [y, m, d] = start.value.split('-').map(Number);
+            if (!y) return '';
+            const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate();
+            const day = new Date(Date.UTC(y, m - 1 + months, Math.min(d, lastDay)) - 864e5);
+            return isNaN(day) ? '' : day.toISOString().slice(0, 10);
         };
-        requestAnimationFrame(step);
+        const fill = () => {
+            if (term.value === 'none') end.value = '';
+            else if (term.value) end.value = endOf(+term.value);
+        };
+        const match = () => {
+            const hit = [...term.options].find(o => +o.value > 0 && endOf(+o.value) === end.value);
+            term.value = !end.value && term.querySelector('[value=none]') ? 'none' : hit ? hit.value : '';
+        };
+        term.addEventListener('change', fill);
+        start.addEventListener('change', fill);
+        end.addEventListener('change', match);
+        match();
+    }
+
+    // Bộ lọc và menu ba chấm: bấm ra ngoài hoặc Esc thì đóng.
+    function initPopovers() {
+        const open = () => document.querySelectorAll('.filter-more[open], .more[open]');
+        document.addEventListener('click', e => open().forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') open().forEach(d => { d.open = false; d.querySelector('summary').focus(); });
+        });
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -495,6 +550,8 @@
         initUnsavedGuard();
         initRowKeys();
         initTriagePoll();
-        initCountUp();
+        initTabs();
+        initTerm();
+        initPopovers();
     });
 })();

@@ -5,7 +5,7 @@
 }
 
 <section class="page-header">
-    <div><h1>@(Model.Id == 0 ? "Nhập chỉ số mới" : "Cập nhật chỉ số")</h1></div>
+    <div><h1>@(Model.Id == 0 ? "Nhập chỉ số" : "Sửa chỉ số")</h1></div>
     <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
 </section>
 
@@ -20,7 +20,7 @@
                 <div class="form-field span-6">
                     <label asp-for="ApartmentId">Căn hộ</label>
                     <select asp-for="ApartmentId">
-                        <option value="0">— Chọn căn —</option>
+                        <option value="0">Chọn căn</option>
                         @foreach (var a in Model.Apartments)
                         {
                             <option value="@a.Id">@a.Label</option>
@@ -31,14 +31,14 @@
                 <div class="form-field span-3">
                     <label asp-for="UtilityTypeId">Loại</label>
                     <select asp-for="UtilityTypeId">
-                        <option value="0">— Chọn —</option>
+                        <option value="0">Chọn loại</option>
                         @foreach (var t in Model.UtilityTypes) { <option value="@t.Id" data-rate="@t.DefaultRate">@t.Name (@t.Unit)</option> }
                     </select>
                     <span class="err" asp-validation-for="UtilityTypeId"></span>
                 </div>
                 <div class="form-field span-3">
-                    <label asp-for="BillingMonth">Kỳ (yyyymm)</label>
-                    <input asp-for="BillingMonth" type="number" />
+                    <label asp-for="BillingMonth">Kỳ (năm rồi tháng)</label>
+                    <input asp-for="BillingMonth" type="number" placeholder="202612" />
                     <span class="err" asp-validation-for="BillingMonth"></span>
                 </div>
 

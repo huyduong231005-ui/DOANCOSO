@@ -1,10 +1,9 @@
 @model List<t.Areas.Admin.Models.UtilityReadingListVm>
-@using t.Models.Entities
 @{
-    ViewData["Title"] = "Chỉ số điện / nước";
-    var pager = (t.Areas.Admin.Models.PageInfo)ViewBag.Pager;
+    ViewData["Title"] = "Chỉ số điện, nước";
+    var pager = (PageInfo)ViewBag.Pager;
     var typeId = (int?)ViewBag.UtilityTypeId;
-    var bmonth = (int?)ViewBag.BillingMonth;
+    var month = (int?)ViewBag.BillingMonth;
     var types = (List<UtilityType>)ViewBag.UtilityTypes;
     var buildings = (List<Building>)ViewBag.Buildings;
     var buildingId = (int?)ViewBag.BuildingId;
@@ -12,60 +11,66 @@
 }
 
 <section class="page-header">
-    <div><h1>Chỉ số điện / nước</h1><p class="subtitle">@pager.TotalCount chỉ số</p></div>
+    <h1>Chỉ số điện, nước</h1>
     <div class="actions">
-        <a class="btn btn-outline" asp-action="Types"><span class="material-symbols-outlined" aria-hidden="true">tune</span>Loại tiện ích</a>
-        <a class="btn btn-outline" asp-action="CreateReading"><span class="material-symbols-outlined" aria-hidden="true">add</span>Nhập lẻ một căn</a>
-        <a class="btn btn-primary" asp-action="Bulk"><span class="material-symbols-outlined" aria-hidden="true">table_edit</span>Ghi chỉ số theo toà</a>
+        <a class="btn btn-primary" asp-action="Bulk">Ghi chỉ số theo toà</a>
+        <details class="more">
+            <summary class="btn btn-outline btn-icon-only" aria-label="Thao tác khác"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></summary>
+            <div class="more-panel">
+                <a class="menu-item" asp-action="CreateReading">Nhập lẻ một căn</a>
+                <a class="menu-item" asp-action="Types">Loại dịch vụ và đơn giá</a>
+            </div>
+        </details>
     </div>
 </section>
 
 <div class="card">
-<form method="get" class="filter-bar">
-    <select name="buildingId" aria-label="Toà">
-        <option value="">Toà</option>
-        @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
-    </select>
-    <select name="utilityTypeId" aria-label="Loại">
-        <option value="">Loại</option>
-        @foreach (var t in types) { <option value="@t.Id" selected="@(typeId == t.Id)">@t.Name</option> }
-    </select>
-    <input type="number" name="billingMonth" value="@bmonth" placeholder="Kỳ (yyyymm)" />
-    <button type="submit" class="btn btn-outline">Lọc</button>
-</form>
+    <form method="get" class="filter-bar">
+        <select name="buildingId" aria-label="Toà">
+            <option value="">Mọi toà</option>
+            @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
+        </select>
+        @if (types.Count > 1)
+        {
+            <select name="utilityTypeId" aria-label="Loại">
+                <option value="">Mọi loại</option>
+                @foreach (var t in types) { <option value="@t.Id" selected="@(typeId == t.Id)">@t.Name</option> }
+            </select>
+        }
+        <input type="month" value="@(month is { } m ? $"{m / 100}-{m % 100:00}" : null)" data-month-to="reading-month" aria-label="Kỳ" />
+        <input type="hidden" id="reading-month" name="billingMonth" value="@month" />
+        <button type="submit" class="btn btn-outline">Lọc</button>
+    </form>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Loại</th><th>Căn</th><th>Kỳ</th><th class="num">Cũ</th><th class="num">Mới</th><th class="num">Tiêu thụ</th><th class="num">Thành tiền</th><th>Trạng thái</th><th></th></tr></thead>
+            <thead><tr><th>Căn</th><th>Kỳ</th>@if (types.Count > 1) { <th>Loại</th> }<th class="num">Số cũ</th><th class="num">Số mới</th><th class="num">Đã dùng</th><th class="num">Tạm tính (đ)</th><th></th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="9"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">bolt</span><h3>Chưa có chỉ số</h3><p>Chỉ số điện, nước được ghi theo toà mỗi kỳ, trước khi phát hành phí tháng.</p><a class="btn btn-primary" asp-action="Bulk">Ghi chỉ số theo toà</a></div></td></tr>
+                <tr><td colspan="8"><div class="empty-state compact"><h3>Chưa có chỉ số</h3><p>Ghi chỉ số theo toà mỗi kỳ, trước khi lập phí tháng.</p></div></td></tr>
             }
-            else
+            @foreach (var r in Model)
             {
-                foreach (var r in Model)
-                {
-                    <tr>
-                        <td>@r.UtilityName</td>
-                        <td><a class="row-title" asp-controller="Apartments" asp-action="Details" asp-route-id="@r.ApartmentId">@r.UnitCode</a><div class="row-meta">@r.BuildingName</div></td>
-                        <td>@(r.BillingMonth%100)/@(r.BillingMonth/100)</td>
-                        <td class="num">@r.Previous</td>
-                        <td class="num">@r.Current</td>
-                        <td class="num">@r.Consumption</td>
-                        <td class="num">@Money(r.Amount)</td>
-                        <td>@(r.Billed ? Html.Raw("<span class=\"pill pill-success\">Đã tính</span>") : Html.Raw("<span class=\"pill pill-warning\">Chưa</span>"))</td>
-                        <td class="actions-cell">
-                            <a class="btn btn-ghost btn-sm" asp-action="EditReading" asp-route-id="@r.Id"><span class="material-symbols-outlined" aria-hidden="true">edit</span></a>
-                            @if (!r.Billed)
-                            {
-                                <form asp-action="DeleteReading" asp-route-id="@r.Id" method="post" class="d-inline" data-confirm="Xoá chỉ số này?" data-confirm-title="Xoá chỉ số" data-confirm-ok="Xoá">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-ghost btn-sm"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button>
-                                </form>
-                            }
-                        </td>
-                    </tr>
-                }
+                <tr>
+                    <td><a class="plate" asp-controller="Apartments" asp-action="Details" asp-route-id="@r.ApartmentId">@r.UnitCode</a></td>
+                    <td>@($"{r.BillingMonth % 100:00}/{r.BillingMonth / 100}")</td>
+                    @if (types.Count > 1) { <td>@r.UtilityName</td> }
+                    <td class="num">@r.Previous.ToString("0.##")</td>
+                    <td class="num">@r.Current.ToString("0.##")</td>
+                    <td class="num">@r.Consumption.ToString("0.##")</td>
+                    <td class="num">@Money(r.Amount)</td>
+                    <td class="actions-cell">
+                        @if (r.Billed) { <span class="pill pill-neutral">Đã lên hoá đơn</span> }
+                        else
+                        {
+                            <a class="btn btn-ghost btn-sm" asp-action="EditReading" asp-route-id="@r.Id">Sửa</a>
+                            <form asp-action="DeleteReading" asp-route-id="@r.Id" method="post" class="d-inline" data-confirm="Căn @r.UnitCode, kỳ @(r.BillingMonth % 100)/@(r.BillingMonth / 100)." data-confirm-title="Xoá chỉ số này?" data-confirm-ok="Xoá">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-ghost btn-sm">Xoá</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
             }
             </tbody>
         </table>

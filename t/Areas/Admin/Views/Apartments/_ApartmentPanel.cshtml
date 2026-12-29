@@ -1,110 +1,55 @@
 @model t.Areas.Admin.Models.ApartmentDetailVm
 @{
     var a = Model.Apartment;
+    var today = t.Infrastructure.Time.VnTime.Today;
     string Money(decimal v) => v.ToString("N0");
     var living = a.Residents.Where(r => r.IsActive).ToList();
-    var rented = living.Any(r => r.Role == ResidentRole.Tenant);
-    string Pill(ApartmentOccupancy o) => o switch
-    {
-        ApartmentOccupancy.Occupied => "pill pill-success",
-        ApartmentOccupancy.Vacant => "pill pill-neutral",
-        ApartmentOccupancy.NotHandedOver => "pill pill-info",
-        ApartmentOccupancy.UnderMaintenance => "pill pill-warning",
-        _ => "pill"
-    };
-    string InvPill(InvoiceStatus s) => s switch
-    {
-        InvoiceStatus.Paid => "pill pill-success",
-        InvoiceStatus.Overdue => "pill pill-danger",
-        InvoiceStatus.PartiallyPaid => "pill pill-warning",
-        InvoiceStatus.Cancelled => "pill pill-neutral",
-        _ => "pill pill-info"
-    };
+    var open = Model.Maintenance.Where(m => MaintenanceRequest.ActiveStatuses.Contains(m.Status)).ToList();
 }
 
 <div class="drawer-head bleed">
     <div>
-        <div class="sub">@a.Building.Name · Tầng @a.FloorNumber</div>
-        <h2>Căn @a.UnitCode</h2>
-        <div class="hstack wrap mt-2">
-            <span class="@Pill(a.Occupancy)">@a.Occupancy.Vi()</span>
-            @if (rented) { <span class="pill pill-info">Cho thuê</span> }
-            @if (Model.OverdueBalance > 0) { <span class="pill pill-danger">Nợ quá hạn</span> }
-        </div>
+        <h2>Căn <span class="plate">@a.UnitCode</span></h2>
+        <p class="lead-facts"><span class="@a.Occupancy.Tone()">@a.Occupancy.Vi()</span><span>@a.Area.ToString("0.#") m², @a.Bedrooms phòng ngủ</span></p>
     </div>
     <button type="button" class="icon-btn" data-drawer-close title="Đóng (Esc)" aria-label="Đóng"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
 </div>
 
-<div class="facts">
-    <div class="fact"><b>@a.Area.ToString("0.#") m²</b><span>Diện tích</span></div>
-    <div class="fact"><b>@a.Bedrooms</b><span>Phòng ngủ</span></div>
-    <div class="fact"><b>@Money(Model.MonthlyFixed)</b><span>Phí cố định/tháng</span></div>
-    <div class="fact @(Model.Balance > 0 ? "alert" : "")"><b>@Money(Model.Balance)</b><span>Còn phải thu</span></div>
-    <div class="fact"><b>@living.Count</b><span>Cư dân</span></div>
-</div>
+<dl class="dl-pairs">
+    <dt>Còn phải thu</dt><dd>@Money(Model.Balance) đ @if (Model.OverdueBalance > 0) { <span class="pill pill-danger">quá hạn @Money(Model.OverdueBalance)</span> }</dd>
+    <dt>Phí cố định</dt><dd>@Money(Model.MonthlyFixed) đ/tháng</dd>
+</dl>
 
 <div>
-    <h3 class="section-title">Cư dân đang ở</h3>
-    @if (!living.Any())
-    {
-        <p class="text-muted m-0">Chưa ghi nhận cư dân. Mở trang chi tiết để thêm chủ hộ hoặc người thuê.</p>
-    }
-    else
-    {
-        <div class="people">
-            @foreach (var r in living)
-            {
-                <div class="person">
-                    <span class="avatar">@r.User.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Last()[..1]</span>
-                    <div class="who">
-                        <b>@r.User.FullName</b>
-                        <small>@(r.User.PhoneNumber ?? r.User.Email ?? "Chưa có liên hệ")</small>
-                    </div>
-                    @if (r.IsPrimary) { <span class="tag primary">Đại diện</span> }
-                    <span class="tag">@r.Role.Vi()</span>
-                </div>
-            }
-        </div>
-    }
+    <h3 class="section-title">Đang ở</h3>
+    @if (!living.Any()) { <p class="text-muted m-0">Chưa có ai.</p> }
+    <div class="mini-list">
+        @foreach (var r in living)
+        {
+            var c = Model.Contracts.FirstOrDefault(x => x.ResidentId == r.Id);
+            <div class="row">
+                <span>@r.User.FullName<br /><span class="muted">@r.Role.Vi()@(r.User.PhoneNumber != null ? ", " + r.User.PhoneNumber : "")</span></span>
+                @if (c != null) { <span class="@c.StateOn(today).Tone()">@(c.EndDate is { } e ? "Hợp đồng đến " + e.ToString("dd/MM/yyyy") : "Hợp đồng không thời hạn")</span> }
+                else if (Model.WithoutContract.Contains(r)) { <span class="pill pill-warning">Chưa có hợp đồng</span> }
+            </div>
+        }
+    </div>
 </div>
 
-<div>
-    <h3 class="section-title">Hoá đơn gần đây</h3>
-    @if (!Model.Invoices.Any())
-    {
-        <p class="text-muted m-0">Chưa có hoá đơn cho căn này.</p>
-    }
-    else
-    {
-        <div class="mini-list">
-            @foreach (var i in Model.Invoices)
-            {
-                <a asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">
-                    <span>@i.InvoiceNumber<br /><span class="muted">@i.Kind.Vi() · hạn @i.DueDate.ToString("dd/MM")</span></span>
-                    <span class="vstack gap-1 text-right"><b>@Money(i.Total)</b><span class="@InvPill(i.Status)">@i.Status.Vi()</span></span>
-                </a>
-            }
-        </div>
-    }
-</div>
-
-@if (Model.Maintenance.Any())
+@if (open.Any())
 {
     <div>
-        <h3 class="section-title">Sự cố</h3>
+        <h3 class="section-title">Sự cố đang xử lý</h3>
         <div class="mini-list">
-            @foreach (var m in Model.Maintenance)
+            @foreach (var m in open)
             {
-                <a asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id">
-                    <span>@m.Title<br /><span class="muted">@m.RequestNumber · @m.ReportedAt.ToLocalTime().ToString("dd/MM")</span></span>
-                    <span class="pill">@m.Status.Vi()</span>
-                </a>
+                <a asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id"><span>@m.Title</span><span class="@m.Status.Tone()">@m.Status.Vi()</span></a>
             }
         </div>
     </div>
 }
 
 <div class="hstack wrap">
-    <a class="btn btn-primary" asp-action="Details" asp-route-id="@a.Id"><span class="material-symbols-outlined" aria-hidden="true">open_in_full</span>Mở trang chi tiết</a>
-    <a class="btn btn-outline" asp-controller="Maintenance" asp-action="Create" asp-route-apartmentId="@a.Id"><span class="material-symbols-outlined" aria-hidden="true">build</span>Ghi sự cố</a>
+    <a class="btn btn-primary" asp-action="Details" asp-route-id="@a.Id">Mở trang căn hộ</a>
+    <a class="btn btn-outline" asp-controller="Maintenance" asp-action="Create" asp-route-apartmentId="@a.Id">Ghi sự cố</a>
 </div>

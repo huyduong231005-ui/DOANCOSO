@@ -10,21 +10,10 @@
     var debt = (bool)ViewBag.Debt;
     var filtered = !string.IsNullOrEmpty(ViewBag.Q as string) || occupancy != null || projectId != null || buildingId != null || debt;
     string Money(decimal v) => v.ToString("N0");
-    string Pill(ApartmentOccupancy o) => o switch
-    {
-        ApartmentOccupancy.Occupied => "pill pill-success",
-        ApartmentOccupancy.Vacant => "pill pill-neutral",
-        ApartmentOccupancy.NotHandedOver => "pill pill-info",
-        ApartmentOccupancy.UnderMaintenance => "pill pill-warning",
-        _ => "pill"
-    };
 }
 
 <section class="page-header">
-    <div>
-        <h1>Căn hộ</h1>
-        <p class="subtitle">@pager.TotalCount căn @(filtered ? "khớp bộ lọc" : "trong hệ thống"). Bấm một dòng để xem nhanh, Ctrl + bấm để mở trang chi tiết.</p>
-    </div>
+    <h1>Căn hộ</h1>
     <div class="actions">
         <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm căn</a>
     </div>
@@ -32,28 +21,38 @@
 
 <div class="card">
     <form method="get" class="filter-bar" role="search" aria-label="Lọc căn hộ">
-        <input type="search" name="q" value="@ViewBag.Q" placeholder="Mã căn, tên hoặc SĐT cư dân…" aria-label="Tìm"
+        <input type="search" name="q" value="@ViewBag.Q" placeholder="Mã căn, tên hoặc số điện thoại" aria-label="Tìm"
                data-suggest-url="@Url.Action("Suggest")" data-suggest-icon="door_front" />
-        <select name="projectId" aria-label="Khu">
-            <option value="">Tất cả khu</option>
-            @foreach (var p in projects) { <option value="@p.Id" selected="@(projectId == p.Id)">@p.Name</option> }
-        </select>
-        <select name="buildingId" aria-label="Toà">
-            <option value="">Tất cả toà</option>
-            @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
-        </select>
-        <select name="occupancy" aria-label="Tình trạng">
-            <option value="">Mọi tình trạng</option>
-            @foreach (var o in Enum.GetValues<ApartmentOccupancy>()) { <option value="@((int)o)" selected="@(occupancy == o)">@o.Vi()</option> }
-        </select>
-        <label class="check-row"><input type="checkbox" name="debt" value="true" checked="@debt" aria-label="Nợ quá hạn" /> Chỉ căn nợ quá hạn</label>
-        <button type="submit" class="btn btn-outline">Lọc</button>
+        <details class="filter-more">
+            <summary class="btn btn-outline"><span class="material-symbols-outlined" aria-hidden="true">tune</span>Bộ lọc</summary>
+            <div class="filter-panel">
+                <label>Khu
+                    <select name="projectId" aria-label="Khu">
+                        <option value="">Tất cả</option>
+                        @foreach (var p in projects) { <option value="@p.Id" selected="@(projectId == p.Id)">@p.Name</option> }
+                    </select>
+                </label>
+                <label>Toà
+                    <select name="buildingId" aria-label="Toà">
+                        <option value="">Tất cả</option>
+                        @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
+                    </select>
+                </label>
+                <label>Tình trạng
+                    <select name="occupancy" aria-label="Tình trạng">
+                        <option value="">Tất cả</option>
+                        @foreach (var o in Enum.GetValues<ApartmentOccupancy>()) { <option value="@((int)o)" selected="@(occupancy == o)">@o.Vi()</option> }
+                    </select>
+                </label>
+                <label class="check-row"><input type="checkbox" name="debt" value="true" checked="@debt" aria-label="Nợ quá hạn" /> Chỉ căn nợ quá hạn</label>
+                <button type="submit" class="btn btn-primary">Áp dụng</button>
+            </div>
+        </details>
     </form>
 
     @if (!Model.Any())
     {
         <div class="empty-state">
-            <span class="material-symbols-outlined" aria-hidden="true">door_front</span>
             @if (filtered)
             {
                 <h3>Không có căn nào khớp bộ lọc</h3>
@@ -72,19 +71,16 @@
     {
         <div class="table-wrap">
             <table class="data-table">
-                <thead><tr><th>Căn</th><th>Toà · Khu</th><th class="num">Tầng</th><th class="num">Diện tích</th><th>Đại diện</th><th class="num">Cư dân</th><th>Tình trạng</th><th class="num">Còn phải thu (đ)</th></tr></thead>
+                <thead><tr><th>Căn</th><th>Đại diện</th><th>Tình trạng</th><th class="num">Diện tích</th><th class="num">Còn phải thu (đ)</th></tr></thead>
                 <tbody>
                 @foreach (var a in Model)
                 {
                     <tr data-drawer-url="@Url.Action("Panel", new { id = a.Id })" data-href="@Url.Action("Details", new { id = a.Id })">
-                        <td><span class="row-title">@a.UnitCode</span><div class="row-meta">@a.Bedrooms phòng ngủ</div></td>
-                        <td>@a.BuildingName<div class="row-meta">@a.ProjectName</div></td>
-                        <td class="num">@a.FloorNumber</td>
-                        <td class="num">@a.Area.ToString("0.0") m²</td>
-                        <td>@(a.RepresentativeName ?? "—")</td>
-                        <td class="num">@a.ResidentCount</td>
-                        <td><span class="@Pill(a.Occupancy)">@a.Occupancy.Vi()</span></td>
-                        <td class="num @(a.Balance > 0 ? "text-attn" : "")">@Money(a.Balance)</td>
+                        <td><span class="plate">@a.UnitCode</span></td>
+                        <td>@a.RepresentativeName@if (a.ResidentCount > 1) { <div class="row-meta">@a.ResidentCount người ở</div> }</td>
+                        <td><span class="@a.Occupancy.Tone()">@a.Occupancy.Vi()</span></td>
+                        <td class="num">@a.Area.ToString("0.#") m²</td>
+                        <td class="num">@(a.Balance > 0 ? Money(a.Balance) : "")</td>
                     </tr>
                 }
                 </tbody>

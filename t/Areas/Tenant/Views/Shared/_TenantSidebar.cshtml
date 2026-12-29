@@ -23,11 +23,11 @@
     }
     <div class="nav-group">
         <ul class="nav-list">
-            @{ Item("dashboard", "space_dashboard", "Trang chính", Url.Action("Index", "Dashboard", new { area = "Tenant" })); }
-            @{ Item("invoices", "receipt_long", "Phí & hoá đơn", Url.Action("Index", "Invoices", new { area = "Tenant" }), "Hoá đơn"); }
-            @{ Item("maintenance", "build", "Yêu cầu sửa chữa", Url.Action("Index", "Maintenance", new { area = "Tenant" }), "Sự cố"); }
-            @{ Item("utilities", "bolt", "Điện / nước", Url.Action("Index", "Utilities", new { area = "Tenant" }), "Điện nước"); }
-            @if (compact) { Item("profile", "person", "Hồ sơ của tôi", Url.Action("Index", "Profile", new { area = "Tenant" }), "Hồ sơ"); }
+            @{ Item("dashboard", "home", "Trang chính", Url.Action("Index", "Dashboard", new { area = "Tenant" })); }
+            @{ Item("invoices", "receipt_long", "Hoá đơn", Url.Action("Index", "Invoices", new { area = "Tenant" })); }
+            @{ Item("maintenance", "build", "Sự cố đã báo", Url.Action("Index", "Maintenance", new { area = "Tenant" }), "Sự cố"); }
+            @{ Item("utilities", "bolt", "Chỉ số điện, nước", Url.Action("Index", "Utilities", new { area = "Tenant" }), "Điện nước"); }
+            @if (compact) { Item("profile", "person", "Hồ sơ và hợp đồng", Url.Action("Index", "Profile", new { area = "Tenant" }), "Hồ sơ"); }
         </ul>
     </div>
 </nav>
@@ -35,7 +35,7 @@
 {
     <div class="sidebar-links">
         <ul class="nav-list" aria-label="Tài khoản">
-            @{ Item("profile", "person", "Hồ sơ của tôi", Url.Action("Index", "Profile", new { area = "Tenant" })); }
+            @{ Item("profile", "person", "Hồ sơ và hợp đồng", Url.Action("Index", "Profile", new { area = "Tenant" })); }
         </ul>
     </div>
 }

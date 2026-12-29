@@ -4,82 +4,92 @@
     var buildings = (List<Building>)ViewBag.Buildings;
     string AsTime(int minute) => $"{minute % 1440 / 60:00}:{minute % 60:00}";
 }
-<section class="page-header">
-    <div>
-        <h1>Điều phối kỹ thuật viên</h1>
-        <p class="subtitle">Ca làm theo giờ Việt Nam. Có thể đặt ca qua đêm; giờ bắt đầu bằng giờ kết thúc nghĩa là cả ngày.</p>
+<section class="page-header"><h1>Điều phối kỹ thuật viên</h1></section>
+
+<section class="card">
+    <div class="card-header"><h2>Ca làm và số việc</h2></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th class="col-name">Kỹ thuật viên</th><th>Tự giao việc</th><th>Toà ưu tiên</th><th>Ca làm</th><th class="num">Tối đa (việc)</th><th><span class="sr-only">Lưu</span></th></tr></thead>
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="6"><div class="empty-state compact"><h3>Chưa có kỹ thuật viên nào</h3><p>Tạo tài khoản với vai trò thợ ở trang Tài khoản và phân quyền.</p></div></td></tr>
+            }
+            @for (var i = 0; i < Model.Count; i++)
+            {
+                var row = Model[i];
+                var p = row.Profile;
+                var form = "tho-" + i;
+                <tr>
+                    <td class="row-title">
+                        @row.Name
+                        <form id="@form" asp-action="SaveDispatchProfile" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="userId" value="@row.UserId" />
+                            <input type="hidden" name="existing" value="@(p != null ? "true" : "false")" />
+                            <input type="hidden" name="xmin" value="@(p?.Xmin ?? 0)" />
+                        </form>
+                    </td>
+                    <td>
+                        <select class="select" form="@form" name="available" aria-label="Tự giao việc cho @row.Name">
+                            <option value="true" selected="@(p?.Available != false)">Có</option>
+                            <option value="false" selected="@(p?.Available == false)">Tạm ngừng</option>
+                        </select>
+                    </td>
+                    <td>
+                        <select class="select" form="@form" name="buildingId" aria-label="Toà ưu tiên của @row.Name">
+                            <option value="">Không ưu tiên</option>
+                            @foreach (var b in buildings) { <option value="@b.Id" selected="@(b.Id == p?.BuildingId)">@b.Name</option> }
+                        </select>
+                    </td>
+                    <td class="no-wrap">
+                        <input class="input shift" form="@form" name="start" type="time" value="@AsTime(p?.StartMinute ?? 0)" required aria-label="Bắt đầu ca của @row.Name" />
+                        đến
+                        <input class="input shift" form="@form" name="end" type="time" value="@AsTime(p?.EndMinute ?? 1440)" required aria-label="Kết thúc ca của @row.Name" />
+                    </td>
+                    <td class="num"><input class="inline-input num" form="@form" name="maxActive" type="number" min="1" max="100" value="@(p?.MaxActive ?? 10)" required aria-label="Số việc tối đa của @row.Name" /></td>
+                    <td><button class="btn btn-outline btn-sm" form="@form" type="submit">Lưu</button></td>
+                </tr>
+            }
+            </tbody>
+        </table>
     </div>
-    <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại bảo trì</a></div>
+    <p class="card-body text-muted text-sm m-0">Giờ bắt đầu trùng giờ kết thúc nghĩa là nhận việc cả ngày. Ca qua đêm đặt được, ví dụ 22:00 đến 06:00.</p>
 </section>
-<div class="card">
-    <div class="card-header"><h2>Cơ chế xếp hạng</h2></div>
-    <div class="card-body">
-        <p>Hệ thống chỉ chọn kỹ thuật viên đúng chuyên môn, tài khoản hoạt động, đang sẵn sàng, trong ca và chưa đủ tải.</p>
-        <p><strong>Điểm điều phối = 100 + 20 (nếu đúng toà ưu tiên) − 5 × tải có trọng số − 10 × số việc gần/quá hạn SLA.</strong></p>
-        <p class="text-muted">Tải: thấp 1, trung bình 2, cao 3, khẩn cấp 4; tạm dừng 1. Việc gần hạn: hạn còn tối đa 2 giờ, không tính việc đang tạm dừng. Nếu chưa cấu hình, hệ thống coi nhân viên sẵn sàng cả ngày, không giới hạn tải, không ưu tiên toà.</p>
-        <p class="text-muted">Điểm này là quy tắc tối ưu điều phối, không phải độ tin cậy của mô hình AI.</p>
-    </div>
-</div>
-<div class="card">
-    <div class="card-header"><h2>Thời hạn xử lý theo mức ưu tiên</h2></div>
-    <div class="card-body">
-        <form asp-action="SaveSla" method="post">
-            @Html.AntiForgeryToken()
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead><tr><th>Mức ưu tiên</th><th class="num">Phản hồi (phút)</th><th class="num">Hoàn tất (phút)</th></tr></thead>
-                    <tbody>
-                    @{ var sla = (List<SlaPolicy>)ViewBag.Sla; }
-                    @for (var i = 0; i < sla.Count; i++)
-                    {
-                        <tr>
-                            <td>@sla[i].Name<input type="hidden" name="sla[@i].Priority" value="@((int)sla[i].Priority)" /></td>
-                            <td class="num"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResponseMinutes" value="@sla[i].ResponseMinutes" aria-label="Phút phản hồi mức @sla[i].Name" /></td>
-                            <td class="num"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResolveMinutes" value="@sla[i].ResolveMinutes" aria-label="Phút hoàn tất mức @sla[i].Name" /></td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
-            <p class="text-muted mt-2">Thời hạn mới áp dụng cho yêu cầu gửi sau khi lưu. Yêu cầu đang mở giữ hạn đã báo với người dùng.</p>
-            <button class="btn btn-primary" type="submit">Lưu thời hạn</button>
-        </form>
-    </div>
-</div>
-@if (!Model.Any())
-{
-    <div class="card"><div class="card-body">Chưa có tài khoản kỹ thuật viên đang hoạt động.</div></div>
-}
-<div class="grid-2">
-@foreach (var row in Model)
-{
-    var p = row.Profile;
-    <div class="card">
-        <div class="card-header"><h2>@row.Name</h2><span class="pill @(p?.Available == false ? "pill-neutral" : "pill-success")">@(p?.Available == false ? "Tạm ngừng" : "Sẵn sàng")</span></div>
-        <div class="card-body">
-            <form asp-action="SaveDispatchProfile" method="post" class="inline-form">
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="userId" value="@row.UserId" />
-                <input type="hidden" name="existing" value="@(p != null ? "true" : "false")" />
-                <input type="hidden" name="xmin" value="@(p?.Xmin ?? 0)" />
-                <label>Trạng thái
-                    <select name="available">
-                        <option value="true" selected="@(p?.Available != false)">Sẵn sàng</option>
-                        <option value="false" selected="@(p?.Available == false)">Tạm ngừng nhận việc tự động</option>
-                    </select>
-                </label>
-                <label>Toà ưu tiên
-                    <select name="buildingId">
-                        <option value="">Tất cả (không ưu tiên)</option>
-                        @foreach (var b in buildings) { <option value="@b.Id" selected="@(b.Id == p?.BuildingId)">@b.Code · @b.Name</option> }
-                    </select>
-                </label>
-                <label>Bắt đầu ca<input name="start" type="time" value="@AsTime(p?.StartMinute ?? 0)" required /></label>
-                <label>Kết thúc ca<input name="end" type="time" value="@AsTime(p?.EndMinute ?? 1440)" required /></label>
-                <label>Tối đa việc đang mở<input name="maxActive" type="number" min="1" max="100" value="@(p?.MaxActive ?? 10)" required /></label>
-                <div class="full"><button class="btn btn-primary" type="submit">Lưu cấu hình</button></div>
-            </form>
+
+<section class="card">
+    <div class="card-header"><h2>Thời hạn theo mức ưu tiên</h2></div>
+    <form asp-action="SaveSla" method="post">
+        @Html.AntiForgeryToken()
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Mức ưu tiên</th><th class="num">Tiếp nhận trong (phút)</th><th class="num">Xong trong (phút)</th></tr></thead>
+                <tbody>
+                @{ var sla = (List<SlaPolicy>)ViewBag.Sla; }
+                @for (var i = 0; i < sla.Count; i++)
+                {
+                    <tr>
+                        <td>@sla[i].Name<input type="hidden" name="sla[@i].Priority" value="@((int)sla[i].Priority)" /></td>
+                        <td class="num"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResponseMinutes" value="@sla[i].ResponseMinutes" aria-label="Phút tiếp nhận mức @sla[i].Name" /></td>
+                        <td class="num"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResolveMinutes" value="@sla[i].ResolveMinutes" aria-label="Phút xong mức @sla[i].Name" /></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
         </div>
+        <div class="card-body hstack wrap">
+            <button class="btn btn-primary" type="submit">Lưu thời hạn</button>
+            <span class="text-muted text-sm">Chỉ áp dụng cho yêu cầu gửi sau khi lưu.</span>
+        </div>
+    </form>
+</section>
+
+<details class="card">
+    <summary class="card-header"><h2>Cách hệ thống chọn thợ</h2></summary>
+    <div class="card-body">
+        <p>Chỉ xét thợ đúng chuyên môn, đang nhận việc, trong ca và chưa đủ số việc tối đa. Người có điểm cao nhất được giao.</p>
+        <p><strong>Điểm điều phối = 100 + 20 nếu đúng toà ưu tiên − 5 × tải − 10 × số việc còn dưới 2 giờ hoặc đã quá hạn</strong></p>
+        <p class="text-muted m-0">Mỗi việc đang giữ tính tải từ 1 (thấp) đến 4 (khẩn cấp), việc tạm dừng tính 1. Thợ chưa đặt ca được coi là nhận việc cả ngày.</p>
     </div>
-}
-</div>
+</details>

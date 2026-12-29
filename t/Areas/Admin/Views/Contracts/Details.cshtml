@@ -1,0 +1,128 @@
+@model t.Models.Entities.Contract
+@inject t.Infrastructure.Security.PermissionService Permissions
+@{
+    var today = t.Infrastructure.Time.VnTime.Today;
+    var r = Model.Resident;
+    var state = Model.StateOn(today);
+    var history = (List<Contract>)ViewBag.History;
+    var canManage = await Permissions.HasAsync(User, "residents.manage");
+    var next = history.LastOrDefault(c => c.EndedOn == null && c.StartDate > Model.StartDate);
+    var open = state is not (ContractState.Ended or ContractState.Expired);
+    ViewData["Title"] = "Hợp đồng " + Model.Number;
+    // Đã ký bản nối tiếp: hết hạn là chuyện bình thường, không báo đỏ.
+    var renewed = next != null && state == ContractState.Expired;
+    var tone = renewed ? "pill pill-neutral" : state.Tone();
+    var stateText = renewed ? "Đã gia hạn" : state.Vi();
+    string D(DateTime d) => d.ToString("dd/MM/yyyy");
+    var percent = Model.EndDate is { } end ? Math.Clamp((int)((today - Model.StartDate).TotalDays * 100 / Math.Max(1, (end - Model.StartDate).TotalDays)), 0, 100) : 0;
+    var left = Model.EndDate is not { } last ? null
+        : renewed ? null
+        : last == today ? "Hết hạn hôm nay"
+        : state == ContractState.Expired ? $"Quá hạn {(today - last).Days} ngày"
+        : state == ContractState.Upcoming ? $"Bắt đầu sau {(Model.StartDate - today).Days} ngày"
+        : $"Còn {(last - today).Days} ngày";
+}
+
+<section class="page-header">
+    <div>
+        <h1>@r.User.FullName <span class="plate">@r.Apartment.UnitCode</span></h1>
+        <p class="lead-facts">
+            <span>Hợp đồng <b>@Model.Number</b></span>
+            <span>@(r.Role == ResidentRole.Owner ? "Chủ sở hữu ký với ban quản lý" : Model.LandlordId == null ? "Thuê của ban quản lý" : "Thuê của chủ căn")</span>
+            <span class="@tone">@stateText</span>
+        </p>
+    </div>
+    @if (canManage)
+    {
+        <div class="actions">
+            @if (Model.EndedOn == null && Model.EndDate != null && next == null && r.MoveOutDate == null)
+            {
+                <a class="btn @(state is ContractState.Expiring or ContractState.Expired ? "btn-primary" : "btn-outline")" asp-action="Create" asp-route-residentId="@r.Id" asp-route-renewId="@Model.Id">Gia hạn</a>
+            }
+            <a class="btn btn-outline" asp-action="Edit" asp-route-id="@Model.Id">Sửa</a>
+            <details class="more">
+                <summary class="btn btn-outline btn-icon-only" aria-label="Thao tác khác"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></summary>
+                <div class="more-panel">
+                    @if (open) { <button type="button" class="menu-item" data-toggle-target="end-contract" aria-expanded="false">Chấm dứt trước hạn</button> }
+                    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Chỉ xoá khi nhập nhầm. Người thuê trả nhà sớm thì dùng Chấm dứt trước hạn." data-confirm-title="Xoá hợp đồng @Model.Number" data-confirm-ok="Xoá hợp đồng" data-confirm-tone="danger">
+                        <button type="submit" class="menu-item danger">Xoá hợp đồng nhập nhầm</button>
+                    </form>
+                </div>
+            </details>
+        </div>
+    }
+</section>
+
+@if (canManage && open)
+{
+    <form asp-action="End" asp-route-id="@Model.Id" method="post" class="card" id="end-contract" hidden>
+        <div class="card-header"><h2>Chấm dứt trước hạn</h2></div>
+        <div class="card-body inline-form">
+            <label>Ngày chấm dứt<input type="date" name="endedOn" value="@today.ToString("yyyy-MM-dd")" max="@today.ToString("yyyy-MM-dd")" required /></label>
+            <label>Lý do<input name="reason" maxlength="500" required /></label>
+            <div class="full"><button type="submit" class="btn btn-danger">Chấm dứt hợp đồng</button></div>
+        </div>
+    </form>
+}
+
+<div class="split wide">
+    <div class="card">
+        <div class="card-header">
+            <h2>Thời hạn @Contract.TermText(Model.StartDate, Model.EndDate)</h2>
+            @if (Model.EndedOn == null && left != null) { <span class="@tone">@left</span> }
+        </div>
+        <div class="card-body">
+            @if (Model.EndDate != null && Model.EndedOn == null)
+            {
+                <div class="term-bar @(state == ContractState.Expiring ? "warn" : state == ContractState.Expired && !renewed ? "bad" : null)" style="--p:@percent" aria-hidden="true"><span></span></div>
+                <div class="term-ends mb-3"><span>@D(Model.StartDate)</span><span>@D(Model.EndDate.Value)</span></div>
+            }
+            <dl class="dl-pairs">
+                @if (Model.EndDate == null || Model.EndedOn != null)
+                {
+                    <dt>Bắt đầu</dt><dd>@D(Model.StartDate)</dd>
+                    @if (Model.EndDate != null) { <dt>Hết hạn theo hợp đồng</dt><dd>@D(Model.EndDate.Value)</dd> }
+                }
+                @if (Model.EndedOn is { } ended) { <dt>Chấm dứt</dt><dd>@D(ended)@(Model.EndReason != null ? ", " + Model.EndReason : "")</dd> }
+                @if (Model.Landlord != null)
+                {
+                    <dt>Chủ căn cho thuê</dt>
+                    <dd>@Model.Landlord.FullName@if (Model.Landlord.PhoneNumber != null) { <text>, <a class="link" href="tel:@Model.Landlord.PhoneNumber.Replace(" ", "")">@Model.Landlord.PhoneNumber</a></text> }</dd>
+                }
+                @if (r.Role == ResidentRole.Tenant)
+                {
+                    <dt>Tiền thuê</dt><dd>@(Model.MonthlyRent is { } rent ? rent.ToString("N0") + " đ mỗi tháng" : "Chưa ghi")</dd>
+                }
+                <dt>Liên hệ người ký</dt><dd>@(r.User.PhoneNumber ?? r.User.Email ?? "Chưa có")</dd>
+                <dt>Căn</dt><dd><a class="link" asp-controller="Apartments" asp-action="Details" asp-route-id="@r.ApartmentId">@r.Apartment.UnitCode, @r.Apartment.Building.Name</a>@(r.MoveOutDate is { } moved ? $" (đã chuyển đi {D(moved)})" : "")</dd>
+                <dt>Bản quét</dt>
+                <dd>
+                    @if (Model.ScanPath != null) { <a class="link" asp-action="Scan" asp-route-id="@Model.Id" target="_blank">Mở bản quét</a> }
+                    else if (canManage) { <a class="link" asp-action="Edit" asp-route-id="@Model.Id">Tải bản quét lên</a> }
+                    else { <text>Chưa có</text> }
+                </dd>
+                @if (Model.Note != null) { <dt>Ghi chú</dt><dd class="prewrap">@Model.Note</dd> }
+            </dl>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h2>Các lần ký khác</h2></div>
+        @if (history.Count == 0)
+        {
+            <p class="card-body text-muted m-0">Đây là hợp đồng duy nhất của @r.User.FullName ở căn này.</p>
+        }
+        else
+        {
+            <ul class="line-list">
+                @foreach (var c in history)
+                {
+                    <li>
+                        <div class="main"><a class="link" asp-action="Details" asp-route-id="@c.Id">@D(c.StartDate)@(c.EndDate is { } e ? " đến " + D(e) : "")</a><small>@Contract.TermText(c.StartDate, c.EndDate)@(c.MonthlyRent is { } m ? ", " + m.ToString("N0") + " đ/tháng" : "")</small></div>
+                        <span class="@(c.StateOn(today) is ContractState.Expired ? "pill pill-neutral" : c.StateOn(today).Tone())">@c.StateOn(today).Vi()</span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+</div>

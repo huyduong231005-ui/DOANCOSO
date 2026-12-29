@@ -1,11 +1,11 @@
 @model t.Areas.Admin.Models.UtilityTypeEditVm
 @using t.Models.Entities
 @{
-    ViewData["Title"] = Model.Id == 0 ? "Thêm loại tiện ích" : Model.Name;
+    ViewData["Title"] = Model.Id == 0 ? "Thêm loại dịch vụ" : Model.Name;
 }
 
 <section class="page-header">
-    <div><h1>@(Model.Id == 0 ? "Thêm loại tiện ích" : Model.Name)</h1></div>
+    <div><h1>@(Model.Id == 0 ? "Thêm loại dịch vụ" : Model.Name)</h1></div>
     <div class="actions"><a class="btn btn-ghost" asp-action="Types">Quay lại</a></div>
 </section>
 
@@ -19,7 +19,7 @@
             <div class="form-grid">
                 <div class="form-field span-3">
                     <label asp-for="Code">Mã</label>
-                    <input asp-for="Code" placeholder="ELEC, WATER..." />
+                    <input asp-for="Code" placeholder="DIEN, NUOC" />
                     <span class="err" asp-validation-for="Code"></span>
                 </div>
                 <div class="form-field span-6">
@@ -29,7 +29,7 @@
                 </div>
                 <div class="form-field span-3">
                     <label asp-for="Unit">Đơn vị</label>
-                    <input asp-for="Unit" placeholder="kWh, m³, tháng..." />
+                    <input asp-for="Unit" placeholder="kWh, m³, xe" />
                     <span class="err" asp-validation-for="Unit"></span>
                 </div>
 
@@ -38,7 +38,7 @@
                     <select asp-for="Method" asp-items="Html.GetEnumSelectList<t.Models.Entities.BillingMethod>()"></select>
                 </div>
                 <div class="form-field span-4">
-                    <label asp-for="DefaultRate">Đơn giá</label>
+                    <label asp-for="DefaultRate">Đơn giá (đ)</label>
                     <input asp-for="DefaultRate" type="number" step="100" />
                     <span class="err" asp-validation-for="DefaultRate"></span>
                 </div>

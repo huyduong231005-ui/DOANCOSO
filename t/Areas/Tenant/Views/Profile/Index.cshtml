@@ -1,43 +1,61 @@
 @model t.Areas.Tenant.Models.TenantProfileVm
 @{
-    ViewData["Title"] = "Hồ sơ của tôi";
+    ViewData["Title"] = "Hồ sơ và hợp đồng";
+    var today = t.Infrastructure.Time.VnTime.Today;
+    var contracts = (List<Contract>)ViewBag.Contracts;
 }
 
-<section class="page-header">
-    <div><h1>Hồ sơ của tôi</h1></div>
-</section>
+<section class="page-header"><div><h1>Hồ sơ và hợp đồng</h1></div></section>
 
-<form asp-action="Index" method="post">
-    @Html.AntiForgeryToken()
-    <div asp-validation-summary="All" class="alert alert-danger"></div>
-
-    <div class="card">
-        <div class="card-header"><h2>Thông tin cá nhân</h2></div>
-        <div class="card-body">
-            <div class="form-grid">
-                <div class="form-field span-6">
-                    <label asp-for="FullName">Họ và tên</label>
-                    <input asp-for="FullName" />
-                    <span class="err" asp-validation-for="FullName"></span>
-                </div>
-                <div class="form-field span-6">
-                    <label asp-for="Email">Email</label>
-                    <input asp-for="Email" readonly aria-describedby="email-hint" />
-                    <span class="err" asp-validation-for="Email"></span>
-                    <span class="hint" id="email-hint">Liên hệ ban quản lý nếu cần đổi email</span>
-                </div>
-                <div class="form-field span-6">
-                    <label asp-for="Phone">Số điện thoại</label>
-                    <input asp-for="Phone" />
-                    <span class="err" asp-validation-for="Phone"></span>
-                </div>
+<div class="split">
+    <form asp-action="Index" method="post" class="card">
+        @Html.AntiForgeryToken()
+        <div class="card-header"><h2>Thông tin liên hệ</h2></div>
+        <div class="card-body vstack gap-4">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <div class="form-field">
+                <label asp-for="FullName">Họ và tên</label>
+                <input asp-for="FullName" autocomplete="name" />
+                <span class="err" asp-validation-for="FullName"></span>
             </div>
+            <div class="form-field">
+                <label asp-for="Phone">Số điện thoại</label>
+                <input asp-for="Phone" type="tel" autocomplete="tel" />
+                <span class="err" asp-validation-for="Phone"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Email">Email</label>
+                <input asp-for="Email" readonly aria-describedby="email-hint" />
+                <span class="err" asp-validation-for="Email"></span>
+                <span class="hint" id="email-hint">Muốn đổi email, liên hệ ban quản lý.</span>
+            </div>
+            <div><button type="submit" class="btn btn-primary">Lưu</button></div>
         </div>
-    </div>
+    </form>
 
-    <div class="form-actions">
-        <button type="submit" class="btn btn-primary">Lưu</button>
-    </div>
-</form>
+    <section class="card" id="hop-dong">
+        <div class="card-header"><h2>Hợp đồng của tôi</h2></div>
+        @if (contracts.Count == 0)
+        {
+            <p class="card-body text-muted m-0">Ban quản lý chưa ghi hợp đồng nào đứng tên bạn. Nếu đã ký, hãy gửi bản sao cho ban quản lý.</p>
+        }
+        <ul class="line-list">
+            @foreach (var c in contracts)
+            {
+                var state = c.StateOn(today);
+                <li>
+                    <div class="main">
+                        <b>Căn @c.Resident.Apartment.UnitCode, @(c.Landlord != null ? "thuê của " + c.Landlord.FullName : c.Resident.Role == ResidentRole.Tenant ? "thuê của ban quản lý" : "ký với ban quản lý")</b>
+                        <small>@c.StartDate.ToString("dd/MM/yyyy")@(c.EndDate is { } end ? " đến " + end.ToString("dd/MM/yyyy") : ""), @Contract.TermText(c.StartDate, c.EndDate)</small>
+                        @if (c.MonthlyRent is { } rent) { <small>Tiền thuê @rent.ToString("N0") đ mỗi tháng</small> }
+                        @if (state == ContractState.Expiring) { <small>Còn @((c.EndDate!.Value - today).Days) ngày. Muốn ở tiếp, hãy báo ban quản lý để gia hạn.</small> }
+                    </div>
+                    <span class="@state.Tone()">@state.Vi()</span>
+                    @if (c.ScanPath != null) { <a class="btn btn-outline btn-sm" asp-action="ContractScan" asp-route-id="@c.Id" target="_blank">Xem bản quét</a> }
+                </li>
+            }
+        </ul>
+    </section>
+</div>
 
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,30 +1,9 @@
-﻿@model t.Areas.Tenant.Models.TenantDashboardVm
-@using t.Models.Entities
+@model t.Areas.Tenant.Models.TenantDashboardVm
 @inject t.Infrastructure.Payments.VietQrService Qr
 @{
     ViewData["Title"] = "Trang chính";
+    var today = t.Infrastructure.Time.VnTime.Today;
     string Money(decimal v) => v.ToString("N0");
-    string InvPill(InvoiceStatus s) => s switch
-    {
-        InvoiceStatus.Paid => "pill pill-success",
-        InvoiceStatus.Issued => "pill pill-info",
-        InvoiceStatus.PartiallyPaid => "pill pill-accent",
-        InvoiceStatus.Overdue => "pill pill-danger",
-        _ => "pill pill-neutral"
-    };
-    string MtPill(MaintenanceStatus s) => s switch
-    {
-        MaintenanceStatus.Open => "pill pill-warning",
-        MaintenanceStatus.Acknowledged => "pill pill-info",
-        MaintenanceStatus.InProgress => "pill pill-accent",
-        MaintenanceStatus.Resolved => "pill pill-success",
-        MaintenanceStatus.Closed => "pill pill-neutral",
-        MaintenanceStatus.Rejected => "pill pill-danger",
-        _ => "pill"
-    };
-}
-
-@{
     var apt = Model.Apartment;
     var household = apt?.Residents.Where(r => r.IsActive).OrderByDescending(r => r.IsPrimary).ThenBy(r => r.Role).ToList() ?? new();
     var nextPayable = Model.RecentInvoices
@@ -37,144 +16,98 @@
 
 <section class="page-header">
     <div>
-        <h1>Xin chào, @(string.IsNullOrWhiteSpace(Model.FullName) ? User.Identity!.Name : Model.FullName)</h1>
-        <p class="subtitle">@(apt == null ? "Tài khoản chưa được gắn với căn hộ" : $"Căn {apt.UnitCode} · {apt.Building.Name} · Tầng {apt.FloorNumber} · {apt.Area:0.#} m² · {apt.Building.Project?.Name}")</p>
+        <h1>@(apt == null ? "Xin chào" : "Căn") @if (apt != null) { <span class="plate">@apt.UnitCode</span> }</h1>
+        @if (apt != null) { <p class="lead-facts"><span>@apt.Building.Name, tầng @apt.FloorNumber</span><span>@apt.Area.ToString("0.#") m²</span></p> }
     </div>
     <div class="actions">
-        <a class="btn btn-outline" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">
-            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Xem hoá đơn
-        </a>
-        <a class="btn btn-primary" asp-area="Tenant" asp-controller="Maintenance" asp-action="Create">
-            <span class="material-symbols-outlined" aria-hidden="true">build</span>Báo sự cố
-        </a>
+        <a class="btn btn-outline" asp-area="Tenant" asp-controller="Maintenance" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">build</span>Báo sự cố</a>
     </div>
 </section>
 
 @if (apt == null)
 {
     <div class="card">
-        <div class="empty-state empty-illustrated">
-            <span class="material-symbols-outlined" aria-hidden="true">door_front</span>
+        <div class="empty-state">
             <h3>Tài khoản chưa được gắn với căn hộ nào</h3>
-            <p>Liên hệ Ban quản lý để đăng ký cư trú bằng email tài khoản này; sau đó bạn sẽ xem được hoá đơn và báo sự cố.</p>
+            <p>Liên hệ ban quản lý để đăng ký cư trú bằng email của tài khoản này. Sau đó bạn xem được hoá đơn và báo sự cố.</p>
         </div>
     </div>
     return;
 }
 
-<section class="kpi-grid tenant-kpis" aria-label="Tổng quan căn hộ">
-    <article class="kpi-card kpi-featured payment-summary">
-        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">account_balance_wallet</span>
-        <h2 class="kpi-label">Cần thanh toán</h2>
-        <div class="kpi-value">@Money(Model.TotalDue)<span class="kpi-unit">đ</span></div>
-        <div class="kpi-meta">@Model.InvoicesUnpaidCount hoá đơn @(Model.NextDueDate.HasValue ? (Model.NextDueDate.Value.Date < t.Infrastructure.Time.VnTime.Today ? "· quá hạn từ " : "· đến hạn ") + Model.NextDueDate.Value.ToString("dd/MM") : "")</div>
-        <div class="payment-actions">
-            @if (canShowQr && nextPayable != null)
-            {
-                <a class="btn" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@nextPayable.Id" asp-fragment="vietqr">
-                    <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>Mã QR · @nextPayable.InvoiceNumber
-                </a>
-            }
-            else
-            {
-                <a class="btn" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">Xem hoá đơn</a>
-            }
+<section class="due card" aria-label="Cần thanh toán">
+    @if (Model.TotalDue > 0)
+    {
+        var late = Model.NextDueDate?.Date < today;
+        <div>
+            <h2>Cần thanh toán</h2>
+            <p class="due-sum">@Money(Model.TotalDue) đ</p>
+            <p class="m-0 @(late ? "text-attn" : "text-muted")">@Model.InvoicesUnpaidCount hoá đơn@(Model.NextDueDate is { } due ? (late ? ", quá hạn từ " : ", đến hạn ") + due.ToString("dd/MM") : "")</p>
         </div>
-    </article>
-    <div class="kpi-card">
-        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">home_work</span>
-        <div class="kpi-label">Phí quản lý / tháng</div>
-        <div class="kpi-value">@Money(t.Infrastructure.Billing.BillingRules.RoundDong(apt.Area * Model.ManagementFeePerM2))<span class="kpi-unit">đ</span></div>
-        <div class="kpi-meta">@Money(Model.ManagementFeePerM2) đ/m² · chốt kỳ ngày @apt.Building.DefaultBillingDay</div>
-    </div>
-    <a class="kpi-card" asp-area="Tenant" asp-controller="Maintenance" asp-action="Index">
-        <span class="kpi-icon material-symbols-outlined" aria-hidden="true">handyman</span>
-        <div class="kpi-label">Sự cố đang xử lý</div>
-        <div class="kpi-value" data-kpi-count="@Model.OpenMaintenanceCount">@Model.OpenMaintenanceCount</div>
-        <div class="kpi-meta">@(Model.OpenMaintenanceCount == 0 ? "Không có yêu cầu nào đang mở" : "Bấm để xem tiến độ")</div>
-    </a>
+        @if (canShowQr)
+        {
+            <a class="btn btn-primary btn-lg" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@nextPayable!.Id" asp-fragment="vietqr"><span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>Thanh toán bằng mã QR</a>
+        }
+        else
+        {
+            <a class="btn btn-primary btn-lg" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">Xem hoá đơn</a>
+        }
+    }
+    else
+    {
+        <div><h2>Không có khoản nào cần thanh toán</h2><p class="m-0 text-muted">Hoá đơn tháng tới lập vào ngày @apt.Building.DefaultBillingDay.</p></div>
+        <a class="btn btn-outline" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">Xem hoá đơn</a>
+    }
 </section>
 
-<section class="grid-2 lean-left">
-    <div class="card">
-        <div class="card-header">
-            <h2>Hoá đơn gần đây</h2>
-            <a class="btn btn-ghost btn-sm" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">Xem tất cả</a>
-        </div>
-        <div class="table-wrap">
-            <table class="data-table nowrap recent-invoices">
-                <thead><tr><th>Hoá đơn</th><th class="hide-sm">Đến hạn</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead>
-                <tbody>
-                @if (!Model.RecentInvoices.Any())
-                {
-                    <tr><td colspan="4"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span><h3>Chưa có hoá đơn</h3><p>Hoá đơn tháng sẽ hiện ở đây khi ban quản lý phát hành.</p></div></td></tr>
-                }
-                else
-                {
-                    foreach (var i in Model.RecentInvoices)
-                    {
-                        <tr>
-                            <td>
-                                <a class="row-title" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@i.InvoiceNumber</a>
-                                <div class="row-meta">@i.Kind.Vi() @(i.BillingMonth > 0 ? $"· {i.BillingMonth%100}/{i.BillingMonth/100}" : "") · @Money(i.Total) đ</div>
-                                <div class="row-meta only-sm">Đến hạn @i.DueDate.ToString("dd/MM/yyyy")</div>
-                            </td>
-                            <td class="hide-sm">@i.DueDate.ToString("dd/MM/yyyy")</td>
-                            <td class="num">@Money(i.Balance)</td>
-                            <td><span class="@InvPill(i.Status)">@i.Status.Vi()</span></td>
-                        </tr>
-                    }
-                }
-                </tbody>
-            </table>
-        </div>
-    </div>
+<div class="split">
+    <section class="card">
+        <div class="card-header"><h2>Hoá đơn gần đây</h2><a class="link" asp-area="Tenant" asp-controller="Invoices" asp-action="Index">Xem tất cả</a></div>
+        @if (!Model.RecentInvoices.Any()) { <p class="card-body text-muted m-0">Hoá đơn tháng sẽ hiện ở đây khi ban quản lý phát hành.</p> }
+        <ul class="line-list">
+            @foreach (var i in Model.RecentInvoices)
+            {
+                <li>
+                    <div class="main">
+                        <a class="link" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@(i.BillingMonth > 0 ? $"Phí tháng {i.BillingMonth % 100}/{i.BillingMonth / 100}" : i.Kind.Vi())</a>
+                        <small>@Money(i.Total) đ, hạn @i.DueDate.ToString("dd/MM/yyyy")</small>
+                    </div>
+                    <span class="@i.Status.Tone()">@i.Status.Vi()</span>
+                </li>
+            }
+        </ul>
+    </section>
 
     <div class="section-gap">
-        <div class="card">
-            <div class="card-header">
-                <h2>Sự cố đã báo</h2>
-                <a class="btn btn-ghost btn-sm" asp-area="Tenant" asp-controller="Maintenance" asp-action="Index">Xem tất cả</a>
-            </div>
-            @if (!Model.RecentMaintenance.Any())
-            {
-                <div class="empty-state empty-illustrated">
-                    <span class="material-symbols-outlined" aria-hidden="true">build</span>
-                    <h3>Chưa có yêu cầu</h3>
-                    <p>Khi có hỏng hóc trong căn, bấm "Báo sự cố" để gửi cho ban quản lý.</p>
-                </div>
-            }
-            else
-            {
-                <ol class="timeline activity-timeline card-body">
-                    @foreach (var m in Model.RecentMaintenance)
-                    {
-                        <li>
-                            <a class="activity-title" asp-area="Tenant" asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id">@m.Title</a>
-                            <div class="activity-meta">
-                                <span class="text-muted text-xs tabular">@m.RequestNumber · @m.ReportedAt.ToString("dd/MM")</span>
-                                <span class="@MtPill(m.Status)">@m.Status.Vi()</span>
-                            </div>
-                        </li>
-                    }
-                </ol>
-            }
-        </div>
+        <section class="card">
+            <div class="card-header"><h2>Sự cố đã báo</h2><a class="link" asp-area="Tenant" asp-controller="Maintenance" asp-action="Index">Xem tất cả</a></div>
+            @if (!Model.RecentMaintenance.Any()) { <p class="card-body text-muted m-0">Có hỏng hóc trong căn, bấm “Báo sự cố” để gửi cho ban quản lý.</p> }
+            <ul class="line-list">
+                @foreach (var m in Model.RecentMaintenance.Take(3))
+                {
+                    <li>
+                        <div class="main"><a class="link" asp-area="Tenant" asp-controller="Maintenance" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><small>Báo ngày @t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("dd/MM/yyyy")</small></div>
+                        <span class="@m.Status.Tone()">@m.Status.Vi()</span>
+                    </li>
+                }
+            </ul>
+        </section>
 
-        <div class="card">
-            <div class="card-header"><h2>Hộ gia đình</h2><span class="text-muted">@household.Count người</span></div>
-            <div class="card-body">
-                <div class="people">
-                    @foreach (var r in household)
-                    {
-                        <div class="person">
-                            <span class="avatar">@(string.IsNullOrEmpty(r.User.FullName) ? "?" : r.User.FullName.Trim().Split(' ').Last().Substring(0, 1))</span>
-                            <div class="who"><b>@r.User.FullName</b><small>@r.Role.Vi()</small></div>
-                            @if (r.IsPrimary) { <span class="tag primary">Đại diện</span> }
-                        </div>
-                    }
-                </div>
-            </div>
-        </div>
+        <section class="card">
+            <div class="card-header"><h2>Người ở và hợp đồng</h2></div>
+            <ul class="line-list">
+                @foreach (var r in household)
+                {
+                    <li><div class="main">@r.User.FullName<small>@r.Role.Vi()@(r.IsPrimary ? ", đại diện căn" : "")</small></div></li>
+                }
+                @if (Model.Contract is { } contract)
+                {
+                    <li>
+                        <div class="main"><a class="link" asp-area="Tenant" asp-controller="Profile" asp-action="Index" asp-fragment="hop-dong">Hợp đồng của tôi</a><small>@(contract.EndDate is { } end ? "Đến " + end.ToString("dd/MM/yyyy") : "Không thời hạn")</small></div>
+                        <span class="@contract.StateOn(today).Tone()">@contract.StateOn(today).Vi()</span>
+                    </li>
+                }
+            </ul>
+        </section>
     </div>
-</section>
+</div>

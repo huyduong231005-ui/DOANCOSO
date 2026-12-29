@@ -10,10 +10,7 @@
 <section class="page-header">
     <div>
         <h1>Ghi chỉ số @(type?.Name.ToLowerInvariant() ?? "") theo toà</h1>
-        <p class="subtitle">Đã nhập @entered/@Model.Rows.Count căn</p>
-    </div>
-    <div class="actions">
-        <a class="btn btn-ghost" asp-action="Index">Danh sách chỉ số</a>
+        @if (type != null) { <p class="lead-facts"><span>Kỳ @(Model.BillingMonth % 100)/@(Model.BillingMonth / 100)</span><span>Đã ghi <b>@entered/@Model.Rows.Count</b> căn</span><span>Đơn giá @type.DefaultRate.ToString("N0") đ/@type.Unit</span></p> }
     </div>
 </section>
 
@@ -42,40 +39,36 @@ else
         <input type="hidden" asp-for="BillingMonth" />
 
         <div class="card">
-            <div class="card-header">
-                <h2>Kỳ @(Model.BillingMonth % 100)/@(Model.BillingMonth / 100) · @Model.Rows.Count căn đã bàn giao</h2>
-                <label class="hstack text-sm">
-                    Đơn giá (đ/@type.Unit)
-                    <input asp-for="Rate" type="number" min="0" step="1" inputmode="numeric" class="inline-input num rate-input" />
-                </label>
-            </div>
+            @if (entered > 0)
+            {
+                <label class="check-row card-body"><input type="checkbox" data-show-done data-no-unsaved checked="@(entered == Model.Rows.Count)" /> Hiện cả @entered căn đã ghi</label>
+            }
             <div class="table-wrap">
                 <table class="data-table bulk-table">
-                    <thead><tr><th>Căn</th><th class="num">Tầng</th><th class="num">Chỉ số cũ</th><th class="num">Chỉ số mới</th><th class="num">Tiêu thụ</th><th></th></tr></thead>
+                    <thead><tr><th>Căn</th><th class="num">Số cũ</th><th class="num">Số mới</th><th class="num">Đã dùng</th><th></th></tr></thead>
                     <tbody>
                     @if (!Model.Rows.Any())
                     {
-                        <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">water_drop</span><h3>Toà chưa có căn đã bàn giao</h3><p>Chỉ căn đã bàn giao mới cần ghi chỉ số. Chọn toà khác ở bộ lọc phía trên.</p></div></td></tr>
+                        <tr><td colspan="5"><div class="empty-state"><h3>Toà chưa có căn đã bàn giao</h3><p>Chỉ căn đã bàn giao mới cần ghi chỉ số. Chọn toà khác ở bộ lọc phía trên.</p></div></td></tr>
                     }
                     @for (var i = 0; i < Model.Rows.Count; i++)
                     {
                         var r = Model.Rows[i];
-                        <tr data-bulk-row data-prev="@r.PreviousReading.ToString(inv)" class="@(r.Locked ? "locked" : "")">
+                        <tr data-bulk-row data-prev="@r.PreviousReading.ToString(inv)" class="@(r.Locked ? "locked" : "") @(r.CurrentReading.HasValue ? "done" : "")" hidden="@(r.CurrentReading.HasValue && entered < Model.Rows.Count)">
                             <td>
-                                <span class="row-title">@r.UnitCode</span>
+                                <span class="plate">@r.UnitCode</span>
                                 <input type="hidden" name="Rows[@i].ApartmentId" value="@r.ApartmentId" />
                                 <input type="hidden" name="Rows[@i].UnitCode" value="@r.UnitCode" />
                                 <input type="hidden" name="Rows[@i].PreviousReading" value="@r.PreviousReading.ToString(inv)" />
                             </td>
-                            <td class="num">@r.FloorNumber</td>
                             <td class="num">@r.PreviousReading.ToString("0.##")</td>
                             <td class="num">
                                 <input type="number" step="0.01" min="0" name="Rows[@i].CurrentReading"
                                        value="@(r.CurrentReading?.ToString(inv))" disabled="@r.Locked"
                                        aria-label="Chỉ số mới căn @r.UnitCode" />
                             </td>
-                            <td class="num consumption">—</td>
-                            <td>@if (r.Locked) { <span class="pill pill-neutral"><span class="material-symbols-outlined" aria-hidden="true">lock</span>Đã lên hoá đơn</span> }</td>
+                            <td class="num consumption"></td>
+                            <td>@if (r.Locked) { <span class="pill pill-neutral">Đã lên hoá đơn</span> }</td>
                         </tr>
                     }
                     </tbody>
@@ -84,8 +77,8 @@ else
         </div>
 
         <div class="form-actions between mt-3">
-            <span class="text-muted text-sm">Ô trống được bỏ qua. Chỉ số đã lên hoá đơn bị khoá.</span>
-            <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">save</span>Lưu chỉ số</button>
+            <span class="text-muted text-sm">Căn để trống được bỏ qua, ghi sau cũng được.</span>
+            <button type="submit" class="btn btn-primary">Lưu chỉ số</button>
         </div>
     </form>
 }

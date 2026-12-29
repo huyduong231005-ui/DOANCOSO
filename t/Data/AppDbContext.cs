@@ -244,9 +244,9 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.Property(x => x.Floor).HasColumnName("SoTang");
             e.Property(x => x.Category).HasColumnName("LoaiSuCo");
             e.Property(x => x.Scheduled).HasColumnName("NgayKiemTra");
-            e.Property(x => x.CreatedBy).HasColumnName("NguoiTao");
+            e.Property(x => x.CreatedBy).HasColumnName("NguoiTao").HasMaxLength(36);
             e.Property(x => x.CreatedAt).HasColumnName("NgayTao");
-            e.Property(x => x.CompletedBy).HasColumnName("NguoiHoanThanh");
+            e.Property(x => x.CompletedBy).HasColumnName("NguoiHoanThanh").HasMaxLength(36);
             e.Property(x => x.CompletedAt).HasColumnName("NgayHoanThanh");
             e.Property(x => x.Result).HasColumnName("KetQua").HasMaxLength(500);
             e.HasIndex(x => new { x.BuildingId, x.Floor, x.Category })
@@ -355,7 +355,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
             e.Property(x => x.LatencyMs).HasColumnName("ThoiGianPhanLoaiMs");
             e.Property(x => x.Detail).HasColumnName("NoiDung");
             e.Property(x => x.Approved).HasColumnName("DaDuyet");
-            e.Property(x => x.Reviewer).HasColumnName("NguoiDuyet").HasMaxLength(450);
+            e.Property(x => x.Reviewer).HasColumnName("NguoiDuyet").HasMaxLength(36);
             e.Property(x => x.ReviewedAt).HasColumnName("NgayDuyet");
             e.Property(x => x.TrainingText).HasColumnName("NoiDungMau").HasMaxLength(1000);
             e.Property(x => x.TrainingSummary).HasColumnName("TomTatMau").HasMaxLength(200);

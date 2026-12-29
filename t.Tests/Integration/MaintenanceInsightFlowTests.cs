@@ -52,7 +52,7 @@ public sealed partial class MaintenanceFlowTests
         await PostAsync(admin,page,root+"/SaveReview",fields);
         var review=await db.TriageRecords.AsNoTracking().SingleAsync(x=>x.Id==ai.Id);
         Assert.Equal((true,MaintenanceCategory.Appliance,MaintenanceCategory.Other),(review.Approved,review.ReviewCategory,review.ModelCategory));
-        Assert.Contains("Vận hành trong 30 ngày qua",await admin.GetStringAsync(root));
+        Assert.Contains("Dùng thật trong 30 ngày qua",await admin.GetStringAsync(root));
         // Gửi lại biểu mẫu cũ: phiên bản dòng (xmin) đã đổi nên bị chặn; bộ nhớ không có xmin nên chỉ kiểm trên PostgreSQL.
         if (db.Database.IsNpgsql())
             Assert.Equal(HttpStatusCode.Conflict,(await admin.PostAsync(root+"/SaveReview", Form(token, fields))).StatusCode);
@@ -72,7 +72,7 @@ public sealed partial class MaintenanceFlowTests
         fields["ActionType"]="reject"; fields["ReviewVersion"]=review.Xmin.ToString();
         await PostAsync(admin,page,root+"/SaveReview",fields);
         Assert.False((await db.TriageRecords.AsNoTracking().SingleAsync(x=>x.Id==review.Id)).Approved);
-        Assert.Contains("Bản đồ nhiệt",await admin.GetStringAsync(root+"/Prevent?buildingId="+b.Id));
+        Assert.Contains("id=\"khu-vuc\"",await admin.GetStringAsync(root+"/Prevent?buildingId="+b.Id));
         var schedule=new Dictionary<string,string> { ["buildingId"]=b.Id.ToString(),["category"]="Appliance",
             ["scheduled"]=VnTime.Today.AddDays(1).ToString("yyyy-MM-dd") };
         await PostAsync(admin,root+"/Prevent",root+"/Schedule",schedule);

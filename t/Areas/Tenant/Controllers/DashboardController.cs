@@ -62,6 +62,9 @@ public class DashboardController : TenantBaseController
             })
             .ToListAsync();
 
+        // Đã ký bản nối tiếp thì hiện bản mới.
+        vm.Contract = await MyContracts().Where(c => c.EndedOn == null).OrderByDescending(c => c.StartDate).FirstOrDefaultAsync();
+
         return View(vm);
     }
 }

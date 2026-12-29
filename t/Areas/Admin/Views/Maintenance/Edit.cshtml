@@ -83,7 +83,7 @@
                     <input type="file" multiple accept="image/*" data-upload="maintenance" data-target="#mt-photos" />
                     <div data-upload-preview class="hstack wrap mt-2"></div>
                     <p class="hint" data-upload-status></p>
-                    <textarea id="mt-photos" asp-for="PhotoUrls" rows="2" placeholder="Hoặc dán URL trực tiếp (cách nhau dấu phẩy)"></textarea>
+                    <textarea id="mt-photos" asp-for="PhotoUrls" rows="2" hidden></textarea>
                     <span class="err" asp-validation-for="PhotoUrls"></span>
                 </div>
             </div>

@@ -1,61 +1,43 @@
 @model List<MaintenanceRequest>
+@using t.Infrastructure.Localization
 @{
     var done = (bool)ViewBag.Done;
     ViewData["Title"] = done ? "Việc đã xong" : "Việc đang làm";
     var now = DateTime.UtcNow;
-    string PrioPill(MaintenancePriority p) => p switch
+}
+
+<section class="page-header"><h1>@ViewData["Title"]</h1></section>
+
+<div class="card">
+    @if (!Model.Any())
     {
-        MaintenancePriority.Urgent => "pill pill-danger",
-        MaintenancePriority.High => "pill pill-warning",
-        MaintenancePriority.Medium => "pill pill-info",
-        _ => "pill pill-neutral"
-    };
-}
-
-<section class="page-header">
-    <div>
-        <h1>@ViewData["Title"]</h1>
-        <p class="subtitle">@Model.Count yêu cầu được giao cho bạn</p>
-    </div>
-</section>
-
-@if (!Model.Any())
-{
-    <div class="card">
-        <div class="empty-state empty-illustrated">
-            <span class="material-symbols-outlined" aria-hidden="true">task_alt</span>
-            <h3>@(done ? "Chưa có việc đã xong" : "Không có việc nào đang chờ bạn")</h3>
-            <p>@(done ? "Việc bạn báo hoàn tất sẽ được lưu ở đây." : "Khi ban quản lý giao việc, yêu cầu sẽ hiện ở đây kèm hạn xử lý.")</p>
-            @if (!done) { <a class="btn btn-outline" asp-action="Index" asp-route-done="true">Xem việc đã xong</a> }
+        <div class="empty-state compact">
+            <h3>@(done ? "Chưa có việc nào đã xong" : "Không có việc nào đang chờ bạn")</h3>
+            <p>@(done ? "Việc bạn báo hoàn tất sẽ được lưu ở đây." : "Việc ban quản lý giao sẽ hiện ở đây kèm hạn xử lý.")</p>
         </div>
-    </div>
-}
-else
-{
-    <ul class="job-grid">
+    }
+    <ul class="line-list job-list">
         @foreach (var r in Model)
         {
-            var overdue = t.Infrastructure.Maintenance.MaintenanceWorkflow.OverdueWithHistory(r, now);
-            var due = r.DueAt?.ToLocalTime().ToString("HH:mm · dd/MM") ?? "Chưa có hạn";
+            var overdue = !done && t.Infrastructure.Maintenance.MaintenanceWorkflow.OverdueWithHistory(r, now);
             <li>
-                <a class="card job-card" asp-action="Details" asp-route-id="@r.Id" data-priority="@r.Priority.ToString().ToLowerInvariant()">
-                    <div class="job-tags">
-                        <span class="@PrioPill(r.Priority)">@r.Priority.Vi()</span>
-                        <span class="pill pill-neutral">@r.Status.Vi()</span>
-                    </div>
-                    <h2>@r.Title</h2>
-                    <span class="text-xs text-muted tabular">@r.RequestNumber</span>
-                    <div class="job-place">
-                        <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
-                        <span>@r.PlaceLabel @((r.Apartment?.Building ?? r.CommonBuilding)?.Name)</span>
-                    </div>
-                    <div class="job-due @(overdue ? "text-attn" : "text-muted")">
-                        <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-                        <span>@(overdue ? "Quá hạn · " : null)@due</span>
-                        <span class="material-symbols-outlined job-arrow" aria-hidden="true">arrow_forward</span>
-                    </div>
+                <a class="main" asp-action="Details" asp-route-id="@r.Id">
+                    <b>@r.Title</b>
+                    <small>@r.PlaceLabel, @((r.Apartment?.Building ?? r.CommonBuilding)?.Name)</small>
                 </a>
+                @if (done)
+                {
+                    <span class="side"><span class="@r.Status.Tone()">@r.Status.Vi()</span></span>
+                }
+                else
+                {
+                    if (r.Priority >= MaintenancePriority.High) { <span class="@r.Priority.Tone()">@r.Priority.Vi()</span> }
+                    <span class="side">
+                        <span class="@(overdue ? "text-attn" : null)">@(overdue ? "Quá hạn " : "Hạn ")@(r.DueAt?.ToLocalTime().ToString("HH:mm dd/MM") ?? "chưa đặt")</span>
+                        <small>@r.Status.Vi()</small>
+                    </span>
+                }
             </li>
         }
     </ul>
-}
+</div>

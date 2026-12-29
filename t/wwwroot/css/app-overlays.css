@@ -135,7 +135,7 @@ dialog.cmdk::backdrop { background: var(--overlay); animation: fade-in var(--dur
 @media (max-width: 480px) { .toast-stack { left: 0.75rem; right: 0.75rem; bottom: 0.75rem; } .toast { width: 100%; } }
 
 /* ── Gợi ý khi gõ ở ô tìm ── */
-.ux-suggest-wrap { position: relative; display: inline-block; flex: 1; min-width: 15rem; }
+.ux-suggest-wrap { position: relative; display: inline-block; flex: 0 1 24rem; min-width: 15rem; }
 .ux-suggest-wrap > input { width: 100%; }
 .ux-suggest-dd {
     position: absolute; top: calc(100% + 0.375rem); left: 0; right: 0; z-index: 200;

@@ -1,0 +1,107 @@
+@model t.Areas.Admin.Models.ContractEditVm
+@{
+    var r = Model.Resident!;
+    var isNew = Model.Id == 0;
+    var tenant = r.Role == ResidentRole.Tenant;
+    ViewData["Title"] = isNew ? "Lập hợp đồng" : "Sửa hợp đồng";
+    var back = isNew ? Url.Action("Details", "Apartments", new { id = r.ApartmentId }) + "#cu-dan" : Url.Action("Details", new { id = Model.Id });
+}
+
+<section class="page-header">
+    <div>
+        <h1>@(isNew ? "Lập hợp đồng" : "Sửa hợp đồng") <span class="plate">@r.Apartment.UnitCode</span></h1>
+        <p class="lead-facts"><span><b>@r.User.FullName</b></span><span>@r.Role.Vi()</span><span>Vào ở @r.MoveInDate.ToString("dd/MM/yyyy")</span></p>
+    </div>
+</section>
+
+<form asp-action="Edit" method="post" enctype="multipart/form-data" class="form-page">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="ResidentId" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="form-grid">
+                @if (tenant)
+                {
+                    <fieldset class="choice-grid span-12">
+                        <legend class="form-label mb-2">Thuê căn của ai?</legend>
+                        <label class="choice"><input type="radio" name="FromOwner" value="true" checked="@Model.FromOwner" data-reveal="landlord" data-reveal-on="true" />Chủ căn</label>
+                        <label class="choice"><input type="radio" name="FromOwner" value="false" checked="@(!Model.FromOwner)" data-reveal="landlord" data-reveal-on="true" />Ban quản lý</label>
+                    </fieldset>
+                    <div class="span-12" id="landlord" hidden="@(!Model.FromOwner)">
+                        <div class="form-grid">
+                            <div class="form-field span-6">
+                                <label asp-for="LandlordName">Họ tên chủ căn</label>
+                                <input asp-for="LandlordName" autocomplete="off" />
+                                <span class="err" asp-validation-for="LandlordName"></span>
+                            </div>
+                            <div class="form-field span-6">
+                                <label asp-for="LandlordPhone">Số điện thoại chủ căn</label>
+                                <input asp-for="LandlordPhone" type="tel" autocomplete="off" />
+                                <span class="err" asp-validation-for="LandlordPhone"></span>
+                            </div>
+                        </div>
+                    </div>
+                }
+                <div class="form-field span-4">
+                    <label asp-for="StartDate">Bắt đầu</label>
+                    <input asp-for="StartDate" type="date" value="@(Model.StartDate == default ? null : Model.StartDate.ToString("yyyy-MM-dd"))" required />
+                    <span class="err" asp-validation-for="StartDate"></span>
+                </div>
+                <div class="form-field span-4">
+                    <label for="term">Thời hạn</label>
+                    <select id="term" data-term data-start="StartDate" data-end="EndDate" data-no-unsaved>
+                        @if (!tenant) { <option value="none">Không thời hạn</option> }
+                        <option value="6">6 tháng</option>
+                        <option value="12">1 năm</option>
+                        <option value="24">2 năm</option>
+                        <option value="36">3 năm</option>
+                        <option value="60">5 năm</option>
+                        <option value="">Khác, tự chọn ngày</option>
+                    </select>
+                </div>
+                <div class="form-field span-4">
+                    <label asp-for="EndDate">Kết thúc</label>
+                    <input asp-for="EndDate" type="date" value="@Model.EndDate?.ToString("yyyy-MM-dd")" required="@tenant" />
+                    <span class="err" asp-validation-for="EndDate"></span>
+                </div>
+                @if (tenant)
+                {
+                    <div class="form-field span-6">
+                        <label asp-for="MonthlyRent">Tiền thuê mỗi tháng (đ) <span class="opt">nếu biết</span></label>
+                        <input asp-for="MonthlyRent" type="number" min="1" step="1" inputmode="numeric" />
+                        <span class="err" asp-validation-for="MonthlyRent"></span>
+                    </div>
+                }
+                <div class="form-field span-6">
+                    <label asp-for="Number">Số hợp đồng</label>
+                    <input asp-for="Number" />
+                    <span class="hint">Đổi theo số ghi trên bản giấy nếu có.</span>
+                    <span class="err" asp-validation-for="Number"></span>
+                </div>
+                <div class="form-field span-12">
+                    <label asp-for="Scan">Bản quét <span class="opt">PDF hoặc ảnh, tối đa 10 MB</span></label>
+                    <input asp-for="Scan" type="file" accept=".pdf,image/*" />
+                    @if (Model.HasScan) { <span class="hint">Đã có bản quét. Chọn tệp mới thì tệp cũ bị thay.</span> }
+                    <span class="err" asp-validation-for="Scan"></span>
+                </div>
+                <div class="form-field span-12">
+                    <label asp-for="Note">Ghi chú <span class="opt">không bắt buộc</span></label>
+                    <textarea asp-for="Note" rows="2"></textarea>
+                    <span class="err" asp-validation-for="Note"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <a class="btn btn-ghost" href="@back">Huỷ</a>
+        <button type="submit" class="btn btn-primary">Lưu hợp đồng</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

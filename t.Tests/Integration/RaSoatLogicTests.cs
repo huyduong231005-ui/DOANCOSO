@@ -211,7 +211,32 @@ public sealed class RaSoatLogicTests : IClassFixture<TestWebApplicationFactory>
         using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var html = await admin.GetStringAsync("/Admin/Users?role=Admin");
         Assert.Contains("<div class=\"row-meta\">admin@luxehaven.vn</div>", html);
-        Assert.Equal("1", Regex.Match(html, @"(\d+) tài khoản").Groups[1].Value); // tổng phải là số tài khoản Quản trị
+        Assert.Single(Regex.Matches(html, "<div class=\"row-title\">")); // chỉ một tài khoản Quản trị
+    }
+
+    // Trang phân quyền chỉ có cột Quản trị và Quản lý; lưu trang không được xoá quyền đã cấp cho vai trò khác.
+    [Fact]
+    public async Task SavingRoleMatrix_KeepsGrantsOfRolesNotShown()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var roleId = await db.Roles.Where(r => r.Name == SeedData.RoleTenant).Select(r => r.Id).SingleAsync();
+        var grant = new RolePermission { RoleId = roleId, PermissionId = await db.Permissions.Where(p => p.Code == "invoices.view").Select(p => p.Id).SingleAsync() };
+        db.RolePermissions.Add(grant);
+        await db.SaveChangesAsync();
+        // Gửi lại đúng các ô đang đánh dấu để không làm đổi quyền của ca khác.
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
+        var html = await admin.GetStringAsync("/Admin/Roles");
+        var form = Regex.Matches(html, "<input type=\"checkbox\" name=\"(perm_[^\"]+)\"[^>]*\\schecked").ToDictionary(m => m.Groups[1].Value, _ => "on");
+        Assert.NotEmpty(form);
+        form["__RequestVerificationToken"] = await TokenAsync(admin, "/Admin/Roles");
+        var before = await db.RolePermissions.CountAsync();
+
+        var res = await admin.PostAsync("/Admin/Roles/Save", new FormUrlEncodedContent(form));
+
+        Assert.True((int)res.StatusCode < 400);
+        Assert.Equal(before, await db.RolePermissions.CountAsync());
+        Assert.True(await db.RolePermissions.AsNoTracking().AnyAsync(x => x.RoleId == roleId && x.PermissionId == grant.PermissionId));
     }
 
     // L8: tài khoản thợ đã bị khoá không được hệ thống tự giao việc.

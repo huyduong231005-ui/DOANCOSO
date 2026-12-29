@@ -1,0 +1,120 @@
+@model List<t.Areas.Admin.Models.ContractRow>
+@{
+    ViewData["Title"] = "Hợp đồng";
+    var pager = (PageInfo)ViewBag.Pager;
+    var view = (ContractView)ViewBag.View;
+    var counts = (Dictionary<ContractView, int>)ViewBag.Counts;
+    var buildings = (List<Building>)ViewBag.Buildings;
+    var buildingId = (int?)ViewBag.BuildingId;
+    var fromOwner = (bool?)ViewBag.FromOwner;
+    var today = t.Infrastructure.Time.VnTime.Today;
+    var tabs = new[]
+    {
+        (ContractView.Current, "Đang hiệu lực", ""),
+        (ContractView.Expiring, "Sắp hết hạn", "warn"),
+        (ContractView.Lapsed, "Hết hạn, vẫn ở", "bad"),
+        (ContractView.Missing, "Chưa có hợp đồng", "warn"),
+        (ContractView.Closed, "Đã kết thúc", "")
+    };
+    string DaysLeft(ContractRow r) => r.EndedOn is { } ended ? "Chấm dứt " + ended.ToString("dd/MM/yyyy")
+        : r.EndDate is not { } end ? "Không thời hạn"
+        : end < today ? $"Quá {(today - end).Days} ngày"
+        : r.StartDate > today ? $"Bắt đầu sau {(r.StartDate - today).Days} ngày"
+        : end == today ? "Hết hạn hôm nay"
+        : (end - today).Days is var d && d <= 90 ? $"Còn {d} ngày" : $"Còn {d / 30} tháng";
+    string Tone(ContractRow r) => r.EndedOn != null || view == ContractView.Closed ? "pill pill-neutral"
+        : r.EndDate < today ? "pill pill-danger"
+        : r.EndDate <= today.AddDays(Contract.ExpiringDays) && r.StartDate <= today ? "pill pill-warning" : "pill";
+}
+
+<section class="page-header">
+    <h1>Hợp đồng</h1>
+    <div class="actions">
+        <a class="btn btn-primary" asp-action="Index" asp-route-view="@ContractView.Missing"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm hợp đồng</a>
+    </div>
+</section>
+
+<nav class="subnav" aria-label="Nhóm hợp đồng">
+    @foreach (var (key, label, tone) in tabs)
+    {
+        <a class="@(view == key ? "active" : null)" asp-action="Index" asp-route-view="@key" aria-current="@(view == key ? "page" : null)">@label
+            @if (counts.TryGetValue(key, out var n) && n > 0) { <span class="count @tone">@n</span> }</a>
+    }
+</nav>
+
+<div class="card">
+    <form method="get" class="filter-bar">
+        <input type="hidden" name="view" value="@view" />
+        <input type="search" name="q" value="@ViewBag.Q" placeholder="Tên, mã căn hoặc số hợp đồng" aria-label="Tìm" />
+        <details class="filter-more">
+            <summary class="btn btn-outline"><span class="material-symbols-outlined" aria-hidden="true">tune</span>Bộ lọc</summary>
+            <div class="filter-panel">
+                <label>Toà
+                    <select name="buildingId" aria-label="Toà">
+                        <option value="">Tất cả</option>
+                        @foreach (var b in buildings) { <option value="@b.Id" selected="@(buildingId == b.Id)">@b.Name</option> }
+                    </select>
+                </label>
+                @if (view != ContractView.Missing)
+                {
+                    <label>Ký với
+                        <select name="fromOwner" aria-label="Ký với">
+                            <option value="">Tất cả</option>
+                            <option value="false" selected="@(fromOwner == false)">Ban quản lý</option>
+                            <option value="true" selected="@(fromOwner == true)">Chủ căn</option>
+                        </select>
+                    </label>
+                }
+                <button type="submit" class="btn btn-primary">Áp dụng</button>
+            </div>
+        </details>
+    </form>
+    <div class="table-wrap">
+        <table class="data-table">
+            @if (view == ContractView.Missing)
+            {
+                <thead><tr><th class="col-xs">Căn</th><th>Người đang ở</th><th>Vai trò</th><th class="hide-sm">Vào ở từ</th><th></th></tr></thead>
+            }
+            else
+            {
+                <thead><tr><th class="col-xs">Căn</th><th>Người ký</th><th>Ký với</th><th>Thời hạn</th><th class="num">Tiền thuê/tháng</th><th>@(view == ContractView.Closed ? "Kết thúc" : "Còn lại")</th></tr></thead>
+            }
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="6"><div class="empty-state compact">
+                    @if (view == ContractView.Missing) { <h3>Ai cũng đã có hợp đồng</h3><p>Muốn lập hợp đồng cho người mới, thêm họ vào căn trước ở trang Căn hộ.</p> }
+                    else if (view == ContractView.Lapsed) { <h3>Không có hợp đồng quá hạn</h3><p>Người còn ở mà hợp đồng đã hết hạn sẽ hiện ở đây.</p> }
+                    else if (view == ContractView.Expiring) { <h3>Không có hợp đồng sắp hết hạn</h3><p>Hợp đồng còn từ @Contract.ExpiringDays ngày trở xuống sẽ hiện ở đây.</p> }
+                    else { <h3>Không tìm thấy hợp đồng</h3><p>Thử tìm bằng tên hoặc mã căn khác.</p> }
+                </div></td></tr>
+            }
+            @foreach (var r in Model)
+            {
+                @if (r.ContractId == null)
+                {
+                    <tr>
+                        <td><span class="plate">@r.UnitCode</span></td>
+                        <td class="row-title">@r.FullName</td>
+                        <td>@r.Role.Vi()</td>
+                        <td class="hide-sm">@r.MoveInDate.ToString("dd/MM/yyyy")</td>
+                        <td class="actions-cell"><a class="btn btn-outline btn-sm" asp-action="Create" asp-route-residentId="@r.ResidentId">Lập hợp đồng</a></td>
+                    </tr>
+                }
+                else
+                {
+                    <tr data-href="@Url.Action("Details", new { id = r.ContractId })">
+                        <td><span class="plate">@r.UnitCode</span></td>
+                        <td><a class="row-title" asp-action="Details" asp-route-id="@r.ContractId">@r.FullName</a><div class="row-meta">@r.Role.Vi()</div></td>
+                        <td>@(r.LandlordName ?? "Ban quản lý")@if (r.LandlordName != null) { <div class="row-meta">Chủ căn</div> }</td>
+                        <td class="no-wrap">@Contract.TermText(r.StartDate, r.EndDate)<div class="row-meta">@r.StartDate.ToString("dd/MM/yyyy")@(r.EndDate is { } e ? " đến " + e.ToString("dd/MM/yyyy") : "")</div></td>
+                        <td class="num">@(r.MonthlyRent?.ToString("N0"))</td>
+                        <td><span class="@Tone(r)">@DaysLeft(r)</span></td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+    @await Html.PartialAsync("_Pagination", pager)
+</div>

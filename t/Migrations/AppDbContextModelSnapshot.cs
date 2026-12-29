@@ -618,6 +618,117 @@ namespace t.Migrations
                         });
                 });
 
+            modelBuilder.Entity("t.Models.Entities.Contract", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("HopDongId");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayTao");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
+                        .HasColumnName("NguoiTao");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayXoa");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
+                        .HasColumnName("NguoiXoa");
+
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("NgayKetThuc");
+
+                    b.Property<string>("EndReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("LyDoChamDut");
+
+                    b.Property<DateTime?>("EndedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("NgayChamDut");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("DaXoa");
+
+                    b.Property<string>("LandlordId")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
+                        .HasColumnName("NguoiChoThueId");
+
+                    b.Property<decimal?>("MonthlyRent")
+                        .HasColumnType("numeric(18,0)")
+                        .HasColumnName("TienThue");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("GhiChu");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("SoHopDong");
+
+                    b.Property<int>("ResidentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("CuTruId");
+
+                    b.Property<string>("ScanPath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("TepQuet");
+
+                    b.Property<DateTime>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("NgayBatDau");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("NgayCapNhat");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
+                        .HasColumnName("NguoiCapNhat");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EndDate");
+
+                    b.HasIndex("LandlordId");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasDatabaseName("UX_HopDong_SoHopDong")
+                        .HasFilter("\"DaXoa\" = false");
+
+                    b.HasIndex("ResidentId");
+
+                    b.ToTable("HopDong", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_HopDong_ChamDut", "\"NgayChamDut\" <= \"NgayKetThuc\"");
+
+                            t.HasCheckConstraint("CK_HopDong_ThoiHan", "\"NgayKetThuc\" >= \"NgayBatDau\"");
+
+                            t.HasCheckConstraint("CK_HopDong_ThueCoHan", "\"NguoiChoThueId\" IS NULL OR \"NgayKetThuc\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_HopDong_TienThue", "\"TienThue\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("t.Models.Entities.InspectionPlan", b =>
                 {
                     b.Property<int>("Id")
@@ -1920,6 +2031,24 @@ namespace t.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("t.Models.Entities.Contract", b =>
+                {
+                    b.HasOne("t.Models.Entities.AppUser", "Landlord")
+                        .WithMany()
+                        .HasForeignKey("LandlordId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("t.Models.Entities.ApartmentResident", "Resident")
+                        .WithMany("Contracts")
+                        .HasForeignKey("ResidentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Landlord");
+
+                    b.Navigation("Resident");
+                });
+
             modelBuilder.Entity("t.Models.Entities.InspectionPlan", b =>
                 {
                     b.HasOne("t.Models.Entities.Building", null)
@@ -2144,6 +2273,11 @@ namespace t.Migrations
                     b.Navigation("Residents");
 
                     b.Navigation("UtilityReadings");
+                });
+
+            modelBuilder.Entity("t.Models.Entities.ApartmentResident", b =>
+                {
+                    b.Navigation("Contracts");
                 });
 
             modelBuilder.Entity("t.Models.Entities.AppUser", b =>

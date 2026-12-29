@@ -3,76 +3,42 @@
     ViewData["Title"] = "Khu & toà nhà";
     var q = (string?)ViewBag.Q;
     string Money(decimal v) => v.ToString("N0");
-    var totalUnits = Model.Sum(p => p.ApartmentCount);
-    var totalOccupied = Model.Sum(p => p.OccupiedCount);
+    string Pct(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <section class="page-header">
-    <div>
-        <span class="eyebrow"><span class="material-symbols-outlined">location_city</span>Cấp 1 · Khu</span>
-        <h1>Khu &amp; toà nhà</h1>
-        <p class="subtitle">@Model.Count khu · @Model.Sum(p => p.BuildingCount) toà · @totalOccupied/@totalUnits căn có người ở · @Model.Sum(p => p.ResidentCount) cư dân</p>
-    </div>
-    <div class="actions">
-        <form method="get" class="hstack" role="search">
-            <input class="plan-search" type="search" name="q" value="@q" placeholder="Tìm khu theo tên, địa chỉ…" aria-label="Tìm khu" />
-        </form>
-        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm khu</a>
-    </div>
+    <h1>Khu &amp; toà nhà</h1>
+    <div class="actions"><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm khu</a></div>
 </section>
 
-
-<div class="entity-grid fill">
-    @foreach (var p in Model)
+<div class="card">
+    @if (Model.Count > 8 || !string.IsNullOrEmpty(q))
     {
-        var occPct = p.ApartmentCount == 0 ? 0 : p.OccupiedCount * 100.0 / p.ApartmentCount;
-        <a class="entity-card" asp-action="Details" asp-route-id="@p.Id">
-            <div class="cover cover-list">
-                <div class="cover-title">
-                    <h3>@p.Name</h3>
-                    <small><span class="material-symbols-outlined" aria-hidden="true">location_on</span> @p.Address</small>
-                </div>
-            </div>
-            <div class="body">
-                <div class="metrics">
-                    <div class="metric"><b>@p.BuildingCount</b><span>toà</span></div>
-                    <div class="metric"><b>@p.ApartmentCount</b><span>căn hộ</span></div>
-                    <div class="metric"><b>@p.ResidentCount</b><span>cư dân</span></div>
-                </div>
-                <div>
-                    <div class="hstack between text-sm mb-1">
-                        <span>Tỉ lệ có người ở</span><b>@p.OccupancyRate%</b>
-                    </div>
-                    <div class="occ-bar"><span class="occ" style="width:@occPct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></span></div>
-                </div>
-                <div class="foot">
-                    <span>@p.BuildingCount toà</span>
-                    @if (p.Outstanding > 0)
-                    {
-                        <span class="text-attn">Còn thu @Money(p.Outstanding) đ</span>
-                    }
-                    else
-                    {
-                        <span>Không có công nợ</span>
-                    }
-                </div>
-            </div>
-        </a>
+        <form method="get" class="filter-bar" role="search"><input type="search" name="q" value="@q" placeholder="Tên hoặc địa chỉ khu" aria-label="Tìm" /></form>
     }
-    @if (!Model.Any() && !string.IsNullOrEmpty(q))
-    {
-        <div class="empty-state">
-            <span class="material-symbols-outlined" aria-hidden="true">search_off</span>
-            <h3>Không có khu nào khớp “@q”</h3>
-            <p>Thử tìm theo tên khác hoặc địa chỉ.</p>
-            <a class="btn btn-outline btn-sm" asp-action="Index">Xoá tìm kiếm</a>
-        </div>
-    }
-    else if (!Model.Any())
-    {
-        <a class="entity-card add-card" asp-action="Create">
-            <span class="material-symbols-outlined" aria-hidden="true">add_business</span>
-            Thêm khu mới
-        </a>
-    }
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Khu</th><th class="num">Toà</th><th class="num">Căn</th><th class="col-md">Có người ở</th><th class="num">Cư dân</th><th class="num">Còn phải thu (đ)</th></tr></thead>
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="6"><div class="empty-state compact">
+                    @if (!string.IsNullOrEmpty(q)) { <h3>Không có khu nào khớp “@q”</h3><a class="btn btn-outline btn-sm" asp-action="Index">Xoá tìm kiếm</a> }
+                    else { <h3>Chưa có khu nào</h3><p>Thêm khu trước, rồi thêm toà và căn vào khu.</p> }
+                </div></td></tr>
+            }
+            @foreach (var p in Model)
+            {
+                <tr data-href="@Url.Action("Details", new { id = p.Id })">
+                    <td><a class="row-title" asp-action="Details" asp-route-id="@p.Id">@p.Name</a><div class="row-meta">@p.Address</div></td>
+                    <td class="num">@p.BuildingCount</td>
+                    <td class="num">@p.ApartmentCount</td>
+                    <td><div class="rate"><div class="occ-bar" aria-hidden="true"><span class="occ" style="width:@Pct(p.OccupancyRate)%"></span></div><span>@p.OccupancyRate%</span></div></td>
+                    <td class="num">@p.ResidentCount</td>
+                    <td class="num">@Money(p.Outstanding)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
 </div>

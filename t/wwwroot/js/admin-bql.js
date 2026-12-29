@@ -116,13 +116,20 @@
         const prev = parseFloat(row.dataset.prev || '0');
         if (!input || !out) return;
         function update() {
-            if (input.value === '') { out.textContent = '—'; out.classList.remove('bad'); return; }
+            if (input.value === '') { out.textContent = ''; out.classList.remove('bad'); return; }
             const used = parseFloat(input.value) - prev;
-            out.textContent = isNaN(used) ? '—' : used.toLocaleString('vi-VN');
+            out.textContent = isNaN(used) ? '' : used.toLocaleString('vi-VN');
             out.classList.toggle('bad', used < 0);
         }
         input.addEventListener('input', update);
         update();
+    });
+
+    // Bảng ghi chỉ số mặc định chỉ hiện căn chưa ghi.
+    document.querySelectorAll('[data-show-done]').forEach(function (box) {
+        const sync = () => document.querySelectorAll('.bulk-table tr.done').forEach(r => { r.hidden = !box.checked; });
+        box.addEventListener('change', sync);
+        sync(); // trình duyệt có thể khôi phục ô đánh dấu khi bấm quay lại
     });
 
     // Danh sách hoá đơn: thanh thao tác hàng loạt chỉ hiện khi đã chọn ít nhất một hoá đơn.

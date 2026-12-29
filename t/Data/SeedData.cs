@@ -126,6 +126,47 @@ public static class SeedData
         await SeedMaintenanceAsync(ctx, apartments);
         await SeedIncidentHistory.AddAsync(ctx, userMgr, apartments, DateTime.UtcNow);
         await ctx.SaveChangesAsync();
+        await SeedContractsAsync(ctx);
+    }
+
+    /// <summary>
+    /// Hợp đồng mẫu nối tiếp nhau từ ngày vào ở tới nay: chủ sở hữu ký với ban quản lý 3 hoặc 5 năm, người thuê ký 1 năm
+    /// với chủ căn (một ít thuê thẳng của ban quản lý). Chừa lại vài người chưa có hợp đồng và vài hợp đồng quá hạn chưa gia hạn.
+    /// Bộ số ngẫu nhiên riêng nên không làm đổi các dữ liệu mẫu khác.
+    /// </summary>
+    private static async Task SeedContractsAsync(AppDbContext ctx)
+    {
+        var rng = new Random(2027);
+        var today = DateTime.UtcNow.Date;
+        var signers = await ctx.ApartmentResidents.Include(r => r.Apartment)
+            .Where(r => r.Role != ResidentRole.Member && r.MoveOutDate == null).OrderBy(r => r.Id).ToListAsync();
+        var numbers = new HashSet<string>();
+        foreach (var r in signers)
+        {
+            var hasAccount = r.ConfirmedAt != null;
+            if (!hasAccount && rng.NextDouble() < 0.06) continue;
+            var rented = r.Role == ResidentRole.Tenant;
+            var landlord = rented && (hasAccount || rng.NextDouble() < 0.85)
+                ? PendingAccounts.New(RandomName(rng), RandomPhone(rng), null, null) : null;
+            var months = rented ? 12 : rng.NextDouble() < 0.5 ? 36 : 60;
+            var renews = hasAccount || rng.NextDouble() < 0.9;
+            var rent = (r.Apartment.Bedrooms * 4 + rng.Next(6, 10)) * 1_000_000m;
+            for (var start = r.MoveInDate; start <= today; start = start.AddMonths(months))
+            {
+                var end = start.AddMonths(months).AddDays(-1);
+                if (!renews && start > r.MoveInDate && end >= today) break;
+                var stem = $"HD-{r.Apartment.UnitCode}-{start.Year}";
+                var number = stem;
+                for (var i = 2; !numbers.Add(number); i++) number = $"{stem}-{i}";
+                ctx.Contracts.Add(new Contract
+                {
+                    Number = number, ResidentId = r.Id, Landlord = landlord, StartDate = start, EndDate = end,
+                    MonthlyRent = rented ? rent : null
+                });
+                rent = Math.Round(rent * 1.05m / 500_000m) * 500_000m;
+            }
+        }
+        await ctx.SaveChangesAsync();
     }
 
     // Căn mẫu sẽ có người ở (CuTru). "Đang ở" không lưu ở căn nên seed tự nhớ danh sách này.

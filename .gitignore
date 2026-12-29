@@ -65,6 +65,7 @@ secrets.json
 t/dev-emails/
 t/wwwroot/dev-emails/
 t/wwwroot/uploads/maintenance/
+t/App_Data/
 t/wwwroot/uploads/test/
 t/wwwroot/uploads/listings/
 t/wwwroot/img/.backup-hero/

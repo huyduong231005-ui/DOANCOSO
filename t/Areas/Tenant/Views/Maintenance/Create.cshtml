@@ -8,11 +8,10 @@
 }
 
 <section class="page-header">
-    <div><h1>Báo sự cố mới</h1><p class="subtitle">@string.Join(", ", apartments.Select(a => $"Căn {a.UnitCode} · {a.Building.Name}"))</p></div>
-    <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
+    <h1>Báo sự cố mới</h1>
 </section>
 
-<form asp-action="Create" method="post">
+<form asp-action="Create" method="post" class="form-page">
     @Html.AntiForgeryToken()
     <div asp-validation-summary="All" class="alert alert-danger"></div>
 
@@ -24,7 +23,7 @@
                 <div class="form-field span-12">
                     <label asp-for="ApartmentId">Căn hộ</label>
                     <select asp-for="ApartmentId">
-                        @foreach (var a in apartments) { <option value="@a.Id">@a.UnitCode · @a.Building.Name</option> }
+                        @foreach (var a in apartments) { <option value="@a.Id">@a.UnitCode, @a.Building.Name</option> }
                     </select>
                     <span class="err" asp-validation-for="ApartmentId"></span>
                 </div>
@@ -48,7 +47,7 @@
                 </div>
                 <div class="form-field span-12">
                     <label asp-for="Description">Mô tả</label>
-                    <textarea asp-for="Description" rows="5" placeholder="Mô tả triệu chứng, thời gian phát hiện, đã thử cách xử lý gì..."></textarea>
+                    <textarea asp-for="Description" rows="5" placeholder="Hỏng thế nào, từ lúc nào, bạn đã thử làm gì"></textarea>
                     <span class="err" asp-validation-for="Description"></span>
                 </div>
                 <div class="form-field span-6">
@@ -59,12 +58,12 @@
                     <span class="err" asp-validation-for="Category"></span>
                 </div>
                 <div class="form-field span-6">
-                    <label asp-for="Priority">Mức ưu tiên bạn đề xuất</label>
+                    <label asp-for="Priority">Mức độ</label>
                     <select asp-for="Priority">
                         @foreach (var p in Enum.GetValues<MaintenancePriority>()) { <option value="@((int)p)">@p.Vi()</option> }
                     </select>
                     <span class="err" asp-validation-for="Priority"></span>
-                    <small>Báo Khẩn cấp được giữ ngay khi gửi. Chỉ ban quản lý được hạ mức sau khi xác minh và ghi lý do.</small>
+                    <small>Chọn Khẩn cấp nếu có nguy hiểm cho người hoặc nước, điện đang gây hư hại.</small>
                 </div>
                 <div class="form-field span-12">
                     <label asp-for="PhotoUrls">Ảnh hiện trạng</label>
@@ -79,7 +78,7 @@
 
     <div class="form-actions">
         <a class="btn btn-ghost" asp-action="Index">Huỷ</a>
-        <button type="submit" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">send</span>Gửi yêu cầu</button>
+        <button type="submit" class="btn btn-primary">Gửi yêu cầu</button>
     </div>
 </form>
 

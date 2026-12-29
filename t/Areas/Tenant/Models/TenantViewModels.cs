@@ -12,6 +12,7 @@ public class TenantDashboardVm
     public decimal TotalDue { get; set; }
     public DateTime? NextDueDate { get; set; }
     public int OpenMaintenanceCount { get; set; }
+    public Contract? Contract { get; set; }
     public List<TenantInvoiceRow> RecentInvoices { get; set; } = new();
     public List<TenantMaintenanceRow> RecentMaintenance { get; set; } = new();
 }

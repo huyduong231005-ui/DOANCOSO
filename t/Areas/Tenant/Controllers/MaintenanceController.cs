@@ -34,7 +34,7 @@ public class MaintenanceController : TenantBaseController
     public async Task<IActionResult> Index(MaintenanceStatus? status, int page = 1)
     {
         SetActiveNav("maintenance");
-        SetBreadcrumb(("Báo sự cố", null));
+        SetBreadcrumb(("Sự cố đã báo", null));
 
         const int pageSize = 20;
         var query = MyRequests();
@@ -72,7 +72,7 @@ public class MaintenanceController : TenantBaseController
             .AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id);
         if (r == null) return NotFound();
-        SetBreadcrumb(("Báo sự cố", Url.Action(nameof(Index))), (r.RequestNumber, null));
+        SetBreadcrumb(("Sự cố đã báo", Url.Action(nameof(Index))), (r.RequestNumber, null));
         ViewBag.NextStatuses = MaintenanceWorkflow.NextStatuses(r, WorkflowActor.Resident, CurrentUserId);
         ViewBag.PendingQuestion = PendingQuestion(r);
         ViewBag.Triaging = r.AiPending || _queue.IsPending(r.Id);
@@ -82,7 +82,7 @@ public class MaintenanceController : TenantBaseController
     public async Task<IActionResult> Create()
     {
         SetActiveNav("maintenance");
-        SetBreadcrumb(("Báo sự cố", Url.Action(nameof(Index))), ("Tạo yêu cầu", null));
+        SetBreadcrumb(("Sự cố đã báo", Url.Action(nameof(Index))), ("Báo sự cố mới", null));
 
         var apartments = await MyApartments().ToListAsync();
         if (apartments.Count == 0)

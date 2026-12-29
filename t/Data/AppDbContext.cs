@@ -15,6 +15,7 @@ namespace t.Data;
 public class AppDbContext : IdentityDbContext<AppUser>
 {
     private const string ApartmentUnitCodeIndex = "IX_CanHo_MaCanHo";
+    private const string ContractNumberIndex = "UX_HopDong_SoHopDong";
     private readonly ICurrentUserService? _currentUser;
 
     public AppDbContext(DbContextOptions<AppDbContext> options, ICurrentUserService? currentUser = null)
@@ -25,6 +26,7 @@ public class AppDbContext : IdentityDbContext<AppUser>
 
     public DbSet<Apartment> Apartments => Set<Apartment>();
     public DbSet<ApartmentResident> ApartmentResidents => Set<ApartmentResident>();
+    public DbSet<Contract> Contracts => Set<Contract>();
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<Building> Buildings => Set<Building>();
@@ -56,6 +58,9 @@ public class AppDbContext : IdentityDbContext<AppUser>
             SqlState: PostgresErrorCodes.UniqueViolation,
             ConstraintName: ApartmentUnitCodeIndex
         };
+
+    internal static bool IsContractNumberConflict(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { ConstraintName: ContractNumberIndex };
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -195,6 +200,39 @@ public class AppDbContext : IdentityDbContext<AppUser>
              .HasForeignKey(x => x.ApartmentId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.User).WithMany(u => u.Residencies)
              .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ================== Contract (bảng HopDong: hợp đồng của người cư trú) ==================
+        b.Entity<Contract>(e =>
+        {
+            e.ToTable("HopDong", t =>
+            {
+                t.HasCheckConstraint("CK_HopDong_ThoiHan", "\"NgayKetThuc\" >= \"NgayBatDau\"");
+                t.HasCheckConstraint("CK_HopDong_ThueCoHan", "\"NguoiChoThueId\" IS NULL OR \"NgayKetThuc\" IS NOT NULL");
+                t.HasCheckConstraint("CK_HopDong_TienThue", "\"TienThue\" > 0");
+                t.HasCheckConstraint("CK_HopDong_ChamDut", "\"NgayChamDut\" <= \"NgayKetThuc\"");
+            });
+            MapBaseEntityColumns(e, "HopDongId");
+
+            e.Property(x => x.Number).HasColumnName("SoHopDong").HasMaxLength(40).IsRequired();
+            e.Property(x => x.ResidentId).HasColumnName("CuTruId");
+            e.Property(x => x.LandlordId).HasColumnName("NguoiChoThueId");
+            e.Property(x => x.StartDate).HasColumnName("NgayBatDau").HasColumnType("date");
+            e.Property(x => x.EndDate).HasColumnName("NgayKetThuc").HasColumnType("date");
+            e.Property(x => x.MonthlyRent).HasColumnName("TienThue").HasColumnType("numeric(18,0)");
+            e.Property(x => x.EndedOn).HasColumnName("NgayChamDut").HasColumnType("date");
+            e.Property(x => x.EndReason).HasColumnName("LyDoChamDut").HasMaxLength(500);
+            e.Property(x => x.ScanPath).HasColumnName("TepQuet").HasMaxLength(500);
+            e.Property(x => x.Note).HasColumnName("GhiChu").HasMaxLength(1000);
+
+            e.HasIndex(x => x.Number).IsUnique().HasDatabaseName(ContractNumberIndex).HasFilter("\"DaXoa\" = false");
+            e.HasIndex(x => x.ResidentId);
+            e.HasIndex(x => x.EndDate);
+
+            e.HasOne(x => x.Resident).WithMany(r => r.Contracts)
+             .HasForeignKey(x => x.ResidentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Landlord).WithMany()
+             .HasForeignKey(x => x.LandlordId).OnDelete(DeleteBehavior.Restrict);
         });
 
         // ================== Project ==================

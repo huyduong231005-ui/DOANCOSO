@@ -1,75 +1,54 @@
 @model List<t.Areas.Tenant.Models.TenantMaintenanceRow>
 @using t.Models.Entities
 @{
-    ViewData["Title"] = "Báo sự cố";
+    ViewData["Title"] = "Sự cố";
     var pager = (t.Areas.Admin.Models.PageInfo)ViewBag.Pager;
     var status = (MaintenanceStatus?)ViewBag.Status;
-    string Pill(MaintenanceStatus s) => s switch
-    {
-        MaintenanceStatus.Open => "pill pill-warning",
-        MaintenanceStatus.Acknowledged => "pill pill-info",
-        MaintenanceStatus.InProgress => "pill pill-accent",
-        MaintenanceStatus.Resolved => "pill pill-success",
-        MaintenanceStatus.Closed => "pill pill-neutral",
-        MaintenanceStatus.Rejected => "pill pill-danger",
-        _ => "pill"
-    };
-    string PrioPill(MaintenancePriority p) => p switch
-    {
-        MaintenancePriority.Urgent => "pill pill-danger",
-        MaintenancePriority.High => "pill pill-warning",
-        MaintenancePriority.Medium => "pill pill-info",
-        _ => "pill pill-neutral"
-    };
 }
 
 <section class="page-header">
-    <div><h1>Báo sự cố</h1><p class="subtitle">@pager.TotalCount yêu cầu của tôi</p></div>
+    <h1>Sự cố đã báo</h1>
     <div class="actions"><a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Báo sự cố mới</a></div>
 </section>
 
 <div class="card">
-<form method="get" class="filter-bar">
-    <select name="status" aria-label="Trạng thái">
-        <option value="">Mọi trạng thái</option>
-        @foreach (var s in Enum.GetValues<MaintenanceStatus>()) { <option value="@((int)s)" selected="@(status == s)">@s.Vi()</option> }
-    </select>
-    <button type="submit" class="btn btn-outline">Lọc</button>
-</form>
+    @if (Model.Any() || status != null)
+    {
+        <form method="get" class="filter-bar" data-no-chips>
+            <select name="status" aria-label="Trạng thái" data-autosubmit>
+                <option value="">Mọi trạng thái</option>
+                @foreach (var s in Enum.GetValues<MaintenanceStatus>()) { <option value="@((int)s)" selected="@(status == s)">@s.Vi()</option> }
+            </select>
+            <button type="submit" class="sr-only">Lọc</button>
+        </form>
+    }
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Yêu cầu</th><th class="hide-sm">Loại</th><th class="hide-sm">Mức độ</th><th class="hide-sm">Báo lúc</th><th>Trạng thái</th></tr></thead>
+            <thead><tr><th>Sự cố</th><th class="hide-sm">Báo lúc</th><th>Trạng thái</th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="5"><div class="empty-state">
-                    <span class="material-symbols-outlined" aria-hidden="true">build</span>
+                <tr><td colspan="3"><div class="empty-state compact">
                     @if (status != null)
                     {
-                        <h3>Không có yêu cầu ở trạng thái này</h3>
-                        <p>Chọn "Tất cả" để xem mọi yêu cầu của bạn.</p>
-                        <a class="btn btn-outline" asp-action="Index">Xoá lọc</a>
+                        <h3>Không có sự cố ở trạng thái này</h3>
+                        <a class="btn btn-outline btn-sm" asp-action="Index">Xem tất cả</a>
                     }
                     else
                     {
                         <h3>Bạn chưa báo sự cố nào</h3>
-                        <p>Khi có hỏng hóc trong căn hoặc khu vực chung, gửi yêu cầu để ban quản lý cử kỹ thuật viên.</p>
-                        <a class="btn btn-primary" asp-action="Create"><span class="material-symbols-outlined" aria-hidden="true">add</span>Báo sự cố mới</a>
+                        <p>Hỏng hóc trong căn hay ở khu vực chung đều báo được tại đây.</p>
                     }
                 </div></td></tr>
             }
-            else
+            @foreach (var m in Model)
             {
-                foreach (var m in Model)
-                {
-                    <tr data-href="@Url.Action("Details", new { id = m.Id })">
-                        <td><a class="row-title" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber</div><div class="row-meta only-sm">Báo lúc @t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("HH:mm dd/MM")</div></td>
-                        <td class="hide-sm">@m.Category.Vi()</td>
-                        <td class="hide-sm"><span class="@PrioPill(m.Priority)">@m.Priority.Vi()</span></td>
-                        <td class="hide-sm text-muted no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("HH:mm dd/MM")</td>
-                        <td><span class="@Pill(m.Status)">@m.Status.Vi()</span></td>
-                    </tr>
-                }
+                var at = t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("HH:mm dd/MM/yyyy");
+                <tr data-href="@Url.Action("Details", new { id = m.Id })">
+                    <td><a class="row-title" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber<span class="only-sm">, @at</span></div></td>
+                    <td class="hide-sm no-wrap">@at</td>
+                    <td><span class="@m.Status.Tone()">@m.Status.Vi()</span></td>
+                </tr>
             }
             </tbody>
         </table>

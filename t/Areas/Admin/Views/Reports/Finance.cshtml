@@ -4,55 +4,46 @@
     ViewData["Title"] = "Tài chính";
     string Money(decimal v) => v.ToString("N0");
     var inv = System.Globalization.CultureInfo.InvariantCulture;
-    var growth = Model.PrevMonthPaid == 0 ? 0 : (double)(Model.ThisMonthPaid - Model.PrevMonthPaid) * 100.0 / (double)Model.PrevMonthPaid;
-    var trendCls = growth > 0 ? "up" : growth < 0 ? "down" : "flat";
-    var trendIcon = growth > 0 ? "arrow_upward" : growth < 0 ? "arrow_downward" : "arrow_forward";
     var maxMonthly = Model.Months.Any() ? Model.Months.Max(m => Math.Max(m.Billed, m.Paid)) : 0;
     if (maxMonthly == 0) maxMonthly = 1;
     string H(decimal v) => ((double)v * 100.0 / (double)maxMonthly).ToString("0.#", inv);
 }
 
-<section class="page-header">
-    <div><h1>Tài chính</h1><p class="subtitle">Số liệu tính theo đồng (VND)</p></div>
-</section>
+<section class="page-header"><h1>Báo cáo</h1></section>
 
 <partial name="_ReportTabs" />
 
-<section class="kpi-grid kpi-money">
+<section class="kpi-grid">
     <div class="kpi-card">
-        <div class="kpi-label">Đã thu tháng này</div>
-        <div class="kpi-value">@Money(Model.ThisMonthPaid)</div>
-        <div class="kpi-meta">
-            <span class="trend @trendCls"><span class="material-symbols-outlined" aria-hidden="true">@trendIcon</span>@(growth > 0 ? "+" : growth < 0 ? "−" : "")@Math.Abs(growth).ToString("0.#")%</span>
-            so với tháng trước
-        </div>
+        <span class="kpi-label">Đã thu tháng này (đ)</span>
+        <span class="kpi-value">@Money(Model.ThisMonthPaid)</span>
+        <span class="kpi-meta">Tháng trước @Money(Model.PrevMonthPaid)</span>
     </div>
     <div class="kpi-card">
-        <div class="kpi-label">Đã phát hành tháng này</div>
-        <div class="kpi-value">@Money(Model.ThisMonthBilled)</div>
-        <div class="kpi-meta">Đã thu @(Model.ThisMonthBilled == 0 ? "—" : ((double)Model.ThisMonthBilledCollected * 100 / (double)Model.ThisMonthBilled).ToString("0.#") + "%") số phát hành tháng này</div>
+        <span class="kpi-label">Phát hành tháng này (đ)</span>
+        <span class="kpi-value">@Money(Model.ThisMonthBilled)</span>
+        <span class="kpi-meta">@(Model.ThisMonthBilled == 0 ? "" : $"Đã thu được {(double)Model.ThisMonthBilledCollected * 100 / (double)Model.ThisMonthBilled:0.#}%")</span>
     </div>
     <a class="kpi-card" asp-action="Arrears">
-        <div class="kpi-label">Tổng công nợ</div>
-        <div class="kpi-value @(Model.Outstanding > 0 ? "text-attn" : null)">@Money(Model.Outstanding)</div>
-        <div class="kpi-meta">Quá hạn: <strong>@Money(Model.OverdueAmount)</strong></div>
+        <span class="kpi-label">Còn phải thu (đ)</span>
+        <span class="kpi-value">@Money(Model.Outstanding)</span>
+        <span class="kpi-meta">@if (Model.OverdueAmount > 0) { <span class="attn">Quá hạn @Money(Model.OverdueAmount)</span> }</span>
     </a>
     <a class="kpi-card" asp-controller="Invoices" asp-action="PendingPayments">
-        <div class="kpi-label">Thanh toán chờ duyệt</div>
-        <div class="kpi-value">@Money(Model.PendingPaymentsAmount)</div>
-        <div class="kpi-meta">@Model.PendingPaymentsCount giao dịch @(Model.PendingPaymentsCount > 0 ? "· bấm để duyệt" : "")</div>
+        <span class="kpi-label">Chờ duyệt (đ)</span>
+        <span class="kpi-value">@Money(Model.PendingPaymentsAmount)</span>
+        <span class="kpi-meta">@Model.PendingPaymentsCount thanh toán</span>
     </a>
 </section>
 
 <div class="grid-2 lean-left">
     <div class="card">
-        <div class="card-header"><h2>Doanh thu 6 tháng gần đây</h2></div>
+        <div class="card-header"><h2>Phát hành và thu 6 tháng gần đây</h2></div>
         <div class="card-body">
             @if (!Model.Months.Any() || Model.Months.All(m => m.Billed == 0 && m.Paid == 0))
             {
                 <div class="empty-state compact">
-                    <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
-                    <h3>Chưa có số liệu doanh thu</h3>
+                    <h3>Chưa có số liệu</h3>
                     <p>Biểu đồ hiện khi đã phát hành hoá đơn tháng.</p>
                 </div>
             }
@@ -75,8 +66,8 @@
                     <span><span class="legend-dot billed"></span>Đã phát hành</span>
                     <span><span class="legend-dot paid"></span>Đã thu</span>
                 </div>
-                <table class="sr-only">
-                    <caption>Doanh thu 6 tháng gần đây</caption>
+                <div class="sr-only"><table>
+                    <caption>Phát hành và thu 6 tháng gần đây</caption>
                     <thead><tr><th>Tháng</th><th>Đã phát hành</th><th>Đã thu</th></tr></thead>
                     <tbody>
                     @foreach (var m in Model.Months)
@@ -84,16 +75,16 @@
                         <tr><td>@m.Month.ToString("MM/yyyy")</td><td>@Money(m.Billed) đ</td><td>@Money(m.Paid) đ</td></tr>
                     }
                     </tbody>
-                </table>
+                </table></div>
             }
         </div>
     </div>
 
     <div class="card">
-        <div class="card-header"><h2>Loại hoá đơn (tháng này)</h2></div>
+        <div class="card-header"><h2>Hoá đơn phát hành tháng này</h2></div>
         <div class="table-wrap">
             <table class="data-table">
-                <thead><tr><th>Loại</th><th class="num">SL</th><th class="num">Tổng</th><th class="num">Còn nợ</th></tr></thead>
+                <thead><tr><th>Loại</th><th class="num">Số lượng</th><th class="num">Tổng (đ)</th><th class="num">Còn lại (đ)</th></tr></thead>
                 <tbody>
                 @if (!Model.Kinds.Any())
                 {
@@ -107,7 +98,7 @@
                             <td class="no-wrap">@k.Kind.Vi()</td>
                             <td class="num">@k.Count</td>
                             <td class="num">@Money(k.Total)</td>
-                            <td class="num @(k.Balance > 0 ? "text-attn" : "text-muted")">@(k.Balance > 0 ? Money(k.Balance) : "—")</td>
+                            <td class="num">@(k.Balance > 0 ? Money(k.Balance) : "")</td>
                         </tr>
                     }
                 }
@@ -117,29 +108,23 @@
     </div>
 </div>
 
-<div class="card mt-3">
-    <div class="card-header"><h2>Top khách nợ</h2></div>
+<div class="card">
+    <div class="card-header"><h2>10 căn nợ nhiều nhất</h2></div>
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Căn</th><th class="num">Số hoá đơn nợ</th><th class="num">Tổng nợ</th><th><span class="sr-only">Thao tác</span></th></tr></thead>
+            <thead><tr><th>Căn</th><th class="num">Hoá đơn chưa trả</th><th class="num">Tổng nợ (đ)</th></tr></thead>
             <tbody>
             @if (!Model.TopDebtors.Any())
             {
-                <tr><td colspan="4"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span><h3>Không có căn nào còn nợ</h3><p>Mọi hoá đơn đã phát hành đều đã được thanh toán.</p></div></td></tr>
+                <tr><td colspan="3"><div class="empty-state compact"><h3>Không có căn nào còn nợ</h3></div></td></tr>
             }
-            else
+            @foreach (var d in Model.TopDebtors)
             {
-                foreach (var d in Model.TopDebtors)
-                {
-                    <tr>
-                        <td><span class="row-title">@d.UnitCode</span><div class="row-meta">@d.BuildingName</div></td>
-                        <td class="num">@d.InvoiceCount</td>
-                        <td class="num text-attn">@Money(d.TotalBalance)</td>
-                        <td class="actions-cell">
-                            <a class="btn btn-ghost btn-sm" asp-controller="Invoices" asp-action="Index" asp-route-q="@d.UnitCode" aria-label="Xem hoá đơn căn @d.UnitCode"><span class="material-symbols-outlined" aria-hidden="true">visibility</span>Xem hoá đơn</a>
-                        </td>
-                    </tr>
-                }
+                <tr data-href="@Url.Action("Details", "Apartments", new { id = d.ApartmentId })#thu-phi">
+                    <td><a class="plate" href="@Url.Action("Details", "Apartments", new { id = d.ApartmentId })#thu-phi">@d.UnitCode</a></td>
+                    <td class="num">@d.InvoiceCount</td>
+                    <td class="num">@Money(d.TotalBalance)</td>
+                </tr>
             }
             </tbody>
         </table>

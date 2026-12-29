@@ -1,13 +1,12 @@
 @model List<t.Models.Entities.UtilityType>
 @using t.Models.Entities
 @{
-    ViewData["Title"] = "Loại tiện ích";
+    ViewData["Title"] = "Loại dịch vụ và đơn giá";
 }
 
 <section class="page-header">
-    <div><h1>Loại tiện ích</h1><p class="subtitle">@Model.Count loại</p></div>
+    <h1>Loại dịch vụ và đơn giá</h1>
     <div class="actions">
-        <a class="btn btn-outline" asp-action="Index">Quay lại</a>
         <a class="btn btn-primary" asp-action="CreateType"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm loại</a>
     </div>
 </section>
@@ -15,27 +14,25 @@
 <div class="card">
     <div class="table-wrap">
         <table class="data-table">
-            <thead><tr><th>Mã</th><th>Tên</th><th>Đơn vị</th><th>Cách tính</th><th class="num">Đơn giá</th><th></th></tr></thead>
+            <thead><tr><th>Dịch vụ</th><th>Cách tính</th><th class="num">Đơn giá (đ)</th><th></th></tr></thead>
             <tbody>
             @if (!Model.Any())
             {
-                <tr><td colspan="6"><div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">tune</span><h3>Chưa có loại dịch vụ</h3><p>Thêm loại (điện, nước, phí quản lý, gửi xe) kèm đơn giá để hệ thống tính hoá đơn.</p></div></td></tr>
+                <tr><td colspan="4"><div class="empty-state compact"><h3>Chưa có loại dịch vụ</h3><p>Thêm loại (điện, nước, phí quản lý, gửi xe) kèm đơn giá để hệ thống tính hoá đơn.</p></div></td></tr>
             }
             else
             {
                 foreach (var t in Model)
                 {
                     <tr>
-                        <td><strong>@t.Code</strong></td>
-                        <td>@t.Name</td>
-                        <td>@t.Unit</td>
+                        <td><span class="row-title">@t.Name</span><div class="row-meta">@t.Code</div></td>
                         <td>@t.Method.Vi()</td>
-                        <td class="num">@t.DefaultRate.ToString("N0")</td>
+                        <td class="num">@t.DefaultRate.ToString("N0")/@t.Unit</td>
                         <td class="actions-cell">
-                            <a class="btn btn-ghost btn-sm" asp-action="EditType" asp-route-id="@t.Id"><span class="material-symbols-outlined" aria-hidden="true">edit</span></a>
-                            <form asp-action="DeleteType" asp-route-id="@t.Id" method="post" class="d-inline" data-confirm="Xoá loại tiện ích này?" data-confirm-title="Xoá loại" data-confirm-ok="Xoá">
+                            <a class="btn btn-ghost btn-sm" asp-action="EditType" asp-route-id="@t.Id">Sửa</a>
+                            <form asp-action="DeleteType" asp-route-id="@t.Id" method="post" class="d-inline" data-confirm="Chỉ xoá được loại chưa dùng để tính tiền." data-confirm-title="Xoá @t.Name?" data-confirm-ok="Xoá">
                                 @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-ghost btn-sm"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button>
+                                <button type="submit" class="btn btn-ghost btn-sm">Xoá</button>
                             </form>
                         </td>
                     </tr>

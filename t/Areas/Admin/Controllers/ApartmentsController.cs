@@ -143,9 +143,17 @@ public class ApartmentsController : AdminBaseController
         // Cờ "đã tính tiền" của chỉ số cần các hoá đơn phí tháng của căn: nạp một lần (EF tự gắn vào apt.Invoices),
         // thay vì Include hoá đơn cho từng dòng chỉ số (nhân số dòng trả về).
         await invoices.Where(i => i.Kind == InvoiceKind.Monthly && i.Status != InvoiceStatus.Cancelled).LoadAsync();
+        var today = VnTime.Today;
+        var contracts = await Db.Contracts.Include(c => c.Landlord).Include(c => c.Resident)
+            .Where(c => c.Resident.ApartmentId == id && c.Resident.MoveOutDate == null && c.EndedOn == null)
+            .OrderBy(c => c.StartDate).ToListAsync();
         return new ApartmentDetailVm
         {
             Apartment = apt,
+            // Bản đã hết hạn chỉ giữ khi người đó chưa ký bản nào sau nó; các bản cũ hơn xem ở trang hợp đồng.
+            Contracts = contracts.Where(c => c.EndDate == null || c.EndDate >= today
+                || !contracts.Any(n => n.ResidentId == c.ResidentId && n.StartDate > c.StartDate)).ToList(),
+            WithoutContract = await Db.ResidentsWithoutContract().Where(r => r.ApartmentId == id).ToListAsync(),
             Invoices = await invoices.OrderByDescending(i => i.IssueDate).Take(recentLimit).ToListAsync(),
             Readings = await Db.UtilityReadings.Include(r => r.UtilityType).Where(r => r.ApartmentId == id)
                 .OrderByDescending(r => r.BillingMonth).ThenBy(r => r.UtilityTypeId).Take(recentLimit * 2).ToListAsync(),
@@ -153,7 +161,7 @@ public class ApartmentsController : AdminBaseController
                 .OrderByDescending(m => m.ReportedAt).Take(recentLimit).ToListAsync(),
             Balance = await invoices.Where(i => i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Draft)
                 .SumAsync(i => (decimal?)i.Balance) ?? 0,
-            OverdueBalance = await invoices.Where(i => i.Balance > 0 && i.DueDate < VnTime.Today
+            OverdueBalance = await invoices.Where(i => i.Balance > 0 && i.DueDate < today
                     && i.Status != InvoiceStatus.Cancelled && i.Status != InvoiceStatus.Draft)
                 .SumAsync(i => (decimal?)i.Balance) ?? 0,
             NewResident = new ResidentEditVm { ApartmentId = id, Role = apt.Residents.Any(r => r.IsActive) ? ResidentRole.Member : ResidentRole.Owner },
@@ -499,6 +507,13 @@ public class ApartmentsController : AdminBaseController
             {
                 target.MoveOutDate = VnTime.Today;
                 target.IsPrimary = false;
+                // Người đã đi thì hợp đồng của họ cũng dừng; hợp đồng đã hết hạn giữ nguyên ngày kết thúc cũ.
+                foreach (var contract in await Db.Contracts.Where(c => c.ResidentId == target.Id && c.EndedOn == null
+                             && (c.EndDate == null || c.EndDate >= VnTime.Today)).ToListAsync())
+                {
+                    contract.EndedOn = VnTime.Today;
+                    contract.EndReason = "Chuyển đi";
+                }
             }
             var next = movingOut
                 ? (old != target && old != null ? old : living.FirstOrDefault(r => r.Id != target.Id))

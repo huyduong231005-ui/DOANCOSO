@@ -1,210 +1,163 @@
 @model t.Models.Entities.Invoice
-@using t.Models.Entities
 @{
     ViewData["Title"] = Model.InvoiceNumber;
     string Money(decimal v) => v.ToString("N0");
-    string Pill(InvoiceStatus s) => s switch
-    {
-        InvoiceStatus.Paid => "pill pill-success",
-        InvoiceStatus.Issued => "pill pill-info",
-        InvoiceStatus.PartiallyPaid => "pill pill-accent",
-        InvoiceStatus.Overdue => "pill pill-danger",
-        InvoiceStatus.Draft => "pill pill-neutral",
-        _ => "pill pill-neutral"
-    };
-    string PayPill(PaymentStatus s) => s switch
-    {
-        PaymentStatus.Succeeded => "pill pill-success",
-        PaymentStatus.Pending => "pill pill-warning",
-        PaymentStatus.Failed => "pill pill-danger",
-        PaymentStatus.Refunded or PaymentStatus.PartiallyRefunded => "pill pill-neutral",
-        _ => "pill"
-    };
     var isDraft = Model.Status == InvoiceStatus.Draft;
     var collectible = Model.Status is InvoiceStatus.Issued or InvoiceStatus.PartiallyPaid or InvoiceStatus.Overdue;
     var canRecord = Model.Balance > 0 && collectible;
+    var today = t.Infrastructure.Time.VnTime.Today;
+    var late = canRecord && Model.DueDate < today;
+    var rep = Model.Apartment.PrimaryResident?.User.FullName;
 }
 
 <section class="page-header">
     <div>
-        <span class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Hoá đơn @Model.Kind.Vi().ToLowerInvariant()</span>
-        <h1>@Model.InvoiceNumber</h1>
-        <p class="subtitle">Căn @Model.Apartment.UnitCode · @Model.Apartment.Building.Name · @(Model.Apartment.PrimaryResident?.User.FullName ?? "chưa có người đại diện")</p>
-        <div class="hstack wrap mt-2">
-            <span class="@Pill(Model.Status)">@Model.Status.Vi()</span>
-            @if (canRecord) { <span class="pill pill-neutral">Còn lại @Money(Model.Balance) đ</span> }
-        </div>
+        <h1>@Model.Kind.Vi()@(Model.BillingMonth > 0 ? $" {Model.BillingMonth % 100:00}/{Model.BillingMonth / 100}" : "") <a class="plate" asp-controller="Apartments" asp-action="Details" asp-route-id="@Model.ApartmentId">@Model.Apartment.UnitCode</a></h1>
+        <p class="lead-facts">
+            <span>@Model.InvoiceNumber</span>
+            <span class="@Model.Status.Tone()">@Model.Status.Vi()</span>
+            <span class="@(late ? "text-attn" : null)">Hạn @Model.DueDate.ToString("dd/MM/yyyy")@(late ? $", trễ {(today - Model.DueDate).Days} ngày" : "")</span>
+            @if (rep != null) { <span>Đại diện @rep</span> }
+        </p>
     </div>
     <div class="actions">
-        <a class="btn btn-outline" asp-action="Pdf" asp-route-id="@Model.Id" target="_blank" rel="noopener"><span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>Tải PDF</a>
-        @if (Model.Status is InvoiceStatus.Draft or InvoiceStatus.Issued or InvoiceStatus.PartiallyPaid or InvoiceStatus.Overdue)
-        {
-            <a class="btn btn-outline" asp-action="EditItems" asp-route-id="@Model.Id"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Sửa các dòng</a>
-        }
-        @if (Model.Status is InvoiceStatus.Issued or InvoiceStatus.PartiallyPaid or InvoiceStatus.Overdue or InvoiceStatus.Draft)
-        {
-            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="d-inline"
-                  data-confirm="Huỷ hoá đơn @Model.InvoiceNumber của căn @Model.Apartment.UnitCode? Hoá đơn đã huỷ không thu tiền được nữa."
-                  data-confirm-title="Huỷ hoá đơn" data-confirm-ok="Huỷ hoá đơn" data-confirm-tone="danger">
-                @Html.AntiForgeryToken()
-                <button class="btn btn-ghost text-attn"><span class="material-symbols-outlined" aria-hidden="true">cancel</span>Huỷ hoá đơn</button>
-            </form>
-        }
         @if (isDraft)
         {
-            <form asp-action="Issue" asp-route-id="@Model.Id" method="post" class="d-inline">
+            <form asp-action="Issue" asp-route-id="@Model.Id" method="post">
                 @Html.AntiForgeryToken()
-                <button class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">send</span>Phát hành</button>
+                <button class="btn btn-primary">Phát hành</button>
             </form>
+        }
+        <a class="btn btn-outline" asp-action="Pdf" asp-route-id="@Model.Id" target="_blank" rel="noopener">Tải PDF</a>
+        @if (isDraft || collectible)
+        {
+            <details class="more">
+                <summary class="btn btn-outline btn-icon-only" aria-label="Thao tác khác"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></summary>
+                <div class="more-panel">
+                    <a class="menu-item" asp-action="EditItems" asp-route-id="@Model.Id">Sửa các dòng</a>
+                    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post"
+                          data-confirm="Hoá đơn đã huỷ không thu tiền được nữa."
+                          data-confirm-title="Huỷ hoá đơn @Model.InvoiceNumber của căn @Model.Apartment.UnitCode?" data-confirm-ok="Huỷ hoá đơn" data-confirm-tone="danger">
+                        @Html.AntiForgeryToken()
+                        <button class="menu-item danger">Huỷ hoá đơn</button>
+                    </form>
+                </div>
+            </details>
         }
     </div>
 </section>
 
-<div class="grid-2 lean-left">
-    <div class="section-gap">
-        <div class="card">
-            <div class="card-header"><h2>Các khoản</h2></div>
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead><tr><th>Mô tả</th><th class="num">Số lượng</th><th class="num">Đơn giá (đ)</th><th class="num">Thành tiền (đ)</th></tr></thead>
-                    <tbody>
-                    @foreach (var item in Model.Items.OrderBy(x => x.UtilityType?.Method).ThenBy(x => x.UtilityTypeId))
-                    {
-                        <tr><td>@item.Description</td><td class="num">@item.Quantity.ToString("0.##")</td><td class="num">@Money(item.UnitPrice)</td><td class="num">@Money(item.LineTotal)</td></tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
-            <dl class="totals">
-                <dt>Tiền phí</dt><dd>@Money(Model.SubTotal)</dd>
-                @if (Model.LateFee > 0) { <dt>Phí trễ hạn</dt><dd>@Money(Model.LateFee)</dd> }
-                <dt class="strong">Tổng cộng</dt><dd class="strong">@Money(Model.Total)</dd>
-                <dt>Đã thanh toán</dt><dd>@Money(Model.AmountPaid)</dd>
-                <dt class="strong">Còn lại</dt><dd class="strong @(canRecord ? "text-attn" : "")">@(collectible || Model.Status == InvoiceStatus.Paid ? Money(Model.Balance) : "—")</dd>
-            </dl>
+<div class="@(canRecord ? "split wide" : null)">
+    <section class="card">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Khoản</th><th class="num hide-sm">Số lượng</th><th class="num hide-sm">Đơn giá (đ)</th><th class="num">Thành tiền (đ)</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Items.OrderBy(x => x.UtilityType?.Method).ThenBy(x => x.UtilityTypeId))
+                {
+                    <tr><td>@item.Description<div class="row-meta only-sm">@item.Quantity.ToString("0.##") × @Money(item.UnitPrice)</div></td><td class="num hide-sm">@item.Quantity.ToString("0.##")</td><td class="num hide-sm">@Money(item.UnitPrice)</td><td class="num">@Money(item.LineTotal)</td></tr>
+                }
+                </tbody>
+            </table>
         </div>
+        <dl class="totals">
+            @if (Model.LateFee > 0) { <dt>Tiền phí</dt><dd>@Money(Model.SubTotal)</dd> <dt>Phí trễ hạn</dt><dd>@Money(Model.LateFee)</dd> }
+            <dt class="strong">Tổng cộng</dt><dd class="strong">@Money(Model.Total)</dd>
+            <dt>Đã thanh toán</dt><dd>@Money(Model.AmountPaid)</dd>
+            <dt class="strong">Còn lại</dt><dd class="strong @(late ? "text-attn" : "")">@(Model.Status is InvoiceStatus.Cancelled or InvoiceStatus.Refunded ? "Không thu" : Money(Model.Balance))</dd>
+        </dl>
+    </section>
 
-        <div class="card">
-            <div class="card-header"><h2>Thanh toán <span class="text-muted">(@Model.Payments.Count)</span></h2></div>
-            @if (!Model.Payments.Any())
-            {
-                <div class="empty-state compact">
-                    <span class="material-symbols-outlined" aria-hidden="true">payments</span>
-                    <h3>Chưa có thanh toán</h3>
-                    <p>Cư dân gửi xác nhận chuyển khoản trên cổng cư dân, hoặc ghi nhận tiền mặt ở khung bên cạnh.</p>
-                </div>
-            }
-            else
-            {
-                <div class="table-wrap">
-                    <table class="data-table">
-                        <thead><tr><th>Mã</th><th>Phương thức</th><th class="num">Số tiền (đ)</th><th>Lúc</th><th>Mã GD</th><th>Trạng thái</th><th class="num"><span class="sr-only">Thao tác</span></th></tr></thead>
-                        <tbody>
-                        @foreach (var p in Model.Payments.OrderByDescending(x => x.PaidAt ?? x.CreatedAt))
-                        {
-                            <tr>
-                                <td class="row-title">@p.PaymentNumber
-                                    @if (!string.IsNullOrEmpty(p.Note)) { <div class="row-meta prewrap">@p.Note</div> }
-                                </td>
-                                <td>@p.Method.Vi()</td>
-                                <td class="num">
-                                    @Money(p.Amount)
-                                    @if (p.RefundedAmount > 0)
-                                    {
-                                        <div class="row-meta">Đã hoàn @Money(p.RefundedAmount) đ</div>
-                                        <div class="row-meta">Thực thu @Money(p.Amount - p.RefundedAmount) đ</div>
-                                    }
-                                </td>
-                                <td class="no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(p.PaidAt ?? p.CreatedAt).ToString(p.PaidAt != null ? "HH:mm dd/MM/yyyy" : "HH:mm dd/MM")</td>
-                                <td>@(p.TransactionRef ?? "—")</td>
-                                <td><span class="@PayPill(p.Status)">@p.Status.Vi()</span></td>
-                                <td class="actions-cell">
-                                    @if (p.Status == PaymentStatus.Pending)
-                                    {
-                                        <div class="hstack gap-1">
-                                            <form asp-action="ApprovePayment" method="post" class="d-inline">
-                                                @Html.AntiForgeryToken()
-                                                <input type="hidden" name="paymentId" value="@p.Id" />
-                                                <button class="btn btn-outline btn-sm"><span class="material-symbols-outlined" aria-hidden="true">check</span>Duyệt</button>
-                                            </form>
-                                            <button type="button" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="rejectForm_@p.Id"
-                                                    data-toggle-target="rejectForm_@p.Id">Từ chối</button>
-                                        </div>
-                                        <form asp-action="RejectPayment" method="post" id="rejectForm_@p.Id" class="inline-reject" hidden>
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="paymentId" value="@p.Id" />
-                                            <input type="text" name="reason" maxlength="500" placeholder="Lý do từ chối (cư dân sẽ thấy)" aria-label="Lý do từ chối" />
-                                            <button class="btn btn-danger btn-sm">Từ chối thanh toán</button>
-                                        </form>
-                                    }
-                                    else if ((p.Status is PaymentStatus.Succeeded or PaymentStatus.PartiallyRefunded) && p.RefundedAmount < p.Amount)
-                                    {
-                                        <form asp-controller="Payments" asp-action="Refund" method="post" class="d-inline"
-                                              data-confirm="Xác nhận hoàn số tiền đã nhập cho thanh toán @p.PaymentNumber? Công nợ sẽ tăng đúng số tiền hoàn."
-                                              data-confirm-title="Hoàn tiền" data-confirm-ok="Xác nhận hoàn" data-confirm-tone="danger">
-                                            @Html.AntiForgeryToken()
-                                            <input type="hidden" name="id" value="@p.Id" />
-                                            <input style="width: 9rem" aria-label="Số tiền hoàn (đ)" type="number" name="amount" required step="1" min="1"
-                                                   max="@((p.Amount - p.RefundedAmount).ToString("0"))" value="@((p.Amount - p.RefundedAmount).ToString("0"))" />
-                                            <button class="btn btn-ghost btn-sm"><span class="material-symbols-outlined" aria-hidden="true">undo</span>Hoàn tiền</button>
-                                        </form>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </div>
-    </div>
-
-    <div class="section-gap">
-        <div class="card">
-            <div class="card-header"><h2>Thông tin</h2></div>
+    @if (canRecord)
+    {
+        <section class="card">
+            <div class="card-header"><h2>Ghi nhận thanh toán</h2></div>
             <div class="card-body">
-                <dl class="dl-pairs">
-                    <dt>Căn hộ</dt><dd><a class="link" asp-controller="Apartments" asp-action="Details" asp-route-id="@Model.ApartmentId">@Model.Apartment.UnitCode</a> · @Model.Apartment.Building.Name</dd>
-                    <dt>Đại diện</dt><dd>@(Model.Apartment.PrimaryResident?.User.FullName ?? "—")</dd>
-                    <dt>Loại</dt><dd>@Model.Kind.Vi()</dd>
-                    @if (Model.BillingMonth > 0) { <dt>Kỳ</dt><dd>@(Model.BillingMonth % 100)/@(Model.BillingMonth / 100)</dd> }
-                    <dt>Phát hành</dt><dd>@Model.IssueDate.ToString("dd/MM/yyyy")</dd>
-                    <dt>Đến hạn</dt><dd>@Model.DueDate.ToString("dd/MM/yyyy")</dd>
-                </dl>
+                <form asp-action="RecordPayment" method="post" class="vstack gap-4" data-no-unsaved>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="InvoiceId" value="@Model.Id" />
+                    <div class="form-field">
+                        <label for="pay-amount">Số tiền (đ)</label>
+                        <input id="pay-amount" type="number" name="Amount" value="@Model.Balance.ToString("0")" min="1" step="1" required />
+                    </div>
+                    <div class="form-field">
+                        <label for="pay-method">Phương thức</label>
+                        <select id="pay-method" name="Method">
+                            @foreach (var m in Enum.GetValues<PaymentMethod>()) { <option value="@((int)m)">@m.Vi()</option> }
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="pay-ref">Mã giao dịch <span class="opt">nếu chuyển khoản</span></label>
+                        <input id="pay-ref" type="text" name="TransactionRef" maxlength="100" />
+                    </div>
+                    <div class="form-field">
+                        <label for="pay-note">Ghi chú <span class="opt">không bắt buộc</span></label>
+                        <input id="pay-note" name="Note" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Ghi nhận thanh toán</button>
+                </form>
             </div>
-        </div>
-
-        @if (canRecord)
-        {
-            <div class="card">
-                <div class="card-header"><h2>Ghi nhận thanh toán</h2></div>
-                <div class="card-body">
-                    <form asp-action="RecordPayment" method="post" class="vstack gap-4" data-no-unsaved>
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="InvoiceId" value="@Model.Id" />
-                        <div class="form-field">
-                            <label for="pay-amount">Số tiền (đ)</label>
-                            <input id="pay-amount" type="number" name="Amount" value="@Model.Balance.ToString("0")" min="1" step="1" required />
-                            <span class="hint">Mặc định bằng số còn lại.</span>
-                        </div>
-                        <div class="form-field">
-                            <label for="pay-method">Phương thức</label>
-                            <select id="pay-method" name="Method">
-                                @foreach (var m in Enum.GetValues<PaymentMethod>()) { <option value="@((int)m)">@m.Vi()</option> }
-                            </select>
-                        </div>
-                        <div class="form-field">
-                            <label for="pay-ref">Mã giao dịch <span class="opt">(không bắt buộc)</span></label>
-                            <input id="pay-ref" type="text" name="TransactionRef" maxlength="100" />
-                        </div>
-                        <div class="form-field">
-                            <label for="pay-note">Ghi chú <span class="opt">(không bắt buộc)</span></label>
-                            <textarea id="pay-note" name="Note" rows="2"></textarea>
-                        </div>
-                        <button type="submit" class="btn @(isDraft ? "btn-outline" : "btn-primary") btn-block"><span class="material-symbols-outlined" aria-hidden="true">add_card</span>Ghi nhận thanh toán</button>
-                    </form>
-                </div>
-            </div>
-        }
-    </div>
+        </section>
+    }
 </div>
+
+<section class="card">
+    <div class="card-header"><h2>Các lần thanh toán</h2></div>
+    @if (!Model.Payments.Any())
+    {
+        <p class="card-body text-muted m-0">Chưa có lần nào.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Lúc</th><th>Phương thức</th><th class="num">Số tiền (đ)</th><th>Trạng thái</th><th><span class="sr-only">Thao tác</span></th></tr></thead>
+                <tbody>
+                @foreach (var p in Model.Payments.OrderByDescending(x => x.PaidAt ?? x.CreatedAt))
+                {
+                    <tr>
+                        <td class="no-wrap">@t.Infrastructure.Time.VnTime.FromUtc(p.PaidAt ?? p.CreatedAt).ToString("HH:mm dd/MM/yyyy")<div class="row-meta">@p.PaymentNumber</div></td>
+                        <td>@p.Method.Vi()@(p.TransactionRef != null ? ", mã " + p.TransactionRef : "")
+                            @if (!string.IsNullOrEmpty(p.Note)) { <div class="row-meta prewrap">@p.Note</div> }</td>
+                        <td class="num">@Money(p.Amount)
+                            @if (p.RefundedAmount > 0) { <div class="row-meta">Đã hoàn @Money(p.RefundedAmount) đ</div><div class="row-meta">Thực thu @Money(p.Amount - p.RefundedAmount) đ</div> }</td>
+                        <td><span class="@p.Status.Tone()">@p.Status.Vi()</span></td>
+                        <td class="actions-cell">
+                            @if (p.Status == PaymentStatus.Pending)
+                            {
+                                <div class="hstack gap-1">
+                                    <form asp-action="ApprovePayment" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="paymentId" value="@p.Id" />
+                                        <button class="btn btn-primary btn-sm">Duyệt</button>
+                                    </form>
+                                    <button type="button" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="rejectForm_@p.Id" data-toggle-target="rejectForm_@p.Id">Từ chối</button>
+                                </div>
+                                <form asp-action="RejectPayment" method="post" id="rejectForm_@p.Id" class="inline-reject" hidden>
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="paymentId" value="@p.Id" />
+                                    <input type="text" name="reason" maxlength="500" placeholder="Lý do từ chối (cư dân sẽ thấy)" aria-label="Lý do từ chối" />
+                                    <button class="btn btn-danger btn-sm">Từ chối thanh toán</button>
+                                </form>
+                            }
+                            else if ((p.Status is PaymentStatus.Succeeded or PaymentStatus.PartiallyRefunded) && p.RefundedAmount < p.Amount)
+                            {
+                                var max = (p.Amount - p.RefundedAmount).ToString("0");
+                                <button type="button" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="refund_@p.Id" data-toggle-target="refund_@p.Id">Hoàn tiền</button>
+                                <form asp-controller="Payments" asp-action="Refund" method="post" id="refund_@p.Id" class="inline-reject" hidden
+                                      data-confirm="Công nợ của căn tăng đúng số tiền hoàn."
+                                      data-confirm-title="Hoàn tiền thanh toán @p.PaymentNumber?" data-confirm-ok="Xác nhận hoàn" data-confirm-tone="danger">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@p.Id" />
+                                    <input aria-label="Số tiền hoàn (đ)" type="number" name="amount" required step="1" min="1" max="@max" value="@max" />
+                                    <button class="btn btn-danger btn-sm">Hoàn tiền</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

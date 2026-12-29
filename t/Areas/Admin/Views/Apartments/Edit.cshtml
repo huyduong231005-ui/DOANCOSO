@@ -29,7 +29,7 @@
                         <select asp-for="BuildingId">
                             @foreach (var b in Model.Buildings)
                             {
-                                <option value="@b.Id">@b.Name@(b.Project != null ? " · " + b.Project.Name : "")</option>
+                                <option value="@b.Id">@b.Name@(b.Project != null ? ", " + b.Project.Name : "")</option>
                             }
                         </select>
                     }
@@ -89,7 +89,7 @@
                         @foreach (var o in Enum.GetValues<ApartmentCondition>()) { <option value="@o">@o.Vi()</option> }
                     </select>
                     <span class="err" asp-validation-for="Condition"></span>
-                    <span class="hint">"Đang ở" / "Để trống" tự suy ra từ danh sách cư dân</span>
+                    <span class="hint">Đang ở hay để trống được tính từ danh sách cư dân</span>
                 </div>
             </div>
         </div>

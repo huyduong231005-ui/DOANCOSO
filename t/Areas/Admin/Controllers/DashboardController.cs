@@ -2,158 +2,110 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using t.Areas.Admin.Models;
 using t.Data;
+using t.Infrastructure.Billing;
+using t.Infrastructure.Maintenance;
+using t.Infrastructure.Residents;
+using t.Infrastructure.Security;
+using t.Infrastructure.Time;
 using t.Models.Entities;
 
 namespace t.Areas.Admin.Controllers;
 
 public class DashboardController : AdminBaseController
 {
-    public DashboardController(AppDbContext db) : base(db) { }
+    private readonly InvoiceGenerator _invoiceGen;
+    private readonly PermissionService _permissions;
+
+    public DashboardController(AppDbContext db, InvoiceGenerator invoiceGen, PermissionService permissions) : base(db)
+    {
+        _invoiceGen = invoiceGen;
+        _permissions = permissions;
+    }
 
     public async Task<IActionResult> Index()
     {
         SetActiveNav("dashboard");
-        SetBreadcrumb(("Bảng điều khiển", null));
+        SetBreadcrumb(("Trang chính", null));
 
-        var now = DateTime.UtcNow;
-        // Mốc tháng/ngày theo giờ Việt Nam; PaidAt lưu UTC nên mốc được đổi sang UTC trước khi so.
-        var today = t.Infrastructure.Time.VnTime.Today;
-        var startOfMonthVn = new DateTime(today.Year, today.Month, 1);
-        // Thực thu = đã trả trừ đã hoàn, gồm cả thanh toán đã hoàn một phần; gom theo ngày Việt Nam ở bộ nhớ.
-        var startOf12MonthsVn = startOfMonthVn.AddMonths(-11);
+        var today = VnTime.Today;
+        var month = new DateTime(today.Year, today.Month, 1);
+        var firstMonth = month.AddMonths(-11);
+        // Thực thu = đã trả trừ đã hoàn, gồm cả thanh toán đã hoàn một phần. PaidAt lưu UTC nên gom theo tháng Việt Nam ở bộ nhớ.
+        var firstMonthUtc = VnTime.ToUtc(firstMonth);
         var collected = (await Db.Payments
-                .Where(p => (p.Status == PaymentStatus.Succeeded || p.Status == PaymentStatus.PartiallyRefunded)
-                            && p.PaidAt != null && p.PaidAt >= t.Infrastructure.Time.VnTime.ToUtc(startOf12MonthsVn))
+                .Where(p => (p.Status == PaymentStatus.Succeeded || p.Status == PaymentStatus.PartiallyRefunded) && p.PaidAt >= firstMonthUtc)
                 .Select(p => new { p.PaidAt, Net = p.Amount - p.RefundedAmount })
                 .ToListAsync())
-            .Select(p => (Day: t.Infrastructure.Time.VnTime.FromUtc(p.PaidAt!.Value).Date, p.Net))
-            .ToList();
+            .GroupBy(p => { var d = VnTime.FromUtc(p.PaidAt!.Value); return new DateTime(d.Year, d.Month, 1); })
+            .ToDictionary(g => g.Key, g => g.Sum(p => p.Net));
 
-        var unitsTotal = await Db.Apartments.CountAsync();
-        var unitsOccupied = await Db.Apartments.CountAsync(Apartment.IsOccupied);
-        var unitsAvailable = await Db.Apartments.CountAsync(Apartment.IsVacant);
-
-        var vm = new DashboardViewModel
+        return View(new DashboardViewModel
         {
-            BuildingsTotal = await Db.Buildings.CountAsync(),
-            UnitsTotal = unitsTotal,
-            UnitsOccupied = unitsOccupied,
-            UnitsAvailable = unitsAvailable,
-            OccupancyRate = unitsTotal == 0 ? 0 : Math.Round(unitsOccupied * 100.0 / unitsTotal, 1),
-            ResidentsTotal = await Db.ApartmentResidents.CountAsync(r => r.MoveOutDate == null),
+            Work = await WorkAsync(today),
+            UnitsTotal = await Db.Apartments.CountAsync(),
+            UnitsOccupied = await Db.Apartments.CountAsync(Apartment.IsOccupied),
             MaintenanceOpen = await Db.MaintenanceRequests.CountAsync(m => MaintenanceRequest.ActiveStatuses.Contains(m.Status)),
-            MaintenanceOverdue = await Db.MaintenanceRequests.CountAsync(t.Infrastructure.Maintenance.MaintenanceWorkflow.IsOverdue(now)),
-            RevenueThisMonth = collected.Where(p => p.Day >= startOfMonthVn).Sum(p => p.Net),
-            ArrearsTotal = await Db.Invoices
-                .Where(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue)
-                .SumAsync(i => (decimal?)i.Balance) ?? 0m,
-            InvoicesUnpaid = await Db.Invoices.CountAsync(i =>
-                i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue)
-        };
+            CollectedThisMonth = collected.GetValueOrDefault(month),
+            Outstanding = await Unpaid().SumAsync(i => (decimal?)i.Balance) ?? 0m,
+            // Toà mới vận hành: bỏ các tháng trống ở đầu, vẫn giữ ít nhất 6 tháng.
+            CollectedByMonth = Enumerable.Range(0, 12).Select(i => firstMonth.AddMonths(i))
+                .SkipWhile(m => m < month.AddMonths(-5) && !collected.ContainsKey(m))
+                .Select(m => new MonthlyFinanceRow { Month = m, Paid = collected.GetValueOrDefault(m) }).ToList()
+        });
+    }
 
-        vm.RecentMaintenance = await Db.MaintenanceRequests
-            .Where(m => MaintenanceRequest.ActiveStatuses.Contains(m.Status))
-            .OrderByDescending(m => m.Priority).ThenByDescending(m => m.ReportedAt)
-            .Take(8)
-            .Select(m => new RecentMaintenanceRow
-            {
-                Id = m.Id, RequestNumber = m.RequestNumber, Title = m.Title,
-                UnitCode = m.Apartment != null ? m.Apartment.UnitCode : "Chung: " + m.Location, Priority = m.Priority, Status = m.Status,
-                ReportedAt = m.ReportedAt
-            })
-            .ToListAsync();
+    private IQueryable<Invoice> Unpaid() => Db.Invoices.Where(i =>
+        i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue);
 
-        vm.TopBuildings = await Db.Buildings
-            .Select(b => new TopBuildingRow
-            {
-                Id = b.Id, Name = "Toà " + b.Code,
-                Units = b.Apartments.Count(),
-                Occupied = b.Apartments.AsQueryable().Count(Apartment.IsOccupied),
-                MonthlyRevenue = b.Apartments.SelectMany(a => a.Invoices)
-                    .Where(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue)
-                    .Sum(i => (decimal?)i.Balance) ?? 0m
-            })
-            .OrderByDescending(x => x.MonthlyRevenue)
-            .Take(5)
-            .ToListAsync();
-
-        var startOfWindow = today.AddDays(-13);
-        var revenueRaw = collected.Where(p => p.Day >= startOfWindow).GroupBy(p => p.Day)
-            .Select(g => new RevenueByDayRow { Day = g.Key, Total = g.Sum(p => p.Net) })
-            .ToList();
-
-        vm.RevenueByDay = Enumerable.Range(0, 14)
-            .Select(i => startOfWindow.AddDays(i))
-            .Select(day => revenueRaw.FirstOrDefault(r => r.Day == day) ?? new RevenueByDayRow { Day = day, Total = 0 })
-            .ToList();
-
-        // ─────────────────────────────────────────────────────────────
-        // PHÂN TÍCH TÀI CHÍNH NÂNG CAO
-        // ─────────────────────────────────────────────────────────────
-        var startOfLastMonthVn = startOfMonthVn.AddMonths(-1);
-        var startOf12Months = startOf12MonthsVn;
-
-
-
-        vm.RevenueLastMonth = collected.Where(p => p.Day >= startOfLastMonthVn && p.Day < startOfMonthVn).Sum(p => p.Net);
-
-        vm.MoMGrowthPct = vm.RevenueLastMonth == 0 ? 0
-            : Math.Round((double)((vm.RevenueThisMonth - vm.RevenueLastMonth) * 100m / vm.RevenueLastMonth), 1);
-
-        // Trung bình các tháng có thu trong 12 tháng gần nhất
-        var revenueByMonthRaw = collected.GroupBy(p => new { p.Day.Year, p.Day.Month })
-            .Select(g => new RevenueByMonthRow { Year = g.Key.Year, Month = g.Key.Month, Total = g.Sum(p => p.Net) })
-            .ToList();
-
-        vm.RevenueByMonth = Enumerable.Range(0, 12)
-            .Select(i => startOf12Months.AddMonths(i))
-            .Select(d => revenueByMonthRaw.FirstOrDefault(r => r.Year == d.Year && r.Month == d.Month)
-                          ?? new RevenueByMonthRow { Year = d.Year, Month = d.Month, Total = 0 })
-            .ToList();
-
-        var nonZeroMonths = vm.RevenueByMonth.Count(r => r.Total > 0);
-        vm.RevenueAvgPerMonth = nonZeroMonths == 0 ? 0
-            : Math.Round(vm.RevenueByMonth.Sum(r => r.Total) / nonZeroMonths, 0);
-
-
-        // Tỉ lệ thu thành công: AmountPaid / Total trên toàn bộ hoá đơn đã phát hành (loại trừ Draft/Cancelled)
-        var invoiceTotals = await Db.Invoices
-            .Where(i => i.Status != InvoiceStatus.Draft && i.Status != InvoiceStatus.Cancelled)
-            .GroupBy(_ => 1)
-            .Select(g => new { Total = g.Sum(i => i.Total), Paid = g.Sum(i => i.AmountPaid) })
-            .FirstOrDefaultAsync();
-        vm.CollectionRate = invoiceTotals == null || invoiceTotals.Total == 0 ? 0
-            : Math.Round((double)(invoiceTotals.Paid * 100m / invoiceTotals.Total), 1);
-
-        // Doanh thu theo nhóm phí, dựa trên cách tính của loại dịch vụ ở mỗi dòng hoá đơn đã có thu tiền:
-        //   theo diện tích → phí quản lý; theo chỉ số → điện, nước; còn lại → gửi xe, phát sinh.
-        // Tính tỉ lệ trên mỗi hoá đơn rồi nhân với AmountPaid để phân bổ đúng.
-        var paidInvoiceItems = await Db.Invoices
-            .Where(i => i.AmountPaid > 0)
-            .Select(i => new
-            {
-                i.AmountPaid,
-                i.Total,
-                Items = i.Items.Select(it => new { it.UtilityType.Method, it.LineTotal })
-            })
-            .ToListAsync();
-        decimal sumMgmt = 0, sumUtil = 0, sumSvc = 0;
-        foreach (var i in paidInvoiceItems)
+    /// <summary>Việc đang chờ ban quản lý, gấp trước. Chỉ hiện việc có thật và người xem có quyền làm.</summary>
+    private async Task<List<WorkItem>> WorkAsync(DateTime today)
+    {
+        var work = new List<WorkItem>();
+        void Add(int count, string tone, string title, string detail, string? url)
         {
-            if (i.Total <= 0) continue;
-            var ratio = i.AmountPaid / i.Total;
-            foreach (var it in i.Items)
-            {
-                var allocated = it.LineTotal * ratio;
-                if (it.Method == BillingMethod.ByArea) sumMgmt += allocated;
-                else if (it.Method == BillingMethod.ByMeter) sumUtil += allocated;
-                else sumSvc += allocated;
-            }
+            if (count > 0) work.Add(new WorkItem(count, tone, title, detail, url ?? "#"));
         }
-        vm.BreakdownManagement = Math.Round(sumMgmt, 0);
-        vm.BreakdownUtilities = Math.Round(sumUtil, 0);
-        vm.BreakdownServices = Math.Round(sumSvc, 0);
+        var maintenance = await _permissions.HasAsync(User, "maintenance.manage");
+        var invoices = await _permissions.HasAsync(User, "invoices.view");
+        var residents = await _permissions.HasAsync(User, "residents.view");
 
-        return View(vm);
+        if (maintenance)
+        {
+            var overdue = Db.MaintenanceRequests.Where(MaintenanceWorkflow.IsOverdue(DateTime.UtcNow));
+            var oldest = await overdue.OrderBy(m => m.DueAt).Select(m => m.Title).FirstOrDefaultAsync();
+            Add(await overdue.CountAsync(), "bad", "Sự cố quá hạn xử lý", $"Trễ lâu nhất: {oldest}",
+                Url.Action("Index", "Maintenance", new { overdue = true }));
+        }
+        if (invoices)
+        {
+            var late = Unpaid().Where(i => i.Balance > 0 && i.DueDate < today);
+            Add(await late.Select(i => i.ApartmentId).Distinct().CountAsync(), "bad", "Căn nợ quá hạn",
+                $"Tổng {await late.SumAsync(i => (decimal?)i.Balance) ?? 0m:N0} đ", Url.Action("Index", "Apartments", new { debt = true }));
+        }
+        if (residents)
+            Add(await Db.LapsedContracts(today).CountAsync(), "bad", "Hợp đồng đã hết hạn mà người vẫn ở", "Gia hạn hoặc ghi nhận chuyển đi",
+                Url.Action("Index", "Contracts", new { view = ContractView.Lapsed }));
+        if (maintenance)
+            Add(await Db.MaintenanceRequests.CountAsync(m => m.Status == MaintenanceStatus.Open), "warn", "Sự cố mới chưa tiếp nhận",
+                "Cư dân đang chờ phản hồi", Url.Action("Index", "Maintenance", new { status = MaintenanceStatus.Open }));
+        if (invoices)
+        {
+            var pending = Db.Payments.Where(p => p.Status == PaymentStatus.Pending);
+            Add(await pending.CountAsync(), "warn", "Thanh toán chờ duyệt",
+                $"Tổng {await pending.SumAsync(p => (decimal?)p.Amount) ?? 0m:N0} đ, đối chiếu sao kê rồi duyệt", Url.Action("PendingPayments", "Invoices"));
+        }
+        if (residents)
+        {
+            var expiring = Db.ExpiringContracts(today);
+            var next = await expiring.OrderBy(c => c.EndDate).Select(c => new { c.Resident.Apartment.UnitCode, c.EndDate }).FirstOrDefaultAsync();
+            Add(await expiring.CountAsync(), "warn", $"Hợp đồng hết hạn trong {Contract.ExpiringDays} ngày tới",
+                $"Gần nhất: căn {next?.UnitCode}, ngày {next?.EndDate:dd/MM/yyyy}", Url.Action("Index", "Contracts", new { view = ContractView.Expiring }));
+        }
+        Add(await _invoiceGen.AwaitingReadings(InvoiceGenerator.ToBillingMonth(today)).CountAsync(), "warn",
+            $"Căn chưa ghi chỉ số tháng {today.Month}", "Ghi xong mới lập được hoá đơn tháng", Url.Action("Bulk", "Utilities"));
+        if (residents)
+            Add(await Db.ResidentsWithoutContract().CountAsync(), "", "Chủ căn, người thuê chưa có hợp đồng", "Lập hợp đồng để biết thời hạn ở",
+                Url.Action("Index", "Contracts", new { view = ContractView.Missing }));
+        return work;
     }
 }

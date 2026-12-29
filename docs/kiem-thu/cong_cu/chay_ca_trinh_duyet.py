@@ -106,6 +106,10 @@ class May:
         self.sql(f'DROP DATABASE IF EXISTS "{self.db}" WITH (FORCE)', db="postgres")
 
 
+# Mở các phần gập trong trang; menu ba chấm và khung bộ lọc là bảng nổi, chỉ mở khi cần bấm vào bên trong (xem hien).
+MO_GAP = "document.querySelectorAll('details:not(.more):not(.filter-more)').forEach(d => d.open = true)"
+
+
 class Phien:
     """Một luồng ca thử: trình duyệt riêng, mỗi vai trò một phiên đăng nhập."""
 
@@ -130,7 +134,7 @@ class Phien:
             p.goto(self.m.goc + url)
         except Error:  # trang chờ AI tự tải lại đúng lúc này sẽ huỷ lượt mở đầu
             p.goto(self.m.goc + url)
-        p.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+        p.evaluate(MO_GAP)
         return p
 
     def chup(self, p, ma, ten=""):
@@ -144,9 +148,29 @@ def thong_bao(p):
     return " | ".join(p.eval_on_selector_all(".toast-msg", "e => e.map(x => x.textContent)"))
 
 
+def hien(p, chon):
+    """Đưa phần tử ra trước mắt như người dùng làm: mở thẻ, menu hoặc phần đang ẩn chứa nó."""
+    n = p.locator(chon).first
+    # Mở từ ngoài vào trong: bấm thẻ sau khi mở menu thì menu tự đóng (bấm ra ngoài).
+    n.evaluate("""e => { const cha = []; for (let x = e.parentElement; x; x = x.parentElement) cha.unshift(x); for (const x of cha) {
+        if (x.matches('[data-tab-panel]')) { if (x.hidden) document.querySelector(`[data-tabs] a[href="#${x.id}"]`).click(); }
+        else if (x.tagName === 'DETAILS') x.open = true;
+        else if (x.hidden) x.hidden = false;
+    } }""")
+    return n
+
+
+def dien(p, chon, gia_tri):
+    hien(p, chon).fill(gia_tri)
+
+
+def lua(p, chon, *a, **k):
+    hien(p, chon).select_option(*a, **k)
+
+
 def bam(p, chon):
     """Bấm nút gửi form; form có hỏi lại thì bấm luôn nút đồng ý. Trả về thông báo của trang."""
-    n = p.locator(chon).first
+    n = hien(p, chon)
     if n.evaluate("b => !!(b.form && b.form.dataset.confirm)"):
         n.click()
         with p.expect_navigation():
@@ -154,7 +178,7 @@ def bam(p, chon):
     else:
         with p.expect_navigation():
             n.click()
-    p.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+    p.evaluate(MO_GAP)
     return thong_bao(p)
 
 
@@ -162,7 +186,7 @@ def bi_chan(p, chon):
     """Bấm gửi khi dữ liệu sai: trình duyệt có chặn trước khi gửi không."""
     url, dem = p.url, []
     p.on("request", lambda r: dem.append(r) if r.method == "POST" else None)
-    p.locator(chon).first.click()
+    hien(p, chon).click()
     p.wait_for_timeout(400)
     return p.url == url and not dem
 
@@ -192,7 +216,9 @@ def vnd(so):
 
 
 def chu(p):
-    return re.sub(r"\s+", " ", p.inner_text("main"))
+    """Chữ trong trang, tính cả các thẻ đang đóng."""
+    return re.sub(r"\s+", " ", p.evaluate("""() => { const an = [...document.querySelectorAll('[data-tab-panel][hidden]')];
+        an.forEach(x => x.hidden = false); const t = document.querySelector('main').innerText; an.forEach(x => x.hidden = true); return t; }"""))
 
 
 def so_id(p):
@@ -204,8 +230,8 @@ def tao_toa(s, ma, khu, tang, can, an_han=15):
     p = s.mo("quan_ly", f"/Admin/Buildings/Create?projectId={khu}")
     for k, v in dict(Code=ma, FloorCount=tang, DefaultBillingDay=1, DefaultLateFeeAfterDays=an_han, DefaultLateFeePercent=2,
                      UnitsPerFloor=can, DefaultUnitArea=65).items():
-        p.fill(f"[name={k}]", str(v))
-    p.select_option("[name=ProjectId]", str(khu))
+        dien(p, f"[name={k}]", str(v))
+    lua(p, "[name=ProjectId]", str(khu))
     tb = bam(p, "form.form-page button[type=submit].btn-primary")
     for i, m in s.m.sql('SELECT "CanHoId","MaCanHo" FROM "CanHo" WHERE "MaCanHo" LIKE %s', ma + "-%"):
         s.d[m] = i
@@ -215,8 +241,8 @@ def tao_toa(s, ma, khu, tang, can, an_han=15):
 @ca("TT-43-01", "Quản lý", "Khu mới, chưa có toà", "Thêm toà mã QA, 2 tầng, mỗi tầng 2 căn, 65 m²", "Có 2 tầng, 4 căn QA-01.01 đến QA-02.02")
 def _(s, ma):
     p = s.mo("quan_ly", "/Admin/Projects/Create")
-    p.fill("[name=Name]", "Khu kiểm thử")
-    p.fill("[name=Address]", "Thành phố Hồ Chí Minh")
+    dien(p, "[name=Name]", "Khu kiểm thử")
+    dien(p, "[name=Address]", "Thành phố Hồ Chí Minh")
     bam(p, "form.form-page button[type=submit].btn-primary")
     s.d["khu"] = s.m.sql('SELECT max("KhuId") FROM "Khu"')[0][0]
     p, tb = tao_toa(s, "QA", s.d["khu"], 2, 2)
@@ -230,7 +256,7 @@ def _(s, ma):
 def _(s, ma):
     p = s.mo("quan_ly", f"/Admin/Buildings/Create?projectId={s.d['khu']}")
     for k, v in dict(Code="SAI", FloorCount=0, DefaultBillingDay=40, DefaultLateFeePercent=-5).items():
-        p.fill(f"[name={k}]", str(v))
+        dien(p, f"[name={k}]", str(v))
     chan = bi_chan(p, "form.form-page button[type=submit].btn-primary")
     gui_bo_qua(p)
     o = {k: p.locator(f"[data-valmsg-for={k}]").inner_text() for k in ("FloorCount", "DefaultBillingDay", "DefaultLateFeePercent")}
@@ -244,13 +270,13 @@ def _(s, ma):
 def _(s, ma):
     p = s.mo("quan_ly", f"/Admin/Apartments/Create?buildingId={s.d['toa']}")
     for k, v in dict(UnitCode="QA-01.01", FloorNumber=1, Area=65, Bedrooms=2).items():
-        p.fill(f"[name={k}]", str(v))
+        dien(p, f"[name={k}]", str(v))
     bam(p, "form.form-page button[type=submit].btn-primary")
     trung = p.locator("[data-valmsg-for=UnitCode]").inner_text()
     s.chup(p, ma, "trung-ma")
-    p.fill("[name=UnitCode]", "QA-09.09")
-    p.fill("[name=FloorNumber]", "0")
-    p.fill("[name=Area]", "-5")
+    dien(p, "[name=UnitCode]", "QA-09.09")
+    dien(p, "[name=FloorNumber]", "0")
+    dien(p, "[name=Area]", "-5")
     gui_bo_qua(p)
     o = {k: p.locator(f"[data-valmsg-for={k}]").inner_text() for k in ("FloorNumber", "Area")}
     s.chup(p, ma, "tang-dien-tich")
@@ -289,7 +315,7 @@ def _(s, ma):
     for tang in (1, 2):
         p = s.mo("quan_ly", f"/Admin/Apartments/Create?buildingId={s.d['toa']}")
         for k, v in dict(UnitCode="QA-02.02", FloorNumber=tang, Area=65, Bedrooms=2).items():
-            p.fill(f"[name={k}]", str(v))
+            dien(p, f"[name={k}]", str(v))
         bam(p, "form.form-page button[type=submit].btn-primary")
         loi.append(p.locator("[data-valmsg-for=UnitCode]").inner_text())
     s.chup(p, ma, "cung-ma")
@@ -301,8 +327,8 @@ def _(s, ma):
 
 def them_nguoi(s, can, ten, sdt):
     p = s.mo("quan_ly", f"/Admin/Apartments/Details/{can}")
-    p.fill("form[action*='AddResident'] [name=FullName]", ten)
-    p.fill("form[action*='AddResident'] [name=Phone]", sdt)
+    dien(p, "form[action*='AddResident'] [name=FullName]", ten)
+    dien(p, "form[action*='AddResident'] [name=Phone]", sdt)
     return p, bam(p, "form[action*='AddResident'] button[type=submit]")
 
 
@@ -336,8 +362,9 @@ def _(s, ma):
 @ca("TT-43-10", "Quản lý", "Căn QA-01.01 còn 2 người ở", "Đổi tình trạng căn sang Chưa bàn giao", "Bị chặn, yêu cầu ghi nhận chuyển đi trước")
 def _(s, ma):
     p = s.mo("quan_ly", f"/Admin/Apartments/Details/{s.d['QA-01.01']}")
+    o = hien(p, "form.quick-status-form select")  # mở thẻ trước: đổi thẻ cũng đổi địa chỉ, dễ bị nhầm là đã chuyển trang
     with p.expect_navigation():
-        p.select_option("form.quick-status-form select", label="Chưa bàn giao")
+        o.select_option(label="Chưa bàn giao")
     tb = thong_bao(p)
     s.chup(p, ma)
     return "cư dân đang ở" in tb and s.m.sql('SELECT "TinhTrangCanHo" FROM "CanHo" WHERE "CanHoId"=%s', s.d["QA-01.01"])[0][0] != 1, tb
@@ -363,8 +390,8 @@ def tien(p, muc):
 
 def phat_sinh(s, can, gia, ten, han=None):
     p = s.mo("quan_ly", f"/Admin/Invoices/CreateOneOff?apartmentId={can}")
-    p.fill("[name=Title]", ten)
-    p.fill("[name=DueDate]", str(han or HOM_NAY + timedelta(7)))
+    dien(p, "[name=Title]", ten)
+    dien(p, "[name=DueDate]", str(han or HOM_NAY + timedelta(7)))
     d = p.locator("tr.line-row").first
     d.locator("select").select_option(str(s.m.sql('SELECT "LoaiDichVuId" FROM "LoaiDichVu" WHERE "MaLoaiDichVu"=%s', "SC")[0][0]))
     d.locator(".qty").fill("1")
@@ -384,7 +411,7 @@ def _(s, ma):
         s.m.sql('UPDATE "CanHo" SET "TinhTrangCanHo"=0 WHERE "CanHoId"=%s', s.d[c])
     can = s.d["TP-01.01"]
     p = s.mo("quan_ly", f"/Admin/Apartments/Details/{can}")
-    p.select_option("form[action*='AddCharge'] select", str(s.m.sql('SELECT "LoaiDichVuId" FROM "LoaiDichVu" WHERE "MaLoaiDichVu"=%s', "XEMAY")[0][0]))
+    lua(p, "form[action*='AddCharge'] select", str(s.m.sql('SELECT "LoaiDichVuId" FROM "LoaiDichVu" WHERE "MaLoaiDichVu"=%s', "XEMAY")[0][0]))
     bam(p, "form[action*='AddCharge'] button")
     tb = bam(p, "form[action*='GenerateInvoice'] button")
     hd, han = s.m.sql('SELECT "HoaDonId","HanThanhToan" FROM "HoaDon" WHERE "CanHoId"=%s', can)[0]
@@ -424,7 +451,7 @@ def _(s, ma):
     kq = []
     for so in (0, 1095001):
         p = s.mo("quan_ly", f"/Admin/Invoices/Details/{s.d['hd']}")
-        p.fill("#pay-amount", str(so))
+        dien(p, "#pay-amount", str(so))
         p.locator("form[action*='RecordPayment']").evaluate("f => f.noValidate = true")
         kq.append(bam(p, "form[action*='RecordPayment'] button"))
         s.chup(p, ma, str(so))
@@ -434,7 +461,7 @@ def _(s, ma):
 @ca("TT-44-08", "Quản lý", "Hoá đơn TP-01.01 còn nợ 1.095.000 đ", "Ghi nhận 500.000 đ, sau đó huỷ hoá đơn", "Hoá đơn chuyển Trả một phần, còn 595.000 đ; huỷ bị chặn")
 def _(s, ma):
     p = s.mo("quan_ly", f"/Admin/Invoices/Details/{s.d['hd']}")
-    p.fill("#pay-amount", "500000")
+    dien(p, "#pay-amount", "500000")
     a = bam(p, "form[action*='RecordPayment'] button")
     s.chup(p, ma, "thu")
     con, mot = tien(p, "Còn lại"), "Trả một phần" in chu(p)
@@ -461,8 +488,8 @@ def _(s, ma):
 
 def gui_ck(s, hd, so, ma_gd):
     p = s.mo("a1205", f"/Tenant/Invoices/Details/{hd}")
-    p.fill("#pay-amount", str(so))
-    p.fill("[name=TransactionRef]", ma_gd)
+    dien(p, "#pay-amount", str(so))
+    dien(p, "[name=TransactionRef]", ma_gd)
     p.locator("form[action*='SubmitPayment']").evaluate("f => f.noValidate = true")
     return p, bam(p, "form[action*='SubmitPayment'] button")
 
@@ -491,7 +518,7 @@ def _(s, ma):
     a = bam(p, f"form[action*='ApprovePayment']:has(input[value='{tt[1000000]}']) button")
     s.chup(p, ma, "duyet")
     p.click(f"[data-toggle-target=rejectForm_{tt[500000]}]")
-    p.fill(f"#rejectForm_{tt[500000]} [name=reason]", "Không tìm thấy mã giao dịch")
+    dien(p, f"#rejectForm_{tt[500000]} [name=reason]", "Không tìm thấy mã giao dịch")
     b = bam(p, f"#rejectForm_{tt[500000]} button")
     s.chup(p, ma, "tu-choi")
     con = tien(p, "Còn lại")
@@ -506,7 +533,7 @@ def _(s, ma):
 def _(s, ma):
     nut = "form[action*='Refund'] button"
     p = s.mo("quan_ly", f"/Admin/Invoices/Details/{s.d['hd_cd']}")
-    p.fill("form[action*='Refund'] [name=amount]", "400000")
+    dien(p, "form[action*='Refund'] [name=amount]", "400000")
     a = bam(p, nut)
     p = s.mo("quan_ly", f"/Admin/Invoices/Details/{s.d['hd_cd']}")
     s.chup(p, ma, "hoan-1")
@@ -526,9 +553,9 @@ def _(s, ma):
     def ghi(can, cu, moi, ten):
         p = s.mo("quan_ly", f"/Admin/Utilities/CreateReading?apartmentId={can}&utilityTypeId={nuoc}")
         for k, v in dict(BillingMonth=KY, PreviousReading=cu, CurrentReading=moi).items():
-            p.fill(f"[name={k}]", str(v))
-        p.select_option("[name=ApartmentId]", str(can))
-        p.select_option("[name=UtilityTypeId]", str(nuoc))
+            dien(p, f"[name={k}]", str(v))
+        lua(p, "[name=ApartmentId]", str(can))
+        lua(p, "[name=UtilityTypeId]", str(nuoc))
         tb = bam(p, "form.form-page button[type=submit].btn-primary")
         s.chup(p, ma, ten)
         return tb or "; ".join(dict.fromkeys(loi_o(p)))
@@ -575,10 +602,10 @@ def bao(s, tieu_de, mo_ta, loai, muc=1, anh=None):
     if anh:
         p.set_input_files("input[data-upload=maintenance]", anh)
         p.wait_for_selector("[data-upload-preview] img[src*='/uploads/']")
-    p.fill("[name=Title]", tieu_de)
-    p.fill("[name=Description]", mo_ta)
-    p.select_option("[name=Category]", str(loai))
-    p.select_option("[name=Priority]", str(muc))
+    dien(p, "[name=Title]", tieu_de)
+    dien(p, "[name=Description]", mo_ta)
+    lua(p, "[name=Category]", str(loai))
+    lua(p, "[name=Priority]", str(muc))
     bam(p, "form button:has-text('Gửi yêu cầu')")
     yc = so_id(p)
     luc_gui = tt(s, yc)
@@ -627,8 +654,8 @@ def _(s, ma):
 def _(s, ma):
     p = s.mo("quan_ly", f"/Admin/Maintenance/Details/{s.d['khac']}")
     n = s.m.sql('SELECT "NguoiDungId" FROM "NguoiDung" WHERE "Email"=%s', "tho.nhomkinh@luxehaven.vn")[0][0]
-    p.select_option("[name=AssignedToId]", n)
-    p.fill("form[action*='Assign'] [name=Note]", "Mang theo bản lề thay thế")
+    lua(p, "[name=AssignedToId]", n)
+    dien(p, "form[action*='Assign'] [name=Note]", "Mang theo bản lề thay thế")
     tb = bam(p, "form[action*='Assign'] button")
     s.chup(p, ma)
     ls = "Mới gửi → Đã tiếp nhận" in chu(p) and "Mang theo bản lề thay thế" in chu(p) and "Trần Thị Mai" in chu(p)
@@ -640,7 +667,7 @@ def _(s, ma):
     q = 'SELECT "LoaiSuCo","HanXuLy" FROM "YeuCauSuCo" WHERE "YeuCauSuCoId"=%s'
     truoc = s.m.sql(q, s.d["khac"])[0]
     p = s.mo("quan_ly", f"/Admin/Maintenance/Details/{s.d['khac']}")
-    p.select_option("form[action*='Reclassify'] [name=category]", "3")
+    lua(p, "form[action*='Reclassify'] [name=category]", "3")
     tb = bam(p, "form[action*='Reclassify'] button")
     s.chup(p, ma)
     sau = s.m.sql(q, s.d["khac"])[0]
@@ -656,7 +683,7 @@ def _(s, ma):
     _, loi = gui(p, s.m.goc, "/Staff/Jobs/ChangeStatus", id=yc, status=6, note="")
     p = s.mo("tho_dien", f"/Staff/Jobs/Details/{yc}")
     a = tt(s, yc)
-    p.fill("form:has(button:has-text('Tạm dừng')) input[name=note]", "Chờ vật tư: bộ nguồn đèn")
+    dien(p, "form:has(button:has-text('Tạm dừng')) input[name=note]", "Chờ vật tư: bộ nguồn đèn")
     bam(p, "button:has-text('Tạm dừng')")
     s.chup(p, ma, "tam-dung")
     b = tt(s, yc)
@@ -677,7 +704,7 @@ def _(s, ma):
 
 def hoan_tat(s, yc, kq):
     p = s.mo("tho_dien", f"/Staff/Jobs/Details/{yc}")
-    p.fill("[name=resolutionNote]", kq)
+    dien(p, "[name=resolutionNote]", kq)
     bam(p, "form[action*='Resolve'] button[type=submit]")
 
 
@@ -687,14 +714,14 @@ def _(s, ma):
     hoan_tat(s, yc, "Đã thay bộ nguồn đèn.")
     a = tt(s, yc)
     p = s.mo("b0803", f"/Tenant/Maintenance/Details/{yc}")
-    p.fill("label:has-text('Còn lỗi gì') input", "Đèn vẫn chập chờn.")
+    dien(p, "label:has-text('Còn lỗi gì') input", "Đèn vẫn chập chờn.")
     bam(p, "button:has-text('Mở lại yêu cầu')")
     s.chup(p, ma, "mo-lai")
     b = tt(s, yc)
     hoan_tat(s, yc, "Siết lại đầu nối, đèn sáng ổn định.")
     c = tt(s, yc)
     p = s.mo("b0803", f"/Tenant/Maintenance/Details/{yc}")
-    p.select_option("[name=rating]", "3")
+    lua(p, "[name=rating]", "3")
     bam(p, "button:has-text('Xác nhận đã xong')")
     s.chup(p, ma, "dong")
     sao = s.m.sql('SELECT "DiemDanhGia" FROM "YeuCauSuCo" WHERE "YeuCauSuCoId"=%s', yc)[0][0]
@@ -729,7 +756,7 @@ def _(s, ma):
     _, loi = gui(p, s.m.goc, "/Admin/Maintenance/ChangeStatus", id=yc, status=5, note="")
     a = tt(s, yc)
     p = s.mo("quan_ly", f"/Admin/Maintenance/Details/{yc}")
-    p.fill("form:has(input[name=status][value='5']) input[name=note]", "Không phải sự cố, giờ hồ bơi có ở bảng tin")
+    dien(p, "form:has(input[name=status][value='5']) input[name=note]", "Không phải sự cố, giờ hồ bơi có ở bảng tin")
     bam(p, nut)
     s.chup(p, ma, "tu-choi")
     q = s.mo("b0803", f"/Tenant/Maintenance/Details/{yc}")

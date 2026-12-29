@@ -9,6 +9,6 @@
     <a class="@Cls("Invoices", "Index")" asp-controller="Invoices" asp-action="Index">Tất cả hoá đơn</a>
     <a class="@Cls("Payments", "Index")" asp-controller="Payments" asp-action="Index">Còn nợ</a>
     <a class="@Cls("Invoices", "PendingPayments")" asp-controller="Invoices" asp-action="PendingPayments">
-        Chờ duyệt @if (pending > 0) { <span class="pill pill-warning no-dot">@pending</span> }
+        Chờ duyệt @if (pending > 0) { <span class="count warn">@pending</span> }
     </a>
 </nav>

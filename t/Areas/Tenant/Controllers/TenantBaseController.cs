@@ -33,6 +33,13 @@ public abstract class TenantBaseController : Controller
             .Select(r => r.ApartmentId);
     }
 
+    /// <summary>Hợp đồng do chính người dùng ký ở căn đang ở. Người cùng nhà không xem được của nhau.</summary>
+    protected IQueryable<Contract> MyContracts()
+    {
+        var uid = CurrentUserId;
+        return Db.Contracts.Where(c => c.Resident.UserId == uid && c.Resident.MoveOutDate == null && c.Resident.ConfirmedAt != null);
+    }
+
     protected Task<Apartment?> GetMyApartmentAsync() => MyApartments().FirstOrDefaultAsync();
 
     protected IQueryable<Apartment> MyApartments() =>

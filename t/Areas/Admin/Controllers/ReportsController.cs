@@ -198,10 +198,10 @@ public class ReportsController : AdminBaseController
                         && (p.Status == PaymentStatus.Succeeded || p.Status == PaymentStatus.PartiallyRefunded))
             .SumAsync(p => (decimal?)(p.Amount - p.RefundedAmount)) ?? 0m;
 
-    public async Task<IActionResult> Arrears()
+    public async Task<IActionResult> Arrears(int? bucket, int page = 1)
     {
         SetActiveNav("reports");
-        SetBreadcrumb(("Báo cáo", null), ("Công nợ", null));
+        SetBreadcrumb(("Báo cáo", null), ("Tuổi nợ", null));
 
         var now = VnTime.Today; // hạn thanh toán là ngày theo giờ Việt Nam
         var open = await Db.Invoices
@@ -212,7 +212,7 @@ public class ReportsController : AdminBaseController
             .ToListAsync();
 
         int Bucket(int days) => days <= 0 ? 0 : days <= 30 ? 1 : days <= 60 ? 2 : days <= 90 ? 3 : 4;
-        var buckets = new[] { "Chưa đến hạn", "1-30 ngày", "31-60 ngày", "61-90 ngày", ">90 ngày" };
+        var buckets = new[] { "Chưa đến hạn", "Trễ 1 đến 30 ngày", "Trễ 31 đến 60 ngày", "Trễ 61 đến 90 ngày", "Trễ trên 90 ngày" };
         var totals = new decimal[5];
 
         var rows = open.Select(i =>
@@ -229,15 +229,23 @@ public class ReportsController : AdminBaseController
                 RepresentativeName = i.Apartment.PrimaryResident?.User.FullName,
                 DueDate = i.DueDate, DaysLate = Math.Max(0, days),
                 Balance = i.Balance,
-                Bucket = buckets[b]
+                Bucket = b
             };
         })
-        .OrderByDescending(x => x.DaysLate)
+        .Where(x => bucket == null || x.Bucket == bucket)
+        .OrderByDescending(x => x.DaysLate).ThenByDescending(x => x.Balance)
         .ToList();
 
         ViewBag.BucketLabels = buckets;
         ViewBag.BucketTotals = totals;
         ViewBag.GrandTotal = totals.Sum();
-        return View(rows);
+        ViewBag.Bucket = bucket;
+        const int pageSize = 25;
+        ViewBag.Pager = new PageInfo
+        {
+            Page = page, PageSize = pageSize, TotalCount = rows.Count,
+            Url = p => Url.Action(nameof(Arrears), new { bucket, page = p }) ?? "#"
+        };
+        return View(rows.Skip((Math.Max(page, 1) - 1) * pageSize).Take(pageSize).ToList());
     }
 }

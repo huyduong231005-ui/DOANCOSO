@@ -37,6 +37,7 @@ public class ApartmentResident : BaseEntity
     /// </summary>
     public DateTime? ConfirmedAt { get; set; }
 
+    public ICollection<Contract> Contracts { get; set; } = new List<Contract>();
 
     public bool IsActive => MoveOutDate == null;
 }

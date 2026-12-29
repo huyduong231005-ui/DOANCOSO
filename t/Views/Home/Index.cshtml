@@ -15,7 +15,7 @@
         </picture>
         <div class="site-shell">
             <h1>Ban quản lý vận hành khu căn hộ</h1>
-            <p>Thu phí minh bạch theo từng căn, tiếp nhận và điều phối sự cố, nắm rõ cư dân của mỗi toà — trên một hệ thống.</p>
+            <p>Thu phí minh bạch theo từng căn, tiếp nhận và điều phối sự cố, nắm rõ cư dân của mỗi toà trên cùng một hệ thống.</p>
             <div class="cta">
                 <a class="btn btn-primary" asp-controller="Home" asp-action="Login">
                     <span class="material-symbols-outlined" aria-hidden="true">login</span>Đăng nhập
@@ -30,7 +30,6 @@
             <div class="section-head">
                 <div>
                     <h2 id="khu-title">Khu đang vận hành</h2>
-                    <p>@Model.Count khu · @Model.Sum(p => p.BuildingCount) toà · @Model.Sum(p => p.ApartmentCount) căn hộ</p>
                 </div>
             </div>
 
@@ -44,22 +43,12 @@
             }
             else
             {
-                <div class="project-grid">
+                <ul class="site-list">
                     @foreach (var p in Model)
                     {
-                        <article class="project-card">
-                            <img src="~/img/hero-2.jpg" alt="" loading="lazy" decoding="async" />
-                            <div class="body">
-                                <h3>@p.Name</h3>
-                                <p class="addr"><span class="material-symbols-outlined" aria-hidden="true">location_on</span>@p.Address</p>
-                                <div class="stats">
-                                    <span><b>@p.BuildingCount</b> toà</span>
-                                    <span><b>@p.ApartmentCount</b> căn hộ</span>
-                                </div>
-                            </div>
-                        </article>
+                        <li><h3>@p.Name</h3><p>@p.Address</p><span>@p.BuildingCount toà, @p.ApartmentCount căn hộ</span></li>
                     }
-                </div>
+                </ul>
             }
         </div>
     </section>
@@ -67,23 +56,11 @@
     <section class="site-section" aria-labelledby="dichvu-title">
         <div class="site-shell">
             <div class="section-head"><h2 id="dichvu-title">Cư dân dùng được gì</h2></div>
-            <div class="feature-grid">
-                <article class="feature">
-                    <span class="icon" aria-hidden="true"><span class="material-symbols-outlined">receipt_long</span></span>
-                    <h3>Phí dịch vụ minh bạch</h3>
-                    <p>Phí quản lý, điện, nước, gửi xe tính theo từng căn; cư dân xem hoá đơn và chuyển khoản bằng mã QR.</p>
-                </article>
-                <article class="feature">
-                    <span class="icon" aria-hidden="true"><span class="material-symbols-outlined">build</span></span>
-                    <h3>Báo sự cố</h3>
-                    <p>Gửi yêu cầu sửa chữa trên cổng cư dân; hệ thống gợi ý loại sự cố và chuyển đúng tổ kỹ thuật.</p>
-                </article>
-                <article class="feature">
-                    <span class="icon" aria-hidden="true"><span class="material-symbols-outlined">groups</span></span>
-                    <h3>Quản lý cư dân</h3>
-                    <p>Ban quản lý nắm rõ từng căn: chủ hộ, thành viên, người thuê và lịch sử chi phí.</p>
-                </article>
-            </div>
+            <ul class="site-list">
+                <li><h3>Xem và trả phí</h3><p>Phí quản lý, điện, nước, gửi xe tính theo từng căn. Chuyển khoản bằng mã QR có sẵn số tiền và nội dung.</p></li>
+                <li><h3>Báo sự cố</h3><p>Gửi mô tả kèm ảnh, theo dõi từng bước cho đến khi sửa xong rồi xác nhận.</p></li>
+                <li><h3>Tra hợp đồng</h3><p>Xem thời hạn hợp đồng của mình với ban quản lý hoặc với chủ căn, tải bản quét khi cần.</p></li>
+            </ul>
         </div>
     </section>
 </main>
@@ -111,6 +88,6 @@
                 </ul>
             </div>
         </div>
-        <div class="footer-bottom">© @DateTime.Now.Year Luxe Haven · Ban quản lý khu căn hộ.</div>
+        <div class="footer-bottom">© @DateTime.Now.Year Luxe Haven</div>
     </div>
 </footer>

@@ -1,81 +1,59 @@
 @model t.Models.Entities.Project
 @{
     ViewData["Title"] = Model.Name;
-    var buildings = (List<t.Areas.Admin.Models.BuildingListVm>)ViewBag.Buildings;
+    var buildings = (List<BuildingListVm>)ViewBag.Buildings;
     string Money(decimal v) => v.ToString("N0");
     var isReal = Model.Id > 0;
-    var units = buildings.Sum(b => b.UnitsTotal);
-    var occupied = buildings.Sum(b => b.UnitsOccupied);
     string Pct(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <section class="page-header">
     <div>
-        <span class="eyebrow"><span class="material-symbols-outlined">location_city</span>Khu</span>
         <h1>@Model.Name</h1>
-        <p class="subtitle">@Model.Address</p>
-        <p class="summary-line mt-2">
-            <span><b>@buildings.Count</b> toà</span>
-            <span><b>@occupied/@units</b> căn có người ở (@(units == 0 ? 0 : Math.Round(occupied * 100.0 / units, 1))%)</span>
-            <span><b>@buildings.Sum(b => b.UnitsVacant)</b> để trống</span>
-            @if (buildings.Sum(b => b.Outstanding) is var debt && debt > 0) { <span class="debt">Công nợ <b class="debt">@Money(debt)</b></span> }
-            @if (buildings.Sum(b => b.OpenMaintenance) is var issues && issues > 0) { <span><b>@issues</b> sự cố đang xử lý</span> }
-        </p>
+        <p class="lead-facts"><span>@Model.Address</span></p>
     </div>
     @if (isReal)
     {
         <div class="actions">
-            <a class="btn btn-outline" asp-action="Edit" asp-route-id="@Model.Id"><span class="material-symbols-outlined" aria-hidden="true">edit</span>Sửa khu</a>
             <a class="btn btn-primary" asp-controller="Buildings" asp-action="Create" asp-route-projectId="@Model.Id"><span class="material-symbols-outlined" aria-hidden="true">add</span>Thêm toà</a>
+            <details class="more">
+                <summary class="btn btn-outline btn-icon-only" aria-label="Thao tác khác"><span class="material-symbols-outlined" aria-hidden="true">more_horiz</span></summary>
+                <div class="more-panel">
+                    <a class="menu-item" asp-action="Edit" asp-route-id="@Model.Id">Sửa tên, địa chỉ</a>
+                    @if (!buildings.Any())
+                    {
+                        <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Khu chưa có toà nào nên xoá được." data-confirm-title="Xoá khu @Model.Name?" data-confirm-ok="Xoá khu" data-confirm-tone="danger">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="menu-item danger">Xoá khu</button>
+                        </form>
+                    }
+                </div>
+            </details>
         </div>
     }
 </section>
 
-
-<div class="entity-grid fill">
-    @foreach (var b in buildings)
-    {
-        var occPct = b.UnitsTotal == 0 ? 0 : b.UnitsOccupied * 100.0 / b.UnitsTotal;
-        var vacPct = b.UnitsTotal == 0 ? 0 : b.UnitsVacant * 100.0 / b.UnitsTotal;
-        <a class="entity-card" asp-controller="Buildings" asp-action="Details" asp-route-id="@b.Id">
-            <div class="cover cover-detail">
-                <span class="code-badge">@(string.IsNullOrEmpty(b.Code) ? "?" : b.Code)</span>
-                <div class="cover-title">
-                    <h3>@b.Name</h3>
-                    <small>@b.FloorCount tầng · @b.UnitsTotal căn · @b.Status.Vi()</small>
-                </div>
-            </div>
-            <div class="body">
-                <div class="metrics">
-                    <div class="metric"><b>@b.UnitsOccupied</b><span>đang ở</span></div>
-                    <div class="metric @(b.Outstanding > 0 ? "warn" : "")"><b>@Money(b.Outstanding)</b><span>công nợ (đ)</span></div>
-                    <div class="metric @(b.OpenMaintenance > 0 ? "warn" : "")"><b>@b.OpenMaintenance</b><span>sự cố mở</span></div>
-                </div>
-                <div>
-                    <div class="hstack between text-sm mb-1">
-                        <span>Có người ở</span><b>@b.OccupancyRate%</b>
-                    </div>
-                    <div class="occ-bar"><span class="occ" style="width:@Pct(occPct)%"></span><span class="vac" style="width:@Pct(vacPct)%"></span></div>
-                </div>
-                <div class="foot">
-                    <span class="text-primary">Xem sơ đồ toà <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></span>
-                </div>
-            </div>
-        </a>
-    }
-    @if (isReal && !buildings.Any())
-    {
-        <a class="entity-card add-card" asp-controller="Buildings" asp-action="Create" asp-route-projectId="@Model.Id">
-            <span class="material-symbols-outlined" aria-hidden="true">domain_add</span>
-            Thêm toà vào khu
-        </a>
-    }
+<div class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Toà</th><th class="num">Tầng</th><th class="num">Căn</th><th class="col-md">Có người ở</th><th class="num">Sự cố đang mở</th><th class="num">Còn phải thu (đ)</th></tr></thead>
+            <tbody>
+            @if (!buildings.Any())
+            {
+                <tr><td colspan="6"><div class="empty-state compact"><h3>Khu chưa có toà nào</h3><p>Thêm toà, hệ thống sinh sẵn căn cho từng tầng.</p></div></td></tr>
+            }
+            @foreach (var b in buildings)
+            {
+                <tr data-href="@Url.Action("Details", "Buildings", new { id = b.Id })">
+                    <td><a class="row-title" asp-controller="Buildings" asp-action="Details" asp-route-id="@b.Id">@b.Name</a>@if (b.Status != BuildingStatus.Active) { <div class="row-meta">@b.Status.Vi()</div> }</td>
+                    <td class="num">@b.FloorCount</td>
+                    <td class="num">@b.UnitsTotal</td>
+                    <td><div class="rate"><div class="occ-bar" aria-hidden="true"><span class="occ" style="width:@Pct(b.OccupancyRate)%"></span></div><span>@b.OccupancyRate%</span></div></td>
+                    <td class="num">@(b.OpenMaintenance > 0 ? b.OpenMaintenance.ToString() : "")</td>
+                    <td class="num">@Money(b.Outstanding)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
 </div>
-
-@if (isReal && !buildings.Any())
-{
-    <form asp-action="Delete" asp-route-id="@Model.Id" method="post" data-confirm="Xoá khu @Model.Name?" data-confirm-title="Xoá khu @Model.Name" data-confirm-ok="Xoá khu" data-confirm-tone="danger">
-        @Html.AntiForgeryToken()
-        <button type="submit" class="btn btn-ghost text-attn"><span class="material-symbols-outlined" aria-hidden="true">delete</span>Xoá khu trống này</button>
-    </form>
-}

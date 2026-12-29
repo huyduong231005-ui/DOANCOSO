@@ -1,241 +1,214 @@
 @model t.Models.Entities.MaintenanceRequest
-@using t.Models.Entities
 @{
-    ViewData["Title"] = Model.RequestNumber;
-    var staff = (List<t.Areas.Admin.Models.HostOption>)ViewBag.Staff;
+    ViewData["Title"] = Model.Title;
+    var staff = (List<HostOption>)ViewBag.Staff;
     var next = (IReadOnlyList<MaintenanceStatus>)ViewBag.NextStatuses;
+    var members = (List<MaintenanceRequest>)ViewBag.IncidentMembers;
+    var related = (IReadOnlyList<t.Infrastructure.Maintenance.RelatedIncident>)ViewBag.RelatedIncidents;
+    var repairInvoice = ViewBag.RepairInvoice as HostOption;
     string Money(decimal v) => v.ToString("N0");
-    string Local(DateTime d) => d.ToLocalTime().ToString("HH:mm dd/MM/yyyy");
+    string Local(DateTime d) => t.Infrastructure.Time.VnTime.FromUtc(d).ToString("HH:mm dd/MM/yyyy");
     var isOpen = MaintenanceRequest.ActiveStatuses.Contains(Model.Status);
     var overdue = isOpen ? t.Infrastructure.Maintenance.MaintenanceWorkflow.OverdueWithHistory(Model, DateTime.UtcNow) : Model.ResolvedAt != null && Model.ResolvedAt > Model.DueAt;
     var building = Model.Apartment?.Building ?? Model.CommonBuilding;
     var reportPhotos = Model.Photos.Where(p => p.Stage == MaintenancePhotoStage.Report).ToList();
     var resultPhotos = Model.Photos.Where(p => p.Stage == MaintenancePhotoStage.Result).ToList();
-    string StatusPill(MaintenanceStatus s) => s switch
+    var needsAssign = isOpen && Model.AssignedToId == null;
+    // Hoàn tất có form riêng (kết quả, chi phí, ảnh) nên không nằm trong hai nhóm dưới.
+    var forward = next.Where(s => s is MaintenanceStatus.Acknowledged or MaintenanceStatus.InProgress or MaintenanceStatus.Closed && !(s == MaintenanceStatus.InProgress && Model.Status == MaintenanceStatus.Resolved)).ToList();
+    var aside = next.Where(s => s != MaintenanceStatus.Resolved && !forward.Contains(s)).ToList();
+    string Label(MaintenanceStatus to) => to switch
     {
-        MaintenanceStatus.Open => "pill pill-warning",
-        MaintenanceStatus.Acknowledged => "pill pill-info",
-        MaintenanceStatus.InProgress => "pill pill-accent",
-        MaintenanceStatus.OnHold => "pill pill-neutral",
-        MaintenanceStatus.Resolved => "pill pill-success",
-        MaintenanceStatus.Rejected => "pill pill-danger",
-        _ => "pill pill-neutral"
-    };
-    string PrioPill(MaintenancePriority p) => p switch
-    {
-        MaintenancePriority.Urgent => "pill pill-danger",
-        MaintenancePriority.High => "pill pill-warning",
-        MaintenancePriority.Medium => "pill pill-info",
-        _ => "pill pill-neutral"
-    };
-    // Nút cho các chuyển trạng thái đơn giản; Hoàn tất có form riêng (kết quả, chi phí, ảnh).
-    (string Label, string Icon, bool NeedsNote)? Action(MaintenanceStatus to) => to switch
-    {
-        MaintenanceStatus.Acknowledged => ("Tiếp nhận", "visibility", false),
-        MaintenanceStatus.InProgress => (Model.Status == MaintenanceStatus.Resolved ? "Mở lại" : Model.Status == MaintenanceStatus.OnHold ? "Tiếp tục xử lý" : "Bắt đầu xử lý", "play_arrow", Model.Status == MaintenanceStatus.Resolved),
-        MaintenanceStatus.OnHold => ("Tạm dừng", "pause", true),
-        MaintenanceStatus.Closed => ("Đóng yêu cầu", "check", false),
-        MaintenanceStatus.Cancelled => ("Huỷ", "block", false),
-        MaintenanceStatus.Rejected => ("Từ chối", "do_not_disturb_on", true),
-        _ => null
+        MaintenanceStatus.Acknowledged => "Tiếp nhận",
+        MaintenanceStatus.InProgress => Model.Status == MaintenanceStatus.Resolved ? "Mở lại" : Model.Status == MaintenanceStatus.OnHold ? "Tiếp tục xử lý" : "Bắt đầu xử lý",
+        MaintenanceStatus.OnHold => "Tạm dừng",
+        MaintenanceStatus.Closed => "Đóng yêu cầu",
+        MaintenanceStatus.Cancelled => "Huỷ yêu cầu",
+        MaintenanceStatus.Rejected => "Từ chối",
+        _ => to.Vi()
     };
 }
 
 <section class="page-header">
     <div>
-        <h1>@Model.RequestNumber</h1>
-        <p class="subtitle">@Model.Title · @Model.PlaceLabel@(building != null ? " · " + building.Name : "")</p>
-        <div class="hstack wrap mt-2">
-            <span class="@StatusPill(Model.Status)">@Model.Status.Vi()</span>
-            <span class="@PrioPill(Model.Priority)">@Model.Priority.Vi()</span>
-            @if (overdue) { <span class="pill pill-danger">Quá hạn</span> }
-        </div>
+        <h1>@Model.Title</h1>
+        <p class="lead-facts">
+            @if (Model.Apartment != null) { <a class="plate" asp-controller="Apartments" asp-action="Details" asp-route-id="@Model.ApartmentId">@Model.Apartment.UnitCode</a> }
+            else { <span>@Model.Location, @building?.Name</span> }
+            <span>@Model.RequestNumber</span>
+            <span class="@Model.Status.Tone()">@Model.Status.Vi()</span>
+            <span class="@(isOpen ? Model.Priority.Tone() : "pill pill-neutral")">Ưu tiên @Model.Priority.Vi().ToLower()</span>
+            @if (overdue) { <span class="pill pill-danger">@(isOpen ? "Quá hạn" : "Xong trễ hạn")</span> }
+        </p>
     </div>
-    <div class="actions">
-        <a class="btn btn-ghost" asp-action="Index"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Danh sách</a>
-    </div>
-</section>
-
-@if (next.Any(s => s != MaintenanceStatus.Resolved))
-{
-    <div class="card">
-        <div class="card-body hstack wrap">
-            @foreach (var to in next.Where(s => s != MaintenanceStatus.Resolved))
+    @if (forward.Any() || aside.Any())
+    {
+        <div class="actions">
+            @foreach (var to in forward)
             {
-                var a = Action(to);
-                if (a == null) { continue; }
-                <form asp-action="ChangeStatus" method="post" class="hstack gap-1 m-0"
-                      data-confirm="@(to is MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled ? $"{a.Value.Label} yêu cầu {Model.RequestNumber}?" : null)">
+                <form asp-action="ChangeStatus" method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="id" value="@Model.Id" />
                     <input type="hidden" name="status" value="@((int)to)" />
-                    @if (a.Value.NeedsNote)
-                    {
-                        <input name="note" required class="inline-input" aria-label="Lý do @a.Value.Label.ToLowerInvariant()" placeholder="Lý do @a.Value.Label.ToLowerInvariant()…" />
-                    }
-                    <button type="submit" class="btn @(to is MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled ? "btn-ghost text-attn" : "btn-outline")">
-                        <span class="material-symbols-outlined" aria-hidden="true">@a.Value.Icon</span>@a.Value.Label
-                    </button>
+                    <button type="submit" class="btn @(to == forward[0] ? "btn-primary" : "btn-outline")">@Label(to)</button>
                 </form>
             }
-        </div>
-    </div>
-}
-
-<partial name="_DecisionIntelligence" model="Model" />
-
-<div class="grid-2 wide-left">
-    <div class="section-gap">
-        <div class="card">
-            <div class="card-header"><h2>Mô tả</h2></div>
-            <div class="card-body">
-                <p class="prewrap mt-0">@Model.Description</p>
-                @if (reportPhotos.Any())
-                {
-                    <div class="hstack wrap mt-2">
-                        @foreach (var p in reportPhotos) { <a href="@p.Url" target="_blank"><img src="@p.Url" alt="Ảnh hiện trạng" class="photo-thumb" /></a> }
-                    </div>
-                }
-            </div>
-        </div>
-
-        @if (isOpen)
-        {
-            <details class="card fold" data-fold="assign" open>
-                <summary class="card-header"><h2>Phân công</h2><span class="text-muted">@(Model.AssignedTo?.FullName ?? "Chưa giao")</span></summary>
-                <div class="card-body">
-                    <form asp-action="Assign" method="post" class="inline-form">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="Id" value="@Model.Id" />
-                        <label>Giao cho
-                            <select name="AssignedToId" required>
-                                <option value="">Chọn người</option>
-                                @foreach (var s in staff) { <option value="@s.Id" selected="@(s.Id == Model.AssignedToId)">@s.Label</option> }
-                            </select>
-                        </label>
-                        <label>Ghi chú<input name="Note" maxlength="500" /></label>
-                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined" aria-hidden="true">person_add</span>@(Model.AssignedToId == null ? "Giao việc" : "Giao lại")</button></div>
-                    </form>
-                </div>
-            </details>
-        }
-
-        @if (next.Contains(MaintenanceStatus.Resolved))
-        {
-            <details class="card fold" data-fold="resolve">
-                <summary class="card-header"><h2>Ghi kết quả và hoàn tất</h2></summary>
-                <div class="card-body">
-                    <form asp-action="Resolve" method="post" class="inline-form">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="Id" value="@Model.Id" />
-                        <label class="full">Nguyên nhân và cách xử lý<textarea name="ResolutionNote" rows="3" required></textarea></label>
-                        <label>Chi phí thực tế (VND)<input type="number" name="ActualCost" value="0" min="0" step="1" inputmode="numeric" /></label>
-                        @if (Model.ApartmentId != null)
+            @if (aside.Any())
+            {
+                <details class="more">
+                    <summary class="btn btn-outline">Khác<span class="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
+                    <div class="more-panel wide">
+                        @foreach (var to in aside)
                         {
-                            <label class="check"><input type="checkbox" name="ChargeToTenant" value="true" /> Lập hoá đơn phát sinh cho căn (lỗi thuộc phần riêng của căn)</label>
+                            var bad = to is MaintenanceStatus.Rejected or MaintenanceStatus.Cancelled;
+                            <form asp-action="ChangeStatus" method="post" class="menu-form"
+                                  data-confirm="@(bad ? $"{Model.RequestNumber}: {Model.Title}" : null)" data-confirm-title="@Label(to)?" data-confirm-ok="@Label(to)">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@Model.Id" />
+                                <input type="hidden" name="status" value="@((int)to)" />
+                                @if (to is MaintenanceStatus.OnHold or MaintenanceStatus.Rejected or MaintenanceStatus.InProgress)
+                                {
+                                    <input name="note" required maxlength="500" class="input" aria-label="Lý do @Label(to).ToLowerInvariant()" placeholder="Lý do @Label(to).ToLowerInvariant()" />
+                                }
+                                <button type="submit" class="btn btn-sm @(bad ? "btn-ghost text-attn" : "btn-outline")">@Label(to)</button>
+                            </form>
                         }
-                        <label class="full">Ảnh nghiệm thu
-                            <input type="file" multiple accept="image/*" data-upload="maintenance" data-target="#result-photos" />
-                            <span data-upload-preview class="hstack wrap"></span>
-                            <span class="hint" data-upload-status></span>
-                            <textarea id="result-photos" name="PhotoUrls" hidden></textarea>
-                        </label>
-                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Đánh dấu hoàn tất</button></div>
-                    </form>
-                </div>
-            </details>
-        }
+                    </div>
+                </details>
+            }
+        </div>
+    }
+</section>
 
-        @{ var repairInvoice = ViewBag.RepairInvoice as t.Areas.Admin.Models.HostOption; }
-        @if (Model.Status is MaintenanceStatus.Resolved or MaintenanceStatus.Closed && Model.ApartmentId != null && repairInvoice == null)
-        {
-            <details class="card fold" data-fold="charge">
-                <summary class="card-header"><h2>Thu phí sửa chữa</h2></summary>
+<nav class="subnav" data-tabs aria-label="Nội dung yêu cầu @Model.RequestNumber">
+    <a href="#xu-ly">Xử lý</a>
+    <a href="#lich-su">Lịch sử</a>
+    <a href="#lien-quan">Sự cố liên quan @if (members.Count + related.Count is var n && n > 0) { <span class="count">@n</span> }</a>
+    <a href="#ai">Phân loại AI</a>
+</nav>
+
+<div id="xu-ly" data-tab-panel>
+    <div class="split wide">
+        <div class="section-gap">
+            <section class="card">
+                <div class="card-header"><h2>Nội dung báo</h2></div>
                 <div class="card-body">
-                    <form asp-action="Charge" asp-route-id="@Model.Id" method="post" class="inline-form">
-                        @Html.AntiForgeryToken()
-                        <label>Chi phí thực tế (VND)<input type="number" name="cost" min="1000" step="1" inputmode="numeric" required /></label>
-                        <div class="full"><button type="submit" class="btn btn-primary btn-sm"><span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>Lập hoá đơn cho căn</button></div>
-                    </form>
-                </div>
-            </details>
-        }
-
-        @if (!string.IsNullOrEmpty(Model.ResolutionNote) || resultPhotos.Any())
-        {
-            <div class="card">
-                <div class="card-header"><h2>Kết quả xử lý</h2></div>
-                <div class="card-body">
-                    <p class="prewrap mt-0">@Model.ResolutionNote</p>
-                    @if (resultPhotos.Any())
+                    <p class="prewrap m-0">@Model.Description</p>
+                    @if (reportPhotos.Any())
                     {
-                        <div class="hstack wrap">
-                            @foreach (var p in resultPhotos) { <a href="@p.Url" target="_blank"><img src="@p.Url" alt="Ảnh nghiệm thu" class="photo-thumb" /></a> }
-                        </div>
-                    }
-                    @if (Model.ActualCost > 0)
-                    {
-                        <p class="text-muted">Chi phí: <strong>@Money(Model.ActualCost) đ</strong>
-                            @if (repairInvoice != null) { <text>· hoá đơn <a asp-controller="Invoices" asp-action="Details" asp-route-id="@repairInvoice.Id">@repairInvoice.Label</a></text> }</p>
-                    }
-                    @if (Model.Rating != null)
-                    {
-                        <p class="text-muted mb-0">Cư dân đánh giá: <strong>@Model.Rating/5</strong> @(Model.RatingComment != null ? "· " + Model.RatingComment : "")</p>
-                    }
-                </div>
-            </div>
-        }
-
-        <details class="card fold" data-fold="history" open>
-            <summary class="card-header"><h2>Lịch sử xử lý</h2><span class="text-muted">@Model.History.Count bước</span></summary>
-            <div class="card-body">
-                <div class="mini-list">
-                    @foreach (var (h, from) in MaintenanceStatusChange.WithFrom(Model.History))
-                    {
-                        <div class="row">
-                            <span>
-                                <b>@(from == null ? "Tạo yêu cầu" : from == h.ToStatus ? h.Event.Vi() : from.Value.Vi() + " → " + h.ToStatus.Vi())</b>
-                                @if (h.Note != null && h.Note != "Tạo yêu cầu") { <span class="muted"> · @h.Note</span> }
-                                <br /><span class="muted">@(h.ChangedBy?.FullName ?? (from == null ? Model.Reporter?.FullName : "Hệ thống"))</span>
-                            </span>
-                            <span class="muted no-wrap">@Local(h.ChangedAt)</span>
+                        <div class="hstack wrap mt-3">
+                            @foreach (var p in reportPhotos) { <a href="@p.Url" target="_blank"><img src="@p.Url" alt="Ảnh hiện trạng" class="photo-thumb" /></a> }
                         </div>
                     }
                 </div>
-            </div>
-        </details>
-    </div>
+            </section>
 
-    <div class="section-gap">
-        <div class="card">
+            @if (!string.IsNullOrEmpty(Model.ResolutionNote) || resultPhotos.Any())
+            {
+                <section class="card">
+                    <div class="card-header"><h2>Kết quả xử lý</h2></div>
+                    <div class="card-body">
+                        <p class="prewrap mt-0">@Model.ResolutionNote</p>
+                        @if (resultPhotos.Any())
+                        {
+                            <div class="hstack wrap mb-3">
+                                @foreach (var p in resultPhotos) { <a href="@p.Url" target="_blank"><img src="@p.Url" alt="Ảnh nghiệm thu" class="photo-thumb" /></a> }
+                            </div>
+                        }
+                        <dl class="dl-pairs">
+                            @if (Model.ActualCost > 0)
+                            {
+                                <dt>Chi phí</dt><dd>@Money(Model.ActualCost) đ @if (repairInvoice != null) { <text><a class="link" asp-controller="Invoices" asp-action="Details" asp-route-id="@repairInvoice.Id">hoá đơn @repairInvoice.Label</a></text> }</dd>
+                            }
+                            @if (Model.Rating != null) { <dt>Cư dân đánh giá</dt><dd>@Model.Rating/5@(Model.RatingComment != null ? ", " + Model.RatingComment : "")</dd> }
+                        </dl>
+                    </div>
+                </section>
+            }
+
+            @if (isOpen)
+            {
+                <section class="card">
+                    <div class="card-header"><h2>@(needsAssign ? "Giao cho thợ" : "Phụ trách: " + Model.AssignedTo?.FullName)</h2></div>
+                    <details class="reveal card-body" open="@needsAssign">
+                        <summary class="btn btn-outline btn-sm" hidden="@needsAssign">Giao cho người khác</summary>
+                        <form asp-action="Assign" method="post" class="inline-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="Id" value="@Model.Id" />
+                            <label>Người phụ trách
+                                <select name="AssignedToId" required>
+                                    <option value="">Chọn người</option>
+                                    @foreach (var s in staff) { <option value="@s.Id" selected="@(s.Id == Model.AssignedToId)">@s.Label</option> }
+                                </select>
+                            </label>
+                            <label>Ghi chú cho người nhận<input name="Note" maxlength="500" /></label>
+                            <div class="full"><button type="submit" class="btn btn-primary btn-sm">@(Model.AssignedToId == null ? "Giao việc" : "Giao lại")</button></div>
+                        </form>
+                    </details>
+                </section>
+            }
+
+            @if (next.Contains(MaintenanceStatus.Resolved))
+            {
+                <section class="card">
+                    <details class="reveal card-body">
+                        <summary class="btn btn-outline btn-sm">Ghi kết quả và hoàn tất</summary>
+                        <form asp-action="Resolve" method="post" class="inline-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="Id" value="@Model.Id" />
+                            <label class="full">Nguyên nhân và cách xử lý<textarea name="ResolutionNote" rows="3" required></textarea></label>
+                            <label>Chi phí thực tế (đ)<input type="number" name="ActualCost" value="0" min="0" step="1" inputmode="numeric" /></label>
+                            @if (Model.ApartmentId != null)
+                            {
+                                <label class="check"><input type="checkbox" name="ChargeToTenant" value="true" /> Lập hoá đơn cho căn (hư hỏng thuộc phần riêng của căn)</label>
+                            }
+                            <label class="full">Ảnh nghiệm thu
+                                <input type="file" multiple accept="image/*" data-upload="maintenance" data-target="#result-photos" />
+                                <span data-upload-preview class="hstack wrap"></span>
+                                <span class="hint" data-upload-status></span>
+                                <textarea id="result-photos" name="PhotoUrls" hidden></textarea>
+                            </label>
+                            <div class="full"><button type="submit" class="btn btn-primary btn-sm">Đánh dấu hoàn tất</button></div>
+                        </form>
+                    </details>
+                </section>
+            }
+
+            @if (Model.Status is MaintenanceStatus.Resolved or MaintenanceStatus.Closed && Model.ApartmentId != null && repairInvoice == null)
+            {
+                <section class="card">
+                    <details class="reveal card-body">
+                        <summary class="btn btn-outline btn-sm">Thu phí sửa chữa</summary>
+                        <form asp-action="Charge" asp-route-id="@Model.Id" method="post" class="inline-form">
+                            @Html.AntiForgeryToken()
+                            <label>Chi phí thực tế (đ)<input type="number" name="cost" min="1000" step="1" inputmode="numeric" required /></label>
+                            <div class="full"><button type="submit" class="btn btn-primary btn-sm">Lập hoá đơn cho căn</button></div>
+                        </form>
+                    </details>
+                </section>
+            }
+        </div>
+
+        <section class="card">
             <div class="card-header"><h2>Thông tin</h2></div>
             <div class="card-body">
                 <dl class="dl-pairs">
-                    <dt>Nơi xảy ra</dt>
-                    <dd>
-                        @if (Model.Apartment != null) { <a asp-controller="Apartments" asp-action="Details" asp-route-id="@Model.ApartmentId">Căn @Model.Apartment.UnitCode</a> }
-                        else { <text>Khu vực chung · @Model.Location</text> }
-                    </dd>
+                    @if (Model.DueAt.HasValue) { <dt>@(Model.Status == MaintenanceStatus.OnHold ? "Hạn trước khi tạm dừng" : "Hạn xử lý")</dt><dd class="@(overdue ? "text-attn" : null)">@Local(Model.DueAt.Value)</dd> }
+                    <dt>Báo lúc</dt><dd>@Local(Model.ReportedAt)</dd>
+                    <dt>Người báo</dt><dd>@(Model.Reporter?.FullName ?? "Ban quản lý")</dd>
                     @if (Model.Apartment?.PrimaryResident is { } rep)
                     {
-                        <dt>Đại diện căn</dt><dd>@rep.User.FullName @(rep.User.PhoneNumber != null ? "· " + rep.User.PhoneNumber : "")</dd>
+                        <dt>Đại diện căn</dt><dd>@rep.User.FullName@if (rep.User.PhoneNumber != null) { <text>, <a class="link" href="tel:@rep.User.PhoneNumber.Replace(" ", "")">@rep.User.PhoneNumber</a></text> }</dd>
                     }
-                    <dt>Người báo</dt><dd>@(Model.Reporter?.FullName ?? "—")</dd>
-                    <dt>Phụ trách</dt><dd>@(Model.AssignedTo?.FullName ?? "—")</dd>
-                    <dt>Báo lúc</dt><dd>@Local(Model.ReportedAt)</dd>
-                    @if (Model.DueAt.HasValue) { <dt>@(Model.Status == MaintenanceStatus.OnHold ? "Hạn trước khi tạm dừng" : "Hạn hoàn tất")</dt><dd class="@(overdue ? "text-attn" : null)">@Local(Model.DueAt.Value)@(overdue ? " · quá hạn" : "")</dd> }
-                    @if (Model.AcknowledgedAt.HasValue) { <dt>Tiếp nhận</dt><dd>@Local(Model.AcknowledgedAt.Value)</dd> }
+                    <dt>Phụ trách</dt><dd>@(Model.AssignedTo?.FullName ?? "Chưa giao")</dd>
                     @if (Model.ResolvedAt.HasValue) { <dt>Hoàn tất</dt><dd>@Local(Model.ResolvedAt.Value)</dd> }
-                    @if (Model.ClosedAt.HasValue) { <dt>Đóng</dt><dd>@Local(Model.ClosedAt.Value)</dd> }
+                    <dt>Loại sự cố</dt><dd>@Model.Category.Vi()</dd>
                 </dl>
             </div>
-        </div>
-
-        @if (isOpen)
-        {
-            <details class="card fold" data-fold="reclassify">
-                <summary class="card-header"><h2>Phân loại lại</h2><span class="text-muted">@Model.Category.Vi() · @Model.Priority.Vi()</span></summary>
-                <div class="card-body">
+            @if (isOpen)
+            {
+                <details class="reveal card-body">
+                    <summary class="btn btn-outline btn-sm">Sửa loại hoặc mức ưu tiên</summary>
                     <form asp-action="Reclassify" asp-route-id="@Model.Id" method="post" class="inline-form">
                         @Html.AntiForgeryToken()
                         <label>Loại
@@ -244,12 +217,29 @@
                         <label>Mức ưu tiên
                             <select name="priority">@foreach (var p in Enum.GetValues<MaintenancePriority>()) { <option value="@((int)p)" selected="@(p == Model.Priority)">@p.Vi()</option> }</select>
                         </label>
-                        <label class="full">Lý do điều chỉnh (bắt buộc khi hạ mức)<input name="reason" maxlength="500" /></label>
+                        <label class="full">Lý do (bắt buộc khi hạ mức)<input name="reason" maxlength="500" /></label>
                         <label class="check full"><input type="checkbox" name="verified" value="true" /> Đã kiểm tra thực tế, đồng ý hạ mức ưu tiên</label>
-                        <div class="full"><button type="submit" class="btn btn-outline btn-sm">Lưu phân loại</button></div>
+                        <div class="full"><button type="submit" class="btn btn-primary btn-sm">Lưu phân loại</button></div>
                     </form>
-                </div>
-            </details>
-        }
+                </details>
+            }
+        </section>
     </div>
 </div>
+
+<div id="lich-su" data-tab-panel>
+    <section class="card">
+        <ol class="timeline card-body">
+            @foreach (var (h, from) in MaintenanceStatusChange.WithFrom(Model.History).Reverse())
+            {
+                <li>
+                    <b>@(from == null ? "Tạo yêu cầu" : from == h.ToStatus ? h.Event.Vi() : from.Value.Vi() + " → " + h.ToStatus.Vi())</b>
+                    @if (h.Note != null && h.Note != "Tạo yêu cầu") { <div class="prewrap">@h.Note</div> }
+                    <div class="text-muted text-sm">@Local(h.ChangedAt), @(h.ChangedBy?.FullName ?? (from == null ? Model.Reporter?.FullName : "Hệ thống"))</div>
+                </li>
+            }
+        </ol>
+    </section>
+</div>
+
+<partial name="_DecisionIntelligence" model="Model" />

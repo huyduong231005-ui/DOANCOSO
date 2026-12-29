@@ -640,7 +640,8 @@ namespace t.Migrations
                         .HasColumnName("NgayHoanThanh");
 
                     b.Property<string>("CompletedBy")
-                        .HasColumnType("text")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
                         .HasColumnName("NguoiHoanThanh");
 
                     b.Property<DateTime>("CreatedAt")
@@ -649,7 +650,8 @@ namespace t.Migrations
 
                     b.Property<string>("CreatedBy")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
                         .HasColumnName("NguoiTao");
 
                     b.Property<int?>("Floor")
@@ -1627,8 +1629,8 @@ namespace t.Migrations
                         .HasColumnName("NgayDuyet");
 
                     b.Property<string>("Reviewer")
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
                         .HasColumnName("NguoiDuyet");
 
                     b.Property<string>("TrainingSummary")

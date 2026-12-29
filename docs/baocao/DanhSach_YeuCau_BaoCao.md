@@ -605,3 +605,19 @@ Bảng so sánh mẫu/tiêu chí với bản 05/12: `SoSanh_MauBaoCao_TieuChi_20
   chưa đưa vào `sua_bao_cao_v2.py`, đừng dựng lại từ công cụ cũ). Đánh số lại: Hình 3.2 là phân hệ sự cố, tuần tự 3.4–3.6, hoạt động 3.7–3.8, triển
   khai 3.9; phụ lục PL.24–28 là năm bảng tuần 11, PL.29 bản số, PL.30 phụ thuộc hàm, PL.31–32 AI, PL.33–34 kiểm thử (Phụ lục 6 mới). Mã trong thân bài
   dùng dấu nối không ngắt dòng, cột mã và cột tên nới đủ rộng. Người dùng sửa tay bản nào thì sửa tiếp trên bản đó.
+- 29/12/2026 theo yêu cầu "Sửa cả A, B, C" (kết quả rà sâu ở `D:/Downloads/RaSau_BaoCao_PhuLuc_20261229.md`), sửa trên bộ
+  nộp `Downloads/NopDoAn_DACN_Nhom6_20261227/1_BaoCao` (sao lưu `Downloads/SaoLuu_BoNop_20261229_truoc_ra_sau`; script
+  scratchpad `sua_sau.py`). Đã sửa đủ 10 lỗi sai, 12 chỗ trùng lặp và các dấu hiệu văn AI. Chạy lại kịch bản 4.5.1 ngày
+  29/12 trên CSDL tạm (yêu cầu YC-202612-0128, Bảng 4.5 và Hình 4.3 mới), chụp lại Hình 4.5–4.7 (4.7 kỳ 01/10–29/12, cắt
+  sau bảng "Theo toà"). Bản chính 88 → 86 trang PDF, phần nội dung đánh số tới 74; phụ lục 30 trang. kiem_loi_bao_cao còn
+  6 mục, đều là báo nhầm có từ trước (mã ở chú thích/bảng, tên DaXoa, BanNhap, DaHoanTien). Chưa sửa nhóm D (trình bày).
+- 29/12/2026 theo yêu cầu "Sửa mục D" (cùng tệp rà sâu; sao lưu `Downloads/SaoLuu_BoNop_20261229_truoc_muc_D`; script
+  scratchpad `sua_d.py`). Hình 2.1 vẽ HO_SO_THO đúng thực thể yếu (viền kép, thêm một câu ở mục 2.2); BPMN AS-IS thêm luồng
+  tổng hợp báo cáo cuối tháng; TO-BE thêm lối "Quản lý xử lý trước" khi người dùng chưa trả lời; sơ đồ ngữ cảnh thêm luồng
+  trả lời câu hỏi, báo chưa khắc phục, kích hoạt. FR05, FR06, US04 thành Must. Thêm tài liệu [8] neoHome, đánh số lại còn
+  14 mục. Đổi NguoiDuyet, LichKiemTra.NguoiTao/NguoiHoanThanh thành varchar(36) (migration KieuCotNguoiThucHien), dựng lại
+  TaoCSDL.sql, hồ sơ kiểm thử (319/319, 33/33, mã băm 0b68df44edff), zip mã nguồn, 6_SoDo, ảnh trong slide. Chưa sửa: chữ
+  trong ERD, lược đồ, sơ đồ lớp còn nhỏ (cần A3 gấp hoặc tách hình); khoảng trống trước trang ngang (tr.10, 41, 53);
+  số trang so với "không quá 50"; CV từng người.
+- 29/12/2026 người dùng chọn "Làm trang A3": Hình 2.1, 2.2, 3.3 nằm trên trang A3 ngang (trang in 28, 30, 46), ảnh to
+  hơn 1,56 lần. Sao lưu `Downloads/SaoLuu_BoNop_20261229_truoc_a3`; script scratchpad `sua_a3.py`. Vẫn 86 trang.

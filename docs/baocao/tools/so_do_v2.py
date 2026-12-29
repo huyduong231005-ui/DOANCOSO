@@ -505,6 +505,17 @@ class Er:
                                "y": int(attr_at[1] - h / 2), "w": w, "h": h})
             self.edges.append({"kind": "notelink", "from": key + "_a", "to": key, "lineStyle": 1})
 
+    def vien_kep(self, key, le=6):
+        """Viền kép của ký pháp Chen (thực thể yếu, mối kết hợp nhận diện): một hình cùng loại, rộng hơn, nằm
+        dưới hình key nên chỉ lộ ra đường viền ngoài."""
+        i = next(i for i, n in enumerate(self.nodes) if n["key"] == key)
+        n = self.nodes[i]
+        ngoai = {"key": key + "_v", "kind": n["kind"], "name": "", "x": n["x"] - le, "y": n["y"] - le,
+                 "w": n["w"] + 2 * le, "h": n["h"] + 2 * le, "vien": True}
+        if n["kind"] == "class":
+            ngoai.update(attrs=[], hideVisibility=True)
+        self.nodes.insert(i, ngoai)
+
     def ghi_chu(self, key, text, at, toi):
         """Khung ghi chú nối tới các mối kết hợp trong danh sách toi."""
         w = int(max(F15.getlength(t) for t in text.split("\n"))) + 28
@@ -549,8 +560,9 @@ def erd_tong():
           "CAN_HO", "(0,n)", [(1736, 490), (1812, 490), (1812, 30), "R"], 1, 1, CU_TRU_ATTR, (1190, 115))
     e.noi("r25", "có hồ sơ thợ", (545, 130), "NGUOI_DUNG", "(0,1)", [(425, 440), (425, 130), "L"],
           "HO_SO_THO", "(1,1)", [(CANH["HST_T"], 130), "R"], -1, -1)
-    # Hồ sơ thợ không có khoá riêng, cũng không ghi khoá ngoại trên ERD.
-    e.ghi_chu("yeu", "Thực thể yếu, nhận diện\ntheo người dùng", (1015, 194), ["HO_SO_THO"])
+    # Hồ sơ thợ không có khoá riêng (định danh theo người dùng): thực thể yếu, mối kết hợp nhận diện vẽ viền kép.
+    e.vien_kep("HO_SO_THO")
+    e.vien_kep("r25", 7)
     e.noi("r26", "phụ trách toà", (1010, 130), "TOA_NHA", "(0,n)", [(1312, 208), (1312, 174), (1112, 174), (1112, 130), "R"],
           "HO_SO_THO", "(0,1)", [(CANH["HST_P"], 130), "L"], 1, 1)
     # sự cố
@@ -900,7 +912,7 @@ def dfd_ngu_canh():
     Tác nhân đặt hai bên, mỗi luồng một đường thẳng riêng, chữ nằm trên đường."""
     px, pw, ph = 570, 220, 400
     luong = {   # tác nhân: (tên, x, y, vào hệ thống, ra khỏi hệ thống)
-        "cd": ("Người dùng", 0, 150, "yêu cầu sự cố, ảnh; xác nhận chuyển khoản; đánh giá", "tiến độ, kết quả xử lý; hoá đơn, mã VietQR"),
+        "cd": ("Người dùng", 0, 150, "yêu cầu sự cố, ảnh; xác nhận chuyển khoản; đánh giá", "câu hỏi làm rõ, tiến độ, kết quả; hoá đơn, mã VietQR"),
         "ktv": ("Kỹ thuật viên", 0, 400, "kết quả, ảnh nghiệm thu; lý do tạm dừng", "việc được giao"),
         "ql": ("Quản lý BQL", 1200, 150, "căn hộ, cư trú; chỉ số, bảng giá; phân công; duyệt thu", "báo cáo sự cố, tài chính, công nợ; nhật ký"),
         "qt": ("Quản trị viên", 1200, 400, "tài khoản, phân quyền", "danh sách tài khoản, quyền"),
@@ -916,11 +928,14 @@ def dfd_ngu_canh():
                       "labelAlpha": goc, "labelDistance": xa})
 
     for k, (ten, x, y, vao, ra) in luong.items():
-        nodes.append({"key": k, "kind": "dfdext", "name": ten, "x": x, "y": y, "w": W, "h": H})
+        nodes.append({"key": k, "kind": "dfdext", "name": ten, "x": x, "y": y, "w": W, "h": 160 if k == "cd" else H})
         trai = x < px
         e, h = (W, px) if trai else (x, px + pw)          # mép tác nhân, mép tiến trình
         luong_dl(k, "ht", vao, [e, y + 30], [h, y + 30], math.pi / 2 if trai else -math.pi / 2)
         luong_dl("ht", k, ra, [h, y + 85], [e, y + 85], -math.pi / 2 if trai else math.pi / 2)
+    # Người dùng còn một luồng vào nữa; ô tác nhân này cao thêm cho đủ chỗ.
+    luong_dl("cd", "ht", "trả lời câu hỏi; báo chưa khắc phục; mật khẩu kích hoạt", [W, 150 + 135], [px, 150 + 135],
+             math.pi / 2)
     xa = px + pw // 2
     luong_dl("ht", "ai", "mô tả sự cố", [xa - 40, 130], [xa - 40, 50], math.pi / 2, 50)
     luong_dl("ai", "ht", "kết quả phân loại", [xa + 40, 50], [xa + 40, 130], math.pi / 2, 64)

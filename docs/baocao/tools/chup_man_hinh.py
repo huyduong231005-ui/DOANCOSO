@@ -8,6 +8,7 @@ import os
 import sys
 from pathlib import Path
 
+from PIL import Image
 from playwright.sync_api import sync_playwright
 
 MAT_KHAU = os.environ["Demo__Password"]  # đúng giá trị trong t/.env của ứng dụng đang chạy
@@ -21,11 +22,11 @@ CU_DAN = ("renter@luxehaven.vn", MAT_KHAU)
 HINH = [
     ("4.1", "Trang chi tiet can ho", QUAN_LY, "/Admin/Apartments/Details/93", "trang", "A-12.05", 1700),  # bảng hoá đơn đủ cột
     ("4.2", "Hoa don qua han co phi tre", QUAN_LY, "/Admin/Invoices/Details/211", "trang", "B-16.02"),
-    ("4.3", "Cu dan theo doi yeu cau", CU_DAN, "/Tenant/Maintenance/Details/6", "trang", "YC-202611-0001"),
+    ("4.3", "Cu dan theo doi yeu cau", CU_DAN, "/Tenant/Maintenance/Details/100", "trang", "YC-202612-0128"),
     ("4.4", "Lich su xu ly ngoai le", QUAN_LY, "/Admin/Maintenance/Details/7", "Lịch sử xử lý", "YC-202611-0002"),
     ("4.5", "Bang dieu khien", QUAN_LY, "/Admin/Dashboard", "khung", "Bảng điều khiển"),
     ("4.6", "Cong no phan tuoi", QUAN_LY, "/Admin/Reports/Arrears", "khung", "Công nợ phân tuổi"),
-    ("4.7", "Bao cao KPI su co", QUAN_LY, "/Admin/Reports/Maintenance?from=2026-11-01&to=2026-11-25", "trang",
+    ("4.7", "Bao cao KPI su co", QUAN_LY, "/Admin/Reports/Maintenance?from=2026-10-01&to=2026-12-29", "trang",
      "Báo cáo sự cố", 1900),
 ]
 
@@ -40,6 +41,15 @@ AN_TEN = """() => {
     i.type = 'text'; i.value = `${d}/${m}/${y}`;
   });
 }"""
+
+
+# Trang dài hơn khung trên giấy: chỉ giữ phần trên, cao = tỉ lệ × rộng (4.7 dừng sau bảng "Theo toà").
+CAT_DUOI = {"4.7": 0.75}
+
+
+def cat_duoi(f, ti_le: float) -> None:
+    anh = Image.open(f)
+    anh.crop((0, 0, anh.width, min(anh.height, round(anh.width * ti_le)))).save(f)
 
 
 def dang_nhap(page, tk):
@@ -88,6 +98,8 @@ def main(chon):
                 page.screenshot(path=str(f), clip={"x": b["x"], "y": 0, "width": b["width"], "height": 900})
             else:
                 page.locator(".card", has_text=cach).first.screenshot(path=str(f))
+            if so in CAT_DUOI:
+                cat_duoi(f, CAT_DUOI[so])
             print("ok", so, f.name)
         browser.close()
 

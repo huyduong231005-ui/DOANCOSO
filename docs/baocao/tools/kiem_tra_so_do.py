@@ -479,6 +479,8 @@ def check_classes(classes):
 def check_all(ds):
     """Chạy mọi luật trên danh sách sơ đồ, trả về danh sách lỗi."""
     ERRORS.clear()
+    # viền kép của thực thể yếu chỉ là nét trang trí, không phải thực thể hay mối kết hợp
+    ds = [{**d, "nodes": [n for n in d["nodes"] if not n.get("vien")]} for d in ds]
     for d in ds:
         if d["kind"] == "activity":
             check_activity(d)

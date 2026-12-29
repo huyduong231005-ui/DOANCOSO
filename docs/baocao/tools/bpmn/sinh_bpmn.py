@@ -19,14 +19,15 @@ IMG = HERE.parents[1] / "images_v2"
 COL, X0, POOL_HDR, LANE_HDR, POOL_GAP = 158, 66, 30, 30, 70
 ROW0, ROW_GAP, LANE_H1 = 82, 132, 160
 SIZE = {"start": (36, 36), "end": (36, 36), "task": (142, 98), "service": (142, 98), "user": (142, 98),
-        "xor": (50, 50), "timer": (32, 32), "gio": (36, 36)}
+        "xor": (50, 50), "timer": (32, 32), "gio": (36, 36),
+        "gio_bd": (36, 36), "tin": (32, 32)}
 TAG = {"start": "startEvent", "end": "endEvent", "task": "task", "service": "serviceTask", "user": "userTask",
        "xor": "exclusiveGateway", "timer": "boundaryEvent",
-       "gio": "intermediateCatchEvent"}
+       "gio": "intermediateCatchEvent", "gio_bd": "startEvent", "tin": "boundaryEvent"}
 # Màu kiểu Bizagi như bản của nhóm khác cùng GVHD: bắt đầu xanh lá, kết thúc đỏ, cổng vàng, tác vụ xanh nhạt.
 MAU = {"start": ("#62A716", "#E6FF97"), "end": ("#A20000", "#EEA9A9"), "xor": ("#A6A61E", "#FFFFCC"),
        "task": ("#1F6FAE", "#E8EEFF"), "service": ("#1F6FAE", "#E8EEFF"), "user": ("#1F6FAE", "#E8EEFF"), "timer": ("#A6A61E", "#FFFFFF"),
-       "gio": ("#A6A61E", "#FFFFFF")}
+       "gio": ("#A6A61E", "#FFFFFF"), "gio_bd": ("#62A716", "#E6FF97"), "tin": ("#A6A61E", "#FFFFFF")}
 
 
 class Bpmn:
@@ -54,6 +55,11 @@ class Bpmn:
         h = self.nodes[host]
         self.nodes[key] = {"kind": "timer", "name": name, "lane": h["lane"], "col": h["col"], "row": h["row"],
                            "host": host, "dx": dx, "nhan": nhan}
+
+    def bao_tin(self, key, name, host, dx=0, nhan="tren"):
+        """Sự kiện thông điệp ngắt, gắn trên cạnh dưới của một công việc."""
+        self.hen_gio(key, name, host, dx, nhan)
+        self.nodes[key]["kind"] = "tin"
 
     def f(self, a, b, name="", off=0, off_a=0, tren=False, qua=None):
         """off/off_a: dời đoạn đứng ở nút đích/nguồn để hai đường cùng chạm một nút không chồng nhau.
@@ -86,7 +92,7 @@ class Bpmn:
             cy = self.lane_box[v["lane"]][0] + ROW0 + ROW_GAP * v["row"]
             v.update(w=w, h=h, cx=cx, cy=cy, x=cx - w // 2, y=cy - h // 2)
         for v in self.nodes.values():
-            if v["kind"] == "timer":
+            if v["kind"] in ("timer", "tin"):
                 h = self.nodes[v["host"]]
                 cx, cy = h["cx"] + v["dx"], h["cy"] + h["h"] // 2
                 v.update(cx=cx, cy=cy, x=cx - v["w"] // 2, y=cy - v["h"] // 2)
@@ -180,8 +186,9 @@ class Bpmn:
             for nk, v in mine.items():
                 inc = "".join(f"<bpmn:incoming>F_{i}</bpmn:incoming>" for i, fl in seq if fl["b"] == nk)
                 og = "".join(f"<bpmn:outgoing>F_{i}</bpmn:outgoing>" for i, fl in seq if fl["a"] == nk)
-                host = f' attachedToRef="{v["host"]}"' if v["kind"] == "timer" else ""
-                gio = f'<bpmn:timerEventDefinition id="{nk}_def"/>' if v["kind"] in ("timer", "gio") else ""
+                host = f' attachedToRef="{v["host"]}"' if v["kind"] in ("timer", "tin") else ""
+                gio = (f'<bpmn:timerEventDefinition id="{nk}_def"/>' if v["kind"] in ("timer", "gio", "gio_bd") else
+                       f'<bpmn:messageEventDefinition id="{nk}_def"/>' if v["kind"] == "tin" else "")
                 out.append(f'<bpmn:{TAG[v["kind"]]} id="{nk}" name="{escape(v["name"])}"{host}>{inc}{og}{gio}'
                            f'</bpmn:{TAG[v["kind"]]}>')
             for i, fl in seq:
@@ -216,6 +223,9 @@ class Bpmn:
                        f'height="{cao}"/></bpmndi:BPMNLabel>')
             elif v["kind"] == "gio":                          # hẹn giờ giữa luồng: nhãn nằm trên, phía dưới có đường vào
                 lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 80}" y="{v["y"] - 27}" width="160" '
+                       f'height="24"/></bpmndi:BPMNLabel>')
+            elif v["kind"] == "tin":              # chữ bên phải đường đi ra, tránh đường đi vào công việc
+                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] + 6}" y="{v["cy"] + 15}" width="124" '
                        f'height="24"/></bpmndi:BPMNLabel>')
             elif v["kind"] == "timer" and v["nhan"] == "trai":
                 lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["x"] - 80}" y="{v["cy"] + 10}" width="84" '
@@ -269,6 +279,12 @@ def su_co_as_is() -> Bpmn:
     p.n("xong", "task", "Báo miệng hoặc nhắn tin đã xong", "ktv", 5)
     p.n("cn", "task", "Cập nhật sổ tiếp nhận", "lt", 5)
     p.n("e", "end", "Kết thúc", "lt", 6)
+    # Báo cáo cuối tháng là luồng riêng, khởi động theo lịch.
+    p.n("ct", "gio_bd", "Cuối tháng", "lt", 0, 1)
+    p.n("bc", "task", "Tổng hợp báo cáo sự cố từ sổ", "lt", 1, 1)
+    p.n("e3", "end", "Đã báo cáo", "lt", 1.65, 1)
+    p.f("ct", "bc")
+    p.f("bc", "e3")
     for a, b in [("s", "goi"), ("goi", "ghi"), ("ghi", "bao"), ("bao", "dg"), ("dg", "g"), ("giao", "sua"),
                  ("sua", "xong"), ("xong", "cn"), ("cn", "e")]:
         p.f(a, b)
@@ -292,6 +308,8 @@ def su_co_to_be() -> Bpmn:
     p.n("g1", "xor", "Mô tả đủ rõ?", "ht", 4, nhan="duoi")
     p.n("bs", "user", "Trả lời câu hỏi làm rõ", "cd", 4)
     p.chu_thich("Câu hỏi được gửi thư cho cả người dùng và quản lý", "bs", 5)
+    # Người dùng chưa trả lời thì quản lý, đã nhận câu hỏi, vẫn phân công hoặc từ chối được.
+    p.bao_tin("qlx", "Quản lý xử lý trước", "bs", dx=48)
     p.n("tim", "service", "Tìm thợ đúng chuyên môn", "ht", 5)
     p.n("g2", "xor", "Giao được thợ?", "ht", 6)
     p.n("tg", "service", "Giao thợ, gửi thư giao việc", "ht", 7)
@@ -320,6 +338,7 @@ def su_co_to_be() -> Bpmn:
     p.f("bs", "luu", off=40, qua=("L", [("x", 2, -COL // 2 - 2), ("y", "cd", -20)], "T"))
     p.f("g2", "tg", "Có")
     p.f("g2", "xet", "Không")
+    p.f("qlx", "xet", qua=("B", [("y", "cd", -14), ("x", 5, 85)], "L"))
     p.f("g3", "pc", "Có")
     p.f("g3", "tc", "Không", qua=("L", [], "R"))
     p.f("tg", "xl", qua=("R", [("x", 8, 0)], "T"))

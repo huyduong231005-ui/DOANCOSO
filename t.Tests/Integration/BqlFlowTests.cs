@@ -286,7 +286,7 @@ public sealed class BqlFlowTests : IClassFixture<TestWebApplicationFactory>
         Assert.Contains("Toà A", await admin.GetStringAsync($"/Admin/Projects/Details/{projectId}"));
         Assert.Contains("data-drawer-url", await admin.GetStringAsync($"/Admin/Buildings/Details/{buildingId}"));
         var panel = await admin.GetStringAsync($"/Admin/Apartments/Panel/{aptId}");
-        Assert.Contains("Căn A-12.05", panel);
+        Assert.Contains("Căn <span class=\"plate\">A-12.05</span>", panel);
         Assert.Contains("Nguyễn Minh Quân", panel);
         Assert.DoesNotContain("<html", panel);
         Assert.Contains("A-12.05", await admin.GetStringAsync($"/Admin/Apartments/Details/{aptId}"));

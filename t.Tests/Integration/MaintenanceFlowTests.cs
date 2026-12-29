@@ -39,7 +39,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         Assert.Equal("tho.nuoc@luxehaven.vn", await EmailOfAsync(r.AssignedToId));
 
         using var plumber = await ClientAsync("tho.nuoc@luxehaven.vn", TestWebApplicationFactory.DemoPassword, expectRedirectTo: "/staff/jobs");
-        Assert.Contains(r.RequestNumber, await plumber.GetStringAsync("/Staff/Jobs"));
+        Assert.Contains($"/Staff/Jobs/Details/{id}\"", await plumber.GetStringAsync("/Staff/Jobs"), StringComparison.OrdinalIgnoreCase);
 
         // Thợ điện không thấy việc của thợ nước (BR-SC-04).
         using var electrician = await ClientAsync("tho.dien@luxehaven.vn", TestWebApplicationFactory.DemoPassword);

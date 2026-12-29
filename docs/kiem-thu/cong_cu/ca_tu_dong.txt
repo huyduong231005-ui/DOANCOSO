@@ -117,6 +117,7 @@ L2_PausedRequest_IsNotOverdue | D | Hệ thống | Yêu cầu tạm dừng trư�
 L3_Resume_ExtendsDueByWholePause_EvenAfterReassign | D | Quản lý | Dừng 10 giờ, giữa chừng giao lại thợ, rồi tiếp tục | Hạn dời đủ 10 giờ
 L4_Kpi_AddInfoRow_IsNotAReassignment | D | Hệ thống | Người dùng bổ sung thông tin, hệ thống tự giao thợ; mở báo cáo | Tỉ lệ giữ nguyên thợ được giao là 100%
 L5_FullyRefundedInvoice_IsNotADeadEnd | H | Quản trị | Thu đủ, hoàn hết, rồi huỷ hoá đơn | Hoàn xong hoá đơn trở lại còn nợ và huỷ được
+SavingRoleMatrix_KeepsGrantsOfRolesNotShown | H | Quản trị viên | Một vai trò không có cột trên trang phân quyền đã được cấp quyền; quản trị lưu lại trang | Quyền của vai trò đó và số quyền đã cấp giữ nguyên
 L12_ConcurrentInvoiceUpdate_IsRejected | S | Hệ thống | Hai phiên cùng sửa số đã thu của một hoá đơn | Phiên lưu sau bị chặn
 L13_Reclassify_KeepsPauseExtension | D | Quản lý | Đổi mức ưu tiên khi hạn đã được dời 3 giờ | Hạn mới vẫn cộng 3 giờ
 L6_DeletingServiceType_KeepsOldInvoiceLines | H | Quản trị | Xoá loại dịch vụ đã có trên hoá đơn | Tổng hoá đơn vẫn bằng tổng các dòng
@@ -255,3 +256,18 @@ Internal_events_do_not_move_the_resolved_milestone | U | Quản lý | Tách nhó
 EveryStatusPair_IsAllowedOnlyByTheTransitionTable | U | Quản lý | Đã giao thợ, đủ lý do và kết quả; thử chuyển qua đủ 56 cặp trạng thái | Đúng 11 cặp được phép, 45 cặp bị chặn
 ## FinanceIntegrityTests | Thu phí, thanh toán, hoàn tiền
 SqlGuard_RejectsBadStatusLockedReadingAndOverpayment | S | Lệnh SQL | Gõ thẳng SQL: đổi trạng thái Mới sang Hoàn tất; sửa, xoá chỉ số đã lập hoá đơn; duyệt khoản 150.000 cho hoá đơn 100.000 | Cả bốn lệnh bị trigger TG1–TG3 từ chối
+# Ca thêm ngày 30/12/2026
+## ContractTests | Hợp đồng: tình trạng và thời hạn
+State_FollowsDates | U | Hệ thống | Bảy cặp ngày so với hôm nay 30/12/2026: chưa tới ngày, còn 31 ngày, còn 30 ngày, đúng ngày cuối, quá một ngày, không thời hạn, đã chấm dứt | Đúng tình trạng; ngày cuối vẫn còn hiệu lực, còn từ 30 ngày trở xuống là sắp hết hạn
+Term_CountsWholeLastDay | U | Hệ thống | Đọc thời hạn từ ngày bắt đầu và ngày kết thúc, có ngày 29/02 và cuối tháng | 01/01 đến 31/12 là 1 năm; hai năm rưỡi là 2 năm 6 tháng; để trống là không thời hạn
+Overlap_IsSymmetric | U | Hệ thống | So hai khoảng nối tiếp, chung một ngày, không thời hạn | Nối tiếp không tính là trùng; chung một ngày là trùng; đổi thứ tự không đổi kết quả
+## ContractFlowTests | Hợp đồng của cư dân
+LeaseFromOwner_StoresLandlordAndTerm_AndReusesSameLandlord | H | Quản trị viên | Lập hợp đồng thuê 2 năm với chủ căn, tiền thuê 12.000.000 đ; người thuê thứ hai ký với cùng chủ căn, số điện thoại viết có dấu cách | Trang hợp đồng ghi 2 năm và tên chủ căn; hai hợp đồng trỏ về một chủ căn
+OwnerContract_CanBeOpenEnded_ButLeaseNeedsEndDate | H | Quản trị viên | Bỏ trống ngày kết thúc cho chủ sở hữu và cho người thuê | Chủ sở hữu ký không thời hạn với ban quản lý được; người thuê bị từ chối
+InvalidContracts_AreRejected | H | Quản trị viên | Trùng thời gian, trùng số hợp đồng, kết thúc trước khi bắt đầu, thiếu tên chủ căn, thành viên ký riêng, chủ sở hữu thuê lại | Tất cả bị từ chối, không thêm hợp đồng
+Renewal_ContinuesAfterOldContract_AndClearsLapsedList | H | Quản trị viên | Hợp đồng hết hạn 11 ngày mà người thuê vẫn ở; mở form gia hạn rồi lưu | Căn nằm trong nhóm Hết hạn, vẫn ở; form điền ngày nối tiếp; lưu xong căn ra khỏi nhóm, giữ cả hai hợp đồng
+EndingEarly_NeedsReasonAndPastDate_AndMoveOutEndsTheRest | H | Quản trị viên | Chấm dứt thiếu lý do, ngày mai, trước ngày bắt đầu, rồi hợp lệ; ghi nhận người khác chuyển đi | Ba lần sai bị từ chối; chuyển đi thì hợp đồng tự chấm dứt trong ngày; người đã đi không lập được hợp đồng mới
+Scan_OpensOnlyForSignerAndManager_AndRejectsHtml | H | Quản trị viên, người dùng, khách | Tải trang HTML đổi đuôi .pdf; tải bản quét PDF; người ký, người căn khác và khách mở bản quét | HTML bị từ chối; chỉ ban quản lý và người ký mở được; tệp nằm ngoài thư mục web
+EveryList_Renders | H | Quản trị viên | Mở năm nhóm hợp đồng kèm từ khoá | Cả năm trang mở được
+PendingPayments_LinkToTheirOwnInvoice | H | Quản trị viên | Một thanh toán chờ duyệt có mã khác mã hoá đơn; mở trang Chờ duyệt | Liên kết mở đúng hoá đơn của thanh toán
+TwoManagersAtOnce_CannotCreateOverlappingContracts | S | Hai quản lý | Cùng lúc lập hai hợp đồng một năm cho một người | Chỉ một hợp đồng được lưu

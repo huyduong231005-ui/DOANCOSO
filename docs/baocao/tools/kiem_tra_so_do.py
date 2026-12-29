@@ -334,6 +334,8 @@ def check_usecase(d):
     for e in d["edges"]:
         if e["kind"] == "assoc":
             linked |= {e["from"], e["to"]}
+        if e["kind"] == "generalization":
+            linked |= {e["from"], e["to"]}
         if e["kind"] in ("include", "extend"):
             linked |= {e["from"], e["to"]}
             if e["from"] in actors or e["to"] in actors:

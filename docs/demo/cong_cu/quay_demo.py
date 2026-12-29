@@ -213,7 +213,7 @@ def c_cong_cu_dan(p, S):
     go(p, p.locator("input[name=Email]"), TK["cu_dan"][0])
     go(p, p.locator("input[name=Password]"), TK["cu_dan"][1], 60)
     bam(p, p.locator("button[type=submit]"), 1.2)
-    for nhan in ("CĂN HỘ", "PHÍ CHƯA THANH TOÁN"):
+    for nhan in ("Cần thanh toán", "Phí quản lý / tháng"):
         toi(p, p.get_by_text(nhan, exact=False).first, 1.0)
     bam(p, p.locator("aside a[href$='/Tenant/Invoices']").first, 1.5)
     bam(p, p.locator("aside a[href$='/Tenant/Utilities']").first, 2)
@@ -225,8 +225,8 @@ def c_cong_cu_dan(p, S):
 def c_bao(p, S):
     mo_trang(p, "/Tenant")
     bam(p, p.locator("a[href*='/Maintenance/Create']").first, 0.8)
-    go(p, p.locator("input[name=Title]"), "Ổ cắm bếp có tia lửa")
-    go(p, p.locator("textarea[name=Description]"), "Ổ cắm trong bếp có tia lửa và mùi khét khi em cắm ấm siêu tốc, em đã rút điện ra rồi.", 32)
+    go(p, p.locator("input[name=Title]"), "Ổ cắm bếp không có điện")
+    go(p, p.locator("textarea[name=Description]"), "Ổ cắm trong bếp không có điện, em cắm ấm siêu tốc và nồi cơm đều không chạy, các ổ khác vẫn bình thường.", 32)
     toi(p, p.locator("select[name=Category]"), 0.8)
     p.select_option("select[name=Priority]", "0")
     toi(p, p.locator("select[name=Priority]"), 1.0)
@@ -237,10 +237,9 @@ def c_bao(p, S):
 
 def c_ket_qua(p, S):
     mo_trang(p, f"/Tenant/Maintenance/Details/{S['yc']}")
-    toi(p, p.get_by_text("Khẩn cấp").first, 1.6)
     for nhan in ("Loại", "Phụ trách", "Dự kiến xong trước"):
         toi(p, p.get_by_text(nhan, exact=True).first, 1.4)
-    toi(p, p.get_by_text("Việc nên làm ngay").first, 2.5)
+    cho(p, 2)
 
 
 def c_quan_ly_xem(p, S):
@@ -256,10 +255,10 @@ def c_quan_ly_xem(p, S):
 def c_tho(p, S):
     mo_trang(p, "/Staff/Jobs")
     cho(p, 1)
-    bam(p, p.locator(f"tr[data-href$='/Jobs/Details/{S['yc']}']").first, 1.0)
+    bam(p, p.locator(f"main a[href$='/Jobs/Details/{S['yc']}']").first, 1.0)
     bam(p, p.locator("button:has-text('Bắt đầu xử lý')"), 1.0)
     go(p, p.locator("textarea[name=resolutionNote]"),
-       "Ổ cắm cháy tiếp điểm do quá tải. Đã thay ổ cắm 16A mới, kiểm tra dây và đo cách điện đạt.", 30)
+       "Ổ cắm lỏng cực đấu dây nên mất điện. Đã thay ổ cắm 16A mới, đấu lại dây và đo cách điện đạt.", 30)
     bam(p, p.locator("button:has-text('Báo hoàn tất')"), 1.5)
 
 
@@ -278,7 +277,7 @@ def c_nghiem_thu(p, S):
     toi(p, p.locator("select[name=rating]"), 0.4)
     p.select_option("select[name=rating]", "5")
     go(p, p.locator("form:has(select[name=rating]) input[name=note]"), "Thợ đến nhanh, làm gọn gàng.", 40)
-    toi(p, p.locator("button:has-text('Chưa khắc phục')"), 1.2)
+    toi(p, p.locator("summary:has-text('Chưa khắc phục')"), 1.2)
     bam(p, p.locator("button:has-text('Xác nhận đã xong')"), 1.2)
     mo_trang(p, "/Tenant/Invoices")
     bam(p, p.locator(f"a:has-text('{S['hd']}')").first, 1.0)
@@ -296,6 +295,9 @@ def c_duyet(p, S):
     hang = p.locator(f"tr:has-text('{S['hd']}')").first
     toi(p, hang, 1.2)
     bam(p, hang.locator("button:has-text('Duyệt')"), 1.0)
+    xac_nhan = p.locator("dialog[open] button:has-text('Duyệt')")
+    if xac_nhan.count():
+        bam(p, xac_nhan.first, 1.2)
     mo_trang(p, f"/Admin/Invoices/Details/{S['hd_id']}")
     toi(p, p.get_by_text("Đã thanh toán").first, 2.5)
 
@@ -332,6 +334,15 @@ def c_ket(p, S):
     cho(p, 3)
 
 
+def c_nguy_hiem(p, S):
+    mo_trang(p, "/Tenant/Maintenance/Create")
+    go(p, p.locator("input[name=Title]"), "Bếp có mùi gas")
+    go(p, p.locator("textarea[name=Description]"), "Bếp nhà em có mùi gas nồng nặc, em đã mở cửa sổ.", 42)
+    bam(p, p.locator("button:has-text('Gửi yêu cầu')"), 1.5)
+    toi(p, p.get_by_text("Khẩn cấp").first, 1.6)
+    toi(p, p.get_by_text("Việc nên làm ngay").first, 3)
+
+
 # (mã, vai, lời thoại, thao tác, mô tả thao tác cho kịch bản)
 CANH = [
     ("01_mo_dau", None, "Đây là hệ thống quản lý vận hành chung cư của nhóm. Video có hai phần: phần một đi nhanh qua các chức năng cơ bản "
@@ -354,7 +365,7 @@ CANH = [
      "và chỉ số đã lên hoá đơn thì bị khoá.",
      c_dien_nuoc, "Nhập lẻ một căn: A-12.05, nước, kỳ 202611, 431 lên 446; hệ thống chặn vì kỳ này đã lập hoá đơn."),
     ("07_hoa_don", "quan_ly", "Hoá đơn tháng gồm phí quản lý theo diện tích, phí dịch vụ đăng ký và tiền điện nước theo chỉ số. "
-     "Quá hạn thì hệ thống lập thêm hoá đơn phí trễ hạn và nhắc cư dân. Tổng tiền, số đã thu và số còn nợ đều do cơ sở dữ liệu tự tính.",
+     "Quá hạn thì hệ thống cộng phí trễ hạn vào chính hoá đơn đó và nhắc cư dân. Tổng tiền, số đã thu và số còn nợ đều do cơ sở dữ liệu tự tính.",
      c_hoa_don, "Hoá đơn & công nợ: tổng thu, lọc Quá hạn, mở một hoá đơn tháng."),
     ("08_bao_cao", "quan_ly", "Phần báo cáo cho quản lý xem tình trạng căn theo toà, tình hình thu tiền theo tháng và tuổi nợ "
      "của từng căn, để biết căn nào cần nhắc trước.",
@@ -366,13 +377,13 @@ CANH = [
      "từng tháng.",
      c_cong_cu_dan, "Cư dân đăng nhập, xem trang chính, hoá đơn, điện nước."),
     ("11_bao_su_co", "cu_dan", "Phần hai, luồng nghiệp vụ chính. Cư dân báo sự cố bằng lời của mình, không cần biết sự cố thuộc loại nào. "
-     "Ở đây cư dân để loại là Khác và chọn mức ưu tiên Thấp, rồi gửi yêu cầu.",
-     c_bao, "Bấm Báo sự cố, nhập tiêu đề và mô tả ổ cắm có tia lửa, để loại Khác, chọn mức Thấp, gửi."),
-    ("12_ai_phan_loai", "cu_dan", "Khoảng hai giây sau khi gửi, mô hình AI chạy trên máy chủ nội bộ đã xếp sự cố vào loại Điện. "
-     "Mô tả có dấu hiệu nguy hiểm nên yêu cầu được nâng lên Khẩn cấp và tự giao cho thợ điện đang ít việc nhất, "
-     "với hạn xử lý hai giờ. Cư dân thấy ngay hướng dẫn an toàn trong lúc chờ.",
-     c_ket_qua, "Trang chi tiết: loại Điện, mức Khẩn cấp, thợ điện phụ trách, hạn xử lý, hướng dẫn an toàn."),
-    ("13_quan_ly_xem", "quan_ly", "Phía Ban quản lý, yêu cầu khẩn cấp hiện trong danh sách sự cố. Trang chi tiết lưu lại kết quả "
+     "Ở đây cư dân báo ổ cắm bếp mất điện, để loại là Khác, chọn mức ưu tiên Thấp, rồi gửi yêu cầu.",
+     c_bao, "Bấm Báo sự cố, nhập tiêu đề và mô tả ổ cắm mất điện, để loại Khác, chọn mức Thấp, gửi."),
+    ("12_ai_phan_loai", "cu_dan", "Khoảng hai giây sau khi gửi, mô hình AI chạy trên máy chủ nội bộ đã xếp sự cố vào loại Điện và đề xuất mức ưu tiên. "
+     "Hệ thống tự giao cho thợ điện phù hợp theo toà nhà và khối lượng việc đang mở, kèm hạn xử lý. "
+     "Cư dân thấy ngay loại sự cố, người phụ trách và hạn dự kiến.",
+     c_ket_qua, "Trang chi tiết: loại Điện, thợ điện phụ trách, hạn xử lý."),
+    ("13_quan_ly_xem", "quan_ly", "Phía Ban quản lý, yêu cầu mới hiện trong danh sách sự cố. Trang chi tiết lưu lại kết quả "
      "phân loại của AI và toàn bộ lịch sử chuyển trạng thái. Nếu AI sai, quản lý luôn có thể phân loại lại hoặc giao cho thợ khác.",
      c_quan_ly_xem, "Quản lý mở Sự cố & bảo trì, mở yêu cầu vừa báo, xem phân loại AI và lịch sử."),
     ("14_tho_xu_ly", "tho", "Thợ điện mở danh sách việc được giao và bấm bắt đầu xử lý. Sửa xong, thợ ghi nguyên nhân, "
@@ -382,7 +393,7 @@ CANH = [
      "cho căn. Hoá đơn được gắn với đúng yêu cầu sự cố này.",
      c_thu_phi, "Quản lý mở Thu phí sửa chữa, nhập 350.000, lập hoá đơn."),
     ("16_nghiem_thu", "cu_dan", "Cư dân xem kết quả, đánh giá năm sao và xác nhận sự cố đã xong. Nếu chưa ổn, cư dân bấm "
-     "Chưa khắc phục để yêu cầu quay lại cho thợ. Sau đó cư dân mở hoá đơn, chuyển khoản theo mã QR "
+     "Báo lại, ghi lỗi còn lại để mở lại yêu cầu cho thợ làm tiếp. Sau đó cư dân mở hoá đơn, chuyển khoản theo mã QR "
      "và gửi mã giao dịch để Ban quản lý đối chiếu.",
      c_nghiem_thu, "Cư dân đánh giá 5 sao, xác nhận đã xong; mở hoá đơn, nhập mã giao dịch, gửi xác nhận."),
     ("17_duyet", "quan_ly", "Quản lý đối chiếu sao kê ngân hàng rồi duyệt. Hoá đơn chuyển sang Đã thanh toán "
@@ -394,7 +405,10 @@ CANH = [
     ("19_mo_ho", "cu_dan", "Một tình huống khác: cư dân chỉ viết nhà em bị hư rồi. Mô tả quá mơ hồ nên hệ thống không đoán bừa "
      "mà hỏi lại. Cư dân bổ sung là vòi nước bồn rửa bị rỉ, hệ thống phân loại lại và giao cho thợ nước.",
      c_mo_ho, "Cư dân gửi mô tả mơ hồ, thấy câu hỏi lại, bổ sung thông tin; yêu cầu được giao thợ nước."),
-    ("20_ket", "quan_ly", "Đó là trọn luồng sự cố, từ lúc cư dân báo đến lúc Ban quản lý thu phí và đo KPI. "
+    ("20_nguy_hiem", "cu_dan", "Khi mô tả có dấu hiệu nguy hiểm như mùi gas, hệ thống không chờ AI. Luật an toàn nâng ngay yêu cầu "
+     "lên Khẩn cấp, chuyển thẳng cho Ban quản lý điều người và hiện cho cư dân những việc nên làm trong lúc chờ.",
+     c_nguy_hiem, "Cư dân báo mùi gas; yêu cầu thành Khẩn cấp, hiện hướng dẫn an toàn."),
+    ("21_ket", "quan_ly", "Đó là trọn luồng sự cố, từ lúc cư dân báo đến lúc Ban quản lý thu phí và đo KPI. "
      "AI chỉ hỗ trợ phân loại; quy tắc nghiệp vụ, ràng buộc dữ liệu và quyết định cuối cùng vẫn thuộc về Ban quản lý. "
      "Cảm ơn thầy đã theo dõi.",
      c_ket, "Danh sách sự cố của quản lý."),
@@ -457,7 +471,7 @@ def phu_de(cau_theo_canh):
 def xuat_kich_ban(thoi_gian=None):
     dong = ["# Kịch bản video demo hệ thống quản lý vận hành chung cư", "",
             "Phần 1: dạo qua chức năng cơ bản (bảng điều khiển, khu – toà – căn, cư dân, điện nước, hoá đơn, báo cáo, phân quyền, cổng cư dân). Phần 2: một luồng xuyên suốt: cư dân báo → AI phân loại, giao thợ → thợ xử lý → quản lý thu phí → cư dân nghiệm thu, chuyển khoản "
-            "→ quản lý duyệt → KPI; thêm tình huống mô tả mơ hồ. Tài khoản thử theo `docs/demo-bao-su-co.md`.", "",
+            "→ quản lý duyệt → KPI; thêm tình huống mô tả mơ hồ và tình huống mùi gas. Tên tài khoản thử ghi ở README, mục Tài khoản thử.", "",
             "| # | Vai | Thao tác trên màn hình | Lời thoại | Thời lượng |", "|---|---|---|---|---|"]
     for i, (ma, vai, loi, _, mo_ta) in enumerate(CANH):
         tg = f"{thoi_gian[i]:.0f} giây" if thoi_gian else ""

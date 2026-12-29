@@ -169,6 +169,11 @@ function buildNode (diagram, owner, n, d) {
   }
   const v = app.factory.createModelAndView(opts)
   if (n.kind === 'entity') addColumns(v.model, n.columns || [])
+  for (const name of n.extensionPoints || []) {
+    app.factory.createModel({
+      id: 'UMLExtensionPoint', parent: v.model, field: 'extensionPoints', modelInitializer: m => { m.name = name }
+    })
+  }
   if (n.kind === 'class' || n.kind === 'interface' || n.kind === 'enum') addFeatures(v.model, n)
   if (n.kind === 'fragment') {
     for (const g of (n.guards || []).slice(1)) {
@@ -262,6 +267,13 @@ function buildEdge (diagram, owner, views, e, d) {
   const relKinds = ['relation', 'assoc', 'include', 'extend', 'generalization', 'dependency', 'realization', 'commpath']
   if (relKinds.includes(e.kind)) opts.parent = t.model
   const ev = app.factory.createModelAndView(opts)
+  if (e.kind === 'extend' && e.condition) {
+    app.engine.setProperty(ev.model, 'condition', e.condition)
+  }
+  if (e.kind === 'extend' && e.location) {
+    app.engine.addItem(ev.model, 'extensionLocations', h.model.extensionPoints.find(p => p.name === e.location))
+  }
+  if (e.key) views[e.key] = ev // để ghi chú nối được vào đường này
   // Nhãn của đường (tên chuyển trạng thái, điều kiện rẽ nhánh): đẩy ra xa đường kẻ để chữ không bị gạch ngang.
   if (ev && ev.nameLabel && e.labelDistance !== undefined) app.engine.setProperty(ev.nameLabel, 'distance', e.labelDistance)
   if (ev && ev.nameLabel && e.labelAlpha !== undefined) app.engine.setProperty(ev.nameLabel, 'alpha', e.labelAlpha)
@@ -325,7 +337,41 @@ function build (specPath) {
   }
 }
 
+const EP_HEADING = 24
+
+// UML cho phép ghi ngăn "extension points" bên trong hình elip; StarUML mặc định đặt ngăn đó bên dưới hình.
+function extensionPointsInside () {
+  const uc = app.type.UMLUseCaseView.prototype
+  const arrange = uc.arrangeAsCanonicalForm
+  uc.arrangeAsCanonicalForm = function (canvas, showLabel) {
+    arrange.call(this, canvas, showLabel)
+    const c = this.extensionPointCompartment
+    if (!c.visible) return
+    const inset = Math.floor(this.width * 0.17)
+    c.left = this.left + inset
+    c.setRight(this.getRight() - inset)
+    c.top = this.top + Math.floor(this.height * 0.42) + EP_HEADING
+    c.arrange(canvas)
+    this.nameCompartment.top = this.top + Math.floor(this.height * 0.24 - this.nameCompartment.height / 2)
+    this.nameCompartment.arrange(canvas)
+  }
+  uc.drawAsCanonicalForm = function (canvas) {
+    canvas.fillEllipse(this.left, this.top, this.getRight(), this.getBottom())
+    canvas.ellipse(this.left, this.top, this.getRight(), this.getBottom())
+  }
+  uc.drawObject = function (canvas) {
+    app.type.UMLClassifierView.prototype.drawObject.call(this, canvas)
+    const c = this.extensionPointCompartment
+    if (!c.visible) return
+    const y = c.top - EP_HEADING
+    const heading = 'điểm mở rộng'
+    canvas.line(c.left, y, c.getRight(), y)
+    canvas.textOut(Math.floor((this.left + this.getRight() - canvas.textExtent(heading).x) / 2), y + 3, heading)
+  }
+}
+
 function init () {
+  extensionPointsInside()
   app.commands.register('baocao:build', build)
 }
 

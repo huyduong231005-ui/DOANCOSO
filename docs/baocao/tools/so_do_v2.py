@@ -185,91 +185,6 @@ class Act:
                 "title": self.title, "fontSize": self.fs, "nodes": parts + self.nodes, "edges": self.edges}
 
 
-def as_is():
-    a = Act(["Cư dân", "Lễ tân", "Kỹ thuật trưởng", "Kỹ thuật viên"], "Tiếp nhận và xử lý sự cố (AS-IS)",
-            "Hinh 1.1 Quy trinh AS-IS", "Quy trình AS-IS")
-    CD, LT, KT, TV = 0, 1, 2, 3
-    a.start("i", CD, 0)
-    a.act("a1", CD, 1, "Phát hiện sự cố")
-    a.act("a2", CD, 2, "Báo sự cố cho lễ tân")
-    a.act("b1", LT, 2, "Ghi sổ tiếp nhận")
-    a.act("b2", LT, 3, "Báo kỹ thuật trưởng")
-    a.act("c1", KT, 3, "Đánh giá mức độ sự cố")
-    a.merge("m1", KT, 4)
-    a.act("c2", KT, 5, "Kiểm tra thợ đang rảnh")
-    a.dec("d1", KT, 6, "Có thợ phù hợp?")
-    a.act("c3", KT, 7, "Hẹn lại cư dân", dx=-62, w=118)
-    a.act("c4", KT, 7, "Gọi thợ giao việc", dx=62, w=118)
-    a.act("t1", TV, 7, "Đến căn hộ kiểm tra")
-    a.act("t2", TV, 8, "Sửa chữa sự cố")
-    a.act("t3", TV, 9, "Báo đã xử lý xong")
-    a.act("b3", LT, 9, "Cập nhật sổ tiếp nhận")
-    a.final("f", LT, 10)
-    for x, y in [("i", "a1"), ("a1", "a2"), ("a2", "b1"), ("b1", "b2"), ("b2", "c1"), ("c1", "m1"), ("m1", "c2"),
-                 ("c2", "d1"), ("c4", "t1"), ("t1", "t2"), ("t2", "t3"), ("t3", "b3"), ("b3", "f")]:
-        a.flow(x, y)
-    a.flow("d1", "c3", "không", [a.L("d1"), [a.T("c3")[0], a.L("d1")[1]], a.T("c3")])
-    a.flow("d1", "c4", "có", [a.R("d1"), [a.T("c4")[0], a.R("d1")[1]], a.T("c4")])
-    xl = a.x0[KT] + 12
-    a.flow("c3", "m1", points=[a.L("c3"), [xl, a.L("c3")[1]], [xl, a.L("m1")[1]], a.L("m1")])
-    return a.spec()
-
-
-def to_be():
-    a = Act(["Người dùng", "Hệ thống", "Quản lý BQL", "Kỹ thuật viên"], "Tiếp nhận và xử lý sự cố (TO-BE)",
-            "Hinh 1.4 Quy trinh TO-BE", "Quy trình TO-BE", widths=[252, 264, 240, 214])
-    CD, HT, QL, TV = 0, 1, 2, 3
-    a.start("i", CD, 0)
-    a.merge("m0", CD, 1)
-    a.act("a1", CD, 2, "Gửi yêu cầu sự cố", w=146)
-    a.act("s1", HT, 2, "Kiểm tra thông tin yêu cầu")
-    a.dec("d0", HT, 3, "Thông tin hợp lệ?")
-    a.act("s0", HT, 4, "Báo lỗi nhập liệu", dx=-62, w=118)
-    a.act("s2", HT, 4, "Lưu yêu cầu", dx=62, w=118)
-    a.act("s3", HT, 5, "Phân loại yêu cầu", dx=62, w=118)
-    a.act("s4", HT, 6, "Kiểm tra thợ phù hợp", dx=62, w=134)
-    a.dec("d1", HT, 7, "Giao được thợ?", dx=62, left=True)
-    a.act("s5", HT, 8, "Giao việc cho thợ", dx=62, w=118)
-    a.act("q1", QL, 7, "Kiểm tra nội dung yêu cầu")
-    a.dec("d2", QL, 8, "Chấp nhận yêu cầu?")
-    a.act("q2", QL, 9, "Từ chối yêu cầu", dx=-60, w=112)
-    a.final("f1", QL, 10, dx=-60)
-    a.act("q3", QL, 9, "Phân công thợ", dx=60, w=112)
-    a.merge("m2", TV, 10)
-    a.act("t1", TV, 11, "Nhận việc được giao")
-    a.merge("m3", TV, 12)
-    a.act("t2", TV, 13, "Xử lý sự cố")
-    a.act("t3", TV, 14, "Cập nhật kết quả xử lý")
-    a.act("c1", CD, 14, "Kiểm tra kết quả xử lý")
-    a.dec("d3", CD, 15, "Đã khắc phục?")
-    a.act("c2", CD, 16, "Báo chưa khắc phục", dx=-60, w=128)
-    a.act("c3", CD, 16, "Xác nhận kết quả", dx=64, w=112)
-    a.act("s6", HT, 16, "Đóng yêu cầu")
-    a.final("f", HT, 17)
-    for x, y in [("i", "m0"), ("m0", "a1"), ("a1", "s1"), ("s1", "d0"), ("s2", "s3"), ("s3", "s4"), ("s4", "d1"),
-                 ("q1", "d2"), ("q2", "f1"), ("m2", "t1"), ("t1", "m3"), ("m3", "t2"), ("t2", "t3"), ("t3", "c1"),
-                 ("c1", "d3"), ("c3", "s6"), ("s6", "f")]:
-        a.flow(x, y)
-    a.flow("d0", "s0", "không", [a.L("d0"), [a.T("s0")[0], a.L("d0")[1]], a.T("s0")])
-    a.flow("d0", "s2", "có", [a.R("d0"), [a.T("s2")[0], a.R("d0")[1]], a.T("s2")])
-    yl, xl = a.B("s0")[1] + 14, a.x0[CD] + 14
-    a.flow("s0", "m0", points=[a.B("s0"), [a.B("s0")[0], yl], [xl, yl], [xl, a.L("m0")[1]], a.L("m0")])
-    a.flow("d1", "s5", "có")
-    a.flow("d1", "q1", "không", [a.R("d1"), [a.T("q1")[0], a.R("d1")[1]], a.T("q1")])
-    a.flow("d2", "q2", "không", [a.L("d2"), [a.T("q2")[0], a.L("d2")[1]], a.T("q2")])
-    a.flow("d2", "q3", "có", [a.R("d2"), [a.T("q3")[0], a.R("d2")[1]], a.T("q3")])
-    y10 = a.y(10)
-    a.flow("s5", "m2", points=[a.B("s5"), [a.B("s5")[0], y10 + 29], [a.cx(TV) - 40, y10 + 29],
-                               [a.cx(TV) - 40, y10], a.L("m2")])
-    a.flow("q3", "m2", points=[a.R("q3"), [a.T("m2")[0], a.R("q3")[1]], a.T("m2")])
-    a.flow("d3", "c2", "không", [a.L("d3"), [a.T("c2")[0], a.L("d3")[1]], a.T("c2")])
-    a.flow("d3", "c3", "có", [a.R("d3"), [a.T("c3")[0], a.R("d3")[1]], a.T("c3")])
-    yb = a.y(17) + 34
-    xk = a.cx(TV) + 98
-    a.flow("c2", "m3", points=[a.B("c2"), [a.B("c2")[0], yb], [xk, yb], [xk, a.R("m3")[1]], a.R("m3")])
-    return a.spec()
-
-
 def activity_ai():
     """Nửa đầu, theo ba lớp MVC như sơ đồ tuần tự: trang gửi, Controller kiểm tra; Model lưu ngay theo lựa chọn của
     người dùng, Controller đưa vào hàng đợi rồi trả trang. Tác vụ nền thuộc Model: bỏ qua AI nếu khẩn cấp, gọi AI, gộp, cập nhật, điều phối
@@ -839,7 +754,7 @@ def use_case_overview():
     """Mỗi use case là một mục tiêu tác nhân đạt được trọn vẹn; nhập liệu, đính kèm ảnh, bấm nút nằm ở đặc tả và sơ đồ
     hoạt động. Đăng nhập là tiền điều kiện nên không vẽ. Hai cột theo phía tác nhân: trái là người dùng, kỹ thuật viên;
     phải là quản lý BQL (sự cố, cư trú, thu phí), quản trị viên. Hai tác nhân phụ (Mô hình AI, Dịch vụ email) đặt
-    phía trên, nối như ở hình phân hệ sự cố."""
+    phía trên."""
     cd = [("uc03", "UC03 Báo sự cố"), ("uc22", "UC22 Bổ sung thông tin sự cố"), ("uc04", "UC04 Theo dõi sự cố"),
           ("uc05", "UC05 Huỷ yêu cầu sự cố"), ("uc06", "UC06 Nghiệm thu kết quả xử lý"),
           ("uc19", "UC19 Thanh toán hoá đơn"), ("uc02", "UC02 Kích hoạt tài khoản")]
@@ -877,34 +792,54 @@ def use_case_overview():
             "fontSize": 14, "nodes": nodes, "edges": edges}
 
 
-def uc_su_co():
-    """Phân hệ sự cố: mục tiêu của mọi tác nhân quanh một sự cố, kèm hai tác nhân phụ. Phân loại, tự giao thợ, gửi thư
-    là bước bên trong UC03, UC11, UC16 nên không thành use case; AI chỉ đề xuất, không phê duyệt."""
-    W, H = 330, 44
-    trai = [("uc03", "UC03 Báo sự cố", 170), ("uc22", "UC22 Bổ sung thông tin sự cố", 275), ("uc04", "UC04 Theo dõi sự cố", 385),
-            ("uc05", "UC05 Huỷ yêu cầu sự cố", 470), ("uc06", "UC06 Nghiệm thu kết quả xử lý", 555)]
-    phai = [("uc11", "UC11 Điều phối xử lý sự cố", 170), ("uc27", "UC15 Tạo yêu cầu thay người dùng", 246),
-            ("uc08", "UC08 Thu phí sửa chữa", 322), ("uc12", "UC12 Đánh giá hiệu quả xử lý sự cố", 398),
-            ("uc25", "UC01 Phòng ngừa sự cố lặp lại", 474), ("uc26", "UC07 Kiểm định phân loại AI", 550)]
-    PA = 1450
-    ucs = [(k, n, 50 + d, y) for (k, n, y), d in zip(trai, lui_cung([y - 380 for *_, y in trai], W, H, 305))]
-    ucs += [(k, n, PA - d, y) for (k, n, y), d in zip(phai, lui_cung([y - 360 for *_, y in phai], W, H, 305))]
-    ucs += [("uc16", "UC16 Xử lý sự cố được giao", 690, 640)]
-    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": 170, "y": 110, "w": PA - 100 - 170, "h": 570},
-             {"key": "ten", "kind": "text", "name": "Phân hệ sự cố", "x": 180, "y": 118, "w": 110, "h": 20}]
-    nodes += [{"key": k, "kind": "usecase", "name": n, "x": x - W // 2, "y": y - H // 2, "w": W, "h": H} for k, n, x, y in ucs]
-    nodes += [_actor("cd", "Người dùng", 50, 340), _actor("ktv", "Kỹ thuật viên", 50, 600),
-              _actor("ql", "Quản lý BQL", PA, 320), _actor("ai", "Mô hình AI", 340, 0),
-              _actor("mail", "Dịch vụ email", 740, 0),
-              {"key": "dk", "kind": "note", "name": "Khi phân loại xong mà\nmô tả chưa đủ rõ", "x": 530, "y": 360, "w": 158, "h": 46}]
+def uc_chi_tiet_uc03():
+    """Phân rã UC03 tới chức năng lá, thành một cây toả ra từ UC03. Đối chiếu mã: phần phân loại và điều phối chạy
+    khi gửi mới lẫn sau khi bổ sung (UC03, UC22 cùng «include»); khẩn cấp hoặc có dấu hiệu nguy hiểm thì phân loại
+    theo quy tắc, còn lại gọi mô hình AI (hai cách, nên là tổng quát hoá); quản lý chỉ được báo khi không giao được
+    thợ hoặc sự cố khẩn cấp (MaintenanceDispatcher.ManagerMail). Người chỉ nhận thư không vẽ thành tác nhân."""
+    def o(k, n, x, y, w=300, h=84, **kw):
+        return {"key": k, "kind": "usecase", "name": n, "x": x - w // 2, "y": y - h // 2, "w": w, "h": h, **kw}
+    gc = lambda k, t, x, y, w, h: {"key": k, "kind": "note", "name": t, "x": x, "y": y, "w": w, "h": h}
+    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": 150, "y": 20, "w": 1830, "h": 1130},
+             {"key": "ten", "kind": "text", "name": "Phân hệ sự cố", "x": 164, "y": 30, "w": 140, "h": 22},
+             o("anh", "Đính kèm ảnh hiện trường", 560, 130, 340),
+             o("loaiut", "Chọn loại và mức ưu tiên", 340, 370),
+             o("uc03", "UC03 Báo sự cố", 560, 620, 400, 190, extensionPoints=["Khai báo sự cố", "Chờ bổ sung thông tin"]),
+             o("uc22", "UC22 Bổ sung thông tin sự cố", 420, 1085, 340),
+             o("noi", "Chọn nơi xảy ra sự cố", 1000, 250),
+             o("mota", "Nhập mô tả sự cố", 1030, 450),
+             o("pl", "Phân loại và điều phối sự cố", 1000, 800, 320, 96),
+             o("canho", "Chọn căn hộ đang ở", 1390, 130),
+             o("chung", "Ghi vị trí khu vực chung", 1390, 330),
+             o("loai", "Phân loại sự cố", 1380, 620),
+             o("giao", "Điều phối kỹ thuật viên", 1400, 880, 340, 150, extensionPoints=["Cần quản lý can thiệp"]),
+             o("ai_pl", "Phân loại bằng mô hình AI", 1785, 540, 350),
+             o("quytac", "Phân loại theo quy tắc an toàn", 1785, 710, 350),
+             o("ql_tb", "Báo quản lý xử lý", 1400, 1095),
+             _actor("cd", "Người dùng", 60, 700), _actor("ai", "Mô hình AI", 2070, 500),
+             _actor("mail", "Dịch vụ email", 2070, 940),
+             gc("g1", "Điều kiện: có ảnh\nhiện trường", 590, 262, 180, 48),
+             gc("g2", "Điều kiện: muốn chọn khác\ngiá trị mặc định", 172, 462, 240, 48),
+             gc("g3", "Điều kiện: mô tả chưa\nđủ rõ, không khẩn\ncấp, chưa giao thợ", 565, 822, 200, 72),
+             gc("g4", "Điều kiện: không giao được thợ\nhoặc sự cố khẩn cấp", 1035, 985, 300, 48)]
     a = lambda x, y: {"kind": "assoc", "from": x, "to": y, "lineStyle": 1}
-    edges = [a("cd", k) for k in ("uc03", "uc22", "uc04", "uc05", "uc06")] + [a("ktv", "uc16")]
-    edges += [a("ql", k) for k in ("uc11", "uc27", "uc08", "uc12", "uc25", "uc26")]
-    edges += [a("ai", "uc03")] + [a("mail", k) for k in ("uc03", "uc11", "uc16")]
-    edges += [{"kind": "extend", "from": "uc22", "to": "uc03", "lineStyle": 1, "stLabelAlpha": -1.5708, "stLabelDistance": 34},
-              {"kind": "notelink", "from": "dk", "to": "uc22", "lineStyle": 1}]
-    return {"kind": "usecase", "model": "Phân hệ sự cố", "name": "Hinh 3.2 Use case phan he su co", "title": "Use case phân hệ sự cố",
-            "fontSize": 14, "nodes": nodes, "edges": edges}
+    rel = lambda kind, x, y, **kw: {"kind": kind, "from": x, "to": y, "lineStyle": 1, **kw}
+    nhan = lambda goc, xa: {"stLabelAlpha": goc, "stLabelDistance": xa}
+    edges = [a("cd", "uc03"), a("cd", "uc22"), a("ai", "ai_pl"), a("mail", "giao"), a("mail", "ql_tb"),
+             rel("include", "uc03", "noi"), rel("include", "uc03", "mota"), rel("include", "uc03", "pl"),
+             rel("include", "uc22", "pl", **nhan(-1.5708, 40)), rel("include", "pl", "loai"), rel("include", "pl", "giao"),
+             rel("generalization", "canho", "noi"), rel("generalization", "chung", "noi"),
+             rel("generalization", "ai_pl", "loai"), rel("generalization", "quytac", "loai"),
+             rel("extend", "anh", "uc03", key="e1", location="Khai báo sự cố", **nhan(-1.5708, 40)),
+             rel("extend", "loaiut", "uc03", key="e2", location="Khai báo sự cố"),
+             rel("extend", "uc22", "uc03", key="e3", location="Chờ bổ sung thông tin"),
+             rel("extend", "ql_tb", "giao", key="e4", location="Cần quản lý can thiệp", **nhan(-1.5708, 40)),
+             rel("notelink", "g1", "e1", points=[[590, 286], [560, 286]]),
+             rel("notelink", "g2", "e2", points=[[330, 462], [420, 440]]),
+             rel("notelink", "g3", "e3", points=[[565, 858], [500, 858]]),
+             rel("notelink", "g4", "e4", points=[[1335, 1010], [1400, 1010]])]
+    return {"kind": "usecase", "model": "Chi tiết UC03", "name": "Hinh 3.3 Use case chi tiet UC03 Bao su co",
+            "title": "Use case chi tiết UC03", "fontSize": 18, "nodes": nodes, "edges": edges}
 
 
 def dfd_ngu_canh():
@@ -1363,7 +1298,7 @@ def cat_le(png, le=16):
 
 
 def diagrams():
-    return [as_is(), to_be(), state_machine(), use_case_overview(), dfd_ngu_canh(), deployment(), uc_su_co(),
+    return [state_machine(), use_case_overview(), dfd_ngu_canh(), deployment(), uc_chi_tiet_uc03(),
             activity_ai(), activity_dieu_phoi(), erd_tong(), rd_tong(), class_tong(),
             seq_bao_su_co(), seq_hoan_tat(), seq_duyet_thanh_toan()]   # điều phối: đã có ở sơ đồ hoạt động
 

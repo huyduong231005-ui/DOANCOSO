@@ -24,7 +24,7 @@
                     labels: d.labels,
                     datasets: [
                         { label: 'Đã thu', data: d.data, backgroundColor: t.series[0], borderRadius: 4, maxBarThickness: 28, order: 2 },
-                        { label: 'Trung bình 12 tháng', data: d.data.map(() => d.avg), type: 'line', borderColor: t.text, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, order: 1 }
+                        { label: 'Trung bình tháng có thu', data: d.data.map(() => d.avg), type: 'line', borderColor: t.text, borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false, order: 1 }
                     ]
                 },
                 options: {

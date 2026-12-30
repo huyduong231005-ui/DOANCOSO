@@ -107,7 +107,7 @@
                         <td><span class="plate">@r.UnitCode</span></td>
                         <td><a class="row-title" asp-action="Details" asp-route-id="@r.ContractId">@r.FullName</a><div class="row-meta">@r.Role.Vi()</div></td>
                         <td>@(r.LandlordName ?? "Ban quản lý")@if (r.LandlordName != null) { <div class="row-meta">Chủ căn</div> }</td>
-                        <td class="no-wrap">@Contract.TermText(r.StartDate, r.EndDate)<div class="row-meta">@r.StartDate.ToString("dd/MM/yyyy")@(r.EndDate is { } e ? " đến " + e.ToString("dd/MM/yyyy") : "")</div></td>
+                        <td class="no-wrap">@(r.EndDate == null ? "Không thời hạn" : Contract.TermText(r.StartDate, r.EndDate))<div class="row-meta">@r.StartDate.ToString("dd/MM/yyyy")@(r.EndDate is { } e ? " đến " + e.ToString("dd/MM/yyyy") : "")</div></td>
                         <td class="num">@(r.MonthlyRent?.ToString("N0"))</td>
                         <td><span class="@Tone(r)">@DaysLeft(r)</span></td>
                     </tr>

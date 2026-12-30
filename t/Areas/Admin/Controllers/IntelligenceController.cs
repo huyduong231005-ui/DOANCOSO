@@ -82,7 +82,7 @@ public class IntelligenceController(AppDbContext db, MaintenanceTriageService ai
     [HttpGet]
     public async Task<IActionResult> Samples(string? filter, int page = 1)
     {
-        Header("Duyệt phản hồi");
+        Header("Duyệt mẫu huấn luyện");
         var mode = filter is "approved" or "rejected" or "all" ? filter : "pending";
         var approved = Feedback.Exportable(Db);
         var candidates = Feedback.Latest(Db);

@@ -69,7 +69,7 @@
             {
                 <li>
                     <div class="main">
-                        <a class="link" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@(i.BillingMonth > 0 ? $"Phí tháng {i.BillingMonth % 100}/{i.BillingMonth / 100}" : i.Kind.Vi())</a>
+                        <a class="link" asp-area="Tenant" asp-controller="Invoices" asp-action="Details" asp-route-id="@i.Id">@(i.BillingMonth > 0 ? $"{(i.Kind == InvoiceKind.Monthly ? "Phí tháng" : i.Kind.Vi())} {i.BillingMonth % 100}/{i.BillingMonth / 100}" : i.Kind.Vi())</a>
                         <small>@Money(i.Total) đ, hạn @i.DueDate.ToString("dd/MM/yyyy")</small>
                     </div>
                     <span class="@i.Status.Tone()">@i.Status.Vi()</span>

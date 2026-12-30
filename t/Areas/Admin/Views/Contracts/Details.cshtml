@@ -68,7 +68,7 @@
 <div class="split wide">
     <div class="card">
         <div class="card-header">
-            <h2>Thời hạn @Contract.TermText(Model.StartDate, Model.EndDate)</h2>
+            <h2>@(Model.EndDate == null ? "Không thời hạn" : "Thời hạn " + Contract.TermText(Model.StartDate, Model.EndDate))</h2>
             @if (Model.EndedOn == null && left != null) { <span class="@tone">@left</span> }
         </div>
         <div class="card-body">

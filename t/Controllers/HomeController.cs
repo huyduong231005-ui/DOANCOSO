@@ -21,6 +21,7 @@ public class HomeController : Controller
     private readonly ResidentInvites _invites;
     private readonly t.Infrastructure.Email.IEmailSender _email;
     private readonly ILogger<HomeController> _log;
+    private readonly t.Infrastructure.Security.PasswordResetLimiter _resetLimiter;
 
     public HomeController(
         AppDbContext db,
@@ -29,8 +30,10 @@ public class HomeController : Controller
         AuthCommandHandler authCommandHandler,
         ResidentInvites invites,
         t.Infrastructure.Email.IEmailSender email,
-        ILogger<HomeController> log)
+        ILogger<HomeController> log,
+        t.Infrastructure.Security.PasswordResetLimiter resetLimiter)
     {
+        _resetLimiter = resetLimiter;
         _db = db;
         _userManager = userManager;
         _signInManager = signInManager;
@@ -217,18 +220,24 @@ public class HomeController : Controller
             return View(model);
 
         var result = await _authCommandHandler.ForgotPasswordAsync(model.Email);
-        if (result.UserFound)
+        if (result.UserFound && _resetLimiter.TryAcquire(_userManager.NormalizeEmail(model.Email)!))
         {
             var link = Url.Action(nameof(ResetPassword), "Home", new { email = model.Email, token = result.Token }, Request.Scheme)!;
             var html = "<p>Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cổng cư dân.</p>" +
                        $"<p><a href=\"{System.Net.WebUtility.HtmlEncode(link)}\">Đặt lại mật khẩu</a></p>" +
                        "<p>Nếu không phải bạn yêu cầu, hãy bỏ qua thư này; mật khẩu hiện tại vẫn giữ nguyên.</p>";
-            try { await _email.SendAsync(model.Email, "Đặt lại mật khẩu cổng cư dân", html); }
-            catch (Exception ex) { _log.LogWarning(ex, "Could not send password reset email"); }
+            // Không chờ gửi xong: trang trả lời chậm hơn hẳn thì cũng lộ email có tài khoản.
+            _ = SendResetMailAsync(model.Email, html);
         }
         // Cùng một thông báo dù email có tồn tại hay không, để không lộ email nào có tài khoản.
         TempData["ForgotSuccess"] = true;
         return View(model);
+    }
+
+    private async Task SendResetMailAsync(string email, string html)
+    {
+        try { await _email.SendAsync(email, "Đặt lại mật khẩu cổng cư dân", html); }
+        catch (Exception ex) { _log.LogWarning(ex, "Could not send password reset email"); }
     }
 
     [HttpGet]
@@ -259,7 +268,7 @@ public class HomeController : Controller
         }
 
         foreach (var error in result.Errors)
-            ModelState.AddModelError(string.Empty, error.Description);
+            ModelState.AddModelError(string.Empty, ToVietnameseIdentityError(error.Code));
 
         return View(model);
     }
@@ -294,6 +303,7 @@ public class HomeController : Controller
             "PasswordRequiresUpper" => "Mật khẩu phải chứa ít nhất 1 chữ cái in hoa.",
             "PasswordRequiresLower" => "Mật khẩu phải chứa ít nhất 1 chữ cái thường.",
             "PasswordRequiresNonAlphanumeric" => "Mật khẩu phải chứa ít nhất 1 ký tự đặc biệt.",
+            "InvalidToken" => "Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vào mục Quên mật khẩu để nhận liên kết mới.",
             _ => "Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin đã nhập."
         };
     }

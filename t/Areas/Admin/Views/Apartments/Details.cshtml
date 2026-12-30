@@ -177,7 +177,8 @@
                 <label>Số điện thoại<input name="Phone" maxlength="20" /></label>
                 <label>Email để gửi thư mời tạo tài khoản<input name="Email" type="email" maxlength="200" /></label>
                 <label>CCCD hoặc hộ chiếu<input name="IdNumber" maxlength="30" /></label>
-                <label>Ngày vào ở<input name="MoveInDate" type="date" value="@today.ToString("yyyy-MM-dd")" max="@today.ToString("yyyy-MM-dd")" /></label>
+                <label>Ngày vào ở<input name="MoveInDate" type="date" value="@today.ToString("yyyy-MM-dd")" max="@today.ToString("yyyy-MM-dd")" required aria-describedby="movein-hint" /></label>
+                <p class="hint full m-0" id="movein-hint">Cổng cư dân chỉ hiện hoá đơn, chỉ số và sự cố từ ngày vào ở. Người đã ở từ trước thì nhập đúng ngày họ vào.</p>
                 <label class="check full"><input type="checkbox" name="IsPrimary" value="true" /> Đặt làm người đại diện căn</label>
                 <div class="full"><button type="submit" class="btn btn-primary btn-sm">Thêm cư dân</button></div>
             </form>

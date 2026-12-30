@@ -434,8 +434,10 @@ public class MaintenanceController : AdminBaseController
     {
         var r = await Db.MaintenanceRequests.FindAsync(id);
         if (r == null) return NotFound();
+        var reopening = r.Status == MaintenanceStatus.Resolved && status == MaintenanceStatus.InProgress;
         var error = await _workflow.TransitionAsync(r, status, WorkflowActor.Manager, Me, note);
         if (error == null) await _dispatcher.NotifyReporterAsync(r);
+        if (error == null && reopening) await _dispatcher.NotifyReopenedAsync(r, note, byManager: true);
         Flash(error, $"Đã chuyển sang: {status.Vi()}.");
         return RedirectToLocalOrDefault(returnUrl, Url.Action(nameof(Details), new { id })!);
     }

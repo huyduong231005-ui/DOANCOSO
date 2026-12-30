@@ -40,4 +40,13 @@ public class ApartmentResident : BaseEntity
     public ICollection<Contract> Contracts { get; set; } = new List<Contract>();
 
     public bool IsActive => MoveOutDate == null;
+
+    /// <summary>
+    /// Hoá đơn thuộc thời gian người này ở: lập từ ngày vào ở và cho kỳ không trước tháng vào ở (hoá đơn lập bù cho kỳ cũ
+    /// là của người ở trước); phí sửa chữa thì tính theo ngày báo sự cố. Cần nạp Invoice.MaintenanceRequest.
+    /// Cổng cư dân dùng cùng điều kiện ở TenantBaseController.MyInvoices.
+    /// </summary>
+    public bool Covers(Invoice i) =>
+        MoveInDate.Date <= i.IssueDate.Date && MoveInDate.Year * 100 + MoveInDate.Month <= i.BillingMonth
+        && (i.MaintenanceRequestId == null || MoveInDate.Date <= i.MaintenanceRequest?.ReportedAt.AddHours(7)); // ReportedAt lưu UTC
 }

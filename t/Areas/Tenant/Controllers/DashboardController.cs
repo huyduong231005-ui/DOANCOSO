@@ -15,15 +15,12 @@ public class DashboardController : TenantBaseController
         SetActiveNav("dashboard");
         SetBreadcrumb(("Trang chính", null));
 
-        var uid = CurrentUserId;
         var apartment = await GetMyApartmentAsync();
         if (apartment != null)
             await Db.Entry(apartment).Collection(a => a.Residents).LoadAsync();
-        var aptIds = await MyApartmentIds().ToListAsync();
 
-        var unpaidInvoices = await Db.Invoices
-            .Where(i => aptIds.Contains(i.ApartmentId) &&
-                       (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue))
+        var unpaidInvoices = await MyInvoices()
+            .Where(i => i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue)
             .ToListAsync();
 
         var vm = new TenantDashboardVm
@@ -34,12 +31,11 @@ public class DashboardController : TenantBaseController
             InvoicesUnpaidCount = unpaidInvoices.Count,
             TotalDue = unpaidInvoices.Sum(i => i.Balance),
             NextDueDate = unpaidInvoices.OrderBy(i => i.DueDate).Select(i => (DateTime?)i.DueDate).FirstOrDefault(),
-            OpenMaintenanceCount = await Db.MaintenanceRequests
-                .CountAsync(m => (m.ReporterId == uid || (m.ApartmentId != null && aptIds.Contains(m.ApartmentId.Value))) && MaintenanceRequest.ActiveStatuses.Contains(m.Status))
+            OpenMaintenanceCount = await MyRequests().CountAsync(m => MaintenanceRequest.ActiveStatuses.Contains(m.Status))
         };
 
-        vm.RecentInvoices = await Db.Invoices
-            .Where(i => aptIds.Contains(i.ApartmentId) && i.Status != InvoiceStatus.Draft)
+        vm.RecentInvoices = await MyInvoices()
+            .Where(i => i.Status != InvoiceStatus.Draft)
             .OrderByDescending(i => i.IssueDate)
             .Take(5)
             .Select(i => new TenantInvoiceRow
@@ -50,8 +46,7 @@ public class DashboardController : TenantBaseController
             })
             .ToListAsync();
 
-        vm.RecentMaintenance = await Db.MaintenanceRequests
-            .Where(m => m.ReporterId == uid || (m.ApartmentId != null && aptIds.Contains(m.ApartmentId.Value)))
+        vm.RecentMaintenance = await MyRequests()
             .OrderByDescending(m => m.ReportedAt)
             .Take(5)
             .Select(m => new TenantMaintenanceRow

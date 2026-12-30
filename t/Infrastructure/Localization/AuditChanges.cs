@@ -44,7 +44,7 @@ public static class AuditChanges
         // Hoá đơn, thanh toán, dịch vụ
         ["InvoiceId"] = "Mã bản ghi hoá đơn", ["InvoiceNumber"] = "Số hoá đơn", ["Kind"] = "Loại hoá đơn", ["BillingMonth"] = "Kỳ", ["IssueDate"] = "Ngày lập",
         ["DueDate"] = "Hạn thanh toán", ["SubTotal"] = "Tiền phí (đ)", ["LateFee"] = "Phí trễ (đ)", ["Total"] = "Tổng cộng (đ)", ["AmountPaid"] = "Đã thu (đ)",
-        ["Balance"] = "Còn nợ (đ)", ["UtilityTypeId"] = "Dịch vụ", ["Quantity"] = "Số lượng", ["UnitPrice"] = "Đơn giá (đ)", ["LineTotal"] = "Thành tiền (đ)",
+        ["Balance"] = "Còn nợ (đ)", ["ReminderSentTo"] = "Đã gửi thư nhắc tới", ["UtilityTypeId"] = "Dịch vụ", ["Quantity"] = "Số lượng", ["UnitPrice"] = "Đơn giá (đ)", ["LineTotal"] = "Thành tiền (đ)",
         ["PaymentNumber"] = "Số thanh toán", ["Amount"] = "Số tiền (đ)", ["Method"] = "Hình thức", ["PaidAt"] = "Thanh toán lúc",
         ["TransactionRef"] = "Mã giao dịch", ["RefundedAmount"] = "Đã hoàn (đ)", ["RefundedAt"] = "Hoàn lúc", ["Unit"] = "Đơn vị", ["DefaultRate"] = "Đơn giá (đ)",
         ["PreviousReading"] = "Chỉ số cũ", ["CurrentReading"] = "Chỉ số mới", ["ReadAt"] = "Ghi số lúc",

@@ -24,13 +24,42 @@ public abstract class TenantBaseController : Controller
 
     protected void SetActiveNav(string key) => ViewData["ActiveNav"] = key;
 
-    /// <summary>Id các căn mà người dùng hiện tại đang cư trú (tài khoản được BQL liên kết).</summary>
-    protected IQueryable<int> MyApartmentIds()
+    /// <summary>Các lần cư trú hiện tại của người dùng (tài khoản được BQL liên kết và đã xác nhận).</summary>
+    private IQueryable<ApartmentResident> MyStays()
     {
         var uid = CurrentUserId;
-        return Db.ApartmentResidents
-            .Where(r => r.UserId == uid && r.MoveOutDate == null && r.ConfirmedAt != null)
-            .Select(r => r.ApartmentId);
+        return Db.ApartmentResidents.Where(r => r.UserId == uid && r.MoveOutDate == null && r.ConfirmedAt != null);
+    }
+
+    /// <summary>Id các căn mà người dùng hiện tại đang cư trú. Dữ liệu của căn thì lấy qua MyInvoices, MyReadings, MyRequests.</summary>
+    protected IQueryable<int> MyApartmentIds() => MyStays().Select(r => r.ApartmentId);
+
+    // Ba truy vấn dưới chỉ trả dữ liệu từ ngày người dùng vào ở: hoá đơn, chỉ số, sự cố trước đó là của người ở trước.
+
+    /// <summary>Hoá đơn của căn trong thời gian mình ở; cùng điều kiện với ApartmentResident.Covers.</summary>
+    protected IQueryable<Invoice> MyInvoices()
+    {
+        var stays = MyStays();
+        return Db.Invoices.Where(i => stays.Any(r => r.ApartmentId == i.ApartmentId && r.MoveInDate <= i.IssueDate
+            && r.MoveInDate.Year * 100 + r.MoveInDate.Month <= i.BillingMonth
+            && (i.MaintenanceRequestId == null || r.MoveInDate <= i.MaintenanceRequest!.ReportedAt.AddHours(7))));
+    }
+
+    protected IQueryable<UtilityReading> MyReadings()
+    {
+        var stays = MyStays();
+        return Db.UtilityReadings.Where(x => stays.Any(r => r.ApartmentId == x.ApartmentId
+            && r.MoveInDate.Year * 100 + r.MoveInDate.Month <= x.BillingMonth));
+    }
+
+    /// <summary>Yêu cầu cư dân được xem: tự gửi, hoặc của căn trong thời gian mình ở (các thành viên cùng hộ thấy của nhau).</summary>
+    protected IQueryable<MaintenanceRequest> MyRequests()
+    {
+        var uid = CurrentUserId;
+        var stays = MyStays();
+        // ReportedAt lưu UTC, ngày vào ở là ngày Việt Nam (UTC+7, không đổi giờ mùa hè).
+        return Db.MaintenanceRequests.Where(m => m.ReporterId == uid
+            || stays.Any(r => r.ApartmentId == m.ApartmentId && r.MoveInDate <= m.ReportedAt.AddHours(7)));
     }
 
     /// <summary>Hợp đồng do chính người dùng ký ở căn đang ở. Người cùng nhà không xem được của nhau.</summary>

@@ -18,10 +18,9 @@ public class UtilitiesController : TenantBaseController
         await Db.Invoices.Where(i => MyApartmentIds().Contains(i.ApartmentId)
                                      && i.Kind == t.Models.Entities.InvoiceKind.Monthly
                                      && i.Status != t.Models.Entities.InvoiceStatus.Cancelled).LoadAsync();
-        var rows = await Db.UtilityReadings
+        var rows = await MyReadings()
             .Include(r => r.UtilityType)
             .Include(r => r.Apartment)
-            .Where(r => MyApartmentIds().Contains(r.ApartmentId))
             .OrderByDescending(r => r.BillingMonth).ThenBy(r => r.UtilityType.Name)
             .ToListAsync();
         return View(rows);

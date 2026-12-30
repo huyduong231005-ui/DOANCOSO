@@ -25,8 +25,7 @@ public class InvoicesController : TenantBaseController
     /// </summary>
     public async Task<IActionResult> Qr(int id)
     {
-        var inv = await Db.Invoices.AsNoTracking()
-            .FirstOrDefaultAsync(i => i.Id == id && MyApartmentIds().Contains(i.ApartmentId));
+        var inv = await MyInvoices().AsNoTracking().FirstOrDefaultAsync(i => i.Id == id);
         if (inv == null) return NotFound();
         // Cùng điều kiện với khung "Quét VietQR" ở trang chi tiết.
         var payload = inv.Balance > 0 && inv.Status is not (InvoiceStatus.Draft or InvoiceStatus.Cancelled or InvoiceStatus.Refunded)
@@ -38,14 +37,13 @@ public class InvoicesController : TenantBaseController
 
     public async Task<IActionResult> Pdf(int id)
     {
-        var uid = CurrentUserId;
-        var inv = await Db.Invoices
+        var inv = await MyInvoices()
             .Include(i => i.Apartment).ThenInclude(a => a.Building).ThenInclude(b => b.Project)
             .Include(i => i.Apartment).ThenInclude(a => a.Residents)
             .Include(i => i.Items)
             .Include(i => i.Payments)
             .AsSplitQuery()
-            .FirstOrDefaultAsync(i => i.Id == id && (MyApartmentIds().Contains(i.ApartmentId)));
+            .FirstOrDefaultAsync(i => i.Id == id);
         if (inv == null) return NotFound();
         if (inv.Status == InvoiceStatus.Draft) return BadRequest("Hoá đơn chưa phát hành.");
         var bytes = await _pdfGen.GenerateAsync(inv, HttpContext.RequestAborted);
@@ -58,8 +56,7 @@ public class InvoicesController : TenantBaseController
         SetBreadcrumb(("Hoá đơn", null));
 
         const int pageSize = 20;
-        var uid = CurrentUserId;
-        var query = Db.Invoices.Where(i => (MyApartmentIds().Contains(i.ApartmentId)) && i.Status != InvoiceStatus.Draft);
+        var query = MyInvoices().Where(i => i.Status != InvoiceStatus.Draft);
 
         if (status.HasValue) query = query.Where(i => i.Status == status.Value);
         if (!string.IsNullOrWhiteSpace(q))
@@ -97,13 +94,12 @@ public class InvoicesController : TenantBaseController
     public async Task<IActionResult> Details(int id)
     {
         SetActiveNav("invoices");
-        var uid = CurrentUserId;
-        var inv = await Db.Invoices
+        var inv = await MyInvoices()
             .Include(i => i.Apartment).ThenInclude(a => a.Building).ThenInclude(b => b.Project)
             .Include(i => i.Items)
             .Include(i => i.Payments)
             .AsSplitQuery()
-            .FirstOrDefaultAsync(i => i.Id == id && (MyApartmentIds().Contains(i.ApartmentId)) && i.Status != InvoiceStatus.Draft);
+            .FirstOrDefaultAsync(i => i.Id == id && i.Status != InvoiceStatus.Draft);
         if (inv == null) return NotFound();
         SetBreadcrumb(("Hoá đơn", Url.Action(nameof(Index))), (inv.InvoiceNumber, null));
         return View(inv);
@@ -112,10 +108,9 @@ public class InvoicesController : TenantBaseController
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitPayment(SubmitPaymentVm input)
     {
-        var uid = CurrentUserId;
-        var inv = await Db.Invoices
+        var inv = await MyInvoices()
             .Include(i => i.Payments)
-            .FirstOrDefaultAsync(i => i.Id == input.InvoiceId && (MyApartmentIds().Contains(i.ApartmentId)));
+            .FirstOrDefaultAsync(i => i.Id == input.InvoiceId);
         if (inv == null) return NotFound();
 
         if (inv.Status is InvoiceStatus.Cancelled or InvoiceStatus.Paid or InvoiceStatus.Refunded or InvoiceStatus.Draft)

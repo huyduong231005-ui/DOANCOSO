@@ -71,6 +71,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 // mật khẩu sẽ bị đăng xuất khỏi mọi phiên cũ trong vòng một phút.
 builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
 builder.Services.AddScoped<t.Infrastructure.Security.PermissionService>();
+builder.Services.AddSingleton<t.Infrastructure.Security.PasswordResetLimiter>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 

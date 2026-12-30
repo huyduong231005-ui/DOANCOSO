@@ -282,3 +282,10 @@ Read_KeepsUnknownOldEntityReadable | U | Quản trị viên | Đọc dòng nhậ
 AdminIntake_PlaceFollowsChoice | H | Quản lý | Gửi biểu mẫu có cả căn hộ lẫn khu vực chung, lần lượt chọn "Khu vực chung" và "Trong căn hộ" | Nơi xảy ra được lưu theo lựa chọn, thông tin của khối đang ẩn bị bỏ
 ## BoNopFixTests | Biểu mẫu có ô sai
 InvalidForm_KeepsNavigationContext | H | Quản trị viên | Gửi biểu mẫu thiếu dữ liệu ở năm trang: sự cố, khu, toà, hoá đơn phát sinh, chỉ số | Trang trả về vẫn tô mục đang chọn trên thanh bên và còn liên kết về trang cha
+## PrivacyAndMailTests | Riêng tư theo thời gian ở và thư thông báo
+NewResident_SeesOnlyDataSinceMoveIn | H | Người dùng | Căn có người đã đi, người ở suốt và người mới vào; người mới mở hoá đơn, chỉ số, sự cố trước ngày vào ở và hoá đơn lập bù cho kỳ cũ, phí sửa chữa của sự cố cũ | Người mới nhận 404 và không thấy trong danh sách, số phải trả; người ở suốt vẫn xem được
+Reminder_OneFailedMail_DoesNotStopOthers_AndNobodyIsRemindedTwiceADay | D | Hệ thống | Ba căn quá hạn, hộp thư thứ hai hỏng; chạy hai lượt trong ngày | Hai người còn lại vẫn nhận thư; lượt sau chỉ gửi bù người chưa nhận
+Reminder_ForDebtBeforeMoveIn_DoesNotGoToNewResident | D | Hệ thống | Hoá đơn lập trước khi người mới vào; một căn chỉ có người mới, một căn còn người ở từ trước, một căn có người ở từ trước nhưng chưa xác nhận thư mời; thêm phí sửa chữa của sự cố cũ | Chỉ người ở từ trước đã xác nhận nhận thư
+Reopening_NotifiesTechnician_AndManagerWhenResidentReports | H | Người dùng, quản lý | Yêu cầu đã xử lý bị người dùng, rồi quản lý, đưa về Đang xử lý kèm lý do có thẻ HTML | Thợ phụ trách nhận thư có lý do đã mã hoá; người dùng báo thì quản lý cũng nhận
+ForgotPassword_SendsAtMostThreeMailsPerMailbox | H | Khách | Gửi quên mật khẩu 6 lần cho một email, 1 lần cho email khác | Email đầu nhận 3 thư, email sau nhận 1; trang luôn hiện cùng thông báo
+ResetPassword_WithBadToken_DoesNotRevealWhetherEmailExists | H | Khách | Đặt lại mật khẩu bằng mã sai với email có và không có tài khoản | Cùng một thông báo tiếng Việt

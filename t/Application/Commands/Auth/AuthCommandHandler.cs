@@ -35,7 +35,7 @@ public sealed class AuthCommandHandler
     {
         var user = await _userManager.FindByEmailAsync(model.Email);
         if (user is null)
-            return IdentityResult.Failed(new IdentityError { Description = "Tài khoản không tồn tại." });
+            return IdentityResult.Failed(_userManager.ErrorDescriber.InvalidToken()); // cùng lỗi với liên kết sai, không lộ email nào có tài khoản
 
         return await _userManager.ResetPasswordAsync(user, model.Token, model.NewPassword);
     }

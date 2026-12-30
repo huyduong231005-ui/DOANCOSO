@@ -16,9 +16,11 @@ public class MaintenanceController : TenantBaseController
 
     private readonly MaintenanceTriageQueue _queue;
     private readonly MaintenanceWorkflow _workflow;
+    private readonly MaintenanceDispatcher _dispatcher;
 
-    public MaintenanceController(AppDbContext db, MaintenanceTriageQueue queue, MaintenanceWorkflow workflow) : base(db)
+    public MaintenanceController(AppDbContext db, MaintenanceTriageQueue queue, MaintenanceWorkflow workflow, MaintenanceDispatcher dispatcher) : base(db)
     {
+        _dispatcher = dispatcher;
         _queue = queue;
         _workflow = workflow;
     }
@@ -214,6 +216,8 @@ public class MaintenanceController : TenantBaseController
             r.RatingComment = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         }
         var error = await _workflow.TransitionAsync(r, status, WorkflowActor.Resident, CurrentUserId, note);
+        // Cư dân chỉ đưa yêu cầu về Đang xử lý bằng cách báo chưa khắc phục.
+        if (error == null && status == MaintenanceStatus.InProgress) await _dispatcher.NotifyReopenedAsync(r, note, byManager: false);
         if (error == null) TempData["Success"] = status switch
         {
             MaintenanceStatus.Cancelled => "Đã huỷ yêu cầu.",
@@ -222,14 +226,5 @@ public class MaintenanceController : TenantBaseController
         };
         else TempData["Danger"] = error;
         return RedirectToAction(nameof(Details), new { id });
-    }
-
-    /// <summary>Yêu cầu cư dân được xem: tự gửi, hoặc của căn mình đang ở (các thành viên cùng hộ thấy của nhau).</summary>
-    private IQueryable<MaintenanceRequest> MyRequests()
-    {
-        var uid = CurrentUserId;
-        var aptIds = MyApartmentIds();
-        return Db.MaintenanceRequests.Where(m =>
-            m.ReporterId == uid || (m.ApartmentId != null && aptIds.Contains(m.ApartmentId.Value)));
     }
 }

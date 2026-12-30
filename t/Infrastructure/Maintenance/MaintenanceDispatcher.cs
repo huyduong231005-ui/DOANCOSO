@@ -11,9 +11,9 @@ namespace t.Infrastructure.Maintenance;
 /// <summary>
 /// Sau khi yêu cầu sự cố được lưu: chọn thợ theo loại sự cố, gán, rồi gửi cho mỗi vai trò đúng loại thư của mình.
 /// <list type="bullet">
-/// <item>Thợ: thư giao việc khi được giao.</item>
+/// <item>Thợ: thư giao việc khi được giao, thư khi việc đã báo xong bị mở lại.</item>
 /// <item>Cư dân: thư khi cần họ trả lời (mô tả mơ hồ) hoặc khi có kết quả (đã xử lý, từ chối).</item>
-/// <item>Quản lý: thư khi cần ra tay (không có thợ phù hợp, mô tả mơ hồ) hoặc cần theo dõi (khẩn cấp).</item>
+/// <item>Quản lý: thư khi cần ra tay (không có thợ phù hợp, mô tả mơ hồ) hoặc cần theo dõi (khẩn cấp, cư dân báo chưa khắc phục).</item>
 /// <item>Quản trị viên: thư về hệ thống (mô hình AI không phản hồi), và nhận thay khi chưa có quản lý nào.</item>
 /// </list>
 /// Mọi lỗi chỉ ghi log: yêu cầu của cư dân đã lưu, không được hỏng vì email.
@@ -212,6 +212,33 @@ public class MaintenanceDispatcher
         catch (Exception ex)
         {
             _log.LogError(ex, "Reporter mail failed for {RequestNumber}", req.RequestNumber);
+        }
+    }
+
+    /// <summary>Thư khi việc đã báo xong bị mở lại: thợ phụ trách phải quay lại; cư dân báo thì quản lý cũng nhận.</summary>
+    public async Task NotifyReopenedAsync(MaintenanceRequest req, string? reason, bool byManager, CancellationToken ct = default)
+    {
+        try
+        {
+            await _db.Entry(req).Reference(r => r.Apartment).LoadAsync(ct);
+            await _db.Entry(req).Reference(r => r.CommonBuilding).LoadAsync(ct);
+            await _db.Entry(req).Reference(r => r.Reporter).LoadAsync(ct);
+            await _db.Entry(req).Reference(r => r.AssignedTo).LoadAsync(ct);
+            var to = new List<AppUser>();
+            if (req.AssignedTo is { } assignee && !(assignee.LockoutEnd > DateTimeOffset.UtcNow)) to.Add(assignee);
+            if (!byManager)
+            {
+                var managers = await UsersInRoleAsync(SeedData.RoleManager, ct);
+                to.AddRange(managers.Count > 0 ? managers : await UsersInRoleAsync(SeedData.RoleAdmin, ct));
+            }
+            var tag = req.Priority == MaintenancePriority.Urgent ? "KHẨN CẤP - " : "";
+            await SendSafeAsync(to, $"[Luxe Haven] {tag}Chưa khắc phục {req.RequestNumber}: {req.Title.ReplaceLineEndings(" ")}",
+                $"<p>{(byManager ? "Ban quản lý" : "Cư dân")} báo sự cố chưa được khắc phục. Yêu cầu đã trở lại trạng thái Đang xử lý.</p>" +
+                $"<p style=\"white-space:pre-wrap\">Lý do: {E(reason)}</p>" + BuildDetails(req, null), req.RequestNumber, ct);
+        }
+        catch (Exception ex)
+        {
+            _log.LogError(ex, "Reopen mail failed for {RequestNumber}", req.RequestNumber);
         }
     }
 

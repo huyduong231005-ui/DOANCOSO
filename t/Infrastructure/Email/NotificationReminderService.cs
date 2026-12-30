@@ -11,6 +11,8 @@ public class NotificationReminderService : BackgroundService
     private readonly IServiceProvider _services;
     private readonly ILogger<NotificationReminderService> _log;
     private static readonly TimeSpan TickInterval = TimeSpan.FromHours(12);
+    /// <summary>Tên thông tin trong nhật ký hoá đơn đánh dấu đã gửi thư nhắc.</summary>
+    private const string SentKey = "ReminderSentTo";
 
     public NotificationReminderService(IServiceProvider services, ILogger<NotificationReminderService> log)
     {
@@ -21,19 +23,15 @@ public class NotificationReminderService : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _log.LogInformation("Notification reminder service started.");
-        var lastDay = DateTime.MinValue.Date;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                if (VnTime.Today != lastDay)
-                {
-                    using var scope = _services.CreateScope();
-                    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-                    var sender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
-                    await RunOnceAsync(db, sender, stoppingToken);
-                    lastDay = VnTime.Today;
-                }
+                using var scope = _services.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                var sender = scope.ServiceProvider.GetRequiredService<IEmailSender>();
+                // Lượt nào cũng chạy: thư đã gửi trong ngày được bỏ qua, thư lỗi được gửi lại.
+                await RunOnceAsync(db, sender, stoppingToken, _log);
             }
             catch (Exception ex)
             {
@@ -45,47 +43,69 @@ public class NotificationReminderService : BackgroundService
         }
     }
 
-    public static async Task RunOnceAsync(AppDbContext db, IEmailSender sender, CancellationToken ct)
+    /// <summary>
+    /// Gửi các thư nhắc của hôm nay. Mỗi thư gửi xong ghi ngay một dòng nhật ký của hoá đơn để không gửi trùng khi chạy
+    /// lại hoặc khởi động lại; một hộp thư lỗi không chặn những người sau.
+    /// </summary>
+    public static async Task RunOnceAsync(AppDbContext db, IEmailSender sender, CancellationToken ct, ILogger? log = null)
     {
         var now = VnTime.Today;
         var dueWithin = now.AddDays(3);
 
         // Nhắc một lần, đúng 3 ngày trước hạn (trước đây nhắc mỗi ngày trong 4 ngày liền).
-        // ponytail: máy chủ tắt đúng ngày đó thì bỏ lỡ lần nhắc; cần chắc thì lưu ngày đã nhắc vào CSDL.
+        // ponytail: máy chủ tắt đúng ngày đó thì bỏ lỡ lần nhắc; cần chắc thì xét cả các ngày sau, dựa vào nhật ký đã gửi.
         var dueSoon = await db.Invoices
             .Include(i => i.Apartment).ThenInclude(a => a.Residents)
+            .Include(i => i.MaintenanceRequest)
             .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid)
                         && i.Balance > 0 && i.DueDate == dueWithin)
             .ToListAsync(ct);
-        foreach (var i in dueSoon)
-        {
-            var to = i.Apartment.PrimaryResident;
-            if (string.IsNullOrEmpty(to?.User.Email)) continue;
-            await sender.SendAsync(
-                to.User.Email,
-                $"[Luxe Haven] Hoá đơn {i.InvoiceNumber} sắp đến hạn ({i.DueDate:dd/MM})",
-                BuildDueSoonHtml(i, to.User.FullName),
-                ct);
-        }
-
-        // Overdue invoices
         var overdue = await db.Invoices
             .Include(i => i.Apartment).ThenInclude(a => a.Residents)
+            .Include(i => i.MaintenanceRequest)
             .Where(i => (i.Status == InvoiceStatus.Issued || i.Status == InvoiceStatus.PartiallyPaid || i.Status == InvoiceStatus.Overdue)
                         && i.Balance > 0 && i.DueDate < now)
             .ToListAsync(ct);
-        foreach (var i in overdue)
+
+        var todayUtc = VnTime.ToUtc(now);
+        var sentToday = (await db.AuditLogs
+            .Where(l => l.EntityName == nameof(Invoice) && l.Timestamp >= todayUtc && l.NewValues != null && l.NewValues.Contains(SentKey))
+            .Select(l => l.EntityKey).ToListAsync(ct)).ToHashSet();
+
+        foreach (var i in dueSoon.Concat(overdue))
         {
-            var to = i.Apartment.PrimaryResident;
-            if (string.IsNullOrEmpty(to?.User.Email)) continue;
             var daysLate = (int)(now - i.DueDate).TotalDays;
             // Nhắc ngày đầu quá hạn rồi mỗi tuần một lần, không gửi mỗi ngày.
-            if (daysLate != 1 && daysLate % 7 != 0) continue;
-            await sender.SendAsync(
-                to.User.Email,
-                $"[Luxe Haven] Hoá đơn {i.InvoiceNumber} đã trễ {daysLate} ngày",
-                BuildOverdueHtml(i, to.User.FullName, daysLate),
-                ct);
+            if (daysLate > 1 && daysLate % 7 != 0) continue;
+            if (sentToday.Contains(i.Id.ToString())) continue;
+            // Người đại diện, nếu hoá đơn thuộc thời gian họ ở; không thì người khác trong căn đã ở từ lúc đó
+            // và đã xác nhận thư mời (email chưa xác nhận có thể do gõ nhầm, BR-CD-02).
+            // Nợ của người đã chuyển đi không nhắc người mới: ban quản lý xử lý ở trang Công nợ.
+            var to = i.Apartment.Residents.Where(r => r.IsActive && r.Covers(i) && !string.IsNullOrEmpty(r.User.Email) && (r.IsPrimary || r.ConfirmedAt != null))
+                .OrderByDescending(r => r.IsPrimary).ThenBy(r => r.Role).FirstOrDefault()?.User;
+            if (to?.Email == null) continue;
+
+            try
+            {
+                if (daysLate < 0)
+                    await sender.SendAsync(to.Email, $"[Luxe Haven] Hoá đơn {i.InvoiceNumber} sắp đến hạn ({i.DueDate:dd/MM})",
+                        BuildDueSoonHtml(i, to.FullName), ct);
+                else
+                    await sender.SendAsync(to.Email, $"[Luxe Haven] Hoá đơn {i.InvoiceNumber} đã trễ {daysLate} ngày",
+                        BuildOverdueHtml(i, to.FullName, daysLate), ct);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested)
+            {
+                log?.LogWarning(ex, "Could not send reminder for invoice {InvoiceNumber}", i.InvoiceNumber);
+                continue;
+            }
+            db.AuditLogs.Add(new AuditLog
+            {
+                EntityName = nameof(Invoice), EntityKey = i.Id.ToString(), Action = AuditAction.Update,
+                NewValues = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> { [SentKey] = to.Email })
+            });
+            // Thư đã đi thì phải ghi lại, kể cả khi ứng dụng đang tắt.
+            await db.SaveChangesAsync(CancellationToken.None);
         }
     }
 

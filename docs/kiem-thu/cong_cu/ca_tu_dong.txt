@@ -275,9 +275,9 @@ BulkReadings_LocksInvoicedApartmentWithoutReading | H | Quản trị viên | To�
 ## RaSoatLogicTests | Phân quyền
 SavingRoleMatrix_KeepsGrantsOfRolesNotShown | H | Quản trị viên | Một vai trò không có cột trên trang phân quyền đã được cấp quyền; quản trị lưu lại trang | Quyền của vai trò đó và số quyền đã cấp giữ nguyên
 ## AuditChangesTests | Chi tiết nhật ký
-EveryAuditedColumn_HasVietnameseLabelOrIsHidden | H | Hệ thống | Duyệt mọi cột của các bảng được ghi nhật ký | Cột nào cũng có nhãn tiếng Việt hoặc nằm trong nhóm cột kỹ thuật được ẩn
-Read_TranslatesValuesAndSkipsEmptyRows | H | Quản trị viên | Đọc dòng nhật ký cập nhật hoá đơn có mã trạng thái, tiền, kỳ, mã căn và cột trống | Hiện tên trạng thái, tiền, kỳ, mã căn dễ đọc; dòng trống cả hai bên bị bỏ
-Read_KeepsUnknownOldEntityReadable | H | Quản trị viên | Đọc dòng nhật ký của bảng đã bỏ, có cột không còn trong hệ thống | Vẫn hiện được, không báo lỗi
+EveryAuditedColumn_HasVietnameseLabelOrIsHidden | U | Hệ thống | Duyệt mọi cột của các bảng được ghi nhật ký | Cột nào cũng có nhãn tiếng Việt hoặc nằm trong nhóm cột kỹ thuật được ẩn
+Read_TranslatesValuesAndSkipsEmptyRows | U | Quản trị viên | Đọc dòng nhật ký cập nhật hoá đơn có mã trạng thái, tiền, kỳ, mã căn và cột trống | Hiện tên trạng thái, tiền, kỳ, mã căn dễ đọc; dòng trống cả hai bên bị bỏ
+Read_KeepsUnknownOldEntityReadable | U | Quản trị viên | Đọc dòng nhật ký của bảng đã bỏ, có cột không còn trong hệ thống | Vẫn hiện được, không báo lỗi
 ## MaintenanceFlowTests | Ghi sự cố của quản lý
 AdminIntake_PlaceFollowsChoice | H | Quản lý | Gửi biểu mẫu có cả căn hộ lẫn khu vực chung, lần lượt chọn "Khu vực chung" và "Trong căn hộ" | Nơi xảy ra được lưu theo lựa chọn, thông tin của khối đang ẩn bị bỏ
 ## BoNopFixTests | Biểu mẫu có ô sai

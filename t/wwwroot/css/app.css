@@ -822,6 +822,7 @@ a.chip { text-decoration: none; }
     .data-table tbody td { white-space: nowrap; }
     .data-table tbody td:first-child:not(.no-row-click), .data-table tbody td .row-meta { white-space: normal; min-width: 8rem; }
     .data-table thead th, .data-table tbody td { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .data-table thead th.num { white-space: normal; }
     .dl-pairs { grid-template-columns: 1fr; row-gap: 0.125rem; }
     .dl-pairs dd { margin-bottom: 0.5rem; }
     .crumbs li:not(:last-child) { display: none; }

@@ -143,6 +143,34 @@ public sealed class BqlFlowTests : IClassFixture<TestWebApplicationFactory>
         Assert.Equal(12, Regex.Matches(html, "class=\"unit ").Count);
     }
 
+    /// <summary>Căn đã lập hoá đơn tháng mà chưa ghi số thì không ghi bù được, nên ô nhập phải khoá chứ không cho gõ rồi bỏ qua.</summary>
+    [Fact]
+    public async Task BulkReadings_LocksInvoicedApartmentWithoutReading()
+    {
+        int buildingId, waterId, invoicedId, openId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var (invoiced, water) = await NewApartmentAsync(db, 50);
+            var open = new Apartment { BuildingId = invoiced.BuildingId, FloorNumber = invoiced.FloorNumber, UnitCode = invoiced.UnitCode + "B", Area = 40 };
+            db.Apartments.Add(open);
+            db.Invoices.Add(new Invoice
+            {
+                InvoiceNumber = "KHOA-" + invoiced.Id, ApartmentId = invoiced.Id, Kind = InvoiceKind.Monthly, BillingMonth = 203106,
+                IssueDate = DateTime.Today, DueDate = DateTime.Today.AddDays(7), Status = InvoiceStatus.Issued,
+            });
+            await db.SaveChangesAsync();
+            (buildingId, waterId, invoicedId, openId) = (invoiced.BuildingId, water.Id, invoiced.Id, open.Id);
+        }
+        using var client = await AdminClientAsync();
+        var html = await client.GetStringAsync($"/Admin/Utilities/Bulk?buildingId={buildingId}&utilityTypeId={waterId}&billingMonth=203106");
+
+        string Row(int id) => Regex.Matches(html, "<tr data-bulk-row.*?</tr>", RegexOptions.Singleline)
+            .Single(m => m.Value.Contains($"ApartmentId\" value=\"{id}\"")).Value;
+        Assert.Matches("type=\"number\"[^>]*disabled", Row(invoicedId));
+        Assert.DoesNotMatch("type=\"number\"[^>]*disabled", Row(openId));
+    }
+
     [Fact]
     public async Task BulkReadings_SavesConsumption_AndSkipsDecreasingMeter()
     {

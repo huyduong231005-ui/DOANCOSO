@@ -11,6 +11,7 @@ import shutil
 import sys
 import tempfile
 import threading
+from datetime import date, timedelta
 from pathlib import Path
 
 GOC = Path(__file__).resolve().parents[3]
@@ -43,7 +44,7 @@ class Phien(tb.Phien):
         p.wait_for_timeout(400)
         p.evaluate("document.querySelectorAll('.toast, .toast-stack, .toast-container').forEach(x => x.remove())")
         if den:
-            p.locator(den).first.evaluate("(e, le) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - le)", le)
+            tb.hien(p, den).evaluate("(e, le) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - le)", le)
         else:
             p.evaluate("window.scrollTo(0, 0)")
         p.wait_for_timeout(300)
@@ -54,13 +55,16 @@ class Phien(tb.Phien):
 
 def chup(may: tb.May) -> None:
     with tb.sync_playwright() as pw:
-        s = Phien(may, ANH, pw.chromium.launch(args=["--lang=vi"]))
+        s = Phien(may, ANH, pw.chromium.launch(channel="chromium", args=["--lang=vi-VN"]))
         p = s.bw.new_context(locale="vi-VN", **MAY_TINH).new_page()
         p.goto(may.goc + "/Home/Login")
         s.anh_trang("dang-nhap", p)
 
         can = may.sql('SELECT "CanHoId" FROM "CanHo" WHERE "MaCanHo"=%s', "A-12.05")[0][0]
         toa = may.sql('SELECT "ToaNhaId" FROM "CanHo" WHERE "CanHoId"=%s', can)[0][0]
+
+        sau = (date.today().replace(day=1) + timedelta(days=32))
+        ky = sau.year * 100 + sau.month      # kỳ tới chưa lập hoá đơn nên ô nhập còn mở
 
         # Hoá đơn: phát sinh một khoản, cư dân gửi thông tin chuyển khoản, quản lý duyệt.
         p = tb.phat_sinh(s, can, 150000, "Thay vòi nước bồn rửa")
@@ -107,7 +111,7 @@ def chup(may: tb.May) -> None:
         s.anh_trang("ql-su-co-ds", s.mo("quan_ly", "/Admin/Maintenance"))
         s.anh_trang("ql-su-co", s.mo("quan_ly", f"/Admin/Maintenance/Details/{gas}"))
         p = s.mo("quan_ly", f"/Admin/Maintenance/Details/{gas}")
-        s.anh_trang("ql-phan-cong", p, "[data-fold=assign]")
+        s.anh_trang("ql-phan-cong", p, "form[action*='Assign']", 200)
 
         for ten, vai, url in [
             ("cd-dien-nuoc", "a1205", "/Tenant/Utilities"), ("cd-ho-so", "a1205", "/Tenant/Profile"),
@@ -117,7 +121,7 @@ def chup(may: tb.May) -> None:
             ("ql-can-ds", "quan_ly", "/Admin/Apartments"), ("ql-can", "quan_ly", f"/Admin/Apartments/Details/{can}"),
             ("ql-cu-dan", "quan_ly", "/Admin/Residents"), ("ql-hoa-don-ds", "quan_ly", "/Admin/Invoices"),
             ("ql-con-no", "quan_ly", "/Admin/Payments"), ("ql-chi-so", "quan_ly", "/Admin/Utilities"),
-            ("ql-ghi-chi-so", "quan_ly", f"/Admin/Utilities/Bulk?buildingId={toa}"), ("ql-loai-dv", "quan_ly", "/Admin/Utilities/Types"),
+            ("ql-ghi-chi-so", "quan_ly", f"/Admin/Utilities/Bulk?buildingId={toa}&billingMonth={ky}"), ("ql-loai-dv", "quan_ly", "/Admin/Utilities/Types"),
             ("ql-dieu-phoi", "quan_ly", "/Admin/Maintenance/DispatchSettings"),
             ("ql-tao-su-co", "quan_ly", "/Admin/Maintenance/Create"),
             ("ql-chu-dong", "quan_ly", "/Admin/Intelligence/Prevent"), ("ql-duyet-ai", "quan_ly", "/Admin/Intelligence/Samples"),
@@ -128,7 +132,16 @@ def chup(may: tb.May) -> None:
             ("qt-nhat-ky", "quan_tri", "/Admin/AuditLogs"),
         ]:
             s.anh_trang(ten, s.mo(vai, url))
-        s.anh_trang("ql-them-cu-dan", s.mo("quan_ly", f"/Admin/Apartments/Details/{can}"), "form[action*='AddResident']", 130)
+        s.anh_trang("ql-them-cu-dan", s.mo("quan_ly", f"/Admin/Apartments/Details/{can}"), "form[action*='AddResident']", 330)
+        # Hợp đồng: danh sách, form của một người thuê chưa có hợp đồng, trang một hợp đồng thuê sắp hết hạn.
+        s.anh_trang("ql-hop-dong-ds", s.mo("quan_ly", "/Admin/Contracts"))
+        thue = may.sql("""SELECT r."CuTruId" FROM "CuTru" r WHERE r."VaiTroTrongHo"=1 AND r."NgayChuyenDi" IS NULL
+            AND NOT EXISTS (SELECT 1 FROM "HopDong" h WHERE h."CuTruId"=r."CuTruId") ORDER BY 1 LIMIT 1""")
+        if thue:
+            s.anh_trang("ql-lap-hop-dong", s.mo("quan_ly", f"/Admin/Contracts/Create?residentId={thue[0][0]}"))
+        hop = may.sql("""SELECT "HopDongId" FROM "HopDong" WHERE "NguoiChoThueId" IS NOT NULL AND "NgayChamDut" IS NULL
+            AND "NgayKetThuc" >= CURRENT_DATE ORDER BY "NgayKetThuc" LIMIT 1""")[0][0]
+        s.anh_trang("ql-hop-dong", s.mo("quan_ly", f"/Admin/Contracts/Details/{hop}"))
         p = s.mo("quan_ly", "/Admin/Dashboard")
         p.keyboard.press("Control+k")
         p.keyboard.type("A-12.05")

@@ -1,6 +1,6 @@
 # Hệ thống quản lý vận hành chung cư tích hợp AI phân loại và điều phối sự cố
 
-Đồ án chuyên ngành. Ứng dụng web cho ban quản lý, kỹ thuật viên và người dùng (cư dân): khu, toà, căn hộ và cư trú; thu phí và công nợ; tiếp nhận, phân loại, giao việc và nghiệm thu sự cố; báo cáo.
+Đồ án chuyên ngành. Ứng dụng web cho ban quản lý, kỹ thuật viên và người dùng (cư dân): khu, toà, căn hộ, cư trú và hợp đồng; thu phí và công nợ; tiếp nhận, phân loại, giao việc và nghiệm thu sự cố; báo cáo.
 
 Công nghệ: ASP.NET Core MVC trên .NET 10, Entity Framework Core, PostgreSQL 18, Ollama chạy mô hình `qwen3-suco7`.
 

@@ -5,6 +5,7 @@
     var month = $"{Model.BillingMonth / 100}-{Model.BillingMonth % 100:00}";
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var entered = Model.Rows.Count(r => r.CurrentReading.HasValue);
+    var done = Model.Rows.Count(r => r.CurrentReading.HasValue || r.Locked);
 }
 
 <section class="page-header">
@@ -39,9 +40,9 @@ else
         <input type="hidden" asp-for="BillingMonth" />
 
         <div class="card">
-            @if (entered > 0)
+            @if (done > 0)
             {
-                <label class="check-row card-body"><input type="checkbox" data-show-done data-no-unsaved checked="@(entered == Model.Rows.Count)" /> Hiện cả @entered căn đã ghi</label>
+                <label class="check-row card-body"><input type="checkbox" data-show-done data-no-unsaved checked="@(done == Model.Rows.Count)" /> Hiện cả @done căn không cần ghi nữa</label>
             }
             <div class="table-wrap">
                 <table class="data-table bulk-table">
@@ -54,7 +55,7 @@ else
                     @for (var i = 0; i < Model.Rows.Count; i++)
                     {
                         var r = Model.Rows[i];
-                        <tr data-bulk-row data-prev="@r.PreviousReading.ToString(inv)" class="@(r.Locked ? "locked" : "") @(r.CurrentReading.HasValue ? "done" : "")" hidden="@(r.CurrentReading.HasValue && entered < Model.Rows.Count)">
+                        <tr data-bulk-row data-prev="@r.PreviousReading.ToString(inv)" class="@(r.Locked ? "locked" : "") @(r.CurrentReading.HasValue || r.Locked ? "done" : "")" hidden="@((r.CurrentReading.HasValue || r.Locked) && done < Model.Rows.Count)">
                             <td>
                                 <span class="plate">@r.UnitCode</span>
                                 <input type="hidden" name="Rows[@i].ApartmentId" value="@r.ApartmentId" />
@@ -68,7 +69,7 @@ else
                                        aria-label="Chỉ số mới căn @r.UnitCode" />
                             </td>
                             <td class="num consumption"></td>
-                            <td>@if (r.Locked) { <span class="pill pill-neutral">Đã lên hoá đơn</span> }</td>
+                            <td>@if (r.Locked) { <span class="pill pill-neutral">@(r.CurrentReading.HasValue ? "Đã lên hoá đơn" : "Đã lập hoá đơn, không ghi bù được")</span> }</td>
                         </tr>
                     }
                     </tbody>

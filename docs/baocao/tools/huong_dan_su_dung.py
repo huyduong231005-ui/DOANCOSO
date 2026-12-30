@@ -4,6 +4,9 @@
 
 Chữ trong ngoặc kép “…” là nhãn trên màn hình. Trước khi dựng, từng nhãn được dò trong giao diện (*.cshtml, nhãn tiếng Việt,
 chữ chụp từ trang thật); nhãn nào không có thật thì dừng, để tài liệu không chỉ tới nút không tồn tại.
+
+Từ 26/12/2026 bản Word trong bộ nộp được sửa trực tiếp (nhiều câu không có ở đây): đừng dựng đè, chỉ dùng lại các hàm ghép ảnh
+và do_nhan để kiểm nhãn.
 """
 import html
 import json

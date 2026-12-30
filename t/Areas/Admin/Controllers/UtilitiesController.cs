@@ -221,9 +221,9 @@ public class UtilitiesController : AdminBaseController
         var ids = apartments.Select(a => a.Id).ToList();
         var readings = await Db.UtilityReadings
             .Where(r => ids.Contains(r.ApartmentId) && r.UtilityTypeId == vm.UtilityTypeId && r.BillingMonth <= vm.BillingMonth)
-            .Select(r => new { r.ApartmentId, r.BillingMonth, r.PreviousReading, r.CurrentReading, Billed = r.Apartment.Invoices.Any(i => i.BillingMonth == r.BillingMonth
-                                                                                     && i.Kind == InvoiceKind.Monthly && i.Status != InvoiceStatus.Cancelled) })
-            .ToListAsync();
+            .Select(r => new { r.ApartmentId, r.BillingMonth, r.PreviousReading, r.CurrentReading }).ToListAsync();
+        // Cùng điều kiện với lúc lưu: căn đã lập hoá đơn tháng thì khoá, kể cả khi kỳ này chưa ghi số.
+        var invoiced = (await InvoicedApartmentIdsAsync(ids, vm.BillingMonth)).ToHashSet();
 
         vm.Rows = apartments.Select(a =>
         {
@@ -236,7 +236,7 @@ public class UtilitiesController : AdminBaseController
                 // Kỳ này đã ghi thì giữ chỉ số cũ đã lưu (có thể là đồng hồ mới thay).
                 PreviousReading = current?.PreviousReading ?? prev?.CurrentReading ?? 0,
                 CurrentReading = current?.CurrentReading,
-                Locked = current?.Billed == true
+                Locked = invoiced.Contains(a.Id)
             };
         }).ToList();
         return View(vm);
@@ -382,7 +382,7 @@ public class UtilitiesController : AdminBaseController
         t.DefaultRate = input.DefaultRate;
         t.Method = input.Method;
         await Db.SaveChangesAsync();
-        TempData["Success"] = "Đã lưu loại tiện ích.";
+        TempData["Success"] = "Đã lưu loại dịch vụ.";
         return RedirectToAction(nameof(Types));
     }
 

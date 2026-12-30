@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pgenv
 
-TABLES = ["Khu", "ToaNha", "CanHo", "CuTru", "NguoiDung", "VaiTro", "NguoiDung_VaiTro", "Quyen",
+TABLES = ["Khu", "ToaNha", "CanHo", "CuTru", "HopDong", "NguoiDung", "VaiTro", "NguoiDung_VaiTro", "Quyen",
           "VaiTro_Quyen", "MucUuTien", "YeuCauSuCo", "AnhYeuCau", "LichSuYeuCau", "NhatKyHeThong",
           "LoaiDichVu", "ChiSoDichVu", "DangKyDichVu", "HoaDon", "ChiTietHoaDon", "ThanhToan",
           "HoSoTho", "NhatKyPhanLoai", "LichKiemTra"]

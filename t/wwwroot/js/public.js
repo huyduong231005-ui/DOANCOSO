@@ -19,7 +19,7 @@
     if (window.jQuery && jQuery.validator) {
         jQuery.validator.setDefaults({
             onkeyup: function (el) { if (jQuery(el).hasClass('input-validation-error')) jQuery(el).valid(); },
-            onfocusout: function (el) { if (el.value !== '' || jQuery(el).hasClass('input-validation-error')) jQuery(el).valid(); }
+            onfocusout: function (el) { window.appUi.afterPress(function () { if (el.value !== '' || jQuery(el).hasClass('input-validation-error')) jQuery(el).valid(); }); }
         });
     }
 

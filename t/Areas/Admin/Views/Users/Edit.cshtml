@@ -6,7 +6,6 @@
 
 <section class="page-header">
     <div><h1>@ViewData["Title"]</h1><p class="subtitle">@(isNew ? "Người được tạo tài khoản tự đặt mật khẩu qua liên kết gửi tới email." : Model.Email)</p></div>
-    <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
 </section>
 
 <form asp-action="@(isNew ? "Create" : "Edit")" method="post" class="form-page">
@@ -15,34 +14,33 @@
     <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
-        <div class="card-header"><h2>Thông tin</h2></div>
         <div class="card-body">
             <div class="form-grid">
-                <div class="form-field span-6">
+                <div class="form-field span-12">
                     <label asp-for="FullName">Họ và tên</label>
                     <input asp-for="FullName" />
                     <span class="err" asp-validation-for="FullName"></span>
                 </div>
                 <div class="form-field span-6">
                     <label asp-for="Email">Email</label>
-                    <input asp-for="Email" />
+                    <input asp-for="Email" type="email" autocomplete="off" />
                     <span class="err" asp-validation-for="Email"></span>
                 </div>
                 <div class="form-field span-6">
-                    <label asp-for="Phone">Số điện thoại</label>
-                    <input asp-for="Phone" />
+                    <label asp-for="Phone">Số điện thoại <span class="opt">không bắt buộc</span></label>
+                    <input asp-for="Phone" type="tel" autocomplete="off" />
                     <span class="err" asp-validation-for="Phone"></span>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="card mt-3">
+    <div class="card">
         <div class="card-header"><h2>Vai trò</h2></div>
         <div class="card-body">
             <fieldset class="choice-grid">
                 <legend class="sr-only">Chọn vai trò cho tài khoản</legend>
-                @foreach (var role in Model.AllRoles)
+                @foreach (var role in Model.AllRoles.OrderBy(r => r == "Admin" ? 0 : r == "Manager" ? 1 : r == "Tenant" ? 3 : 2).ThenBy(t.Infrastructure.Localization.VietnameseLabels.RoleVi))
                 {
                     var checkedAttr = Model.SelectedRoles.Contains(role) ? "checked" : null;
                     <label class="choice">

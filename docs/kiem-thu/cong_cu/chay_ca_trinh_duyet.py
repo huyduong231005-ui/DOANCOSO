@@ -552,10 +552,12 @@ def _(s, ma):
 
     def ghi(can, cu, moi, ten):
         p = s.mo("quan_ly", f"/Admin/Utilities/CreateReading?apartmentId={can}&utilityTypeId={nuoc}")
-        for k, v in dict(BillingMonth=KY, PreviousReading=cu, CurrentReading=moi).items():
-            dien(p, f"[name={k}]", str(v))
         lua(p, "[name=ApartmentId]", str(can))
         lua(p, "[name=UtilityTypeId]", str(nuoc))
+        dien(p, "#reading-period", f"{str(KY)[:4]}-{str(KY)[4:]}")
+        p.wait_for_load_state("networkidle")  # trang tự điền chỉ số cũ theo kỳ trước
+        for k, v in dict(PreviousReading=cu, CurrentReading=moi).items():
+            dien(p, f"[name={k}]", str(v))
         tb = bam(p, "form.form-page button[type=submit].btn-primary")
         s.chup(p, ma, ten)
         return tb or "; ".join(dict.fromkeys(loi_o(p)))

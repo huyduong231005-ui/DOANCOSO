@@ -9,7 +9,7 @@
 <section class="card">
     <div class="card-header"><h2>Ca làm và số việc</h2></div>
     <div class="table-wrap">
-        <table class="data-table">
+        <table class="data-table stack-sm">
             <thead><tr><th class="col-name">Kỹ thuật viên</th><th>Tự giao việc</th><th>Toà ưu tiên</th><th>Ca làm</th><th class="num">Tối đa (việc)</th><th><span class="sr-only">Lưu</span></th></tr></thead>
             <tbody>
             @if (!Model.Any())
@@ -31,24 +31,24 @@
                             <input type="hidden" name="xmin" value="@(p?.Xmin ?? 0)" />
                         </form>
                     </td>
-                    <td>
+                    <td data-label="Tự giao việc">
                         <select class="select" form="@form" name="available" aria-label="Tự giao việc cho @row.Name">
                             <option value="true" selected="@(p?.Available != false)">Có</option>
                             <option value="false" selected="@(p?.Available == false)">Tạm ngừng</option>
                         </select>
                     </td>
-                    <td>
+                    <td data-label="Toà ưu tiên">
                         <select class="select" form="@form" name="buildingId" aria-label="Toà ưu tiên của @row.Name">
                             <option value="">Không ưu tiên</option>
                             @foreach (var b in buildings) { <option value="@b.Id" selected="@(b.Id == p?.BuildingId)">@b.Name</option> }
                         </select>
                     </td>
-                    <td class="no-wrap">
+                    <td class="no-wrap span-row" data-label="Ca làm">
                         <input class="input shift" form="@form" name="start" type="time" value="@AsTime(p?.StartMinute ?? 0)" required aria-label="Bắt đầu ca của @row.Name" />
                         đến
                         <input class="input shift" form="@form" name="end" type="time" value="@AsTime(p?.EndMinute ?? 1440)" required aria-label="Kết thúc ca của @row.Name" />
                     </td>
-                    <td class="num"><input class="inline-input num" form="@form" name="maxActive" type="number" min="1" max="100" value="@(p?.MaxActive ?? 10)" required aria-label="Số việc tối đa của @row.Name" /></td>
+                    <td class="num" data-label="Tối đa (việc)"><input class="inline-input num" form="@form" name="maxActive" type="number" min="1" max="100" value="@(p?.MaxActive ?? 10)" required aria-label="Số việc tối đa của @row.Name" /></td>
                     <td><button class="btn btn-outline btn-sm" form="@form" type="submit">Lưu</button></td>
                 </tr>
             }
@@ -63,7 +63,7 @@
     <form asp-action="SaveSla" method="post">
         @Html.AntiForgeryToken()
         <div class="table-wrap">
-            <table class="data-table">
+            <table class="data-table stack-sm">
                 <thead><tr><th>Mức ưu tiên</th><th class="num">Tiếp nhận trong (phút)</th><th class="num">Xong trong (phút)</th></tr></thead>
                 <tbody>
                 @{ var sla = (List<SlaPolicy>)ViewBag.Sla; }
@@ -71,8 +71,8 @@
                 {
                     <tr>
                         <td>@sla[i].Name<input type="hidden" name="sla[@i].Priority" value="@((int)sla[i].Priority)" /></td>
-                        <td class="num"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResponseMinutes" value="@sla[i].ResponseMinutes" aria-label="Phút tiếp nhận mức @sla[i].Name" /></td>
-                        <td class="num"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResolveMinutes" value="@sla[i].ResolveMinutes" aria-label="Phút xong mức @sla[i].Name" /></td>
+                        <td class="num" data-label="Tiếp nhận trong (phút)"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResponseMinutes" value="@sla[i].ResponseMinutes" aria-label="Phút tiếp nhận mức @sla[i].Name" data-minutes /><div class="row-meta"></div></td>
+                        <td class="num" data-label="Xong trong (phút)"><input class="inline-input num" type="number" min="1" max="43200" required name="sla[@i].ResolveMinutes" value="@sla[i].ResolveMinutes" aria-label="Phút xong mức @sla[i].Name" data-minutes /><div class="row-meta"></div></td>
                     </tr>
                 }
                 </tbody>

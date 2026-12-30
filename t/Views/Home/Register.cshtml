@@ -34,7 +34,7 @@
 
             <div class="form-field">
                 <label asp-for="Email">Email</label>
-                <input asp-for="Email" type="email" autocomplete="email" placeholder="ten@congty.com" readonly="@(invite != null)" />
+                <input asp-for="Email" type="email" autocomplete="email" placeholder="ten@email.com" readonly="@(invite != null)" />
                 @if (invite != null) { <span class="hint">Email theo thư mời, không đổi được.</span> }
                 <span asp-validation-for="Email"></span>
             </div>
@@ -54,7 +54,7 @@
                             <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
                         </button>
                     </div>
-                    <span class="hint" id="pw-hint">Ít nhất 6 ký tự, có 1 chữ số.</span>
+                    <span class="hint" id="pw-hint">Ít nhất 6 ký tự, có chữ thường và chữ số.</span>
                     <span asp-validation-for="Password"></span>
                 </div>
 

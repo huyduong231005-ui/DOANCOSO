@@ -26,7 +26,25 @@
         container.addEventListener('keydown', onKey);
         return () => container.removeEventListener('keydown', onKey);
     }
-    window.appUi = { trapFocus };
+    // Khối vừa hiện vì người dùng bấm: chạy lại hiệu ứng .just-in / .just-swapped trong app-motion.css.
+    function playIn(el, cls = 'just-in') {
+        el.classList.remove(cls);
+        void el.offsetWidth;
+        el.classList.add(cls);
+        el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
+    }
+    // Nhấn chuột làm ô đang nhập mất focus; nếu báo lỗi hiện hay ẩn ngay lúc đó thì nút xê dịch và cú bấm bị mất.
+    // Vì vậy việc nào đổi bố cục khi rời ô phải đợi nhả chuột.
+    let pressing = false, afterRelease = [];
+    document.addEventListener('mousedown', () => { pressing = true; }, true);
+    document.addEventListener('mouseup', () => setTimeout(() => {
+        pressing = false;
+        const jobs = afterRelease;
+        afterRelease = [];
+        jobs.forEach(job => job());
+    }), true);
+    const afterPress = job => { if (pressing) afterRelease.push(job); else job(); };
+    window.appUi = { trapFocus, playIn, afterPress };
 
     function setDensity(d) {
         store.set('density', d);
@@ -395,7 +413,10 @@
             // <input type="month" data-month-to="id">: 2026-12 → 202612 vào ô ẩn.
             if (el.dataset.monthTo) document.getElementById(el.dataset.monthTo).value = el.value.replace('-', '');
             // Radio data-reveal="id" data-reveal-on="giá trị": hiện khối khi chọn đúng giá trị đó.
-            if (el.dataset.reveal) document.getElementById(el.dataset.reveal).hidden = el.value !== el.dataset.revealOn;
+            // data-reveal-else="id": khối ngược lại, hiện khi khối kia ẩn.
+            const reveal = (id, on) => { const box = document.getElementById(id); if (box.hidden && on) playIn(box); box.hidden = !on; };
+            if (el.dataset.reveal) reveal(el.dataset.reveal, el.value === el.dataset.revealOn);
+            if (el.dataset.revealElse) reveal(el.dataset.revealElse, el.value !== el.dataset.revealOn);
         });
         document.addEventListener('click', e => {
             if (e.target.closest('[data-reload]')) { location.reload(); return; }
@@ -404,7 +425,7 @@
             if (copy) {
                 const icon = copy.querySelector('.material-symbols-outlined');
                 copyText(copy.dataset.copy).then(() => {
-                    if (icon) { icon.textContent = 'check'; setTimeout(() => { icon.textContent = 'content_copy'; }, 1500); }
+                    if (icon) { icon.textContent = 'check'; playIn(icon, 'just-swapped'); setTimeout(() => { icon.textContent = 'content_copy'; }, 1500); }
                     window.toast?.success('Đã sao chép ' + copy.dataset.copy, 2000);
                 }, () => window.toast?.danger('Trình duyệt không cho sao chép, hãy chọn và chép tay.'));
                 return;
@@ -415,6 +436,7 @@
             const f = document.getElementById(btn.dataset.toggleTarget);
             f.hidden = !f.hidden;
             btn.setAttribute('aria-expanded', String(!f.hidden));
+            if (!f.hidden) playIn(f);
             if (!f.hidden) f.querySelector('input[name=reason], textarea, input:not([type=hidden])')?.focus();
         });
     }
@@ -472,7 +494,19 @@
             const tabs = [...nav.querySelectorAll('a[href^="#"]')];
             const panel = a => document.getElementById(a.hash.slice(1));
             const key = 'tab:' + location.pathname.toLowerCase();
+            // Gạch chân trượt từ thẻ cũ sang thẻ mới để mắt theo kịp.
+            const slideInk = (from, to) => {
+                if (!from || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+                const at = a => `translateX(${a.offsetLeft}px) scaleX(${a.offsetWidth / 100})`;
+                nav.querySelector('.tab-ink')?.remove();
+                const ink = nav.appendChild(Object.assign(document.createElement('span'), { className: 'tab-ink' }));
+                ink.style.width = '100px';
+                nav.classList.add('ink-moving');
+                ink.animate([{ transform: at(from) }, { transform: at(to) }], { duration: 220, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' })
+                    .onfinish = () => { if (ink.isConnected) { ink.remove(); nav.classList.remove('ink-moving'); } };
+            };
             const show = (tab, focus) => {
+                const before = tabs.find(a => a.classList.contains('active'));
                 tabs.forEach(a => {
                     const on = a === tab;
                     a.setAttribute('aria-selected', String(on));
@@ -480,6 +514,7 @@
                     a.tabIndex = on ? 0 : -1;
                     panel(a).hidden = !on;
                 });
+                if (before && before !== tab) { slideInk(before, tab); playIn(panel(tab)); tab.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
                 try { sessionStorage.setItem(key, tab.hash); } catch (e) { /* không nhớ được thì mở thẻ đầu */ }
                 if (focus) tab.focus();
             };
@@ -545,7 +580,14 @@
         });
     }
 
+    // Máy chủ trả biểu mẫu về vì có ô sai: đưa con trỏ tới ô sai đầu tiên.
+    function focusFirstError() {
+        const bad = [...document.querySelectorAll('main .input-validation-error')].find(el => el.offsetParent);
+        if (bad) { bad.focus({ preventScroll: true }); bad.scrollIntoView({ block: 'center' }); }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        focusFirstError();
         document.querySelectorAll('form.filter-bar').forEach(initFilterChips);
         initUnsavedGuard();
         initRowKeys();

@@ -4,55 +4,90 @@
     var ticket = d.MaintenanceRequest;
     var prev = Model.Approved == null ? null : Model;
     var draft = (ReviewInput?)ViewBag.Attempt;
-    var handler = draft?.Handler ?? prev?.Handler ?? MaintenanceTriageService.Parse(d.RawModelJson)?.Handler;
+    var ai = MaintenanceTriageService.Parse(d.RawModelJson);
+    var handler = draft?.Handler ?? prev?.Handler ?? ai?.Handler;
     var dangerous = draft?.Dangerous ?? prev?.Dangerous;
     var labels = new Dictionary<string,string> {
         ["technician"]="Kỹ thuật viên",["cleaning_team"]="Đội vệ sinh",["pest_control"]="Diệt côn trùng",
         ["network_provider"]="Nhà mạng",["security"]="Bảo vệ",["building_engineering"]="Kỹ thuật toà nhà",
         ["accounting"]="Kế toán",["management"]="Ban quản lý"
     };
+    string Labels(MaintenanceCategory? c, MaintenancePriority? p) => $"{c?.Vi() ?? "Chưa rõ loại"}, ưu tiên {p?.Vi().ToLower() ?? "chưa rõ"}";
 }
-@section Head { <link rel="stylesheet" href="~/css/intelligence.css" asp-append-version="true" /> }
 <partial name="_Tabs" />
-<div class="insights grid-2">
+<div class="grid-2 lean-left">
     <section class="card">
-        <div class="card-header"><h2><a asp-controller="Maintenance" asp-action="Details" asp-route-id="@ticket.Id">@ticket.RequestNumber</a></h2></div>
+        <div class="card-header"><h2>Yêu cầu gốc</h2><a class="link text-sm" asp-controller="Maintenance" asp-action="Details" asp-route-id="@ticket.Id">@ticket.RequestNumber</a></div>
         <div class="card-body">
-            <p class="prewrap">@ticket.Description</p>
+            <p class="prewrap mt-0"><b>@ticket.Title</b><br />@ticket.Description</p>
             <dl class="dl-pairs">
-                <dt>@d.ModelName</dt><dd>@d.ModelCategory?.Vi(), @d.ModelPriority?.Vi().ToLower()</dd>
-                <dt>Đang áp dụng</dt><dd>@ticket.Category.Vi(), @ticket.Priority.Vi().ToLower()</dd>
+                <dt>AI phân loại</dt><dd>@Labels(d.ModelCategory, d.ModelPriority)</dd>
+                @if (ai != null) { <dt>AI đánh giá</dt><dd>@(ai.IsDangerous ? "Nguy hiểm" : "Không nguy hiểm")</dd> }
+                <dt>Đang áp dụng</dt><dd>@Labels(ticket.Category, ticket.Priority)</dd>
+                @if (ticket.Rating != null) { <dt>Cư dân chấm</dt><dd>@ticket.Rating/5 @ticket.RatingComment</dd> }
+                @if (d.ModelName != null) { <dt>Mô hình</dt><dd>@d.ModelName</dd> }
             </dl>
-            <p>@d.Detail</p>
-            @if(ticket.Rating != null){<p>Cư dân chấm @ticket.Rating/5. @ticket.RatingComment</p>}
-            <details><summary>Kết quả mô hình</summary><pre>@d.RawModelJson</pre></details>
+            @if (!string.IsNullOrWhiteSpace(d.Detail)) { <p class="text-muted text-sm m-0 mt-3">@d.Detail</p> }
         </div>
     </section>
-    <section class="card">
+    <form class="card" asp-action="SaveReview" method="post">
         <div class="card-header"><h2>Mẫu huấn luyện</h2></div>
-        <form class="card-body section-gap" asp-action="SaveReview" method="post">
+        <div class="card-body">
             <input type="hidden" name="Id" value="@d.Id" />
             <input type="hidden" name="RequestVersion" value="@ticket.Xmin" />
             <input type="hidden" name="ReviewVersion" value="@d.Xmin" />
-            <p>Viết lại tình huống, bỏ tên người, địa chỉ, số phòng và liên hệ. Yêu cầu gốc không bị sửa.</p>
-            <label>Mô tả đã ẩn danh<textarea name="Text" rows="4" minlength="8" maxlength="1000" required>@(draft?.Text ?? prev?.TrainingText)</textarea></label>
-            <label>Tóm tắt đã kiểm duyệt (tối đa 20 từ)<input name="Summary" minlength="3" maxlength="200" value="@(draft?.Summary ?? prev?.TrainingSummary)" required /></label>
-            <div class="grid-2">
-            <label>Loại sự cố<select name="Category">@foreach(var c in Enum.GetValues<MaintenanceCategory>()){
-                <option value="@c" selected="@(c==(draft?.Category ?? prev?.ReviewCategory ?? ticket.Category))">@c.Vi()</option>
-            }</select></label>
-            <label>Ưu tiên<select name="Priority">@foreach(var p in Enum.GetValues<MaintenancePriority>()){
-                <option value="@p" selected="@(p==(draft?.Priority ?? prev?.ReviewPriority ?? ticket.Priority))">@p.Vi()</option>
-            }</select></label>
-            <label>Nguy hiểm<select name="Dangerous" required><option value="">Chọn đánh giá</option>
-                <option value="true" selected="@(dangerous==true)">Có</option><option value="false" selected="@(dangerous==false)">Không</option></select></label>
-            <label>Nhóm tiếp nhận<select name="Handler" required><option value="">Chọn nhóm</option>
-                @foreach(var h in MaintenanceTriageService.Handlers){<option value="@h" selected="@(h==handler)">@labels.GetValueOrDefault(h,h)</option>}</select></label>
+            <div class="form-grid">
+                <div class="form-field span-12">
+                    <label for="Text">Mô tả đã ẩn danh</label>
+                    <textarea id="Text" name="Text" rows="4" minlength="8" maxlength="1000" required aria-describedby="text-hint">@(draft?.Text ?? prev?.TrainingText)</textarea>
+                    <span class="hint" id="text-hint">Viết lại tình huống, bỏ tên người, địa chỉ, số phòng và liên hệ. Yêu cầu gốc không bị sửa.</span>
+                </div>
+                <div class="form-field span-12">
+                    <label for="Summary">Tóm tắt</label>
+                    <input id="Summary" name="Summary" minlength="3" maxlength="200" value="@(draft?.Summary ?? prev?.TrainingSummary)" required aria-describedby="summary-hint" />
+                    <span class="hint" id="summary-hint">Tối đa 20 từ</span>
+                </div>
+                <div class="form-field span-6">
+                    <label for="Category">Loại sự cố</label>
+                    <select id="Category" name="Category">@foreach (var c in Enum.GetValues<MaintenanceCategory>())
+                    {
+                        <option value="@c" selected="@(c == (draft?.Category ?? prev?.ReviewCategory ?? ticket.Category))">@c.Vi()</option>
+                    }</select>
+                </div>
+                <div class="form-field span-6">
+                    <label for="Priority">Mức ưu tiên</label>
+                    <select id="Priority" name="Priority">@foreach (var p in Enum.GetValues<MaintenancePriority>())
+                    {
+                        <option value="@p" selected="@(p == (draft?.Priority ?? prev?.ReviewPriority ?? ticket.Priority))">@p.Vi()</option>
+                    }</select>
+                </div>
+                <div class="form-field span-6">
+                    <label for="Dangerous">Có nguy hiểm không</label>
+                    <select id="Dangerous" name="Dangerous" required>
+                        <option value="">Chọn đánh giá</option>
+                        <option value="true" selected="@(dangerous == true)">Có</option>
+                        <option value="false" selected="@(dangerous == false)">Không</option>
+                    </select>
+                </div>
+                <div class="form-field span-6">
+                    <label for="Handler">Nhóm tiếp nhận</label>
+                    <select id="Handler" name="Handler" required>
+                        <option value="">Chọn nhóm</option>
+                        @foreach (var h in MaintenanceTriageService.Handlers) { <option value="@h" selected="@(h == handler)">@labels.GetValueOrDefault(h, h)</option> }
+                    </select>
+                </div>
+                <div class="form-field span-12">
+                    <label for="Question">Câu hỏi thêm cho cư dân <span class="opt">không bắt buộc</span></label>
+                    <input id="Question" name="Question" maxlength="200" value="@(draft?.Question ?? prev?.Question)" />
+                </div>
+                <div class="span-12">
+                    <label class="check-row"><input type="checkbox" name="Confirm" value="true" required /> Tôi đã kiểm tra nhãn và bỏ hết thông tin nhận dạng</label>
+                </div>
             </div>
-            <label>Câu hỏi nếu cần bổ sung<input name="Question" maxlength="200" value="@(draft?.Question ?? prev?.Question)" /></label>
-            <label><input type="checkbox" name="Confirm" value="true" required /> Tôi đã kiểm tra nhãn, loại thông tin nhận dạng và xác nhận mẫu được phép dùng huấn luyện.</label>
-            <div class="hstack wrap"><button class="btn btn-primary" name="ActionType" value="approve">Duyệt mẫu</button>
-            <button class="btn btn-outline" name="ActionType" value="reject" formnovalidate>@(prev?.Approved == true ? "Thu hồi duyệt" : "Loại mẫu")</button></div>
-        </form>
-    </section>
+        </div>
+        <div class="card-footer">
+            <button class="btn btn-ghost" name="ActionType" value="reject" formnovalidate>@(prev?.Approved == true ? "Thu hồi duyệt" : "Loại mẫu")</button>
+            <button class="btn btn-primary" name="ActionType" value="approve">Duyệt mẫu</button>
+        </div>
+    </form>
 </div>

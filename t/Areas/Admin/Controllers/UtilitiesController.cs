@@ -86,7 +86,7 @@ public class UtilitiesController : AdminBaseController
             TempData["Danger"] = "Chỉ số đã được tính vào hoá đơn — không thể sửa. Liên hệ kế toán để điều chỉnh hoá đơn.";
             return RedirectToAction(nameof(Index));
         }
-        SetBreadcrumb(("Chỉ số điện, nước", Url.Action(nameof(Index))), ($"#{id}", null));
+        SetBreadcrumb(("Chỉ số điện, nước", Url.Action(nameof(Index))), ("Sửa chỉ số", null));
 
         var vm = new UtilityReadingEditVm
         {
@@ -182,6 +182,10 @@ public class UtilitiesController : AdminBaseController
         TempData["Success"] = "Đã lưu chỉ số.";
         return RedirectToAction(nameof(Index), new { apartmentId = input.ApartmentId, billingMonth = input.BillingMonth });
     }
+
+    /// <summary>Chỉ số mới của kỳ gần nhất trước kỳ đang nhập, để biểu mẫu tự điền chỉ số cũ.</summary>
+    public async Task<IActionResult> LastReading(int apartmentId, int utilityTypeId, int billingMonth) =>
+        Json(new { value = await LastReadingAsync(apartmentId, utilityTypeId, billingMonth) });
 
     /// <summary>Fill PreviousReading from the most recent reading on the same apartment+type.</summary>
     private async Task PrefillFromPreviousAsync(UtilityReadingEditVm vm) =>

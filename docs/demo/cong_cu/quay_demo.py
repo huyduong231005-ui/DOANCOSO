@@ -160,10 +160,10 @@ def c_dien_nuoc(p, S):
     p.select_option("select[name=ApartmentId]", label="A-12.05 · Toà A")
     toi(p, p.locator("select[name=ApartmentId]"), 0.4)
     p.select_option("select[name=UtilityTypeId]", label=p.locator("select[name=UtilityTypeId] option:has-text('Nước')").first.inner_text().strip())
-    o = p.locator("input[name=BillingMonth]")
+    o = p.locator("#reading-period")
     toi(p, o, 0.2)
-    o.fill("")
-    go(p, o, "202611", 70)
+    o.fill("2026-11")
+    p.wait_for_load_state("networkidle")  # trang tự điền chỉ số cũ theo kỳ trước
     o = p.locator("input[name=PreviousReading]")
     o.fill("")
     go(p, o, "431", 90)

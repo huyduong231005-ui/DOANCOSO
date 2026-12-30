@@ -151,7 +151,6 @@ code, kbd, pre, .mono { font-family: var(--font-mono); }
 
 @media (prefers-reduced-motion: no-preference) {
     @view-transition { navigation: auto; }
-    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--duration-fast); }
 }
 
 @media (prefers-reduced-motion: reduce) {

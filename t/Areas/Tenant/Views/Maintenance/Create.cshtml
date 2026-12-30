@@ -28,13 +28,11 @@
                     <span class="err" asp-validation-for="ApartmentId"></span>
                 </div>
                 }
-                <div class="form-field span-12">
-                    <label>Sự cố ở đâu?</label>
-                    <div class="hstack wrap gap-4">
-                        <label class="hstack"><input type="radio" name="CommonArea" value="false" checked="@(!Model.CommonArea)" data-reveal="loc-field" data-reveal-on="true" /> Trong căn @(many ? "đã chọn" : apartment.UnitCode)</label>
-                        <label class="hstack"><input type="radio" name="CommonArea" value="true" checked="@Model.CommonArea" data-reveal="loc-field" data-reveal-on="true" /> Khu vực chung của @(many ? "toà có căn đã chọn" : apartment.Building.Name)</label>
-                    </div>
-                </div>
+                <fieldset class="choice-grid span-12">
+                    <legend class="form-label mb-2">Sự cố ở đâu?</legend>
+                    <label class="choice"><input type="radio" name="CommonArea" value="false" checked="@(!Model.CommonArea)" data-reveal="loc-field" data-reveal-on="true" /> Trong căn @(many ? "đã chọn" : apartment.UnitCode)</label>
+                    <label class="choice"><input type="radio" name="CommonArea" value="true" checked="@Model.CommonArea" data-reveal="loc-field" data-reveal-on="true" /> Khu vực chung của @(many ? "toà có căn đã chọn" : apartment.Building.Name)</label>
+                </fieldset>
                 <div class="form-field span-12" id="loc-field" hidden="@(!Model.CommonArea)">
                     <label asp-for="Location">Vị trí cụ thể</label>
                     <input asp-for="Location" placeholder="Ví dụ: hành lang tầng 12, thang máy số 2, sảnh tầng 1" />
@@ -63,7 +61,7 @@
                         @foreach (var p in Enum.GetValues<MaintenancePriority>()) { <option value="@((int)p)">@p.Vi()</option> }
                     </select>
                     <span class="err" asp-validation-for="Priority"></span>
-                    <small>Chọn Khẩn cấp nếu có nguy hiểm cho người hoặc nước, điện đang gây hư hại.</small>
+                    <span class="hint">Chọn Khẩn cấp nếu có nguy hiểm cho người hoặc nước, điện đang gây hư hại.</span>
                 </div>
                 <div class="form-field span-12">
                     <label asp-for="PhotoUrls">Ảnh hiện trạng</label>

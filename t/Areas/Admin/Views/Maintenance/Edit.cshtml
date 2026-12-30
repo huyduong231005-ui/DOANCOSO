@@ -1,90 +1,96 @@
 @model t.Areas.Admin.Models.MaintenanceEditVm
 @using t.Models.Entities
 @{
-    ViewData["Title"] = Model.Id == 0 ? "Tạo yêu cầu bảo trì" : Model.RequestNumber;
+    // Mở từ trang căn hộ thì đã có căn; sau khi gửi lỗi thì giữ lựa chọn vừa gửi.
+    var common = Model.CommonArea == true;
+    ViewData["Title"] = "Ghi sự cố";
 }
 
 <section class="page-header">
-    <div><h1>@(Model.Id == 0 ? "Tạo yêu cầu" : Model.RequestNumber)</h1></div>
-    <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
+    <div>
+        <h1>Ghi sự cố</h1>
+        <p class="subtitle">Dùng khi cư dân báo qua điện thoại hoặc bạn tự phát hiện.</p>
+    </div>
 </section>
 
 <form asp-action="Edit" method="post" class="form-page">
     @Html.AntiForgeryToken()
-    <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
         <div class="card-body">
             <div class="form-grid">
-                <div class="form-field span-4">
-                    <label asp-for="RequestNumber">Mã yêu cầu</label>
-                    <input asp-for="RequestNumber" />
-                    <span class="err" asp-validation-for="RequestNumber"></span>
-                </div>
-                <div class="form-field span-8">
-                    <label asp-for="ReporterId">Người báo (nếu khác bạn)</label>
-                    <select asp-for="ReporterId">
-                        <option value="">Tự bạn báo</option>
-                        @foreach (var u in Model.Reporters) { <option value="@u.Id">@u.Label</option> }
-                    </select>
-                    <span class="err" asp-validation-for="ReporterId"></span>
-                </div>
-
-                <div class="form-field span-4">
-                    <label asp-for="ApartmentId">Trong căn hộ</label>
+                <fieldset class="choice-grid span-12">
+                    <legend class="form-label mb-2">Sự cố ở đâu?</legend>
+                    <label class="choice"><input type="radio" name="CommonArea" value="false" checked="@(!common)" data-reveal="noi-chung" data-reveal-else="noi-can" data-reveal-on="true" /> Trong căn hộ</label>
+                    <label class="choice"><input type="radio" name="CommonArea" value="true" checked="@common" data-reveal="noi-chung" data-reveal-else="noi-can" data-reveal-on="true" /> Khu vực chung</label>
+                </fieldset>
+                <div class="form-field span-12" id="noi-can" hidden="@common">
+                    <label asp-for="ApartmentId">Căn hộ</label>
                     <select asp-for="ApartmentId">
-                        <option value="">Không, sự cố khu vực chung</option>
+                        <option value="">Chọn căn…</option>
                         @foreach (var a in Model.Apartments) { <option value="@a.Id">@a.Label</option> }
                     </select>
                     <span class="err" asp-validation-for="ApartmentId"></span>
                 </div>
-                <div class="form-field span-4">
-                    <label asp-for="CommonBuildingId">Hoặc khu vực chung của toà</label>
-                    <select asp-for="CommonBuildingId">
-                        <option value="">Chọn toà</option>
-                        @foreach (var b in Model.Buildings) { <option value="@b.Id">@b.Label</option> }
-                    </select>
-                    <span class="err" asp-validation-for="CommonBuildingId"></span>
-                </div>
-                <div class="form-field span-4">
-                    <label asp-for="Location">Vị trí khu vực chung</label>
-                    <input asp-for="Location" placeholder="Hành lang tầng 12, thang máy số 2…" />
-                    <span class="err" asp-validation-for="Location"></span>
+                <div class="span-12" id="noi-chung" hidden="@(!common)">
+                    <div class="form-grid">
+                        <div class="form-field span-4">
+                            <label asp-for="CommonBuildingId">Toà</label>
+                            <select asp-for="CommonBuildingId">
+                                <option value="">Chọn toà…</option>
+                                @foreach (var b in Model.Buildings) { <option value="@b.Id">@b.Label</option> }
+                            </select>
+                            <span class="err" asp-validation-for="CommonBuildingId"></span>
+                        </div>
+                        <div class="form-field span-8">
+                            <label asp-for="Location">Vị trí</label>
+                            <input asp-for="Location" placeholder="Hành lang tầng 12, thang máy số 2" />
+                            <span class="err" asp-validation-for="Location"></span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="form-field span-12">
                     <label asp-for="Title">Tiêu đề</label>
-                    <input asp-for="Title" placeholder="Vòi nước rò rỉ ở phòng tắm" />
+                    <input asp-for="Title" placeholder="Vòi nước phòng tắm bị rò" />
                     <span class="err" asp-validation-for="Title"></span>
                 </div>
                 <div class="form-field span-12">
-                    <label asp-for="Description">Mô tả chi tiết</label>
+                    <label asp-for="Description">Mô tả</label>
                     <textarea asp-for="Description" rows="4"></textarea>
                     <span class="err" asp-validation-for="Description"></span>
                 </div>
 
-                <div class="form-field span-4">
-                    <label asp-for="Category">Loại</label>
+                <div class="form-field span-6">
+                    <label asp-for="Category">Loại sự cố</label>
                     <select asp-for="Category">
                         @foreach (var c in Enum.GetValues<MaintenanceCategory>()) { <option value="@((int)c)">@c.Vi()</option> }
                     </select>
                     <span class="err" asp-validation-for="Category"></span>
                 </div>
-                <div class="form-field span-4">
-                    <label asp-for="Priority">Mức độ ưu tiên</label>
+                <div class="form-field span-6">
+                    <label asp-for="Priority">Mức ưu tiên</label>
                     <select asp-for="Priority">
                         @foreach (var p in Enum.GetValues<MaintenancePriority>()) { <option value="@((int)p)">@p.Vi()</option> }
                     </select>
                     <span class="err" asp-validation-for="Priority"></span>
                 </div>
                 <div class="form-field span-12">
-                    <label asp-for="PhotoUrls">Ảnh</label>
+                    <label asp-for="PhotoUrls">Ảnh hiện trạng <span class="opt">không bắt buộc</span></label>
                     <input type="file" multiple accept="image/*" data-upload="maintenance" data-target="#mt-photos" />
                     <div data-upload-preview class="hstack wrap mt-2"></div>
                     <p class="hint" data-upload-status></p>
                     <textarea id="mt-photos" asp-for="PhotoUrls" rows="2" hidden></textarea>
                     <span class="err" asp-validation-for="PhotoUrls"></span>
+                </div>
+                <div class="form-field span-12">
+                    <label asp-for="ReporterId">Người báo</label>
+                    <select asp-for="ReporterId">
+                        <option value="">Tôi tự ghi nhận</option>
+                        @foreach (var u in Model.Reporters) { <option value="@u.Id">@u.Label</option> }
+                    </select>
+                    <span class="err" asp-validation-for="ReporterId"></span>
                 </div>
             </div>
         </div>
@@ -92,7 +98,7 @@
 
     <div class="form-actions">
         <a class="btn btn-ghost" asp-action="Index">Huỷ</a>
-        <button type="submit" class="btn btn-primary">Lưu</button>
+        <button type="submit" class="btn btn-primary">Ghi sự cố</button>
     </div>
 </form>
 

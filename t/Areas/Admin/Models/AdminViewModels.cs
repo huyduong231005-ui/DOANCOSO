@@ -495,6 +495,8 @@ public class MaintenanceEditVm
     public int Id { get; set; }
     [StringLength(40)] public string RequestNumber { get; set; } = string.Empty;
     public int? ApartmentId { get; set; }
+    /// <summary>Lựa chọn "Sự cố ở đâu?" trên biểu mẫu; trống thì suy từ việc có chọn căn hay không.</summary>
+    public bool? CommonArea { get; set; }
     public int? CommonBuildingId { get; set; }
     [StringLength(200)] public string? Location { get; set; }
     public string? ReporterId { get; set; }

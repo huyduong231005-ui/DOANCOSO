@@ -257,10 +257,9 @@ public class MaintenanceController : AdminBaseController
     public async Task<IActionResult> Create(int? apartmentId)
     {
         SetActiveNav("maintenance");
-        SetBreadcrumb(("Sự cố & bảo trì", Url.Action(nameof(Index))), ("Tạo yêu cầu", null));
+        SetBreadcrumb(("Sự cố & bảo trì", Url.Action(nameof(Index))), ("Ghi sự cố", null));
         var vm = new MaintenanceEditVm
         {
-            RequestNumber = await BillingNumberGenerator.NextMaintenanceNumberAsync(Db),
             ApartmentId = apartmentId
         };
         await PopulateLookupsAsync(vm);
@@ -271,12 +270,14 @@ public class MaintenanceController : AdminBaseController
     public async Task<IActionResult> Edit(MaintenanceEditVm input)
     {
         // Đúng một nơi xảy ra: căn hộ, hoặc toà + vị trí khu vực chung (khớp CK_YeuCauSuCo_NoiXayRa).
-        var isCommon = input.ApartmentId is null or 0;
+        var isCommon = input.CommonArea ?? input.ApartmentId is null or 0;
         if (isCommon && (input.CommonBuildingId is null or 0 || string.IsNullOrWhiteSpace(input.Location)))
-            ModelState.AddModelError(nameof(input.ApartmentId), "Chọn căn hộ, hoặc chọn toà và ghi vị trí khu vực chung.");
+            ModelState.AddModelError(nameof(input.CommonBuildingId), "Chọn toà và ghi vị trí khu vực chung.");
+        else if (!isCommon && input.ApartmentId is null or 0)
+            ModelState.AddModelError(nameof(input.ApartmentId), "Chọn căn hộ xảy ra sự cố.");
         else if (isCommon ? !await Db.Buildings.AnyAsync(b => b.Id == input.CommonBuildingId)
                           : !await Db.Apartments.AnyAsync(a => a.Id == input.ApartmentId))
-            ModelState.AddModelError(nameof(input.ApartmentId), "Căn hộ hoặc toà không tồn tại.");
+            ModelState.AddModelError(isCommon ? nameof(input.CommonBuildingId) : nameof(input.ApartmentId), "Căn hộ hoặc toà không tồn tại.");
         if (!string.IsNullOrEmpty(input.ReporterId) && !await Db.Users.AnyAsync(u => u.Id == input.ReporterId))
             ModelState.AddModelError(nameof(input.ReporterId), "Người báo không tồn tại.");
         if (!string.IsNullOrWhiteSpace(input.RequestNumber)

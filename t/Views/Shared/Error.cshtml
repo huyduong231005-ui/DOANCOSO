@@ -11,6 +11,7 @@
 }
 
 <main class="status-page">
+    <partial name="_StatusBrand" />
     <section class="status-card" aria-labelledby="error-title">
         <div class="status-emblem" aria-hidden="true"><span class="material-symbols-outlined">@icon</span></div>
         <h1 id="error-title">@title</h1>
@@ -22,9 +23,9 @@
         <div class="actions">
             @if (isServerError)
             {
-            <button type="button" class="btn btn-primary" data-reload><span class="material-symbols-outlined" aria-hidden="true">refresh</span>Tải lại trang</button>
+                <button type="button" class="btn btn-primary" data-reload><span class="material-symbols-outlined" aria-hidden="true">refresh</span>Tải lại trang</button>
             }
-            <a class="btn btn-outline" href="/">Về trang chủ</a>
+            <a class="btn @(isServerError ? "btn-outline" : "btn-primary")" href="@(ViewData["PortalUrl"] ?? "/")">@(ViewData["PortalUrl"] == null ? "Về trang chủ" : "Về trang của tôi")</a>
         </div>
     </section>
 </main>

@@ -66,6 +66,26 @@ public sealed partial class MaintenanceFlowTests
         Assert.Contains("Người báo chọn mức Thấp, luật an toàn nâng lên Khẩn cấp",Assert.Single(r.History).Note);
     }
 
+    // Biểu mẫu gửi cả hai khối, kể cả khối đang ẩn: chỗ sự cố theo lựa chọn "Sự cố ở đâu?", không theo ô nào có giá trị.
+    [Theory]
+    [InlineData("true")]
+    [InlineData("false")]
+    public async Task AdminIntake_PlaceFollowsChoice(string common)
+    {
+        using var admin=await ClientAsync("admin@luxehaven.vn",TestWebApplicationFactory.DemoPassword);
+        using var scope=_factory.Services.CreateScope();
+        var db=scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var apartment=await db.Apartments.FirstAsync();
+        string title="Đèn "+Guid.NewGuid().ToString("N");
+        await PostAsync(admin,"/Admin/Maintenance/Create","/Admin/Maintenance/Edit",new()
+        {
+            ["Title"]=title,["Description"]="Đèn không sáng",["CommonArea"]=common,["ApartmentId"]=apartment.Id.ToString(),
+            ["CommonBuildingId"]=apartment.BuildingId.ToString(),["Location"]="Hành lang tầng 3",["Priority"]="Low",["Category"]="Electrical"
+        });
+        var r=await db.MaintenanceRequests.SingleAsync(x=>x.Title==title);
+        Assert.Equal(common=="true" ? (null,(int?)apartment.BuildingId,"Hành lang tầng 3") : ((int?)apartment.Id,null,null),(r.ApartmentId,r.CommonBuildingId,r.Location));
+    }
+
     private async Task SafetyChange(int id, string level, bool verified, string reason)
     {
         using var admin=await ClientAsync("admin@luxehaven.vn",TestWebApplicationFactory.DemoPassword);

@@ -1,10 +1,15 @@
 @* Các báo cáo dùng chung một thanh tab thay cho các nút chuyển trang rời rạc. *@
+@inject t.Infrastructure.Security.PermissionService Permissions
 @{
+    var canInvoices = await Permissions.HasAsync(User, "invoices.view");
     var action = ViewContext.RouteData.Values["action"]?.ToString();
 }
 <nav class="subnav" aria-label="Báo cáo">
-    <a class="@(action == "Occupancy" ? "active" : "")" asp-controller="Reports" asp-action="Occupancy">Tình trạng căn</a>
-    <a class="@(action == "Finance" ? "active" : "")" asp-controller="Reports" asp-action="Finance">Tài chính</a>
-    <a class="@(action == "Arrears" ? "active" : "")" asp-controller="Reports" asp-action="Arrears">Tuổi nợ</a>
-    <a class="@(action == "Maintenance" ? "active" : "")" asp-controller="Reports" asp-action="Maintenance">Sự cố</a>
+    @if (await Permissions.HasAsync(User, "apartments.view")) { <a class="@(action == "Occupancy" ? "active" : "")" asp-controller="Reports" asp-action="Occupancy">Tình trạng căn</a> }
+    @if (canInvoices)
+    {
+        <a class="@(action == "Finance" ? "active" : "")" asp-controller="Reports" asp-action="Finance">Tài chính</a>
+        <a class="@(action == "Arrears" ? "active" : "")" asp-controller="Reports" asp-action="Arrears">Tuổi nợ</a>
+    }
+    @if (await Permissions.HasAsync(User, "maintenance.manage")) { <a class="@(action == "Maintenance" ? "active" : "")" asp-controller="Reports" asp-action="Maintenance">Sự cố</a> }
 </nav>

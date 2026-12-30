@@ -289,3 +289,11 @@ Reminder_ForDebtBeforeMoveIn_DoesNotGoToNewResident | D | Hệ thống | Hoá đ
 Reopening_NotifiesTechnician_AndManagerWhenResidentReports | H | Người dùng, quản lý | Yêu cầu đã xử lý bị người dùng, rồi quản lý, đưa về Đang xử lý kèm lý do có thẻ HTML | Thợ phụ trách nhận thư có lý do đã mã hoá; người dùng báo thì quản lý cũng nhận
 ForgotPassword_SendsAtMostThreeMailsPerMailbox | H | Khách | Gửi quên mật khẩu 6 lần cho một email, 1 lần cho email khác | Email đầu nhận 3 thư, email sau nhận 1; trang luôn hiện cùng thông báo
 ResetPassword_WithBadToken_DoesNotRevealWhetherEmailExists | H | Khách | Đặt lại mật khẩu bằng mã sai với email có và không có tài khoản | Cùng một thông báo tiếng Việt
+## AccessAndRecordTests | Phân quyền, ảnh sự cố, hợp đồng và ngày vào ở
+RevokedPermission_BlocksReportsAndUtilities | H | Quản lý | Lần lượt gỡ quyền phát hành, xem hoá đơn, xem căn hộ, xử lý sự cố của vai trò Quản lý; mở báo cáo, chỉ số, đơn giá và gửi sửa đơn giá | Trang thuộc quyền bị gỡ chuyển về trang không có quyền; trang chính và thanh bên không còn liên kết, số tiền
+IncidentPhoto_OpensOnlyForPeopleOfThatRequest | H | Khách, người dùng, kỹ thuật viên, quản lý | Mở ảnh sự cố bằng địa chỉ đúng và các cách viết khác trên Windows; gắn ảnh của người khác vào yêu cầu của mình; xoá yêu cầu | Chỉ người báo, người cùng căn, thợ được giao và quản lý mở được
+UploadedPhotos_AreNotServedAsStaticAssets | H | Hệ thống | Duyệt danh sách đường dẫn tệp tĩnh của ứng dụng | Không có ảnh tải lên nào
+PhotosFrom_RejectsLinksToOtherSites | U | Người dùng | Gửi ba liên kết ảnh của trang ngoài và một ảnh đã tải lên | Chỉ nhận ảnh đã tải lên
+NameOnContract_CannotBeChangedByResident | H | Người dùng | Người ký, chủ căn cho thuê và người chưa có hợp đồng tự đổi tên; người có hợp đồng đổi tên lúc kích hoạt tài khoản | Người đứng tên hợp đồng giữ nguyên tên, vẫn đổi được số điện thoại; người chưa có hợp đồng đổi được tên
+MoveInDate_CanBeCorrected_AndDecidesWhatResidentSees | H | Quản lý, người dùng | Sửa ngày vào ở bằng ngày trống, ngày sai, ngày mai, rồi ngày đúng của 90 ngày trước | Ngày không hợp lệ bị từ chối; sửa đúng thì người dùng thấy hoá đơn từ ngày đó, hợp đồng không đổi
+RevenueChart_UsesLibraryShippedWithTheApp | H | Quản lý | Mở trang chính có biểu đồ tiền thu | Không tải tệp mã nào từ trang ngoài, thư viện biểu đồ nằm trong ứng dụng

@@ -15,8 +15,9 @@
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
             <div class="form-field">
                 <label asp-for="FullName">Họ và tên</label>
-                <input asp-for="FullName" autocomplete="name" />
+                <input asp-for="FullName" autocomplete="name" readonly="@((bool)ViewBag.NameLocked)" aria-describedby="@((bool)ViewBag.NameLocked ? "name-hint" : null)" />
                 <span class="err" asp-validation-for="FullName"></span>
+                @if ((bool)ViewBag.NameLocked) { <span class="hint" id="name-hint">Tên này đứng trên hợp đồng. Muốn đổi, liên hệ ban quản lý.</span> }
             </div>
             <div class="form-field">
                 <label asp-for="Phone">Số điện thoại</label>

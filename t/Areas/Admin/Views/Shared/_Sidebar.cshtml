@@ -10,6 +10,7 @@
     bool can(string code) => granted.Contains(code);
     var canInvoices = can("invoices.view");
     var canMaint = can("maintenance.manage");
+    var firstReport = can("apartments.view") ? "Occupancy" : canInvoices ? "Finance" : canMaint ? "Maintenance" : null;
     var pendingPayments = canInvoices ? await Db.Payments.CountAsync(p => p.Status == PaymentStatus.Pending) : 0;
     var newRequests = canMaint ? await Db.MaintenanceRequests.CountAsync(m => m.Status == MaintenanceStatus.Open) : 0;
 
@@ -34,7 +35,7 @@
             @{ Item("dashboard", "home", "Trang chính", Url.Action("Index", "Dashboard", new { area = "Admin" })); }
             @if (canMaint) { Item("maintenance", "build", "Sự cố & bảo trì", Url.Action("Index", "Maintenance", new { area = "Admin" }), newRequests, "yêu cầu mới chưa tiếp nhận"); }
             @if (canInvoices) { Item("invoices,payments", "receipt_long", "Hoá đơn & công nợ", Url.Action("Index", "Invoices", new { area = "Admin" }), pendingPayments, "thanh toán chờ duyệt"); }
-            @{ Item("utilities", "water_drop", "Chỉ số điện, nước", Url.Action("Index", "Utilities", new { area = "Admin" })); }
+            @if (canInvoices) { Item("utilities", "water_drop", "Chỉ số điện, nước", Url.Action("Index", "Utilities", new { area = "Admin" })); }
         </ul>
     </div>
 
@@ -51,13 +52,16 @@
         </div>
     }
 
-    <div class="nav-group">
-        <div class="nav-group-label">Theo dõi</div>
-        <ul class="nav-list">
-            @{ Item("reports", "bar_chart", "Báo cáo", Url.Action("Occupancy", "Reports", new { area = "Admin" })); }
-            @if (canMaint) { Item("intelligence", "neurology", "AI & bảo trì chủ động", Url.Action("Index", "Intelligence", new { area = "Admin" })); }
-        </ul>
-    </div>
+    @if (firstReport != null)
+    {
+        <div class="nav-group">
+            <div class="nav-group-label">Theo dõi</div>
+            <ul class="nav-list">
+                @{ Item("reports", "bar_chart", "Báo cáo", Url.Action(firstReport, "Reports", new { area = "Admin" })); }
+                @if (canMaint) { Item("intelligence", "neurology", "AI & bảo trì chủ động", Url.Action("Index", "Intelligence", new { area = "Admin" })); }
+            </ul>
+        </div>
+    }
 </nav>
 
 @if (can("users.view") || can("audit.view"))
@@ -72,9 +76,9 @@
 
 @* Lệnh nhanh và nguồn tìm kiếm cho bảng lệnh Ctrl K (chỉ những gì người dùng có quyền). *@
 <template data-cmdk-actions>
-    <a href="@Url.Action("Bulk", "Utilities", new { area = "Admin" })" data-icon="edit_note" data-keywords="ghi chi so dien nuoc thang">Ghi chỉ số tháng</a>
     @if (canInvoices)
     {
+        <a href="@Url.Action("Bulk", "Utilities", new { area = "Admin" })" data-icon="edit_note" data-keywords="ghi chi so dien nuoc thang">Ghi chỉ số tháng</a>
         <a href="@Url.Action("PendingPayments", "Invoices", new { area = "Admin" })" data-icon="fact_check" data-keywords="duyet thanh toan chuyen khoan">Duyệt thanh toán chờ xác nhận</a>
         <a href="@Url.Action("CreateOneOff", "Invoices", new { area = "Admin" })" data-icon="note_add" data-keywords="tao hoa don phat sinh">Tạo hoá đơn phát sinh</a>
         <a href="@Url.Action("Index", "Payments", new { area = "Admin" })" data-icon="account_balance_wallet" data-keywords="cong no con no">Xem công nợ</a>
@@ -86,10 +90,13 @@
     }
     @if (canMaint) { <a href="@Url.Action("Create", "Maintenance", new { area = "Admin" })" data-icon="add_circle" data-keywords="tao bao su co yeu cau">Tạo yêu cầu sự cố</a> }
     @if (can("projects.manage")) { <a href="@Url.Action("Create", "Projects", new { area = "Admin" })" data-icon="add_business" data-keywords="them khu moi">Thêm khu mới</a> }
-    <a href="@Url.Action("Finance", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="payments" data-keywords="bao cao tai chinh doanh thu">Báo cáo tài chính</a>
-    <a href="@Url.Action("Arrears", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="hourglass_bottom" data-keywords="tuoi no">Báo cáo tuổi nợ</a>
-    <a href="@Url.Action("Maintenance", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="speed" data-keywords="kpi su co sla dung han">Báo cáo sự cố</a>
-    <a href="@Url.Action("Occupancy", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="home_work" data-keywords="tinh trang can lap day">Báo cáo tình trạng căn</a>
+    @if (canInvoices)
+    {
+        <a href="@Url.Action("Finance", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="payments" data-keywords="bao cao tai chinh doanh thu">Báo cáo tài chính</a>
+        <a href="@Url.Action("Arrears", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="hourglass_bottom" data-keywords="tuoi no">Báo cáo tuổi nợ</a>
+    }
+    @if (canMaint) { <a href="@Url.Action("Maintenance", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="speed" data-keywords="kpi su co sla dung han">Báo cáo sự cố</a> }
+    @if (can("apartments.view")) { <a href="@Url.Action("Occupancy", "Reports", new { area = "Admin" })" data-group="Báo cáo" data-icon="home_work" data-keywords="tinh trang can lap day">Báo cáo tình trạng căn</a> }
 </template>
 @if (can("apartments.view")) { <template data-cmdk-source data-url="@Url.Action("Suggest", "Apartments", new { area = "Admin" })" data-label="Căn hộ" data-icon="door_front"></template> }
 @if (canMaint) { <template data-cmdk-source data-url="@Url.Action("Suggest", "Maintenance", new { area = "Admin" })" data-label="Sự cố" data-icon="build"></template> }

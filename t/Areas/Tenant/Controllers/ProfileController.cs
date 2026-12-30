@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using t.Areas.Tenant.Models;
 using t.Data;
+using t.Infrastructure.Residents;
 using t.Infrastructure.Storage;
 using t.Models.Entities;
 
@@ -39,7 +40,7 @@ public class ProfileController : TenantBaseController
         var u = await _userManager.GetUserAsync(User);
         if (u == null) return Unauthorized();
 
-        u.FullName = input.FullName.Trim();
+        if (!await Db.IsNamedOnContractAsync(u.Id)) u.FullName = input.FullName.Trim();
         u.PhoneNumber = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim();
         var result = await _userManager.UpdateAsync(u);
         if (!result.Succeeded)
@@ -63,6 +64,7 @@ public class ProfileController : TenantBaseController
     {
         SetActiveNav("profile");
         SetBreadcrumb(("Hồ sơ và hợp đồng", null));
+        ViewBag.NameLocked = await Db.IsNamedOnContractAsync(CurrentUserId!);
         ViewBag.Contracts = await MyContracts().Include(c => c.Landlord).Include(c => c.Resident).ThenInclude(r => r.Apartment).ThenInclude(a => a.Building)
             .OrderByDescending(c => c.StartDate).ToListAsync();
         return View(nameof(Index), vm);

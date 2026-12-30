@@ -152,6 +152,7 @@ public class HomeController : Controller
         if (resident == null || resident.User.IsActivated) return RegisterNeedsInvite();
         ViewData["Invite"] = invite;
         ViewData["InviteUnit"] = resident.Apartment.UnitCode;
+        ViewData["NameLocked"] = await _db.IsNamedOnContractAsync(resident.UserId);
         return View(new RegisterViewModel { FullName = resident.User.FullName, Email = resident.User.Email!, Phone = resident.User.PhoneNumber });
     }
 
@@ -165,6 +166,8 @@ public class HomeController : Controller
         if (invited == null || invited.User.IsActivated) return RegisterNeedsInvite();
         ViewData["Invite"] = invite;
         ViewData["InviteUnit"] = invited.Apartment.UnitCode;
+        var nameLocked = await _db.IsNamedOnContractAsync(invited.UserId); // hợp đồng lập trước khi kích hoạt giữ nguyên tên
+        ViewData["NameLocked"] = nameLocked;
         model.Email = invited.User.Email!;
         ModelState.Remove(nameof(model.Email));
 
@@ -172,7 +175,7 @@ public class HomeController : Controller
             return View(model);
 
         var user = invited.User;
-        user.FullName = model.FullName;
+        if (!nameLocked) user.FullName = model.FullName;
         user.PhoneNumber = model.Phone;
         user.EmailConfirmed = true;
         invited.ConfirmedAt = DateTime.UtcNow;

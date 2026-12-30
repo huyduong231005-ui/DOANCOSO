@@ -57,6 +57,17 @@ public class FileStorageService
         return UploadResult.Ok(name, file.Length);
     }
 
+    /// <summary>
+    /// Tệp ảnh ứng với địa chỉ do SaveAsync trả về, hoặc null. Chỉ nhận đúng dạng thư-mục/tháng/tên: Windows mở được cùng một tệp
+    /// qua nhiều cách viết (chữ hoa, dấu chấm cuối, "..") nên nhận rộng hơn là lách được kiểm quyền theo địa chỉ.
+    /// </summary>
+    public string? UploadedPath(string path)
+    {
+        if (!System.Text.RegularExpressions.Regex.IsMatch(path, @"\A[a-z0-9_-]+/[0-9]{6}/[0-9a-f]{32}\.(jpg|png|gif|webp)\z")) return null;
+        var file = Path.Combine(_env.WebRootPath, "uploads", path);
+        return File.Exists(file) ? file : null;
+    }
+
     public string PrivatePath(string folder, string name) =>
         Path.Combine(_env.ContentRootPath, "App_Data", folder, Path.GetFileName(name));
 

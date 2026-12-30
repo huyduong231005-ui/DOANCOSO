@@ -473,6 +473,24 @@ public class ApartmentsController : AdminBaseController
         return _invites.SendAsync(r, unitCode, url);
     }
 
+    /// <summary>Sửa ngày vào ở nhập sai: ngày này quyết định cư dân thấy hoá đơn, chỉ số và sự cố nào của căn.</summary>
+    [HttpPost, ValidateAntiForgeryToken]
+    [t.Infrastructure.Security.Permission("residents.manage")]
+    public async Task<IActionResult> ChangeMoveInDate(int residentId, DateTime moveInDate)
+    {
+        var r = await Db.ApartmentResidents.Include(x => x.User).FirstOrDefaultAsync(x => x.Id == residentId && x.MoveOutDate == null);
+        if (r == null) return NotFound();
+        if (!ModelState.IsValid || moveInDate == default || moveInDate.Date > VnTime.Today)
+            TempData["Danger"] = "Ngày vào ở phải là một ngày hợp lệ, không sau hôm nay.";
+        else
+        {
+            r.MoveInDate = moveInDate.Date;
+            await Db.SaveChangesAsync();
+            TempData["Success"] = $"Đã đổi ngày vào ở của {r.User.FullName} thành {r.MoveInDate:dd/MM/yyyy}.";
+        }
+        return RedirectToAction(nameof(Details), new { id = r.ApartmentId });
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     [t.Infrastructure.Security.Permission("residents.manage")]
     public Task<IActionResult> MoveOut(int residentId) =>

@@ -46,6 +46,17 @@ MO_TA = {
                      "thúc giao dịch",
         "NgayVaoO": "Ngày bắt đầu ở", "NgayChuyenDi": "Ngày chuyển đi; rỗng khi đang ở, không trước ngày vào ở",
         "NgayXacNhan": "Lúc người dùng xác nhận qua thư mời; rỗng khi chưa xác nhận"}),
+    "HopDong": ("hợp đồng của một lần cư trú", {
+        "HopDongId": "Mã hợp đồng", "SoHopDong": "Số hợp đồng ghi trên giấy, không trùng giữa các hợp đồng chưa xoá",
+        "CuTruId": "Lần cư trú mà hợp đồng áp dụng; từ đây biết người ký và căn",
+        "NguoiChoThueId": "Chủ căn cho thuê; rỗng khi ký với Ban quản lý",
+        "NgayBatDau": "Ngày bắt đầu có hiệu lực",
+        "NgayKetThuc": "Ngày cuối còn hiệu lực, không trước ngày bắt đầu; rỗng là không thời hạn, bắt buộc có khi thuê "
+                       "qua chủ căn",
+        "TienThue": "Tiền thuê một tháng (đồng), lớn hơn 0; rỗng khi không ghi",
+        "NgayChamDut": "Ngày chấm dứt trước hạn, không sau ngày kết thúc; rỗng khi chưa chấm dứt",
+        "LyDoChamDut": "Lý do chấm dứt trước hạn",
+        "TepQuet": "Tên tệp bản quét hợp đồng (PDF hoặc ảnh)", "GhiChu": "Ghi chú"}),
     "VaiTro": ("vai trò (nhóm người dùng)", {
         "VaiTroId": "Mã vai trò", "TenVaiTro": "Tên vai trò: quản trị viên, quản lý, từng loại thợ, cư dân"}),
     "Quyen": ("quyền thao tác theo phân hệ", {
@@ -174,7 +185,7 @@ DANH_TU = {"KHU": "khu", "TOA_NHA": "toà nhà", "CAN_HO": "căn hộ", "NGUOI_D
            "QUYEN": "quyền", "NHAT_KY_HE_THONG": "dòng nhật ký", "YEU_CAU_SU_CO": "yêu cầu sự cố",
            "ANH_YEU_CAU": "ảnh", "MUC_UU_TIEN": "mức ưu tiên", "LICH_SU_YEU_CAU": "dòng lịch sử",
            "HOA_DON": "hoá đơn", "CHI_SO_DICH_VU": "dòng chỉ số", "LOAI_DICH_VU": "loại dịch vụ",
-           "THANH_TOAN": "lần thanh toán", "HO_SO_THO": "hồ sơ thợ",
+           "THANH_TOAN": "lần thanh toán", "HO_SO_THO": "hồ sơ thợ", "CU_TRU": "lần cư trú", "HOP_DONG": "hợp đồng",
            "NHAT_KY_PHAN_LOAI": "lần phân loại", "LICH_KIEM_TRA": "lịch kiểm tra"}
 RONG = [24, 19, 21, 36]     # Cột, Kiểu dữ liệu, Ràng buộc, Mô tả
 BAN_SO = {"(0,n)": "0 hoặc nhiều", "(1,n)": "ít nhất một", "(1,1)": "đúng một", "(0,1)": "tối đa một"}

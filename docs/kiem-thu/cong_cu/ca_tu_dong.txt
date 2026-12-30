@@ -117,7 +117,6 @@ L2_PausedRequest_IsNotOverdue | D | Hệ thống | Yêu cầu tạm dừng trư�
 L3_Resume_ExtendsDueByWholePause_EvenAfterReassign | D | Quản lý | Dừng 10 giờ, giữa chừng giao lại thợ, rồi tiếp tục | Hạn dời đủ 10 giờ
 L4_Kpi_AddInfoRow_IsNotAReassignment | D | Hệ thống | Người dùng bổ sung thông tin, hệ thống tự giao thợ; mở báo cáo | Tỉ lệ giữ nguyên thợ được giao là 100%
 L5_FullyRefundedInvoice_IsNotADeadEnd | H | Quản trị | Thu đủ, hoàn hết, rồi huỷ hoá đơn | Hoàn xong hoá đơn trở lại còn nợ và huỷ được
-SavingRoleMatrix_KeepsGrantsOfRolesNotShown | H | Quản trị viên | Một vai trò không có cột trên trang phân quyền đã được cấp quyền; quản trị lưu lại trang | Quyền của vai trò đó và số quyền đã cấp giữ nguyên
 L12_ConcurrentInvoiceUpdate_IsRejected | S | Hệ thống | Hai phiên cùng sửa số đã thu của một hoá đơn | Phiên lưu sau bị chặn
 L13_Reclassify_KeepsPauseExtension | D | Quản lý | Đổi mức ưu tiên khi hạn đã được dời 3 giờ | Hạn mới vẫn cộng 3 giờ
 L6_DeletingServiceType_KeepsOldInvoiceLines | H | Quản trị | Xoá loại dịch vụ đã có trên hoá đơn | Tổng hoá đơn vẫn bằng tổng các dòng
@@ -271,3 +270,7 @@ Scan_OpensOnlyForSignerAndManager_AndRejectsHtml | H | Quản trị viên, ngư�
 EveryList_Renders | H | Quản trị viên | Mở năm nhóm hợp đồng kèm từ khoá | Cả năm trang mở được
 PendingPayments_LinkToTheirOwnInvoice | H | Quản trị viên | Một thanh toán chờ duyệt có mã khác mã hoá đơn; mở trang Chờ duyệt | Liên kết mở đúng hoá đơn của thanh toán
 TwoManagersAtOnce_CannotCreateOverlappingContracts | S | Hai quản lý | Cùng lúc lập hai hợp đồng một năm cho một người | Chỉ một hợp đồng được lưu
+## BqlFlowTests | Ghi chỉ số theo toà
+BulkReadings_LocksInvoicedApartmentWithoutReading | H | Quản trị viên | Toà có một căn đã lập hoá đơn tháng mà chưa ghi số, một căn chưa lập; mở trang ghi chỉ số | Ô nhập của căn đã lập bị khoá, căn kia nhập được
+## RaSoatLogicTests | Phân quyền
+SavingRoleMatrix_KeepsGrantsOfRolesNotShown | H | Quản trị viên | Một vai trò không có cột trên trang phân quyền đã được cấp quyền; quản trị lưu lại trang | Quyền của vai trò đó và số quyền đã cấp giữ nguyên

@@ -362,7 +362,7 @@ def table_of(ent):
 
 
 # Bảng của mối kết hợp n – n trên ERD: (thực thể hai đầu, thuộc tính ghi trên khung của mối kết hợp).
-NN = {"CuTru": (("NguoiDung", "CanHo"), sd.CU_TRU_ATTR), "NguoiDung_VaiTro": (("NguoiDung", "VaiTro"), []),
+NN = {"NguoiDung_VaiTro": (("NguoiDung", "VaiTro"), []),
       "VaiTro_Quyen": (("VaiTro", "Quyen"), []), "DangKyDichVu": (("CanHo", "LoaiDichVu"), sd.DANG_KY_ATTR),
       "ChiTietHoaDon": (("HoaDon", "LoaiDichVu"), sd.CHI_TIET_ATTR)}
 

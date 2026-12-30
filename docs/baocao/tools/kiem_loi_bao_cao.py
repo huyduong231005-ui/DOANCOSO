@@ -229,7 +229,7 @@ def kiem_chu(loi):
 
     # số bảng, số thực thể khớp CSDL; Bảng 2.1 khớp các bảng nghiệp vụ
     nghiep_vu = {k for k in SCHEMA}
-    n_n = {k for k, v in SCHEMA.items() if sum(1 for c in v["columns"] if c.get("pk")) > 1 or k == "CuTru"}
+    n_n = {k for k, v in SCHEMA.items() if sum(1 for c in v["columns"] if c.get("pk")) > 1}
     for t in than:
         for m in re.finditer(r"(\d+) bảng\b", t):
             if "thu phí" not in t[max(0, m.start() - 40):m.start()] and int(m.group(1)) not in (len(nghiep_vu), 6):

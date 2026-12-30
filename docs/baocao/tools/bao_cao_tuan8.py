@@ -97,10 +97,10 @@ CONG_NGHE = [
 ANH_SP = [
     ("Người dùng theo dõi yêu cầu: trang cho thấy tiến độ và kết quả của yêu cầu YC-202611-0001. Người dùng ở căn "
      "A-12.05 báo ống nước rò, mô hình xếp loại Cấp / thoát nước và hệ thống tự giao cho thợ nước. Sau khi kỹ thuật "
-     "viên hoàn tất, người dùng xác nhận và đánh giá 4/5.", "Hinh 4.3 Cu dan theo doi yeu cau", "Người dùng theo dõi tiến độ và kết quả yêu cầu YC-202611-0001"),
+     "viên hoàn tất, người dùng xác nhận và đánh giá 4/5.", "Hinh 4.4 Cu dan theo doi yeu cau", "Người dùng theo dõi tiến độ và kết quả yêu cầu YC-202611-0001"),
     ("Bảng điều khiển của quản lý: trang tổng hợp số yêu cầu đang mở, đã quá hạn và tình hình thu phí. Nhóm đã tính "
      "lại các con số bằng truy vấn riêng trên cơ sở dữ liệu và đều khớp.",
-     "Hinh 4.5 Bang dieu khien", "Bảng điều khiển của quản lý ngày 08/12/2026"),
+     "Hinh 4.6 Trang chinh cua quan ly", "Bảng điều khiển của quản lý ngày 08/12/2026"),
 ]
 
 CHUC_NANG = [

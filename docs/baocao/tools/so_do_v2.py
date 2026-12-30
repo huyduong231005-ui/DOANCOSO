@@ -324,6 +324,8 @@ ATTR = {
     "TOA_NHA": ["ToaNhaId*", "MaToaNha", "TrangThaiToaNha", "NgayLapPhi", "TiLePhiTre", "SoNgayAnHan"],
     "CAN_HO": ["CanHoId*", "MaCanHo", "SoTang", "DienTich", "SoPhongNgu", "TinhTrangCanHo"],
     "NGUOI_DUNG": ["NguoiDungId*", "HoTen", "Email", "SoDienThoai", "MatKhauBam"],
+    "CU_TRU": ["CuTruId*", "VaiTroTrongHo", "LaDaiDien", "NgayVaoO", "NgayChuyenDi", "NgayXacNhan"],
+    "HOP_DONG": ["HopDongId*", "SoHopDong", "NgayBatDau", "NgayKetThuc", "TienThue", "NgayChamDut", "LyDoChamDut"],
     "VAI_TRO": ["VaiTroId*", "TenVaiTro"],
     "QUYEN": ["QuyenId*", "MaQuyen", "TenQuyen"],
     "NHAT_KY_HE_THONG": ["NhatKyHeThongId*", "TenBang", "LoaiThaoTac", "ThoiDiem"],
@@ -343,7 +345,6 @@ ATTR = {
     "LICH_KIEM_TRA": ["LichKiemTraId*", "SoTang", "LoaiSuCo", "NgayKiemTra", "NgayHoanThanh"],
 }
 # Thuộc tính của các mối kết hợp n – n (ghi trong khung nối vào hình thoi).
-CU_TRU_ATTR = ["VaiTroTrongHo", "LaDaiDien", "NgayVaoO", "NgayChuyenDi", "NgayXacNhan"]
 DANG_KY_ATTR = ["SoLuong"]
 CHI_TIET_ATTR = ["SoLuong", "DonGia", "/ThanhTien"]
 
@@ -445,14 +446,15 @@ class Er:
 
 
 def erd_tong():
-    """ERD toàn hệ thống, trải ngang. Cột trái: tài khoản, phân quyền, nhật ký; giữa: yêu cầu sự cố, nhật ký phân
-    loại; trên: hồ sơ thợ; phải: toà, căn, lịch kiểm tra; dưới phải: thu phí. Mọi đường đi vuông góc, vào đúng
+    """ERD toàn hệ thống, trải ngang. Cột trái: cư trú, hợp đồng, nhật ký; dưới trái: phân quyền; giữa: yêu cầu sự cố,
+    nhật ký phân loại; trên: hồ sơ thợ; phải: toà, căn, lịch kiểm tra; dưới phải: thu phí. Mọi đường đi vuông góc, vào đúng
     đỉnh hình thoi, không đường nào cắt đường nào. Tầng không có thuộc tính riêng nên là thuộc tính SoTang của căn."""
     e = Er("Hinh 2.1 ERD toan he thong", "ERD toàn hệ thống", "ERD – toàn hệ thống")
     rong = {k: ent_size(k, ATTR[k])[0] / 2 for k in ("HO_SO_THO", "LICH_KIEM_TRA")}
     CANH = {"HST_T": 760 - rong["HO_SO_THO"], "HST_P": 760 + rong["HO_SO_THO"],
             "LKT_T": 1680 - rong["LICH_KIEM_TRA"]}
-    for key, cx, cy in [("QUYEN", 80, 260), ("VAI_TRO", 80, 490), ("NGUOI_DUNG", 390, 490), ("NHAT_KY_HE_THONG", 100, 730),
+    for key, cx, cy in [("CU_TRU", 90, 150), ("HOP_DONG", 90, 480), ("NGUOI_DUNG", 390, 490), ("NHAT_KY_HE_THONG", 100, 730),
+                        ("QUYEN", 80, 985), ("VAI_TRO", 390, 985),
                         ("HO_SO_THO", 760, 130), ("ANH_YEU_CAU", 535, 260), ("MUC_UU_TIEN", 850, 262),
                         ("YEU_CAU_SU_CO", 800, 490), ("LICH_SU_YEU_CAU", 780, 750),
                         ("NHAT_KY_PHAN_LOAI", 1040, 800), ("TOA_NHA", 1330, 272),
@@ -467,12 +469,19 @@ def erd_tong():
     e.noi("r30", "có lịch kiểm tra", (1450, 125), "TOA_NHA", "(0,n)", [(1345, 208), (1345, 125), "L"],
           "LICH_KIEM_TRA", "(1,1)", [(CANH["LKT_T"], 125), "R"], -1, 1)
     # tài khoản
-    e.noi("r6", "đóng vai", (230, 490), "NGUOI_DUNG", "(0,n)", [(336, 490), "R"], "VAI_TRO", "(0,n)", [(120, 490), "L"], 1, 1)
-    e.noi("r7", "được cấp", (80, 375), "VAI_TRO", "(0,n)", [(80, 456), "B"], "QUYEN", "(0,n)", [(80, 302), "T"], -1, 1)
-    e.noi("r24", "thao tác", (280, 730), "NGUOI_DUNG", "(0,n)", [(360, 540), (360, 730), "R"],
+    e.noi("r6", "đóng vai", (390, 850), "NGUOI_DUNG", "(0,n)", [(390, 540), "T"], "VAI_TRO", "(0,n)", [(390, 950), "B"], 1, 1)
+    e.edges[-2]["multDistance"] = 24      # ba đường cùng xuống từ NGUOI_DUNG: nhãn nằm gọn giữa hai đường
+    e.noi("r7", "được cấp", (230, 985), "VAI_TRO", "(0,n)", [(350, 985), "R"], "QUYEN", "(0,n)", [(120, 985), "L"], 1, 1)
+    e.noi("r24", "thao tác", (262, 730), "NGUOI_DUNG", "(0,n)", [(343, 540), (343, 730), "R"],
           "NHAT_KY_HE_THONG", "(0,1)", [(182, 730), "L"], -1, 1)
-    e.noi("r5", "cư trú", (1225, 30), "NGUOI_DUNG", "(0,n)", [(360, 440), (360, 30), "L"],
-          "CAN_HO", "(0,n)", [(1736, 490), (1812, 490), (1812, 30), "R"], 1, 1, CU_TRU_ATTR, (1190, 115))
+    # Một người có thể ở cùng một căn nhiều lần và mỗi lần ở có hợp đồng riêng, nên cư trú là thực thể.
+    e.noi("r4", "có cư trú", (250, 150), "NGUOI_DUNG", "(0,n)", [(360, 440), (360, 150), "R"],
+          "CU_TRU", "(1,1)", [(150, 150), "L"], 1, 1)
+    e.noi("r5", "ở căn", (1225, 30), "CU_TRU", "(1,1)", [(90, 80), (90, 30), "L"],
+          "CAN_HO", "(0,n)", [(1736, 490), (1812, 490), (1812, 30), "R"], -1, 1)
+    e.noi("r31", "có hợp đồng", (90, 305), "CU_TRU", "(0,n)", [(90, 220), "T"], "HOP_DONG", "(1,1)", [(90, 401), "B"], 1, -1)
+    # Hợp đồng ký với Ban quản lý thì không có người cho thuê.
+    e.noi("r32", "cho thuê", (240, 490), "NGUOI_DUNG", "(0,n)", [(336, 490), "R"], "HOP_DONG", "(0,1)", [(150, 490), "L"], 1, 1)
     e.noi("r25", "có hồ sơ thợ", (545, 130), "NGUOI_DUNG", "(0,1)", [(425, 440), (425, 130), "L"],
           "HO_SO_THO", "(1,1)", [(CANH["HST_T"], 130), "R"], -1, -1)
     # Hồ sơ thợ không có khoá riêng (định danh theo người dùng): thực thể yếu, mối kết hợp nhận diện vẽ viền kép.
@@ -498,8 +507,8 @@ def erd_tong():
           "YEU_CAU_SU_CO", "(0,1)", [(871, 500), "L"], 1, 1)
     e.noi("r15", "có lịch sử", (780, 630), "YEU_CAU_SU_CO", "(1,n)", [(780, 568), "T"],
           "LICH_SU_YEU_CAU", "(1,1)", [(780, 708), "B"], 1, -1)
-    e.noi("r16", "thực hiện", (560, 750), "NGUOI_DUNG", "(0,n)", [(425, 540), (425, 750), "L"],
-          "LICH_SU_YEU_CAU", "(0,1)", [(700, 750), "R"], -1, 1)
+    e.noi("r16", "thực hiện", (560, 750), "NGUOI_DUNG", "(0,n)", [(437, 540), (437, 750), "L"],
+          "LICH_SU_YEU_CAU", "(0,1)", [(700, 750), "R"], 1, 1)
     e.noi("r28", "được phân loại", (1040, 612), "YEU_CAU_SU_CO", "(0,n)", [(858, 568), (858, 612), "L"],
           "NHAT_KY_PHAN_LOAI", "(1,1)", [(1040, 704), "B"], 1, -1)
     e.noi("r23", "phát sinh phí", (1240, 745), "YEU_CAU_SU_CO", "(0,n)", [(871, 545), (1240, 545), "T"],
@@ -542,7 +551,7 @@ def _table(ent):
 
 
 # Bảng trung gian của các mối kết hợp n – n trên ERD.
-JUNCTION = {"đóng vai": "NguoiDung_VaiTro", "được cấp": "VaiTro_Quyen", "cư trú": "CuTru",
+JUNCTION = {"đóng vai": "NguoiDung_VaiTro", "được cấp": "VaiTro_Quyen",
             "đăng ký": "DangKyDichVu", "gồm dịch vụ": "ChiTietHoaDon"}
 
 
@@ -568,7 +577,7 @@ def many_min1():
 
 # Cột thường hiện trên lược đồ quan hệ tổng: các thuộc tính chính như ERD (khoá chính, khoá ngoại luôn hiện).
 RD_COT = {_table(k): [a.lstrip("/").rstrip("*") for a in v[1:]] for k, v in ATTR.items()}
-RD_COT.update(CuTru=CU_TRU_ATTR, DangKyDichVu=DANG_KY_ATTR, ChiTietHoaDon=[a.lstrip("/") for a in CHI_TIET_ATTR])
+RD_COT.update(DangKyDichVu=DANG_KY_ATTR, ChiTietHoaDon=[a.lstrip("/") for a in CHI_TIET_ATTR])
 
 
 def rd_cols(table, short=False):
@@ -672,8 +681,8 @@ def rd_tong():
     """Lược đồ quan hệ toàn hệ thống, trải ngang, cùng bố cục với ERD: tài khoản bên trái, sự cố ở giữa, toà – căn bên
     phải, thu phí phía dưới. Mọi đường vuông góc và không cắt nhau."""
     r = Rd("Hinh 2.2 Luoc do quan he toan he thong", "Lược đồ quan hệ toàn hệ thống", "RD – toàn hệ thống")
-    for t, x, y in [("Quyen", 20, 220), ("VaiTro_Quyen", 20, 375), ("VaiTro", 20, 510), ("NguoiDung_VaiTro", 235, 510),
-                    ("NguoiDung", 480, 495), ("NhatKyHeThong", 20, 720), ("CuTru", 235, 60), ("HoSoTho", 760, 45),
+    for t, x, y in [("CuTru", 20, 60), ("HopDong", 20, 400), ("NguoiDung", 480, 495), ("NhatKyHeThong", 20, 720),
+                    ("Quyen", 20, 1030), ("VaiTro_Quyen", 215, 1030), ("VaiTro", 430, 1030), ("NguoiDung_VaiTro", 640, 1030), ("HoSoTho", 760, 45),
                     ("AnhYeuCau", 650, 235), ("MucUuTien", 857, 235), ("YeuCauSuCo", 850, 410),
                     ("LichSuYeuCau", 575, 760), ("NhatKyPhanLoai", 860, 755),
                     ("ToaNha", 1290, 230), ("Khu", 1640, 245), ("LichKiemTra", 1585, 60), ("CanHo", 1590, 490),
@@ -681,17 +690,19 @@ def rd_tong():
                     ("ChiTietHoaDon", 1435, 950), ("LoaiDichVu", 1700, 940)]:
         r.t(t, x, y)
     for cha, con, cot, diem in [
-            ("VaiTro", "VaiTro_Quyen", "VaiTroId", [(100, 510), (100, 451)]),
-            ("Quyen", "VaiTro_Quyen", "QuyenId", [(100, 312), (100, 375)]),
-            ("VaiTro", "NguoiDung_VaiTro", "VaiTroId", [(180, 548), (235, 548)]),
-            ("NguoiDung", "NguoiDung_VaiTro", "NguoiDungId", [(480, 548), (427, 548)]),
-            ("NguoiDung", "CuTru", "NguoiDungId", [(510, 495), (510, 150), (419, 150)]),
-            ("CanHo", "CuTru", "CanHoId", [(1782, 560), (1830, 560), (1830, 25), (327, 25), (327, 60)]),
+            ("VaiTro", "VaiTro_Quyen", "VaiTroId", [(430, 1068), (380, 1068)]),
+            ("Quyen", "VaiTro_Quyen", "QuyenId", [(168, 1068), (215, 1068)]),
+            ("VaiTro", "NguoiDung_VaiTro", "VaiTroId", [(590, 1068), (640, 1068)]),
+            ("NguoiDung", "NguoiDung_VaiTro", "NguoiDungId", [(552, 603), (552, 960), (735, 960), (735, 1030)]),
+            ("NguoiDung", "CuTru", "NguoiDungId", [(510, 495), (510, 150), (204, 150)]),
+            ("CanHo", "CuTru", "CanHoId", [(1782, 560), (1830, 560), (1830, 25), (112, 25), (112, 60)]),
+            ("CuTru", "HopDong", "CuTruId", [(112, 230), (112, 400)]),
+            ("NguoiDung", "HopDong", "NguoiChoThueId", [(480, 548), (220, 548)]),
             ("NguoiDung", "HoSoTho", "NguoiDungId", [(600, 495), (600, 115), (760, 115)]),
             ("ToaNha", "HoSoTho", "ToaNhaId", [(1330, 230), (1330, 115), (950, 115)]),
             ("ToaNha", "LichKiemTra", "ToaNhaId", [(1415, 230), (1415, 130), (1585, 130)]),
-            ("NguoiDung", "NhatKyHeThong", "NguoiThaoTacId", [(525, 603), (525, 782), (235, 782)]),
-            ("NguoiDung", "LichSuYeuCau", "NguoiThucHienId", [(625, 603), (625, 760)]),
+            ("NguoiDung", "NhatKyHeThong", "NguoiThaoTacId", [(505, 603), (505, 782), (235, 782)]),
+            ("NguoiDung", "LichSuYeuCau", "NguoiThucHienId", [(635, 603), (635, 760)]),
             ("NguoiDung", "YeuCauSuCo", "NguoiBaoId", [(656, 525), (850, 525)]),
             ("NguoiDung", "YeuCauSuCo", "NguoiPhuTrachId", [(656, 575), (850, 575)]),
             ("YeuCauSuCo", "AnhYeuCau", "YeuCauSuCoId", [(880, 410), (880, 376), (744, 376), (744, 343)]),
@@ -761,29 +772,29 @@ def use_case_overview():
     # UC15: quản lý nhập yêu cầu cho người gọi điện, không qua AI và không tự giao thợ nên không phải UC03.
     ql = [("uc27", "UC15 Tạo yêu cầu thay người dùng"), ("uc11", "UC11 Điều phối xử lý sự cố"), ("uc08", "UC08 Thu phí sửa chữa"),
           ("uc12", "UC12 Đánh giá hiệu quả xử lý sự cố"), ("uc25", "UC01 Phòng ngừa sự cố lặp lại"),
-          ("uc26", "UC07 Kiểm định phân loại AI"), ("uc10", "UC10 Quản lý cư trú"),
+          ("uc26", "UC07 Kiểm định phân loại AI"), ("uc10", "UC10 Quản lý cư trú"), ("uc28", "UC25 Quản lý hợp đồng cư dân"),
           ("uc09", "UC09 Quản lý khu, toà, căn hộ"), ("uc24", "UC24 Quản lý bảng giá dịch vụ"),
           ("uc17", "UC17 Ghi chỉ số điện nước"), ("uc18", "UC18 Lập hoá đơn"), ("uc20", "UC20 Đối soát thanh toán"),
           ("uc23", "UC23 Hoàn tiền"), ("uc21", "UC21 Theo dõi thu phí và công nợ"),
           ("uc14", "UC14 Truy vết thay đổi dữ liệu")]
     qt = [("uc13", "UC13 Quản lý tài khoản, quyền")]
-    TA, W, H, Y0, B = 105, 330, 38, 176, 50
-    lui, lui_trai = lui_cung([B * (i - 7) for i in range(15)], W, H), lui_cung([88 * (i - 3) for i in range(7)], W, H)
+    TA, W, H, Y0, B, n = 105, 330, 38, 176, 50, len(ql)
+    lui, lui_trai = lui_cung([B * (i - (n - 1) / 2) for i in range(n)], W, H), lui_cung([88 * (i - 3) for i in range(7)], W, H)
     PA = TA + max(lui_trai) + W + 40 + max(lui)
-    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": TA + 65, "y": Y0 - 66, "w": PA - TA - 130, "h": B * 15 + 106},
-             {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": (TA + PA) // 2 - 125, "y": Y0 - 58, "w": 250, "h": 20}]
+    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": TA + 65, "y": Y0 - 66, "w": PA - TA - 130, "h": B * n + 106},
+             {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": (TA + PA) // 2 - 85, "y": Y0 - 58, "w": 250, "h": 20}]
     o = lambda k, n, x, y: {"key": k, "kind": "usecase", "name": n, "x": x - W // 2, "y": y - H // 2, "w": W, "h": H}
     nodes += [o(k, n, TA + lui_trai[i], Y0 + 88 * i) for i, (k, n) in enumerate(cd)]
-    nodes += [o("uc16", "UC16 Xử lý sự cố được giao", TA + 250, Y0 + B * 15)]
+    nodes += [o("uc16", "UC16 Xử lý sự cố được giao", TA + 250, Y0 + B * n)]
     nodes += [o(k, n, PA - d, Y0 + B * i) for i, ((k, n), d) in enumerate(zip(ql + qt, lui + [250]))]
-    nodes += [_actor("cd", "Người dùng", TA, Y0 + 88 * 3 - 40), _actor("ktv", "Kỹ thuật viên", TA, Y0 + B * 15 - 40),
-              _actor("ql", "Quản lý BQL", PA, Y0 + B * 7 - 40), _actor("qt", "Quản trị viên", PA, Y0 + B * 15 - 40),
+    nodes += [_actor("cd", "Người dùng", TA, Y0 + 88 * 3 - 40), _actor("ktv", "Kỹ thuật viên", TA, Y0 + B * n - 40),
+              _actor("ql", "Quản lý BQL", PA, Y0 + B * (n - 1) // 2 - 40), _actor("qt", "Quản trị viên", PA, Y0 + B * n - 40),
               _actor("ai", "Mô hình AI", TA, 0), _actor("mail", "Dịch vụ email", (TA + PA) // 2 - 30, 0)]
     a = lambda x, y: {"kind": "assoc", "from": x, "to": y, "lineStyle": 1}
     edges = [a("cd", k) for k, _ in cd] + [a("ktv", "uc16")] + [a("ql", k) for k, _ in ql] + [a("qt", k) for k, _ in qt]
     edges += [a("ai", "uc03")] + [a("mail", k) for k in ("uc03", "uc11")]
     # Đường tới UC16 bẻ xuống khoảng trống giữa hai cột để không cắt use case nào.
-    edges += [{**a("mail", "uc16"), "points": [[TA + 625, 80], [TA + 541, 160], [TA + 541, Y0 + B * 15], [TA + 415, Y0 + B * 15]]}]
+    edges += [{**a("mail", "uc16"), "points": [[TA + 625, 80], [TA + 541, 160], [TA + 541, Y0 + B * n], [TA + 415, Y0 + B * n]]}]
     # Phân loại xong mà mô tả chưa đủ rõ thì người dùng trả lời câu hỏi, yêu cầu được phân loại lại.
     edges += [{"kind": "extend", "from": "uc22", "to": "uc03", "lineStyle": 1, "stLabelAlpha": -2.3, "stLabelDistance": 44}]
     # Quản trị viên có mọi quyền của quản lý.
@@ -849,7 +860,7 @@ def dfd_ngu_canh():
     luong = {   # tác nhân: (tên, x, y, vào hệ thống, ra khỏi hệ thống)
         "cd": ("Người dùng", 0, 150, "yêu cầu sự cố, ảnh; xác nhận chuyển khoản; đánh giá", "câu hỏi làm rõ, tiến độ, kết quả; hoá đơn, mã VietQR"),
         "ktv": ("Kỹ thuật viên", 0, 400, "kết quả, ảnh nghiệm thu; lý do tạm dừng", "việc được giao"),
-        "ql": ("Quản lý BQL", 1200, 150, "căn hộ, cư trú; chỉ số, bảng giá; phân công; duyệt thu", "báo cáo sự cố, tài chính, công nợ; nhật ký"),
+        "ql": ("Quản lý BQL", 1200, 150, "căn hộ, cư trú, hợp đồng; chỉ số, bảng giá; phân công; duyệt thu", "báo cáo sự cố, tài chính, công nợ; nhật ký"),
         "qt": ("Quản trị viên", 1200, 400, "tài khoản, phân quyền", "danh sách tài khoản, quyền"),
     }
     W, H = 160, 110
@@ -898,6 +909,9 @@ CLS = {
     "CuTru": ([_p("vaiTroTrongHo", "int"), _p("laDaiDien", "bool"), _p("ngayVaoO", "date"),
                _p("ngayChuyenDi", "date"), _p("ngayXacNhan", "datetime")],
               [_o("themNguoiCuTru"), _o("xacNhanQuaThuMoi"), _o("chuyenDi"), _o("dangO", ret="bool")]),
+    "HopDong": ([_p("soHopDong", "string"), _p("ngayBatDau", "date"), _p("ngayKetThuc", "date"), _p("tienThue", "decimal"),
+                 _p("ngayChamDut", "date"), _p("lyDoChamDut", "string")],
+                [_o("lapHopDong"), _o("giaHan"), _o("chamDut", ["ngay", "lyDo"]), _o("tinhTrang", ret="string")]),
     "NguoiDung": ([_p("tenDangNhap", "string"), _p("email", "string"), _p("hoTen", "string"),
                    _p("soDienThoai", "string"), _p("soGiayTo", "string")],
                   [_o("dangNhap"), _o("kichHoat", ["matKhau"]), _o("khoaTaiKhoan"), _o("xemViecDuocGiao")]),
@@ -985,8 +999,8 @@ class Cls:
 def class_tong():
     """Sơ đồ lớp toàn hệ thống, trải ngang, cùng bố cục với ERD; kiểu liệt kê đặt ở rìa, không nối đường."""
     k = Cls("Hinh 3.8 So do lop tong", "Sơ đồ lớp của hệ thống")
-    for key, x, y in [("Quyen", 20, 230), ("VaiTro", 20, 520), ("NguoiDung", 230, 470), ("NhatKyHeThong", 20, 740),
-                      ("CuTru", 210, 60), ("HoSoTho", 560, 45), ("AnhYeuCau", 510, 250), ("MucUuTien", 690, 250),
+    for key, x, y in [("Quyen", 20, 400), ("VaiTro", 20, 585), ("NguoiDung", 230, 470), ("NhatKyHeThong", 20, 740),
+                      ("HopDong", 20, 60), ("CuTru", 250, 60), ("HoSoTho", 560, 45), ("AnhYeuCau", 510, 250), ("MucUuTien", 690, 250),
                       ("YeuCauSuCo", 640, 430), ("LichSuYeuCau", 400, 845),
                       ("NhatKyPhanLoai", 700, 845), ("ToaNha", 1110, 215), ("Khu", 1390, 240),
                       ("LichKiemTra", 1370, 45), ("CanHo", 1340, 480), ("ThanhToan", 400, 993), ("HoaDon", 1060, 840),
@@ -1003,12 +1017,14 @@ def class_tong():
         if nhan:
             k.edges[-1].update(labelDistance=nhan[0], labelAlpha=nhan[1])
 
-    a("VaiTro", "Quyen", "0..*", "0..*", pts=[[73, 520], [73, 326]])
-    a("NguoiDung", "VaiTro", "0..*", "0..*", pts=[[230, 555], [140, 555]])
+    a("VaiTro", "Quyen", "0..*", "0..*", pts=[[73, 585], [73, 496]])
+    a("NguoiDung", "VaiTro", "0..*", "0..*", pts=[[230, 620], [140, 620]])
     a("NguoiDung", "NhatKyHeThong", "0..1", "0..*", pts=[[250, 645], [250, 800], [130, 800]])
-    a("NguoiDung", "CuTru", "1", "0..*", pts=[[285, 470], [285, 236]])
-    a("CanHo", "CuTru", "1", "0..*", pts=[[1490, 560], [1575, 560], [1575, 20], [285, 20], [285, 60]])
-    a("NguoiDung", "HoSoTho", "1", "0..1", comp=True, pts=[[345, 470], [345, 350], [440, 350], [440, 110], [560, 110]])
+    a("NguoiDung", "CuTru", "1", "0..*", pts=[[325, 470], [325, 236]])
+    a("CanHo", "CuTru", "1", "0..*", pts=[[1490, 560], [1575, 560], [1575, 20], [325, 20], [325, 60]])
+    a("CuTru", "HopDong", "1", "0..*", pts=[[250, 130], [195, 130]])
+    a("NguoiDung", "HopDong", "0..1", "0..*", name="nguoiChoThue", pts=[[270, 470], [270, 365], [100, 365], [100, 270]])
+    a("NguoiDung", "HoSoTho", "1", "0..1", comp=True, pts=[[365, 470], [365, 350], [440, 350], [440, 110], [560, 110]])
     a("ToaNha", "HoSoTho", "0..1", "0..*", pts=[[1140, 215], [1140, 110], [700, 110]])
     a("ToaNha", "LichKiemTra", "1", "0..*", pts=[[1210, 215], [1210, 110], [1370, 110]])
     a("NguoiDung", "YeuCauSuCo", "1", "0..*", name="nguoiBao", pts=[[380, 520], [640, 520]])

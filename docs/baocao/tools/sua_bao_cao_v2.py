@@ -42,10 +42,10 @@ FIG_FILE = {
     "Hình 3.14.": "Hinh 3.14 Tuan tu quan ly duyet thanh toan",
 }
 FIG_FILE.update({  # ảnh chụp màn hình Chương 4, chụp lại bằng chup_man_hinh.py
-    "Hình 4.1.": "Hinh 4.1 Trang chi tiet can ho", "Hình 4.2.": "Hinh 4.2 Hoa don qua han co phi tre",
-    "Hình 4.3.": "Hinh 4.3 Cu dan theo doi yeu cau", "Hình 4.4.": "Hinh 4.4 Lich su xu ly ngoai le",
-    "Hình 4.5.": "Hinh 4.5 Bang dieu khien", "Hình 4.6.": "Hinh 4.6 Cong no phan tuoi",
-    "Hình 4.7.": "Hinh 4.7 Bao cao KPI su co",
+    "Hình 4.1.": "Hinh 4.1 Trang chi tiet can ho", "Hình 4.2.": "Hinh 4.2 Danh sach hop dong",
+    "Hình 4.3.": "Hinh 4.3 Hoa don qua han co phi tre", "Hình 4.4.": "Hinh 4.4 Cu dan theo doi yeu cau",
+    "Hình 4.5.": "Hinh 4.5 Lich su xu ly ngoai le", "Hình 4.6.": "Hinh 4.6 Trang chinh cua quan ly",
+    "Hình 4.7.": "Hinh 4.7 Cong no phan tuoi", "Hình 4.8.": "Hinh 4.8 Bao cao KPI su co",
 })
 NEW_CAPTION = {
     "Hình 4.5.": "Hình 4.5. Bảng điều khiển của quản lý ngày 25/11/2026",
@@ -180,7 +180,7 @@ def new_table(header, rows, widths):
 
 
 # Ảnh màn hình đứng liền nhau (Hình 4.5, 4.6) giới hạn cao 10 cm để hai hình chung một trang, không bỏ trống nửa trang.
-CAO_TOI_DA = {"Hinh 4.5": Pt(283), "Hinh 4.6": Pt(283), "Hinh 4.7": Pt(300)}   # 4.7 vừa nửa trang dưới 4.6
+CAO_TOI_DA = {"Hinh 4.6": Pt(283), "Hinh 4.7": Pt(283), "Hinh 4.8": Pt(300)}   # 4.8 vừa nửa trang dưới 4.7
 # Sơ đồ duyệt chuyển khoản (Hình 3.6 trong báo cáo) thấp lại 2 dòng để đoạn cuối Chương 3 không rơi sang trang riêng.
 CAO_TOI_DA["Hinh 3.14"] = Pt(425)
 

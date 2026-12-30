@@ -1,6 +1,6 @@
 """Chụp lại ảnh màn hình Chương 4 từ ứng dụng đang chạy ở localhost (dữ liệu thật của CSDL).
 
-Dùng: python chup_man_hinh.py [4.1 4.3 ...]   (bỏ trống = chụp cả 7 hình)
+Dùng: python chup_man_hinh.py [4.1 4.3 ...]   (bỏ trống = chụp cả 8 hình)
 Tài khoản là tài khoản thử của dữ liệu mẫu (SeedData). Trước khi chụp, script ẩn đuôi email và tên mã của ứng
 dụng trên trang để báo cáo không lộ tên này (Bảng 4.1 cũng chỉ ghi phần tên trước @).
 """
@@ -12,22 +12,23 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 MAT_KHAU = os.environ["Demo__Password"]  # đúng giá trị trong t/.env của ứng dụng đang chạy
-BASE = "http://localhost:5073"
+BASE = os.environ.get("CHUP_BASE", "http://localhost:5073")  # bản sao CSDL thì chạy web ở cổng khác
 OUT = Path(__file__).resolve().parent.parent / "images_v2"
 QUAN_LY = ("quanly@luxehaven.vn", MAT_KHAU)
 CU_DAN = ("renter@luxehaven.vn", MAT_KHAU)
 
-# (số hình, tên file, tài khoản, đường dẫn, cách chụp: "trang" | "khung" | selector chứa chữ, chữ phải có trên trang
+# (số hình, tên file, tài khoản, đường dẫn, cách chụp: "trang" | "khung" | selector, chữ phải có trên trang
 #  để chắc đúng bản ghi mà chú thích hình nêu, [chiều rộng khung])
 HINH = [
-    ("4.1", "Trang chi tiet can ho", QUAN_LY, "/Admin/Apartments/Details/93", "trang", "A-12.05", 1700),  # bảng hoá đơn đủ cột
-    ("4.2", "Hoa don qua han co phi tre", QUAN_LY, "/Admin/Invoices/Details/211", "trang", "B-16.02"),
-    ("4.3", "Cu dan theo doi yeu cau", CU_DAN, "/Tenant/Maintenance/Details/100", "trang", "YC-202612-0128"),
-    ("4.4", "Lich su xu ly ngoai le", QUAN_LY, "/Admin/Maintenance/Details/7", "Lịch sử xử lý", "YC-202611-0002"),
-    ("4.5", "Bang dieu khien", QUAN_LY, "/Admin/Dashboard", "khung", "Bảng điều khiển"),
-    ("4.6", "Cong no phan tuoi", QUAN_LY, "/Admin/Reports/Arrears", "khung", "Công nợ phân tuổi"),
-    ("4.7", "Bao cao KPI su co", QUAN_LY, "/Admin/Reports/Maintenance?from=2026-10-01&to=2026-12-29", "trang",
-     "Báo cáo sự cố", 1900),
+    ("4.1", "Trang chi tiet can ho", QUAN_LY, "/Admin/Apartments/Details/93", "trang", "A-12.05", 1440),
+    ("4.2", "Danh sach hop dong", QUAN_LY, "/Admin/Contracts", "trang", "Chủ căn", 1440),
+    ("4.3", "Hoa don qua han co phi tre", QUAN_LY, "/Admin/Invoices/Details/211", "trang", "B-16.02"),
+    ("4.4", "Cu dan theo doi yeu cau", CU_DAN, "/Tenant/Maintenance/Details/100", "trang", "YC-202612-0128"),
+    ("4.5", "Lich su xu ly ngoai le", QUAN_LY, "/Admin/Maintenance/Details/7#lich-su", "#lich-su .card", "YC-202611-0002", 1000),
+    ("4.6", "Trang chinh cua quan ly", QUAN_LY, "/Admin/Dashboard", "khung", "Việc đang chờ"),
+    ("4.7", "Cong no phan tuoi", QUAN_LY, "/Admin/Reports/Arrears", "khung", "Tuổi nợ"),
+    ("4.8", "Bao cao KPI su co", QUAN_LY, "/Admin/Reports/Maintenance?from=2026-10-01&to=2026-12-30", "trang",
+     "Theo toà"),
 ]
 
 AN_TEN = """() => {
@@ -38,13 +39,13 @@ AN_TEN = """() => {
   // trình duyệt chụp không theo locale vi-VN cho ô ngày: hiện dd/mm/yyyy như máy tiếng Việt
   document.querySelectorAll('input[type=date]').forEach(i => {
     const [y, m, d] = i.value.split('-'); if (!d) return;
-    i.type = 'text'; i.value = `${d}/${m}/${y}`;
+    i.type = 'text'; i.style.backgroundImage = 'none'; i.style.paddingLeft = '0.75rem'; i.value = `${d}/${m}/${y}`;
   });
 }"""
 
 
-# Trang dài hơn khung trên giấy: chỉ giữ phần trên, cao = tỉ lệ × rộng (4.7 dừng sau bảng "Theo toà").
-CAT_DUOI = {"4.7": 0.75}
+# Trang dài hơn khung trên giấy: chỉ giữ phần trên, cao = tỉ lệ × rộng (4.2 dừng ở dòng thứ mười, 4.8 sau bảng "Theo toà").
+CAT_DUOI = {"4.1": 0.545, "4.2": 0.6525, "4.3": 0.67, "4.4": 0.7, "4.6": 0.575, "4.7": 0.735, "4.8": 0.68}
 
 
 def cat_duoi(f, ti_le: float) -> None:
@@ -97,7 +98,7 @@ def main(chon):
                 b = main.bounding_box()
                 page.screenshot(path=str(f), clip={"x": b["x"], "y": 0, "width": b["width"], "height": 900})
             else:
-                page.locator(".card", has_text=cach).first.screenshot(path=str(f))
+                page.locator(cach).first.screenshot(path=str(f))
             if so in CAT_DUOI:
                 cat_duoi(f, CAT_DUOI[so])
             print("ok", so, f.name)

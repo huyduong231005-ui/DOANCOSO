@@ -299,6 +299,23 @@ public sealed class BoNopFixTests : IClassFixture<TestWebApplicationFactory>
 
     // ── helpers ──
 
+    // Biểu mẫu bị trả về vì có ô sai vẫn phải giữ mục đang chọn trên thanh bên và trang cha trên đường dẫn.
+    [Theory]
+    [InlineData("/Admin/Maintenance/Create", "/Admin/Maintenance/Edit", "Sự cố & bảo trì")]
+    [InlineData("/Admin/Projects/Create", "/Admin/Projects/Edit", "Khu & toà nhà")]
+    [InlineData("/Admin/Buildings/Create", "/Admin/Buildings/Edit", "Khu & toà nhà")]
+    [InlineData("/Admin/Invoices/CreateOneOff", "/Admin/Invoices/CreateOneOff", "Hoá đơn")]
+    [InlineData("/Admin/Utilities/CreateReading", "/Admin/Utilities/EditReading", "Chỉ số điện, nước")]
+    public async Task InvalidForm_KeepsNavigationContext(string page, string post, string section)
+    {
+        using var admin = await AdminAsync();
+        var res = await PostAsync(admin, post, page, new() { ["Title"] = "" });
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var html = WebUtility.HtmlDecode(await res.Content.ReadAsStringAsync());
+        Assert.Contains("aria-current=\"page\"", Regex.Match(html, "<a class=\"nav-item\"[^>]*data-tip=\"" + section + "[^>]*>").Value);
+        Assert.Matches("<li><a href=\"[^\"]+\">" + section + "</a></li>", html);
+    }
+
     private static async Task<Apartment> NewApartmentAsync(AppDbContext db)
     {
         var code = "N" + Guid.NewGuid().ToString("N")[..6];

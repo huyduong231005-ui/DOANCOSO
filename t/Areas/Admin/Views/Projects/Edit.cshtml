@@ -6,10 +6,8 @@
 
 <section class="page-header">
     <div>
-        <h1>@(Model.Id == 0 ? "Thêm khu" : Model.Name)</h1>
-    </div>
-    <div class="actions">
-        <a class="btn btn-ghost" href="@(Model.Id == 0 ? Url.Action("Index") : Url.Action("Details", new { id = Model.Id }))">Quay lại</a>
+        <h1>@(Model.Id == 0 ? "Thêm khu" : "Sửa khu")</h1>
+        @if (Model.Id == 0) { <p class="subtitle">Lưu khu xong thì thêm toà ngay trong trang của khu.</p> }
     </div>
 </section>
 
@@ -20,19 +18,16 @@
     <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
-        <div class="card-header"><h2>Thông tin khu</h2></div>
         <div class="card-body">
             <div class="form-grid">
-                <div class="form-field span-8">
+                <div class="form-field span-12">
                     <label asp-for="Name">Tên khu</label>
-                    <input asp-for="Name" placeholder="VD: Luxe Haven Grand Park" />
+                    <input asp-for="Name" placeholder="Luxe Haven Grand Park" />
                     <span class="err" asp-validation-for="Name"></span>
                 </div>
-
-
                 <div class="form-field span-12">
                     <label asp-for="Address">Địa chỉ</label>
-                    <input asp-for="Address" />
+                    <input asp-for="Address" placeholder="Số nhà, đường, phường, thành phố" />
                     <span class="err" asp-validation-for="Address"></span>
                 </div>
             </div>
@@ -41,7 +36,7 @@
 
     <div class="form-actions">
         <a class="btn btn-ghost" href="@(Model.Id == 0 ? Url.Action("Index") : Url.Action("Details", new { id = Model.Id }))">Huỷ</a>
-        <button type="submit" class="btn btn-primary">Lưu</button>
+        <button type="submit" class="btn btn-primary">@(Model.Id == 0 ? "Thêm khu" : "Lưu thay đổi")</button>
     </div>
 </form>
 

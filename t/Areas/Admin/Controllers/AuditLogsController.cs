@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using t.Areas.Admin.Models;
 using t.Data;
+using t.Infrastructure.Localization;
 using t.Models.Entities;
 
 namespace t.Areas.Admin.Controllers;
@@ -53,8 +54,38 @@ public class AuditLogsController : AdminBaseController
         SetActiveNav("audit");
         var log = await Db.AuditLogs.FirstOrDefaultAsync(l => l.Id == id);
         if (log == null) return NotFound();
-        SetBreadcrumb(("Nhật ký hệ thống", Url.Action(nameof(Index))), ($"#{id}", null));
+        SetBreadcrumb(("Nhật ký hệ thống", Url.Action(nameof(Index))), ("Chi tiết", null));
         ViewBag.UserName = await Db.Users.Where(u => u.Id == log.UserId).Select(u => u.FullName).FirstOrDefaultAsync();
+        ViewBag.Changes = AuditChanges.Read(log, await NamesAsync(log));
         return View(log);
+    }
+
+    /// <summary>Tra tên người, căn, toà, khu, dịch vụ được nhắc tới trong dòng nhật ký, kể cả bản ghi đã xoá mềm.</summary>
+    private async Task<Func<string, string, string?>> NamesAsync(AuditLog log)
+    {
+        var values = AuditChanges.Parse(log.OldValues).Concat(AuditChanges.Parse(log.NewValues)).ToList();
+        string[] Of(Func<string, bool> key) => values.Where(v => key(v.Key)).Select(v => v.Value.ToString()).Distinct().ToArray();
+        int[] Ids(params string[] keys) => Of(keys.Contains).Select(s => int.TryParse(s, out var n) ? n : 0).Where(n => n > 0).ToArray();
+
+        var userIds = Of(AuditChanges.UserKeys.Contains);
+        var roleIds = Of(k => k == "RoleId");
+        int[] apartmentIds = Ids("ApartmentId"), buildingIds = Ids("BuildingId", "CommonBuildingId"), projectIds = Ids("ProjectId"), typeIds = Ids("UtilityTypeId");
+
+        var users = await Db.Users.IgnoreQueryFilters().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.FullName);
+        var roles = await Db.Roles.Where(r => roleIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => VietnameseLabels.RoleVi(r.Name!));
+        var apartments = await Db.Apartments.IgnoreQueryFilters().Where(a => apartmentIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id.ToString(), a => a.UnitCode);
+        var buildings = await Db.Buildings.IgnoreQueryFilters().Where(b => buildingIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id.ToString(), b => b.Name);
+        var projects = await Db.Projects.IgnoreQueryFilters().Where(p => projectIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id.ToString(), p => p.Name);
+        var types = await Db.UtilityTypes.IgnoreQueryFilters().Where(x => typeIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id.ToString(), x => x.Name);
+
+        return (key, id) => key switch
+        {
+            "ApartmentId" => apartments.GetValueOrDefault(id),
+            "BuildingId" or "CommonBuildingId" => buildings.GetValueOrDefault(id),
+            "ProjectId" => projects.GetValueOrDefault(id),
+            "UtilityTypeId" => types.GetValueOrDefault(id),
+            "RoleId" => roles.GetValueOrDefault(id),
+            _ => AuditChanges.UserKeys.Contains(key) ? users.GetValueOrDefault(id) : null
+        };
     }
 }

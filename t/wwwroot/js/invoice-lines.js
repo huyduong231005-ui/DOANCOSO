@@ -73,15 +73,16 @@
         tr.className = 'line-row';
         tr.innerHTML =
             '<td class="svc-cell"></td>' +
-            '<td class="num"><input name="Lines[' + idx + '].Quantity" type="number" step="0.01" min="0" class="qty" value="1" aria-label="Số lượng" /></td>' +
-            '<td class="num"><input name="Lines[' + idx + '].UnitPrice" type="number" step="1" min="0" class="price" value="0" aria-label="Đơn giá" /></td>' +
-            '<td class="num lineTotal">0</td>' +
+            '<td class="num" data-label="Số lượng"><input name="Lines[' + idx + '].Quantity" type="number" step="0.01" min="0" class="qty" value="1" aria-label="Số lượng" /></td>' +
+            '<td class="num" data-label="Đơn giá (đ)"><input name="Lines[' + idx + '].UnitPrice" type="number" step="1" min="0" class="price" value="0" aria-label="Đơn giá" /></td>' +
+            '<td class="num lineTotal" data-label="Thành tiền (đ)">0</td>' +
             '<td><button type="button" class="btn btn-ghost btn-sm btn-icon-only rm" aria-label="Xoá dòng" title="Xoá dòng"><span class="material-symbols-outlined" aria-hidden="true">delete</span></button></td>';
         const sel = tpl.content.firstElementChild.cloneNode(true);
         sel.name = 'Lines[' + idx + '].UtilityTypeId';
         tr.querySelector('.svc-cell').appendChild(sel);
         tbody.appendChild(tr);
         bindRow(tr);
+        window.appUi?.playIn(tr);
         recompute();
         sel.focus();
     });

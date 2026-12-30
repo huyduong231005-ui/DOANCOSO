@@ -115,6 +115,8 @@ public class MaintenanceController : TenantBaseController
             ModelState.AddModelError(nameof(input.Location), "Ghi rõ vị trí khu vực chung (ví dụ: hành lang tầng 12).");
         if (!ModelState.IsValid)
         {
+            SetActiveNav("maintenance");
+            SetBreadcrumb(("Sự cố đã báo", Url.Action(nameof(Index))), ("Báo sự cố mới", null));
             ViewBag.Apartments = apartments;
             return View(input);
         }

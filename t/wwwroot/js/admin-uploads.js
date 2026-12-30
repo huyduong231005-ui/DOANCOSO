@@ -1,61 +1,89 @@
-// Wires <input type="file" data-upload="folder" data-target="#input-id">
-// Uploads to /admin/uploads/{folder}, appends URL into target text input (comma-separated).
+// <input type="file" data-upload="thư mục" data-target="#ô-lưu-địa-chỉ">: tải ảnh ngay khi chọn, ghi địa chỉ vào ô ẩn
+// (cách nhau bởi dấu phẩy), hiện ảnh nhỏ gỡ được. Bấm gửi khi ảnh đang tải thì đợi tải xong rồi tự gửi.
 (function () {
+    'use strict';
+
     function attach(input) {
         if (input.dataset.uploadBound === '1') return;
         input.dataset.uploadBound = '1';
+        const box = input.parentElement;
+        const target = document.querySelector(input.dataset.target);
+        const preview = box.querySelector('[data-upload-preview]');
+        const status = box.querySelector('[data-upload-status]');
+        const urls = () => target.value.split(',').map(s => s.trim()).filter(Boolean);
+        let loading = false, waiting = null;
 
-        var folder = input.dataset.upload || 'misc';
-        var targetSel = input.dataset.target;
-        var preview = input.parentElement && input.parentElement.querySelector('[data-upload-preview]');
+        function save(list) {
+            target.value = list.join(', ');
+            target.dispatchEvent(new Event('change', { bubbles: true }));
+        }
 
-        input.addEventListener('change', async function () {
-            if (!input.files || !input.files.length) return;
-            var target = targetSel ? document.querySelector(targetSel) : null;
-            var status = input.parentElement && input.parentElement.querySelector('[data-upload-status]');
-            var tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
-            var headers = tokenInput ? { 'RequestVerificationToken': tokenInput.value } : {};
-            if (status) status.textContent = 'Đang tải lên...';
+        function tile(url) {
+            const item = document.createElement('div');
+            item.className = 'upload-item';
+            const img = Object.assign(document.createElement('img'), { src: url, className: 'photo-thumb sm', alt: 'Ảnh đã chọn' });
+            const remove = Object.assign(document.createElement('button'), { type: 'button' });
+            remove.setAttribute('aria-label', 'Gỡ ảnh này');
+            remove.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">close</span>';
+            remove.addEventListener('click', () => {
+                save(urls().filter(u => u !== url));
+                item.remove();
+                status.textContent = 'Đã gỡ ảnh.';
+                input.focus();
+            });
+            item.append(img, remove);
+            return item;
+        }
 
-            var fd = new FormData();
-            for (var i = 0; i < input.files.length; i++) fd.append('files', input.files[i]);
+        input.addEventListener('change', async () => {
+            const files = [...input.files];
+            if (!files.length || loading) return;
+            loading = true;
+            status.textContent = 'Đang tải ' + files.length + ' ảnh…';
+            const holders = files.map(() => Object.assign(document.createElement('div'), { className: 'upload-item busy' }));
+            preview.append(...holders);
+            const data = new FormData();
+            files.forEach(f => data.append('files', f));
+            let failed = [];
             try {
-                var res = await fetch('/admin/uploads/multi/' + encodeURIComponent(folder), {
-                    method: 'POST', body: fd, headers: headers, credentials: 'same-origin'
+                const token = document.querySelector('input[name="__RequestVerificationToken"]');
+                const res = await fetch('/admin/uploads/multi/' + encodeURIComponent(input.dataset.upload), {
+                    method: 'POST', body: data, credentials: 'same-origin', headers: token ? { RequestVerificationToken: token.value } : {}
                 });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
-                var json = await res.json();
-                var urls = json.items.filter(function (i) { return i.success; }).map(function (i) { return i.url; });
-                if (target && urls.length) {
-                    var current = (target.value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-                    current = current.concat(urls);
-                    target.value = current.join(', ');
-                    target.dispatchEvent(new Event('change'));
+                const { items } = await res.json();
+                const done = items.filter(i => i.success).map(i => i.url);
+                failed = items.filter(i => !i.success).map(i => i.name + ': ' + i.error);
+                if (done.length) {
+                    save(urls().concat(done));
+                    done.forEach(url => { const item = tile(url); preview.append(item); window.appUi?.playIn(item, 'just-swapped'); });
                 }
-                if (preview) {
-                    urls.forEach(function (u) {
-                        var img = document.createElement('img');
-                        img.src = u;
-                        img.className = 'photo-thumb sm';
-                        img.alt = 'Ảnh vừa tải lên';
-                        preview.appendChild(img);
-                    });
-                }
-                if (status) status.textContent = urls.length + '/' + json.items.length + ' tệp đã tải';
-                input.value = '';
+                status.textContent = failed.length ? 'Chưa tải được ' + failed.join('; ') : 'Đã thêm ' + done.length + ' ảnh.';
             } catch (e) {
-                if (status) status.textContent = 'Lỗi tải lên: ' + e.message;
+                failed = [e.message];
+                status.textContent = 'Chưa tải được ảnh, kiểm tra kết nối rồi chọn lại.';
             }
+            holders.forEach(h => h.remove());
+            input.value = '';
+            loading = false;
+            const send = waiting;
+            waiting = null;
+            if (send && !failed.length) input.form.requestSubmit(send.button);
         });
+
+        input.form?.addEventListener('submit', e => {
+            if (!loading) return;
+            e.preventDefault();
+            waiting = { button: e.submitter };
+            status.textContent = 'Đang tải ảnh, tải xong sẽ tự gửi.';
+        });
+
+        // Trang trả về vì ô khác sai: ảnh đã tải vẫn còn trong ô ẩn, hiện lại để người dùng thấy.
+        urls().forEach(url => preview.append(tile(url)));
     }
 
-    function bindAll() {
-        document.querySelectorAll('input[type=file][data-upload]').forEach(attach);
-    }
+    function bindAll() { document.querySelectorAll('input[type=file][data-upload]').forEach(attach); }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', bindAll);
-    }
-    bindAll();
-    document.addEventListener('luxe:page-loaded', bindAll);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindAll);
+    else bindAll();
 })();

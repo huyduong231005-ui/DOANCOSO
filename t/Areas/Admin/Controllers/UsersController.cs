@@ -105,7 +105,7 @@ public class UsersController : AdminBaseController
     public async Task<IActionResult> Create()
     {
         SetActiveNav("users");
-        SetBreadcrumb(("Người dùng", Url.Action(nameof(Index))), ("Thêm nhân viên", null));
+        SetBreadcrumb(("Tài khoản & phân quyền", Url.Action(nameof(Index))), ("Thêm nhân viên", null));
         return View(nameof(Edit), new UserEditVm { AllRoles = await StaffRolesAsync() });
     }
 
@@ -159,7 +159,7 @@ public class UsersController : AdminBaseController
         SetActiveNav("users");
         var u = await _userManager.FindByIdAsync(id);
         if (u == null) return NotFound();
-        SetBreadcrumb(("Người dùng", Url.Action(nameof(Index))), (u.FullName, null));
+        SetBreadcrumb(("Tài khoản & phân quyền", Url.Action(nameof(Index))), (u.FullName, null));
 
         var roles = await _userManager.GetRolesAsync(u);
         var allRoles = await _roleManager.Roles.Select(r => r.Name!).ToListAsync();

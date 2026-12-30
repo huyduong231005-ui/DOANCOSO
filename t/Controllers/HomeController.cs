@@ -254,7 +254,7 @@ public class HomeController : Controller
         var result = await _authCommandHandler.ResetPasswordAsync(model);
         if (result.Succeeded)
         {
-            TempData["ResetSuccess"] = true;
+            TempData["AuthInfo"] = "Đã đổi mật khẩu. Đăng nhập bằng mật khẩu mới.";
             return RedirectToAction(nameof(Login));
         }
 
@@ -278,6 +278,7 @@ public class HomeController : Controller
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error(int? code)
     {
+        if (User.Identity?.IsAuthenticated == true) ViewData["PortalUrl"] = PortalUrl(User.IsInRole);
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier, StatusCode = code });
     }
 

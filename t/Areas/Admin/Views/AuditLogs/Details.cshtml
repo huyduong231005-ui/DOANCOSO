@@ -1,39 +1,46 @@
 @model t.Models.Entities.AuditLog
+@using t.Infrastructure.Localization
 @{
-    ViewData["Title"] = $"Nhật ký #{Model.Id}";
+    var changes = (List<AuditChange>)ViewBag.Changes;
+    var title = $"{Model.Action.Vi()} {VietnameseLabels.EntityVi(Model.EntityName).ToLower()}";
+    var hasOld = Model.OldValues != null;
+    var hasNew = Model.NewValues != null;
+    ViewData["Title"] = title;
 }
 
 <section class="page-header">
     <div>
-        <h1>@Model.Action.Vi() @t.Infrastructure.Localization.VietnameseLabels.EntityVi(Model.EntityName).ToLower()</h1>
-        <p class="lead-facts"><span>@t.Infrastructure.Time.VnTime.FromUtc(Model.Timestamp).ToString("HH:mm:ss dd/MM/yyyy")</span><span>@(ViewBag.UserName ?? "Hệ thống")</span></p>
+        <h1>@title</h1>
+        <p class="lead-facts">
+            <span>@t.Infrastructure.Time.VnTime.FromUtc(Model.Timestamp).ToString("HH:mm:ss dd/MM/yyyy")</span>
+            <span><b>@(ViewBag.UserName ?? (Model.UserId == null ? "Hệ thống" : "Tài khoản đã xoá"))</b></span>
+            <span>Mã bản ghi @Model.EntityKey</span>
+            @if (Model.IpAddress != null) { <span>IP @Model.IpAddress</span> }
+        </p>
     </div>
 </section>
 
-<div class="grid-2">
-    <div class="card">
-        <div class="card-header"><h2>Thông tin</h2></div>
-        <div class="card-body">
-            <dl class="dl-pairs">
-                <dt>Mã bản ghi</dt><dd>@(Model.EntityKey ?? "Không có")</dd>
-                <dt>Mã người thao tác</dt><dd>@(Model.UserId ?? "Không có")</dd>
-                <dt>Địa chỉ IP</dt><dd>@(Model.IpAddress ?? "Không có")</dd>
-            </dl>
+<div class="card">
+    @if (changes.Count == 0)
+    {
+        <div class="empty-state compact"><h3>Không có thông tin nào thay đổi</h3><p>Chỉ các cột kỹ thuật của bản ghi được cập nhật.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table audit-table">
+                <thead><tr><th>Thông tin</th>@if (hasOld) { <th>@(hasNew ? "Trước" : "Giá trị đã xoá")</th> }@if (hasNew) { <th>@(hasOld ? "Sau" : "Giá trị")</th> }</tr></thead>
+                <tbody>
+                @foreach (var c in changes)
+                {
+                    <tr>
+                        <td class="no-row-click">@c.Label</td>
+                        @if (hasOld) { <td class="@(hasNew ? "text-muted" : null)">@(c.Old ?? "trống")</td> }
+                        @if (hasNew) { <td><b>@(c.New ?? "trống")</b></td> }
+                    </tr>
+                }
+                </tbody>
+            </table>
         </div>
-    </div>
-
-    <div class="section-gap">
-        <div class="card">
-            <div class="card-header"><h2>Giá trị cũ</h2></div>
-            <div class="card-body">
-                <pre class="audit-json">@(Model.OldValues ?? "(không có)")</pre>
-            </div>
-        </div>
-        <div class="card">
-            <div class="card-header"><h2>Giá trị mới</h2></div>
-            <div class="card-body">
-                <pre class="audit-json">@(Model.NewValues ?? "(không có)")</pre>
-            </div>
-        </div>
-    </div>
+    }
 </div>

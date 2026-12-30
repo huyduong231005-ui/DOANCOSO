@@ -26,6 +26,7 @@
             const res = await fetch(url, { headers: { 'X-Requested-With': 'fetch' } });
             if (!res.ok) throw new Error(res.status);
             content.innerHTML = await res.text();
+            window.appUi?.playIn(content);
             const focusable = content.querySelector('[data-drawer-close], a, button');
             if (focusable) focusable.focus();
         } catch (e) {
@@ -124,6 +125,38 @@
         input.addEventListener('input', update);
         update();
     });
+
+    // Thời hạn nhập bằng phút: ghi kèm số ngày, giờ cho dễ đọc.
+    document.querySelectorAll('input[data-minutes]').forEach(function (input) {
+        const show = () => {
+            const m = +input.value, parts = [[Math.floor(m / 1440), 'ngày'], [Math.floor(m % 1440 / 60), 'giờ'], [m % 60, 'phút']];
+            input.nextElementSibling.textContent = m < 60 ? '' : parts.filter(p => p[0] > 0).map(p => p.join(' ')).join(' ');
+        };
+        input.addEventListener('input', show);
+        show();
+    });
+
+    // Nhập chỉ số một căn: chọn đủ căn, loại, kỳ thì điền chỉ số cũ theo kỳ trước.
+    (function () {
+        const form = document.querySelector('form[data-last-reading]');
+        if (!form) return;
+        const f = n => form.elements[n], hint = form.querySelector('[data-last-reading-hint]');
+        let turn = 0;
+        async function fill() {
+            const mine = ++turn;
+            hint.textContent = '';
+            if (form.querySelector('#MeterReplaced').checked || !+f('ApartmentId').value || !+f('UtilityTypeId').value || !f('BillingMonth').value) return;
+            const q = new URLSearchParams({ apartmentId: f('ApartmentId').value, utilityTypeId: f('UtilityTypeId').value, billingMonth: f('BillingMonth').value });
+            const res = await fetch(form.dataset.lastReading + '?' + q).catch(() => null);
+            if (!res || !res.ok || mine !== turn) return;
+            const { value } = await res.json();
+            if (value == null) { hint.textContent = 'Căn chưa có chỉ số kỳ trước, nhập số trên đồng hồ lúc bắt đầu.'; return; }
+            f('PreviousReading').value = value;
+            hint.textContent = 'Lấy từ chỉ số mới của kỳ trước.';
+        }
+        // Ô kỳ ẩn được cập nhật ở document nên nghe ở document, sau app.js.
+        document.addEventListener('change', e => { if (e.target.matches('#ApartmentId, #UtilityTypeId, #reading-period')) fill(); });
+    })();
 
     // Bảng ghi chỉ số mặc định chỉ hiện căn chưa ghi.
     document.querySelectorAll('[data-show-done]').forEach(function (box) {

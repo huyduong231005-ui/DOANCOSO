@@ -41,7 +41,10 @@
         bar.style.opacity = '0';
         setTimeout(() => { bar.style.transition = 'none'; bar.style.transform = 'scaleX(0)'; }, 500);
     }
-    window.addEventListener('pageshow', stopProgress);
+    window.addEventListener('pageshow', () => {
+        stopProgress();
+        document.querySelectorAll('.is-opening').forEach(tr => tr.classList.remove('is-opening'));
+    });
     window.uxProgress = { start: startProgress, stop: stopProgress };
 
     // ─────────────────────────────────────────────────────────────────
@@ -157,6 +160,7 @@
             form.querySelectorAll('select').forEach(el => {
                 el.addEventListener('change', submit);
             });
+            keepTyping(form);
             // Keep the manual "Lọc" button working as-is.
         });
 
@@ -167,6 +171,31 @@
         // ─────────────────────────────────────────────────────────────
         document.querySelectorAll('input[data-suggest-url]').forEach(initSuggest);
     });
+
+    // Lọc xong trang tải lại: trả con trỏ về ô đang gõ và giữ cả chữ gõ thêm trong lúc chờ.
+    const TYPING_KEY = 'filter-typing';
+    function keepTyping(form) {
+        const usable = el => el && el.matches('input[type="search"], input[type="text"], input[type="number"]') && !el.dataset.suggestUrl;
+        window.addEventListener('pagehide', () => {
+            const el = document.activeElement;
+            if (!form.contains(el) || !usable(el)) return;
+            try { sessionStorage.setItem(TYPING_KEY, JSON.stringify([location.pathname, el.name, el.value])); } catch (e) { /* như trên */ }
+        });
+        let saved = null;
+        try {
+            saved = JSON.parse(sessionStorage.getItem(TYPING_KEY));
+            sessionStorage.removeItem(TYPING_KEY);
+        } catch (e) { /* bộ nhớ phiên bị chặn hoặc hỏng: chỉ không nhớ */ }
+        // Chỉ khi tải lại chính trang này; rời đi rồi mở lại sau thì không giành con trỏ.
+        if (!saved || saved[0] !== location.pathname || !document.documentElement.classList.contains('same-page')) return;
+        const el = form.elements[saved[1]];
+        if (!usable(el)) return;
+        const more = el.value !== saved[2];
+        el.focus({ preventScroll: true });
+        el.value = saved[2];
+        if (el.type !== 'number') el.setSelectionRange(el.value.length, el.value.length); // ô số không cho đặt con trỏ
+        if (more) el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
 
     function initSuggest(input) {
         const url = input.dataset.suggestUrl;
@@ -293,6 +322,7 @@
             return;
         }
         startProgress();
+        tr.classList.add('is-opening'); // hàng sáng lên ngay, không đợi trang mới
         window.location.href = href;
     });
 })();

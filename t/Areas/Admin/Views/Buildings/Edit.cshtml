@@ -5,8 +5,7 @@
 }
 
 <section class="page-header">
-    <div><h1>@(Model.Id == 0 ? "Thêm toà nhà" : "Toà " + Model.Code)</h1></div>
-    <div class="actions"><a class="btn btn-ghost" href="@(Model.Id == 0 ? Url.Action("Index", "Projects") : Url.Action("Details", new { id = Model.Id }))">Quay lại</a></div>
+    <h1>@(Model.Id == 0 ? "Thêm toà nhà" : "Sửa toà " + Model.Code)</h1>
 </section>
 
 <form asp-action="Edit" method="post" class="form-page">
@@ -15,26 +14,9 @@
     <div asp-validation-summary="All" class="alert alert-danger"></div>
 
     <div class="card">
-        <div class="card-header"><h2>Thông tin toà nhà</h2></div>
         <div class="card-body">
             <div class="form-grid">
-                <div class="form-field span-4">
-                    <label asp-for="Code">Mã toà</label>
-                    <input asp-for="Code" placeholder="A, B, R1…" />
-                    <span class="err" asp-validation-for="Code"></span>
-                    <span class="hint">Mã đứng đầu mã căn, ví dụ A-12.05</span>
-                </div>
-                @if (Model.Id == 0)
-                {
-                    <div class="form-field span-4">
-                        <label asp-for="FloorCount">Số tầng</label>
-                        <input asp-for="FloorCount" type="number" min="1" max="120" />
-                        <span class="err" asp-validation-for="FloorCount"></span>
-                        <span class="hint">Dùng để sinh sẵn căn cho từng tầng</span>
-                    </div>
-                }
-
-                <div class="form-field span-4">
+                <div class="form-field span-6">
                     <label asp-for="ProjectId">Thuộc khu</label>
                     <select asp-for="ProjectId">
                         <option value="">Chọn khu…</option>
@@ -42,14 +24,30 @@
                     </select>
                     <span class="err" asp-validation-for="ProjectId"></span>
                 </div>
-
-                <div class="form-field span-4">
+                <div class="form-field span-3">
+                    <label asp-for="Code">Mã toà</label>
+                    <input asp-for="Code" placeholder="A, B, R1…" />
+                    <span class="err" asp-validation-for="Code"></span>
+                    <span class="hint">Đứng đầu mã căn: A-12.05</span>
+                </div>
+                @if (Model.Id == 0)
+                {
+                    <div class="form-field span-3">
+                        <label asp-for="FloorCount">Số tầng</label>
+                        <input asp-for="FloorCount" type="number" min="1" max="120" />
+                        <span class="err" asp-validation-for="FloorCount"></span>
+                    </div>
+                }
+                else
+                {
+                <div class="form-field span-3">
                     <label asp-for="Status">Trạng thái</label>
                     <select asp-for="Status">
                         @foreach (var s in Enum.GetValues<BuildingStatus>()) { <option value="@((int)s)">@s.Vi()</option> }
                     </select>
                     <span class="err" asp-validation-for="Status"></span>
                 </div>
+                }
             </div>
         </div>
     </div>
@@ -57,27 +55,23 @@
     <div class="card">
         <div class="card-header"><h2>Thu phí dịch vụ</h2></div>
         <div class="card-body">
-            <p class="text-muted text-sm mt-0">
-                Đến ngày chốt kỳ, hệ thống tự phát hành hoá đơn cho các căn đã bàn giao theo
-                <a class="link" asp-controller="Utilities" asp-action="Types">bảng đơn giá</a>.
-            </p>
             <div class="form-grid">
                 <div class="form-field span-4">
                     <label asp-for="DefaultBillingDay">Ngày chốt kỳ</label>
                     <input asp-for="DefaultBillingDay" type="number" min="1" max="28" />
-                    <span class="hint">Hạn trả là 7 ngày sau khi lập hoá đơn</span>
+                    <span class="hint">Hoá đơn tự lập ngày này, hạn trả 7 ngày</span>
                     <span class="err" asp-validation-for="DefaultBillingDay"></span>
                 </div>
                 <div class="form-field span-4">
-                    <label asp-for="DefaultLateFeeAfterDays">Ân hạn trễ (ngày)</label>
+                    <label asp-for="DefaultLateFeeAfterDays">Ân hạn (ngày)</label>
                     <input asp-for="DefaultLateFeeAfterDays" type="number" min="0" max="60" />
-                    <span class="hint">Quá hạn bao nhiêu ngày thì tính phí trễ</span>
+                    <span class="hint">Trễ quá số ngày này mới tính phí</span>
                     <span class="err" asp-validation-for="DefaultLateFeeAfterDays"></span>
                 </div>
                 <div class="form-field span-4">
                     <label asp-for="DefaultLateFeePercent">Phí trễ (%)</label>
                     <input asp-for="DefaultLateFeePercent" type="number" min="0" max="8" />
-                    <span class="hint">Tính một lần trên số tiền còn nợ, tối đa 8%</span>
+                    <span class="hint">Tính một lần trên số còn nợ, tối đa 8%</span>
                     <span class="err" asp-validation-for="DefaultLateFeePercent"></span>
                 </div>
             </div>
@@ -90,8 +84,7 @@
             <div class="card-header"><h2>Tạo sẵn căn hộ</h2></div>
             <div class="card-body">
                 <p class="text-muted text-sm mt-0">
-                    Sinh sẵn căn cho mọi tầng với mã dạng <b>{Mã toà}-{Tầng}.{Số căn}</b> (vd A-12.05), trạng thái "Chưa bàn giao".
-                    Để 0 nếu muốn tự thêm từng căn.
+                    Mỗi tầng có sẵn số căn này, tình trạng “Chưa bàn giao”. Để 0 nếu muốn tự thêm từng căn.
                 </p>
                 <div class="form-grid">
                     <div class="form-field span-6">

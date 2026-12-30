@@ -6,10 +6,15 @@
 
 <section class="page-header">
     <div>
-        <h1>@(isNew ? "Thêm căn hộ" : "Căn " + Model.UnitCode)</h1>
-    </div>
-    <div class="actions">
-        <a class="btn btn-ghost" href="@(isNew ? Url.Action("Index") : Url.Action("Details", new { id = Model.Id }))">Quay lại</a>
+        @if (isNew)
+        {
+            <h1>Thêm căn hộ</h1>
+        }
+        else
+        {
+            <h1>Sửa căn <span class="plate">@Model.UnitCode</span></h1>
+            <p class="lead-facts"><span>@Model.Buildings.FirstOrDefault(b => b.Id == Model.BuildingId)?.Name</span><span>Tầng @Model.FloorNumber</span></p>
+        }
     </div>
 </section>
 
@@ -18,64 +23,43 @@
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="All" class="alert alert-danger"></div>
 
+    @if (!isNew)
+    {
+        <input type="hidden" name="BuildingId" value="@Model.BuildingId" />
+        <input type="hidden" name="FloorNumber" value="@Model.FloorNumber" />
+        <input type="hidden" name="UnitCode" value="@Model.UnitCode" />
+    }
+
     <div class="card">
-        <div class="card-header"><h2>Vị trí</h2></div>
         <div class="card-body">
             <div class="form-grid">
-                <div class="form-field span-4">
-                    <label asp-for="BuildingId">Toà</label>
-                    @if (isNew)
-                    {
+                @if (isNew)
+                {
+                    <div class="form-field span-6">
+                        <label asp-for="BuildingId">Toà</label>
                         <select asp-for="BuildingId">
                             @foreach (var b in Model.Buildings)
                             {
                                 <option value="@b.Id">@b.Name@(b.Project != null ? ", " + b.Project.Name : "")</option>
                             }
                         </select>
-                    }
-                    else
-                    {
-                        <input id="BuildingId" value="@Model.Buildings.FirstOrDefault(b => b.Id == Model.BuildingId)?.Name" readonly />
-                        <input type="hidden" name="BuildingId" value="@Model.BuildingId" />
-                    }
-                    <span class="err" asp-validation-for="BuildingId"></span>
-                </div>
-                <div class="form-field span-4">
-                    <label asp-for="FloorNumber">Tầng</label>
-                    @if (isNew)
-                    {
+                        <span class="err" asp-validation-for="BuildingId"></span>
+                    </div>
+                    <div class="form-field span-3">
+                        <label asp-for="FloorNumber">Tầng</label>
                         <input asp-for="FloorNumber" type="number" min="1" max="120" />
-                    }
-                    else
-                    {
-                        <input id="FloorNumber" name="FloorNumber" value="@Model.FloorNumber" readonly />
-                    }
-                    <span class="err" asp-validation-for="FloorNumber"></span>
-                </div>
-                <div class="form-field span-4">
-                    <label asp-for="UnitCode">Mã căn</label>
-                    @if (isNew)
-                    {
+                        <span class="err" asp-validation-for="FloorNumber"></span>
+                    </div>
+                    <div class="form-field span-3">
+                        <label asp-for="UnitCode">Mã căn</label>
                         <input asp-for="UnitCode" placeholder="A-12.05" />
-                    }
-                    else
-                    {
-                        <input id="UnitCode" name="UnitCode" value="@Model.UnitCode" readonly />
-                    }
-                    <span class="err" asp-validation-for="UnitCode"></span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card">
-        <div class="card-header"><h2>Thông số căn</h2></div>
-        <div class="card-body">
-            <div class="form-grid">
+                        <span class="err" asp-validation-for="UnitCode"></span>
+                    </div>
+                }
                 <div class="form-field span-3">
-                    <label asp-for="Area">Diện tích thông thuỷ (m²)</label>
+                    <label asp-for="Area">Diện tích (m²)</label>
                     <input asp-for="Area" type="number" step="0.1" min="1" />
-                    <span class="hint">Dùng để tính phí quản lý</span>
+                    <span class="hint">Tính phí quản lý theo số này</span>
                     <span class="err" asp-validation-for="Area"></span>
                 </div>
                 <div class="form-field span-3">
@@ -83,13 +67,13 @@
                     <input asp-for="Bedrooms" type="number" min="0" max="20" />
                     <span class="err" asp-validation-for="Bedrooms"></span>
                 </div>
-                <div class="form-field span-4">
+                <div class="form-field span-6">
                     <label asp-for="Condition">Tình trạng</label>
                     <select asp-for="Condition">
                         @foreach (var o in Enum.GetValues<ApartmentCondition>()) { <option value="@o">@o.Vi()</option> }
                     </select>
                     <span class="err" asp-validation-for="Condition"></span>
-                    <span class="hint">Đang ở hay để trống được tính từ danh sách cư dân</span>
+                    <span class="hint">Đang ở hay để trống thì tự tính theo cư dân</span>
                 </div>
             </div>
         </div>

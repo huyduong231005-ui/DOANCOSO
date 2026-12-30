@@ -45,7 +45,7 @@
             {
                 var at = t.Infrastructure.Time.VnTime.FromUtc(m.ReportedAt).ToString("HH:mm dd/MM/yyyy");
                 <tr data-href="@Url.Action("Details", new { id = m.Id })">
-                    <td><a class="row-title" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber<span class="only-sm">, @at</span></div></td>
+                    <td><a class="row-title" asp-action="Details" asp-route-id="@m.Id">@m.Title</a><div class="row-meta">@m.RequestNumber<span class="only-sm">@at</span></div></td>
                     <td class="hide-sm no-wrap">@at</td>
                     <td><span class="@m.Status.Tone()">@m.Status.Vi()</span></td>
                 </tr>

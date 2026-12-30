@@ -2,14 +2,17 @@
 @using t.Models.Entities
 @{
     ViewData["Title"] = Model.Id == 0 ? "Nhập chỉ số" : "Sửa chỉ số";
+    var month = $"{Model.BillingMonth / 100:0000}-{Model.BillingMonth % 100:00}";
 }
 
 <section class="page-header">
-    <div><h1>@(Model.Id == 0 ? "Nhập chỉ số" : "Sửa chỉ số")</h1></div>
-    <div class="actions"><a class="btn btn-ghost" asp-action="Index">Quay lại</a></div>
+    <div>
+        <h1>@ViewData["Title"]</h1>
+        @if (Model.Id == 0) { <p class="subtitle">Dùng cho một căn lẻ. Ghi nhiều căn thì vào <a class="link" asp-action="Bulk">ghi chỉ số theo toà</a>.</p> }
+    </div>
 </section>
 
-<form asp-action="EditReading" method="post" class="form-page">
+<form asp-action="EditReading" method="post" class="form-page" data-last-reading="@(Model.Id == 0 ? Url.Action("LastReading") : null)">
     @Html.AntiForgeryToken()
     <input type="hidden" asp-for="Id" />
     <div asp-validation-summary="All" class="alert alert-danger"></div>
@@ -37,32 +40,33 @@
                     <span class="err" asp-validation-for="UtilityTypeId"></span>
                 </div>
                 <div class="form-field span-3">
-                    <label asp-for="BillingMonth">Kỳ (năm rồi tháng)</label>
-                    <input asp-for="BillingMonth" type="number" placeholder="202612" />
+                    <label for="reading-period">Kỳ</label>
+                    <input id="reading-period" type="month" value="@month" data-month-to="BillingMonth" required />
+                    <input asp-for="BillingMonth" type="hidden" />
                     <span class="err" asp-validation-for="BillingMonth"></span>
                 </div>
 
-                <div class="form-field span-4">
+                <div class="form-field span-6">
                     <label asp-for="PreviousReading">Chỉ số cũ</label>
                     <input asp-for="PreviousReading" type="number" step="0.01" />
+                    <span class="hint" data-last-reading-hint></span>
                     <span class="err" asp-validation-for="PreviousReading"></span>
                 </div>
-                <div class="form-field span-4">
+                <div class="form-field span-6">
                     <label asp-for="CurrentReading">Chỉ số mới</label>
                     <input asp-for="CurrentReading" type="number" step="0.01" />
                     <span class="err" asp-validation-for="CurrentReading"></span>
                 </div>
                 <div class="form-field span-12">
-                    <label class="hstack"><input asp-for="MeterReplaced" type="checkbox" /> Đã thay đồng hồ, chỉ số cũ tính theo đồng hồ mới</label>
+                    <label class="check-row"><input asp-for="MeterReplaced" type="checkbox" /> Đã thay đồng hồ, chỉ số cũ tính theo đồng hồ mới</label>
                 </div>
-
             </div>
         </div>
     </div>
 
     <div class="form-actions">
         <a class="btn btn-ghost" asp-action="Index">Huỷ</a>
-        <button type="submit" class="btn btn-primary">Lưu</button>
+        <button type="submit" class="btn btn-primary">Lưu chỉ số</button>
     </div>
 </form>
 

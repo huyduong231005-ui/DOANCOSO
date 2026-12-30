@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using t.Data;
 
 namespace t.Areas.Admin.Controllers;
@@ -13,6 +14,29 @@ public abstract class AdminBaseController : Controller
     protected readonly AppDbContext Db;
 
     protected AdminBaseController(AppDbContext db) => Db = db;
+
+    /// <summary>Phần mà mỗi controller thuộc về: mục trên thanh bên và trang cha trên đường dẫn.</summary>
+    private static readonly Dictionary<string, (string Nav, string Home, string Label)> Sections = new()
+    {
+        ["Projects"] = ("projects", "Projects", "Khu & toà nhà"),
+        ["Buildings"] = ("projects", "Projects", "Khu & toà nhà"),
+        ["Apartments"] = ("apartments", "Apartments", "Căn hộ"),
+        ["Invoices"] = ("invoices", "Invoices", "Hoá đơn"),
+        ["Maintenance"] = ("maintenance", "Maintenance", "Sự cố & bảo trì"),
+        ["Utilities"] = ("utilities", "Utilities", "Chỉ số điện, nước"),
+        ["Users"] = ("users", "Users", "Tài khoản & phân quyền"),
+    };
+
+    /// <summary>Đặt sẵn mục đang chọn, để biểu mẫu bị trả về vì có ô sai vẫn biết mình đang ở đâu.</summary>
+    public override void OnActionExecuting(ActionExecutingContext context)
+    {
+        if (Sections.TryGetValue(ControllerContext.ActionDescriptor.ControllerName, out var s))
+        {
+            SetActiveNav(s.Nav);
+            ViewData["Section"] = (s.Label, Url.Action("Index", s.Home));
+        }
+        base.OnActionExecuting(context);
+    }
 
     protected void SetBreadcrumb(params (string Text, string? Url)[] crumbs)
     {

@@ -332,14 +332,14 @@ public class InvoicesController : AdminBaseController
     public async Task<IActionResult> CreateOneOff(int? apartmentId)
     {
         SetActiveNav("invoices");
-        SetBreadcrumb(("Hoá đơn", Url.Action(nameof(Index))), ("Tạo bổ sung", null));
+        SetBreadcrumb(("Hoá đơn", Url.Action(nameof(Index))), ("Tạo hoá đơn phát sinh", null));
 
         var vm = new OneOffInvoiceVm
         {
             ApartmentId = apartmentId ?? 0,
             Period = VnTime.Today.ToString("yyyy-MM"),
             DueDate = VnTime.Today.AddDays(7),
-            Lines = new List<OneOffInvoiceLine> { new(), new(), new() }
+            Lines = new List<OneOffInvoiceLine> { new() }
         };
         await PopulateOneOffLookupsAsync(vm);
         return View(vm);
@@ -387,7 +387,7 @@ public class InvoicesController : AdminBaseController
             TempData["Danger"] = $"Không thể sửa hoá đơn ở trạng thái {inv.Status.Vi()}.";
             return RedirectToAction(nameof(Details), new { id });
         }
-        SetBreadcrumb(("Hoá đơn", Url.Action(nameof(Index))), (inv.InvoiceNumber, Url.Action(nameof(Details), new { id })), ("Sửa dòng", null));
+        SetBreadcrumb(("Hoá đơn", Url.Action(nameof(Index))), (inv.InvoiceNumber, Url.Action(nameof(Details), new { id })), ("Sửa các khoản phí", null));
 
         var vm = new EditInvoiceItemsVm
         {

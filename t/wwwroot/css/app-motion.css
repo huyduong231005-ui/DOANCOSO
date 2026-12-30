@@ -1,0 +1,93 @@
+/* ==========================================================
+   Chuyển động và phản hồi thao tác. Mỗi hiệu ứng trả lời một câu hỏi của người dùng:
+   tôi vừa sang đâu, khối nào vừa mở, cú chạm đã nhận chưa. Không có hiệu ứng trang trí.
+   Chỉ animate transform và opacity, trừ chiều cao của khối gập. Máy bật "giảm chuyển động" thì tokens.css tắt hết.
+   ========================================================== */
+
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+
+/* ── Sang trang khác: khung đứng yên, ô đang chọn trượt tới mục mới, nội dung hiện dần ──
+   Phần nằm trong lớp chuyển trang không nhận chuột tới khi chạy xong, nên chỉ ô đang chọn được vào lớp đó.
+   Nội dung hiện dần bằng animation thường: bấm được ngay từ khung hình đầu. */
+@media (prefers-reduced-motion: no-preference) {
+    :root { view-transition-name: none; }
+    ::view-transition { pointer-events: none; }
+    @media (min-width: 1024px) {
+        .sidebar .nav-item[aria-current="page"] { view-transition-name: nav-current; }
+    }
+    ::view-transition-group(nav-current) { animation-duration: 260ms; animation-timing-function: var(--ease-drawer); }
+    ::view-transition-old(nav-current), ::view-transition-new(nav-current) { animation-duration: 140ms; }
+    /* Lọc, phân trang, lưu biểu mẫu tải lại đúng trang này (boot.js) thì đổi ngay, không hiện lại từ đầu. */
+    html:not(.same-page) .app-main > .content { animation: fade-in 180ms var(--ease-out); }
+}
+html.same-page .bars .bar, html.same-page .term-bar > span { animation: none; }
+.term-bar > span { transform-origin: left; animation: grow-x 400ms var(--ease-out) backwards; }
+html:has(> .app) { scrollbar-gutter: stable; } /* trang dài và trang ngắn không lệch nhau một thanh cuộn */
+
+/* ── Khối gập: mở theo chiều cao thật ── */
+:root { interpolate-size: allow-keywords; }
+details:is(.reveal, .fold, .fold-inline, .card)::details-content {
+    block-size: 0; opacity: 0; overflow: clip; overflow-clip-margin: 0.375rem; /* chừa chỗ cho viền focus */
+    transition: block-size var(--duration-base) var(--ease-out), opacity var(--duration-base) var(--ease-out), content-visibility var(--duration-base) allow-discrete;
+}
+details:is(.reveal, .fold, .fold-inline, .card)[open]::details-content { block-size: auto; opacity: 1; }
+
+/* ── Menu ba chấm, bộ lọc: bung ra từ nút vừa bấm ── */
+.more[open] > .more-panel, .filter-more[open] > .filter-panel { transform-origin: top right; animation: pop-in var(--duration-fast) var(--ease-out); }
+
+/* ── Khối vừa hiện do người dùng chọn (app.js gắn .just-in) và lỗi vừa báo dưới ô ── */
+.just-in { animation: rise-in var(--duration-base) var(--ease-out); }
+.just-swapped { animation: pop-in var(--duration-fast) var(--ease-out); }
+.field-validation-error { animation: rise-in var(--duration-fast) var(--ease-out); }
+
+/* Gạch chân trượt từ thẻ cũ sang thẻ mới (app.js initTabs) */
+.subnav { position: relative; }
+.tab-ink { position: absolute; bottom: 0; left: 0; height: 2px; background: var(--primary); transform-origin: left; pointer-events: none; }
+.subnav.ink-moving a.active { border-bottom-color: transparent; transition: none; }
+
+/* ── Cú chạm đã nhận: màn cảm ứng không có hover nên cần thấy ngay ── */
+.unit { transition-property: border-color, opacity, box-shadow, transform; }
+.chip { transition-property: background-color, border-color, transform; }
+.unit:active, .chip:active, .choice:active { transform: scale(0.98); }
+.work-list > li > a:active, .menu-item:active, .data-table tr.is-opening { background: var(--selected); }
+.bottom-nav .nav-item .material-symbols-outlined { transition: transform var(--duration-fast) var(--ease-out); }
+.bottom-nav .nav-item:active .material-symbols-outlined { transform: scale(0.86); }
+
+/* ── Ảnh kèm theo (admin-uploads.js) ── */
+.upload-item { position: relative; }
+.upload-item.busy { width: 5.625rem; height: 4.375rem; border-radius: var(--radius-md); background: var(--skeleton); animation: sk-pulse 1.4s ease-in-out infinite; }
+.upload-item button {
+    position: absolute; top: 0.25rem; right: 0.25rem; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: var(--radius-full);
+    display: grid; place-items: center; cursor: pointer; background: var(--foreground); color: var(--card);
+}
+.upload-item button .material-symbols-outlined { font-size: 1rem; }
+
+/* ── Chữ ── */
+h1, h2, h3 { text-wrap: balance; }
+.subtitle, .hint, .empty-state p, .ux-modal-msg { text-wrap: pretty; }
+
+/* ── Điện thoại ── */
+.toast-close, .filter-chip button { position: relative; }
+.toast-close::after, .filter-chip button::after, .upload-item button::after { content: ""; position: absolute; inset: -0.5rem; }
+@media (pointer: coarse) {
+    .btn-sm, .chip { height: 2.5rem; }
+    .btn-sm.btn-icon-only { width: 2.5rem; }
+    .pagination .page { min-width: 2.5rem; height: 2.5rem; }
+    .filter-chip { height: 2.25rem; }
+    .filter-clear { padding: 0.625rem 0.375rem; }
+}
+@media (max-width: 767.98px) {
+    .filter-bar > .filter-chips { flex: 1 0 100%; }
+    .bottom-nav .nav-item[aria-current="page"] { font-weight: var(--weight-medium); } /* chữ đậm hơn thì "Trang chính" bị cắt */
+    /* Thông báo nằm trên thanh điều hướng dưới, không che nó. */
+    .has-bottom-nav .toast-stack { bottom: calc(var(--bottom-nav-h) + 0.75rem + env(safe-area-inset-bottom)); }
+    /* Biểu mẫu dài: nút Lưu luôn trong tầm tay, không phải cuộn tới cuối. */
+    .form-page > .form-actions {
+        position: sticky; z-index: 5; bottom: 0; margin: 0 -1rem -1rem;
+        padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+        background: var(--background); border-top: 1px solid var(--border);
+    }
+    .has-bottom-nav .form-page > .form-actions { bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom)); margin-bottom: 0; padding-bottom: 0.75rem; }
+}

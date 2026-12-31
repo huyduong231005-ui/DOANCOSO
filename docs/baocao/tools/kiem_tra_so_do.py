@@ -343,7 +343,8 @@ def check_usecase(d):
     for k, n in ucs.items():
         bare = re.sub(r"^UC\d+b?\s+", "", n)
         # UC11 là việc quản lý chủ động làm (phân công, giao lại, từ chối), không phải bước tự giao thợ của hệ thống.
-        if bare.startswith(INTERNAL) and k != "uc11":
+        # Sơ đồ chi tiết phân rã tới chức năng bên trong nên không xét luật này.
+        if bare.startswith(INTERNAL) and k != "uc11" and "chi tiet" not in d["name"]:
             err(d, f"use case '{n}' là bước nội bộ của hệ thống, không phải mục tiêu của tác nhân")
         if k not in linked:
             err(d, f"use case '{n}' không nối tới tác nhân hay use case nào")

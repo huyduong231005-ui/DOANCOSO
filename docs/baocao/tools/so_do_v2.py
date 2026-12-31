@@ -197,40 +197,42 @@ def activity_ai():
     L, R = -230, 230       # cột trái, phải trong làn Model
     a.start("i", V, 0)
     a.merge("m0", V, 1)
-    a.act("a1", V, 2, "Gửi yêu cầu sự cố", w=180)
-    a.act("w1", C, 2, "Kiểm tra dữ liệu nhập", w=200)
-    a.dec("d1", C, 3, "Dữ liệu hợp lệ?")
-    a.act("a0", V, 3, "Hiện lỗi tại ô nhập", w=180)
-    a.act("w2", M, 3, "Áp luật nguy hiểm", dx=L, w=190)
-    a.act("w5", M, 3, "Tính hạn xử lý", w=180)
-    a.act("w3", M, 4, "Lưu yêu cầu", w=232)
-    a.act("w4", C, 4, "Đưa vào hàng đợi", w=200)
+    a.act("n1", V, 2, "Chọn nơi xảy ra", w=180)
+    a.act("n2", V, 3, "Nhập mô tả sự cố", w=180)
+    a.act("a1", V, 4, "Gửi yêu cầu sự cố", w=180)
+    a.act("w1", C, 4, "Kiểm tra dữ liệu nhập", w=200)
+    a.dec("d1", C, 5, "Dữ liệu hợp lệ?")
+    a.act("a0", V, 5, "Hiện lỗi tại ô nhập", w=180)
+    a.act("w2", M, 5, "Áp luật nguy hiểm", dx=L, w=190)
+    a.act("w5", M, 5, "Tính hạn xử lý", w=180)
+    a.act("w3", M, 6, "Lưu yêu cầu", w=232)
+    a.act("w4", C, 6, "Đưa vào hàng đợi", w=200)
     # Hai việc song song: người dùng xem ngay yêu cầu đã lưu; Model phân loại và điều phối ở tác vụ nền.
-    a.fork("k", C, 5, w=200)
-    a.act("a2", V, 6, "Hiện yêu cầu đã lưu", w=180)
-    a.het_luong("fa", V, 7)       # người dùng xem xong, phần phân loại ở nền vẫn chạy tiếp
+    a.fork("k", C, 7, w=200)
+    a.act("a2", V, 8, "Hiện yêu cầu đã lưu", w=180)
+    a.het_luong("fa", V, 9)       # người dùng xem xong, phần phân loại ở nền vẫn chạy tiếp
     # Yêu cầu khẩn cấp hoặc có dấu hiệu nguy hiểm đi thẳng tới điều phối, không chờ AI.
-    a.act("b0", M, 6, "Kiểm tra mức khẩn cấp", w=232)
-    a.dec("d2", M, 7, "Khẩn cấp, nguy hiểm?")
-    a.act("b1", M, 8, "Gọi AI phân loại mô tả", w=232)
-    a.act("b2", M, 9, "Kiểm tra kết quả AI", w=232)
-    a.dec("d3", M, 10, "Kết quả hợp lệ?")
-    a.act("b3", M, 11, "Gộp lựa chọn người dùng", w=232)
-    a.act("b9", M, 11, "Giữ lựa chọn người dùng", dx=L, w=222)
-    a.merge("m1", M, 12)
+    a.act("b0", M, 8, "Kiểm tra mức khẩn cấp", w=232)
+    a.dec("d2", M, 9, "Khẩn cấp, nguy hiểm?")
+    a.act("b1", M, 10, "Gọi AI phân loại mô tả", w=232)
+    a.act("b2", M, 11, "Kiểm tra kết quả AI", w=232)
+    a.dec("d3", M, 12, "Kết quả hợp lệ?")
+    a.act("b3", M, 13, "Gộp lựa chọn người dùng", w=232)
+    a.act("b9", M, 13, "Giữ lựa chọn người dùng", dx=L, w=222)
+    a.merge("m1", M, 14)
     # Trong lúc chờ AI, quản lý có thể đã giao việc hoặc người dùng đã huỷ: khi đó không ghi đè, không điều phối.
-    a.act("b4", M, 13, "Kiểm tra trạng thái yêu cầu", w=232)
-    a.dec("d4", M, 14, "Chưa ai tiếp nhận?")
-    a.het_luong("fb", M, 15, dx=L)
-    a.act("b5", M, 15, "Cập nhật phân loại", w=180)
-    a.act("b6", M, 15, "Điều phối yêu cầu", dx=R, w=180)
+    a.act("b4", M, 15, "Kiểm tra trạng thái yêu cầu", w=232)
+    a.dec("d4", M, 16, "Chưa ai tiếp nhận?")
+    a.het_luong("fb", M, 17, dx=L)
+    a.act("b5", M, 17, "Cập nhật phân loại", w=180)
+    a.act("b6", M, 17, "Điều phối yêu cầu", dx=R, w=180)
     # Thư báo AI lỗi gửi lúc điều phối (DispatchAsync), chỉ khi đã gọi AI mà không có kết quả hợp lệ.
-    a.act("b7", M, 16, "Kiểm tra lỗi AI", dx=R, w=180)
-    a.dec("d5", M, 17, "AI bị lỗi?", dx=R)
-    a.act("x3", M, 17, "Báo quản trị AI lỗi", w=180)
-    a.het_luong("f", M, 18, dx=R)
-    a.het_luong("fx3", M, 17, dx=L)
-    for x, y in [("i", "m0"), ("m0", "a1"), ("a1", "w1"), ("w1", "d1"), ("w2", "w5"), ("w5", "w3"), ("w4", "k"), ("a2", "fa"),
+    a.act("b7", M, 18, "Kiểm tra lỗi AI", dx=R, w=180)
+    a.dec("d5", M, 19, "AI bị lỗi?", dx=R)
+    a.act("x3", M, 19, "Báo quản trị AI lỗi", w=180)
+    a.het_luong("f", M, 20, dx=R)
+    a.het_luong("fx3", M, 19, dx=L)
+    for x, y in [("i", "m0"), ("m0", "n1"), ("n1", "n2"), ("n2", "a1"), ("a1", "w1"), ("w1", "d1"), ("w2", "w5"), ("w5", "w3"), ("w4", "k"), ("a2", "fa"),
                  ("b0", "d2"), ("b1", "b2"), ("b2", "d3"), ("b3", "m1"), ("m1", "b4"), ("b4", "d4"), ("b5", "b6"), ("b6", "b7"),
                  ("b7", "d5"), ("x3", "fx3")]:
         a.flow(x, y)
@@ -292,11 +294,15 @@ def activity_dieu_phoi():
     a.dec("d3", M, 7, "Có thợ nhận được?", dx=G)
     a.act("e2", M, 7, "Báo quản lý phân công", dx=P, w=200)
     a.act("w4", M, 8, "Giao việc cho thợ", dx=G, w=250)
-    a.act("w5", M, 9, "Kiểm tra mức ưu tiên", dx=G, w=250)
-    a.dec("d4", M, 10, "Mức khẩn cấp?", dx=G)
-    a.act("e3", M, 10, "Gửi thư giao việc", dx=P, w=200)
-    a.act("e4", M, 11, "Báo cả thợ và quản lý", dx=P, w=200)
-    for x, y in [("w1", "d1"), ("w2", "d2"), ("w3", "d3"), ("w4", "w5"), ("w5", "d4")]:
+    a.act("e3", M, 9, "Gửi thư giao việc", dx=G, w=250)
+    a.act("w5", M, 10, "Kiểm tra mức ưu tiên", dx=G, w=250)
+    a.dec("d4", M, 11, "Mức khẩn cấp?", dx=G)
+    a.act("e4", M, 11, "Báo quản lý theo dõi", dx=P, w=200)
+    a.act("w6", M, 12, "Kiểm tra độ chắc của AI", dx=G, w=250)
+    a.dec("d5", M, 13, "AI nghi nguy hiểm?", dx=G)
+    a.act("e6", M, 13, "Báo quản lý kiểm tra", dx=P, w=200)
+    a.het_luong("f0", M, 14, dx=G)
+    for x, y in [("w1", "d1"), ("w2", "d2"), ("w3", "d3"), ("w4", "e3"), ("e3", "w5"), ("w5", "d4"), ("w6", "d5")]:
         a.flow(x, y)
     kx, ky = a.g["k"][0], a.B("k")[1]
     a.flow("k", "mv", points=[[kx + 10, ky], [kx + 10, ky + 14], [a.T("mv")[0], ky + 14], a.T("mv")])
@@ -307,12 +313,14 @@ def activity_dieu_phoi():
     a.flow("d2", "w3", "có")
     a.flow("d3", "e2", "không", [a.R("d3"), a.L("e2")])
     a.flow("d3", "w4", "có")
-    a.flow("d4", "e3", "không", [a.R("d4"), a.L("e3")])
-    # Sự cố khẩn cấp đã giao thợ: quản lý vẫn nhận thư để theo dõi.
-    a.flow("d4", "e4", "có", [a.B("d4"), [a.B("d4")[0], a.L("e4")[1]], a.L("e4")])
+    # Sự cố khẩn cấp đã giao thợ: quản lý vẫn nhận thư để theo dõi. AI nghi nguy hiểm mà chưa chắc: giữ mức, báo quản lý.
+    a.flow("d4", "e4", "có", [a.R("d4"), a.L("e4")])
+    a.flow("d4", "w6", "không")
+    a.flow("d5", "e6", "có", [a.R("d5"), a.L("e6")])
+    a.flow("d5", "f0", "không")
     a.flow("e1", "e5")          # mô tả mơ hồ: thư gửi cho cả người báo và quản lý (ManagerMail)
     # Mỗi nhánh gửi thư xong là hết luồng (⊗); trang chi tiết vẫn hỏi tiếp tới khi tải lại nên không dùng ◉.
-    for e, row in (("e0", 3), ("e5", 6), ("e2", 7), ("e3", 10), ("e4", 11)):
+    for e, row in (("e0", 3), ("e5", 6), ("e2", 7), ("e4", 11), ("e6", 13)):
         a.het_luong("f" + e, M, row, dx=K)
         a.flow(e, "f" + e)
     return a.spec()
@@ -780,21 +788,26 @@ def use_case_overview():
     qt = [("uc13", "UC13 Quản lý tài khoản, quyền")]
     TA, W, H, Y0, B, n = 105, 330, 38, 176, 50, len(ql)
     lui, lui_trai = lui_cung([B * (i - (n - 1) / 2) for i in range(n)], W, H), lui_cung([88 * (i - 3) for i in range(7)], W, H)
-    PA = TA + max(lui_trai) + W + 40 + max(lui)
+    PA = TA + max(lui_trai) + W + 90 + max(lui)
+    GX = TA + max(lui_trai) + W // 2 + 45      # giữa khoảng trống hai cột, nơi các đường của Dịch vụ email đi xuống
     nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": TA + 65, "y": Y0 - 66, "w": PA - TA - 130, "h": B * n + 106},
-             {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": (TA + PA) // 2 - 85, "y": Y0 - 58, "w": 250, "h": 20}]
+             {"key": "ten", "kind": "text", "name": "Hệ thống quản lý vận hành chung cư", "x": PA - 65 - 262, "y": Y0 - 58, "w": 250, "h": 20}]
     o = lambda k, n, x, y: {"key": k, "kind": "usecase", "name": n, "x": x - W // 2, "y": y - H // 2, "w": W, "h": H}
     nodes += [o(k, n, TA + lui_trai[i], Y0 + 88 * i) for i, (k, n) in enumerate(cd)]
     nodes += [o("uc16", "UC16 Xử lý sự cố được giao", TA + 250, Y0 + B * n)]
     nodes += [o(k, n, PA - d, Y0 + B * i) for i, ((k, n), d) in enumerate(zip(ql + qt, lui + [250]))]
     nodes += [_actor("cd", "Người dùng", TA, Y0 + 88 * 3 - 40), _actor("ktv", "Kỹ thuật viên", TA, Y0 + B * n - 40),
               _actor("ql", "Quản lý BQL", PA, Y0 + B * (n - 1) // 2 - 40), _actor("qt", "Quản trị viên", PA, Y0 + B * n - 40),
-              _actor("ai", "Mô hình AI", TA, 0), _actor("mail", "Dịch vụ email", (TA + PA) // 2 - 30, 0)]
+              _actor("ai", "Mô hình AI", TA, 0), _actor("mail", "Dịch vụ email", GX, 0)]
     a = lambda x, y: {"kind": "assoc", "from": x, "to": y, "lineStyle": 1}
     edges = [a("cd", k) for k, _ in cd] + [a("ktv", "uc16")] + [a("ql", k) for k, _ in ql] + [a("qt", k) for k, _ in qt]
     edges += [a("ai", "uc03")] + [a("mail", k) for k in ("uc03", "uc11")]
-    # Đường tới UC16 bẻ xuống khoảng trống giữa hai cột để không cắt use case nào.
-    edges += [{**a("mail", "uc16"), "points": [[TA + 625, 80], [TA + 541, 160], [TA + 541, Y0 + B * n], [TA + 415, Y0 + B * n]]}]
+    # Bốn use case ở xa bẻ xuống khoảng trống giữa hai cột, mỗi đường một vệt riêng nên không cắt nhau, không cắt use case.
+    canh = {n["key"]: n for n in nodes}
+    for k, vet in (("uc06", -24), ("uc16", -8), ("uc13", 8), ("uc10", 24)):
+        n = canh[k]
+        y, mep = n["y"] + H // 2, n["x"] + (W if vet < 0 else 0)
+        edges += [{**a("mail", k), "points": [[GX + vet // 3, 80], [GX + vet, 150], [GX + vet, y], [mep, y]]}]
     # Phân loại xong mà mô tả chưa đủ rõ thì người dùng trả lời câu hỏi, yêu cầu được phân loại lại.
     edges += [{"kind": "extend", "from": "uc22", "to": "uc03", "lineStyle": 1, "stLabelAlpha": -2.3, "stLabelDistance": 44}]
     # Quản trị viên có mọi quyền của quản lý.
@@ -804,51 +817,39 @@ def use_case_overview():
 
 
 def uc_chi_tiet_uc03():
-    """Phân rã UC03 tới chức năng lá, thành một cây toả ra từ UC03. Đối chiếu mã: phần phân loại và điều phối chạy
-    khi gửi mới lẫn sau khi bổ sung (UC03, UC22 cùng «include»); khẩn cấp hoặc có dấu hiệu nguy hiểm thì phân loại
-    theo quy tắc, còn lại gọi mô hình AI (hai cách, nên là tổng quát hoá); quản lý chỉ được báo khi không giao được
-    thợ hoặc sự cố khẩn cấp (MaintenanceDispatcher.ManagerMail). Người chỉ nhận thư không vẽ thành tác nhân."""
-    def o(k, n, x, y, w=300, h=84, **kw):
+    """Phân rã UC03. Thao tác nhập liệu (chọn nơi, nhập mô tả, đính ảnh) nằm ở sơ đồ hoạt động và đặc tả, không vẽ thành
+    use case (góp ý tuần 8 của GVHD). Đối chiếu mã: phần phân loại và điều phối chạy khi gửi mới lẫn sau khi bổ sung
+    (UC03, UC22 cùng «include»); khẩn cấp hoặc có dấu hiệu nguy hiểm thì phân loại theo quy tắc, còn lại gọi mô hình AI
+    (hai cách, nên là tổng quát hoá); quản lý được báo khi không giao được thợ, sự cố khẩn cấp hoặc AI nghi nguy hiểm
+    (MaintenanceDispatcher.ManagerMail). Người chỉ nhận thư không vẽ thành tác nhân."""
+    def o(k, n, x, y, w=320, h=88, **kw):
         return {"key": k, "kind": "usecase", "name": n, "x": x - w // 2, "y": y - h // 2, "w": w, "h": h, **kw}
     gc = lambda k, t, x, y, w, h: {"key": k, "kind": "note", "name": t, "x": x, "y": y, "w": w, "h": h}
-    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": 150, "y": 20, "w": 1830, "h": 1130},
-             {"key": "ten", "kind": "text", "name": "Phân hệ sự cố", "x": 164, "y": 30, "w": 140, "h": 22},
-             o("anh", "Đính kèm ảnh hiện trường", 560, 130, 340),
-             o("loaiut", "Chọn loại và mức ưu tiên", 340, 370),
-             o("uc03", "UC03 Báo sự cố", 560, 620, 400, 190, extensionPoints=["Khai báo sự cố", "Chờ bổ sung thông tin"]),
-             o("uc22", "UC22 Bổ sung thông tin sự cố", 420, 1085, 340),
-             o("noi", "Chọn nơi xảy ra sự cố", 1000, 250),
-             o("mota", "Nhập mô tả sự cố", 1030, 450),
-             o("pl", "Phân loại và điều phối sự cố", 1000, 800, 320, 96),
-             o("canho", "Chọn căn hộ đang ở", 1390, 130),
-             o("chung", "Ghi vị trí khu vực chung", 1390, 330),
-             o("loai", "Phân loại sự cố", 1380, 620),
-             o("giao", "Điều phối kỹ thuật viên", 1400, 880, 340, 150, extensionPoints=["Cần quản lý can thiệp"]),
-             o("ai_pl", "Phân loại bằng mô hình AI", 1785, 540, 350),
-             o("quytac", "Phân loại theo quy tắc an toàn", 1785, 710, 350),
-             o("ql_tb", "Báo quản lý xử lý", 1400, 1095),
-             _actor("cd", "Người dùng", 60, 700), _actor("ai", "Mô hình AI", 2070, 500),
-             _actor("mail", "Dịch vụ email", 2070, 940),
-             gc("g1", "Điều kiện: có ảnh\nhiện trường", 590, 262, 180, 48),
-             gc("g2", "Điều kiện: muốn chọn khác\ngiá trị mặc định", 172, 462, 240, 48),
-             gc("g3", "Điều kiện: mô tả chưa\nđủ rõ, không khẩn\ncấp, chưa giao thợ", 565, 822, 200, 72),
-             gc("g4", "Điều kiện: không giao được thợ\nhoặc sự cố khẩn cấp", 1035, 985, 300, 48)]
+    nodes = [{"key": "sub", "kind": "subject", "name": " ", "x": 130, "y": 20, "w": 1640, "h": 760},
+             {"key": "ten", "kind": "text", "name": "Phân hệ sự cố", "x": 144, "y": 30, "w": 140, "h": 22},
+             o("uc03", "UC03 Báo sự cố", 380, 190, 370, 150, extensionPoints=["Chờ bổ sung thông tin"]),
+             o("uc22", "UC22 Bổ sung thông tin sự cố", 380, 660, 350),
+             o("pl", "Phân loại và điều phối sự cố", 860, 400, 340, 100),
+             o("loai", "Phân loại sự cố", 1190, 180),
+             o("giao", "Điều phối kỹ thuật viên", 1290, 450, 350, 150, extensionPoints=["Cần quản lý can thiệp"]),
+             o("ai_pl", "Phân loại bằng mô hình AI", 1575, 95, 350),
+             o("quytac", "Phân loại theo quy tắc an toàn", 1575, 265, 350),
+             o("ql_tb", "Báo quản lý xử lý", 1290, 710),
+             _actor("cd", "Người dùng", 50, 400), _actor("ai", "Mô hình AI", 1860, 60),
+             _actor("mail", "Dịch vụ email", 1860, 540),
+             gc("g3", "Điều kiện: mô tả chưa\nđủ rõ, không khẩn\ncấp, chưa giao thợ", 420, 400, 200, 72),
+             gc("g4", "Điều kiện: không giao được thợ,\nsự cố khẩn cấp hoặc AI nghi\nnguy hiểm", 925, 572, 290, 72)]
     a = lambda x, y: {"kind": "assoc", "from": x, "to": y, "lineStyle": 1}
     rel = lambda kind, x, y, **kw: {"kind": kind, "from": x, "to": y, "lineStyle": 1, **kw}
     nhan = lambda goc, xa: {"stLabelAlpha": goc, "stLabelDistance": xa}
     edges = [a("cd", "uc03"), a("cd", "uc22"), a("ai", "ai_pl"), a("mail", "giao"), a("mail", "ql_tb"),
-             rel("include", "uc03", "noi"), rel("include", "uc03", "mota"), rel("include", "uc03", "pl"),
-             rel("include", "uc22", "pl", **nhan(-1.5708, 40)), rel("include", "pl", "loai"), rel("include", "pl", "giao"),
-             rel("generalization", "canho", "noi"), rel("generalization", "chung", "noi"),
+             rel("include", "uc03", "pl"), rel("include", "uc22", "pl", **nhan(-1.5708, 40)),
+             rel("include", "pl", "loai"), rel("include", "pl", "giao"),
              rel("generalization", "ai_pl", "loai"), rel("generalization", "quytac", "loai"),
-             rel("extend", "anh", "uc03", key="e1", location="Khai báo sự cố", **nhan(-1.5708, 40)),
-             rel("extend", "loaiut", "uc03", key="e2", location="Khai báo sự cố"),
-             rel("extend", "uc22", "uc03", key="e3", location="Chờ bổ sung thông tin"),
+             rel("extend", "uc22", "uc03", key="e3", location="Chờ bổ sung thông tin", **nhan(1.5708, 40)),
              rel("extend", "ql_tb", "giao", key="e4", location="Cần quản lý can thiệp", **nhan(-1.5708, 40)),
-             rel("notelink", "g1", "e1", points=[[590, 286], [560, 286]]),
-             rel("notelink", "g2", "e2", points=[[330, 462], [420, 440]]),
-             rel("notelink", "g3", "e3", points=[[565, 858], [500, 858]]),
-             rel("notelink", "g4", "e4", points=[[1335, 1010], [1400, 1010]])]
+             rel("notelink", "g3", "e3", points=[[420, 436], [380, 436]]),
+             rel("notelink", "g4", "e4", points=[[1215, 608], [1290, 608]])]
     return {"kind": "usecase", "model": "Chi tiết UC03", "name": "Hinh 3.3 Use case chi tiet UC03 Bao su co",
             "title": "Use case chi tiết UC03", "fontSize": 18, "nodes": nodes, "edges": edges}
 

@@ -21,6 +21,7 @@ NHOM = {"technician": "Thợ kỹ thuật", "cleaning_team": "Vệ sinh", "pest_
         "security": "Bảo vệ", "building_engineering": "Kỹ thuật toà nhà", "accounting": "Kế toán", "management": "Quản lý"}
 VAI = {True: "có", False: "không", None: "không chấm"}
 MO_HINH = "qwen3-suco7"
+NGUONG_NGHI = 0.003
 LUAT = {"Gas": "rò gas", "Trapped": "mắc kẹt", "Fire": "cháy", "Electric": "điện", "Injury": "thương tích"}
 
 
@@ -84,6 +85,10 @@ def main():
     that = [{"id": x["id"], "text": che_them(x["text"]), "category": x["category"], "priority": x["priority"], "dangerous": x["dangerous"], "vague": x["vague"],
              "source": x["duong_dan"]} for x in doc("thuc_te/bo_giu_lai.jsonl")]
     moi = [{**x, "text": che_them(x["text"])} for x in doc("bo_mu/ket_qua_tung_cau.jsonl")]
+    # Bộ đo mức "nghi nguy hiểm" của ứng dụng (MaintenanceTriageService.SuspicionThreshold).
+    nghi = [{"id": x["id"], "text": che_them(x["text"]), "priority": x["priority"], "dangerous": x["dangerous"], "ai_dangerous": x["goc"],
+             "rule_dangerous": x["luat"], "ai_probability": x["that"], "suspected": not x["goc"] and not x["luat"] and x["that"] >= NGUONG_NGHI}
+            for x in doc("bo_mu2/mu2/tung_cau.jsonl")]
     giu = lambda ds: [{k: x[k] for k in ("id", "text", "category", "priority", "dangerous", "vague")} for x in ds]
     ghi_jsonl("train.jsonl", train)
     ghi_jsonl("validation.jsonl", val)
@@ -94,6 +99,7 @@ def main():
     ghi_jsonl("test_1000.jsonl", giu(b1000))
     ghi_jsonl("test_phan_anh_that.jsonl", that)
     ghi_jsonl("test_phan_anh_moi.jsonl", giu(moi))
+    ghi_jsonl("test_nghi_nguy_hiem.jsonl", nghi)
 
     wb = openpyxl.Workbook()
     wb.remove(wb.active)
@@ -111,6 +117,9 @@ def main():
               [[x["id"], x["text"], ten_loai(x["category"]), MUC[x["priority"]], VAI[x["dangerous"]], VAI[bool(x.get("vague"))]] + ([x["source"]] if ten == "Phản ánh thật" else [])
                + du_doan(kq_bo[x["id"]]) + dung(x, kq_bo[x["id"]]) + [LUAT.get(do_luat.bat(x["text"]), "")] for x in ds],
               [6, 95, 16, 12, 12, 12] + ([30] if ten == "Phản ánh thật" else []) + [14, 12, 14, 12, 40, 14, 14, 16, 16])
+    trang(wb, "Nghi nguy hiểm 208", ct[:2] + ["Mức đúng", "Nguy hiểm", "AI báo nguy hiểm", "Luật từ khoá bắt", "Xác suất nguy hiểm của AI", "Đánh dấu nghi nguy hiểm"],
+          [[x["id"], x["text"], MUC[x["priority"]], VAI[x["dangerous"]], VAI[x["ai_dangerous"]], VAI[x["rule_dangerous"]], x["ai_probability"], VAI[x["suspected"]]]
+           for x in nghi], [6, 95, 12, 12, 18, 18, 26, 26])
     wb.save(RA / "DuLieu_va_KetQua_AI.xlsx")
     (RA / "README.txt").write_text(f"""DỮ LIỆU MÔ HÌNH PHÂN LOẠI SỰ CỐ ({MO_HINH})
 Mỗi file .jsonl là UTF-8, mỗi dòng một câu.
@@ -126,12 +135,17 @@ test_phan_anh_that.jsonl   {len(that)} phản ánh thật từ cổng công khai
                            nhãn do AI gắn, nhóm đã rà lại toàn bộ
 test_phan_anh_moi.jsonl    {len(moi)} phản ánh cùng cổng, gửi từ 29/11 đến 20/12/2026, lấy sau khi mô hình và luật đã cố định, chỉ chấm
                            một lần; nhãn do AI gắn, sau đó nhóm đã rà lại toàn bộ
+test_nghi_nguy_hiem.jsonl  {len(nghi)} phản ánh khác trên cùng cổng, dùng đo mức "nghi nguy hiểm"; ngưỡng xác suất {str(NGUONG_NGHI).replace(".", ",")} và nhãn được
+                           chốt trước khi chạy mô hình, chỉ chấm một lần; nhãn do AI gắn, sau đó nhóm đã rà lại
 DuLieu_va_KetQua_AI.xlsx   toàn bộ dữ liệu trên, câu trả lời của mô hình cho từng câu thử và cột luật từ khoá nguy hiểm
                            (ứng dụng coi là nguy hiểm khi mô hình hoặc luật báo). Lọc cột "Loại: đúng/sai" hoặc "Mức: đúng/sai" ở
                            mỗi trang thử ra đúng tỉ lệ trong Bảng 5.3; câu mơ hồ cũng được chấm.
 
 Câu thử trùng câu huấn luyện: bộ 120 có hai câu ngắn (số 84 và 89) chỉ khác câu huấn luyện ở dấu tiếng Việt; bộ 200 có hai câu
 không có chữ (số 86 và 87). Các bộ còn lại không có câu trùng.
+
+Trang "Nghi nguy hiểm 208" và tệp test_nghi_nguy_hiem.jsonl: ai_dangerous mô hình báo nguy hiểm, rule_dangerous luật bắt, ai_probability xác suất
+nguy hiểm mô hình đưa ra, suspected ứng dụng đánh dấu nghi nguy hiểm để quản lý xem lại (không đổi mức ưu tiên).
 
 Các trường: category loại sự cố; handler nhóm tiếp nhận; priority mức ưu tiên (low, medium, high, urgent); is_dangerous / dangerous nguy hiểm
 (null là không chấm); need_more_info cần hỏi lại; follow_up_question câu hỏi lại; summary tóm tắt; vague mô tả mơ hồ. Ở bộ thử, category là

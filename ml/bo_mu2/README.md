@@ -14,4 +14,4 @@
 
 Ứng dụng dùng kết quả này làm mức "nghi nguy hiểm" (`MaintenanceTriageService.SuspicionThreshold`): báo quản lý xem lại, không đổi mức ưu tiên.
 
-Giới hạn: nhãn do AI (Claude Opus 5.6) gắn, chưa có người kiểm; người gắn đã biết các câu sót của bộ 208. Câu là phản ánh đô thị, không phải tin nhắn cư dân. Trong `dong_bang.json`, tên tệp đã rút gọn sau khi chấm, mã băm giữ nguyên.
+Giới hạn: nhãn do AI (Claude Opus 5.6) gắn, sau khi chấm thành viên nhóm đã rà lại và không sửa nhãn nào; chưa có người ngoài nhóm gắn độc lập; người gắn đã biết các câu sót của bộ 208. Câu là phản ánh đô thị, không phải tin nhắn cư dân. Trong `dong_bang.json`, tên tệp đã rút gọn sau khi chấm, mã băm giữ nguyên.

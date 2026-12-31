@@ -107,7 +107,7 @@
             @if (trial.Prediction is { } raw)
             {
                 <dl class="dl-pairs">
-                    <dt>AI chọn</dt><dd>@raw.Category.Vi(), @raw.Priority.Vi().ToLower()@(raw.IsDangerous ? ", có nguy hiểm" : "")</dd>
+                    <dt>AI chọn</dt><dd>@raw.Category.Vi(), @raw.Priority.Vi().ToLower()@(raw.IsDangerous ? ", có nguy hiểm" : raw.SuspectedDanger ? ", nghi có nguy hiểm" : "")</dd>
                     <dt>Sau luật an toàn</dt><dd>@trial.Applied.Vi(), @trial.Priority.Vi().ToLower()</dd>
                     <dt>Thời gian</dt><dd>@trial.Milliseconds ms</dd>
                 </dl>

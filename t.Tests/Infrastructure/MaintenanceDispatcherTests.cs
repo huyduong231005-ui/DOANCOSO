@@ -133,6 +133,61 @@ public class MaintenanceDispatcherTests
         Assert.Contains("Bảo vệ", System.Net.WebUtility.HtmlDecode(sender.Mails[0].Body));
     }
 
+    // AI không chắc: thợ vẫn nhận việc bình thường, quản lý được báo để tự quyết có nâng mức hay không.
+    [Fact]
+    public async Task Suspected_danger_keeps_priority_and_asks_managers_to_check()
+    {
+        await using var db = NewDb();
+        AddUser(db, "carpenter", SeedData.RoleCarpenter);
+        AddUser(db, "manager", SeedData.RoleManager);
+        var req = AddRequest(db, MaintenanceCategory.Structural, MaintenancePriority.Medium);
+        await db.SaveChangesAsync();
+        var sender = new RecordingSender();
+        var triage = new MaintenanceTriage(MaintenanceCategory.Structural, MaintenancePriority.Medium, false, "{}", SuspectedDanger: true);
+
+        await Dispatcher(db, sender).DispatchAsync(req, triage);
+
+        Assert.Equal(MaintenancePriority.Medium, req.Priority);
+        Assert.Equal(2, sender.Mails.Count);
+        var job = sender.MailTo("carpenter@test.local");
+        var check = sender.MailTo("manager@test.local");
+        Assert.Contains("Giao việc", job.Subject);
+        Assert.Contains("Cần kiểm tra an toàn", check.Subject);
+        Assert.All(new[] { job, check }, m =>
+        {
+            Assert.DoesNotContain("KHẨN CẤP", m.Subject);
+            Assert.Contains("AI nghi có nguy cơ mất an toàn", System.Net.WebUtility.HtmlDecode(m.Body));
+        });
+    }
+
+    // Giao tay hoặc mở lại đi đường khác với lúc AI vừa trả lời: lưu ý an toàn đọc lại từ nhật ký phân loại.
+    [Theory]
+    [InlineData("chưa xem", true)]
+    [InlineData("AI tắt ở lần sau", true)]
+    [InlineData("quản lý đã xác nhận", false)]
+    public async Task Later_job_mails_keep_the_suspicion_until_a_manager_confirms(string then, bool noted)
+    {
+        await using var db = NewDb();
+        var tech = AddUser(db, "carpenter", SeedData.RoleCarpenter);
+        var req = AddRequest(db, MaintenanceCategory.Structural, MaintenancePriority.Medium);
+        var at = DateTime.UtcNow.AddMinutes(-5);
+        req.Triages.Add(new TriageRecord { RawModelJson = "{}", Detail = TriageRecord.SuspicionNote, CreatedAt = at });
+        await db.SaveChangesAsync();
+        if (then == "AI tắt ở lần sau") req.Triages.Add(new TriageRecord { Detail = "Mô hình không phản hồi hợp lệ", CreatedAt = at.AddMinutes(1) });
+        if (then == "quản lý đã xác nhận") req.History.Add(new MaintenanceStatusChange { Event = MaintenanceEvent.Reclassified, ChangedAt = at.AddMinutes(1) });
+        req.AssignedToId = tech.Id;
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear(); // như một request mới: Triages, History chưa nạp
+        req = await db.MaintenanceRequests.SingleAsync(r => r.Id == req.Id);
+        var sender = new RecordingSender();
+
+        await Dispatcher(db, sender).NotifyAssigneeAsync(req, tech);
+        await Dispatcher(db, sender).NotifyReopenedAsync(req, "Vẫn còn", byManager: true);
+
+        Assert.Equal(2, sender.Mails.Count);
+        Assert.All(sender.Mails, m => Assert.Equal(noted, System.Net.WebUtility.HtmlDecode(m.Body).Contains("AI nghi có nguy cơ mất an toàn")));
+    }
+
     [Fact]
     public async Task Vague_report_asks_managers_to_follow_up_instead_of_assigning_a_technician()
     {

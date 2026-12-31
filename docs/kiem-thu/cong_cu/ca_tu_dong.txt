@@ -297,3 +297,12 @@ PhotosFrom_RejectsLinksToOtherSites | U | Người dùng | Gửi ba liên kết 
 NameOnContract_CannotBeChangedByResident | H | Người dùng | Người ký, chủ căn cho thuê và người chưa có hợp đồng tự đổi tên; người có hợp đồng đổi tên lúc kích hoạt tài khoản | Người đứng tên hợp đồng giữ nguyên tên, vẫn đổi được số điện thoại; người chưa có hợp đồng đổi được tên
 MoveInDate_CanBeCorrected_AndDecidesWhatResidentSees | H | Quản lý, người dùng | Sửa ngày vào ở bằng ngày trống, ngày sai, ngày mai, rồi ngày đúng của 90 ngày trước | Ngày không hợp lệ bị từ chối; sửa đúng thì người dùng thấy hoá đơn từ ngày đó, hợp đồng không đổi
 RevenueChart_UsesLibraryShippedWithTheApp | H | Quản lý | Mở trang chính có biểu đồ tiền thu | Không tải tệp mã nào từ trang ngoài, thư viện biểu đồ nằm trong ứng dụng
+## MaintenanceTriageTests | Mức nghi nguy hiểm
+TriageAsync_marks_suspected_danger_from_token_probability | A | Hệ thống | Mô hình trả lời không nguy hiểm với xác suất chọn "nguy hiểm" 0,02; 0,0031; 0,001; trả lời nguy hiểm; không trả xác suất | Chỉ hai mức đầu bị đánh dấu nghi ngờ
+TriageAsync_keeps_the_answer_when_probabilities_are_malformed | A | Hệ thống | Phần xác suất trả về sai dạng | Vẫn giữ kết quả phân loại, không đánh dấu nghi ngờ
+Apply_does_not_raise_priority_for_suspected_danger | U | Hệ thống | Kết quả mức Trung bình có dấu nghi ngờ | Mức ưu tiên giữ nguyên Trung bình
+## MaintenanceDispatcherTests | Mức nghi nguy hiểm
+Suspected_danger_keeps_priority_and_asks_managers_to_check | D | Hệ thống | Sự cố kết cấu mức Trung bình bị AI nghi nguy hiểm | Thợ nhận việc bình thường, quản lý nhận thư cần kiểm tra an toàn, không ghi Khẩn cấp
+Later_job_mails_keep_the_suspicion_until_a_manager_confirms | D | Hệ thống | Giao tay và mở lại khi quản lý chưa xem, khi AI tắt ở lần sau, khi quản lý đã xác nhận | Hai trường hợp đầu thư có lưu ý an toàn, trường hợp cuối không có
+## MaintenanceFallbackTests | Mức nghi nguy hiểm
+SuspectedDanger_ShowsWarning_UntilManagerConfirms | A | Quản lý | Máy chủ AI giả lập trả lời không chắc; quản lý mở trang chi tiết rồi lưu lại phân loại | Có cảnh báo trước khi lưu, hết cảnh báo sau khi lưu

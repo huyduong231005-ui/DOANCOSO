@@ -1,0 +1,17 @@
+{
+ "luc": "2026-12-31T09:34:01+07:00",
+ "moc_ma": 249670,
+ "nguong_chinh": 0.003,
+ "nguong_phu": 0.01,
+ "quy_tac": "nguy hiểm = mô hình báo HOẶC luật bắt HOẶC xác suất chữ true ở is_dangerous >= ngưỡng",
+ "chon_nguong_tren": "bộ 500, 200, 120 và 208 (208 nay là bộ phát triển)",
+ "mo_hinh": "08a8dc5937316f47919e19a15a801a2aa26f733a4da225c74dda45b0cbfd5fe3",
+ "tep": {
+  "bo_mu2.py": "118089f7f3d346232b9400428644f0afaa4452b2e41c19dd4c1899f8dded173e",
+  "xac_suat.py": "c1be3b25e63f0f586e64c619f18196790ff1808c036a628d3bf9a699cf211190",
+  "phan_tich.py": "df1b5dc3cb97adcae661e223520bac7d7e166d836b2740a64208460e0454b99e",
+  "t/Infrastructure/Maintenance/HazardRules.cs": "9909122d103982ca658cd2ee670a3bf004fc4c1e6cb0d97b57bb3b3406e6b447",
+  "ml/do_luat.py": "91d06f6f115685e67733093e7400728be07ae32d4c071ec2073e11787543a4df",
+  "ml/run_test.py": "e5005f95e3d631e7e04d889815c66eab8192de81d49024717436238e1cc721b6"
+ }
+}

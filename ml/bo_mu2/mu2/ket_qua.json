@@ -1,0 +1,56 @@
+{
+ "tất cả | hiện tại": {
+  "tp": 64,
+  "n": 84,
+  "fp": 4,
+  "m": 122
+ },
+ "tất cả | ngưỡng 0,01": {
+  "tp": 68,
+  "n": 84,
+  "fp": 8,
+  "m": 122
+ },
+ "tất cả | ngưỡng 0,003": {
+  "tp": 70,
+  "n": 84,
+  "fp": 8,
+  "m": 122
+ },
+ "mức Cao và Khẩn cấp + câu không nguy | hiện tại": {
+  "tp": 47,
+  "n": 54,
+  "fp": 4,
+  "m": 122
+ },
+ "mức Cao và Khẩn cấp + câu không nguy | ngưỡng 0,01": {
+  "tp": 49,
+  "n": 54,
+  "fp": 8,
+  "m": 122
+ },
+ "mức Cao và Khẩn cấp + câu không nguy | ngưỡng 0,003": {
+  "tp": 50,
+  "n": 54,
+  "fp": 8,
+  "m": 122
+ },
+ "mức Trung bình trở xuống + câu không nguy | hiện tại": {
+  "tp": 17,
+  "n": 30,
+  "fp": 4,
+  "m": 122
+ },
+ "mức Trung bình trở xuống + câu không nguy | ngưỡng 0,01": {
+  "tp": 19,
+  "n": 30,
+  "fp": 8,
+  "m": 122
+ },
+ "mức Trung bình trở xuống + câu không nguy | ngưỡng 0,003": {
+  "tp": 20,
+  "n": 30,
+  "fp": 8,
+  "m": 122
+ }
+}

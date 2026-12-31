@@ -87,6 +87,14 @@ public class MaintenanceRequest : BaseEntity
     public List<MaintenanceRequest> IncidentMembers { get; set; } = new();
     public List<TriageRecord> Triages { get; set; } = new();
 
+    /// <summary>
+    /// AI nghi nguy hiểm mà quản lý chưa xem: tắt khi quản lý lưu phân loại hoặc nâng lên Khẩn cấp. Lần sau AI không trả lời
+    /// thì vẫn tính theo câu trả lời gần nhất. Cần nạp Triages và History.
+    /// </summary>
+    public bool NeedsSafetyCheck => Priority != MaintenancePriority.Urgent
+        && Triages.Where(x => x.RawModelJson != null).MaxBy(x => x.Id) is { SuspectedDanger: true } last
+        && !History.Any(h => h.Event == MaintenanceEvent.Reclassified && h.ChangedAt >= last.CreatedAt);
+
     public decimal ActualCost { get; set; }
     public bool ChargeToTenant { get; set; }
 

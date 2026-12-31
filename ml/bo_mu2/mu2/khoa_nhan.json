@@ -1,0 +1,8 @@
+{
+ "luc": "2026-12-31T09:46:36",
+ "so_cau": 208,
+ "khong_phai_su_co": 20,
+ "nguy": "Counter({False: 122, True: 84, None: 2})",
+ "nguy_theo_muc": "Counter({'high': 45, 'medium': 30, 'urgent': 9})",
+ "sha": "6197e39721d7ba31bbf6f25d6f845bfc5d9c98c71cc7f1b92c10ce634f5ad7f8"
+}

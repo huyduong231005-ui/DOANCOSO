@@ -1,6 +1,7 @@
 """Quay video demo luồng sự cố có lồng tiếng và phụ đề.
 
     python quay_demo.py            # quay + đọc lời + ghép -> docs/demo/Demo_SuCo.mp4, .srt, kịch bản .md
+    python quay_demo.py --ngan     # chỉ phần luồng sự cố, khoảng ba phút (bản nộp)
     python quay_demo.py --kich-ban # chỉ xuất kịch bản
 
 Ứng dụng phải đang chạy ở http://localhost:5073 (nên chạy cấu hình không gửi thư) và Ollama có qwen3-suco7.
@@ -280,13 +281,13 @@ def c_nghiem_thu(p, S):
     toi(p, p.locator("summary:has-text('Chưa khắc phục')"), 1.2)
     bam(p, p.locator("button:has-text('Xác nhận đã xong')"), 1.2)
     mo_trang(p, "/Tenant/Invoices")
-    bam(p, p.locator(f"a:has-text('{S['hd']}')").first, 1.0)
+    bam(p, p.locator(f"tr[data-href]:has-text('{S['hd']}')").first, 1.0)
     S["hd_id"] = int(re.search(r"/Details/(\d+)", p.url).group(1))
-    qr = p.locator("img[src*='qr'], img[alt*='QR'], img[src*='vietqr']").first
+    qr = p.get_by_text("Lưu ảnh QR").first
     if qr.count():
         toi(p, qr, 2.0)
     go(p, p.locator("input[name=TransactionRef]"), "FT26338512047", 60)
-    bam(p, p.locator("button:has-text('Gửi xác nhận')"), 1.5)
+    bam(p, p.locator("button:has-text('Gửi cho ban quản lý')"), 1.5)
 
 
 def c_duyet(p, S):
@@ -339,8 +340,8 @@ def c_nguy_hiem(p, S):
     go(p, p.locator("input[name=Title]"), "Bếp có mùi gas")
     go(p, p.locator("textarea[name=Description]"), "Bếp nhà em có mùi gas nồng nặc, em đã mở cửa sổ.", 42)
     bam(p, p.locator("button:has-text('Gửi yêu cầu')"), 1.5)
-    toi(p, p.get_by_text("Khẩn cấp").first, 1.6)
     toi(p, p.get_by_text("Việc nên làm ngay").first, 3)
+    toi(p, p.get_by_text("Dự kiến xong trước", exact=True).first, 1.6)
 
 
 # (mã, vai, lời thoại, thao tác, mô tả thao tác cho kịch bản)
@@ -415,6 +416,15 @@ CANH = [
 ]
 
 
+PHAN_1 = ("Phần 1: dạo qua chức năng cơ bản (bảng điều khiển, khu – toà – căn, cư dân, điện nước, hoá đơn, báo cáo, phân quyền, "
+          "cổng cư dân). Phần 2: một ")
+if "--ngan" in sys.argv:
+    # Bản ngắn chỉ có luồng sự cố: bỏ các cảnh phần một và câu dẫn "Phần hai".
+    CANH = [(ma, vai, loi.replace("Phần hai, luồng nghiệp vụ chính. ", "Video đi trọn một sự cố trên hệ thống quản lý vận hành chung cư. "),
+             lam, mo_ta) for ma, vai, loi, lam, mo_ta in CANH if ma >= "11"]
+    PHAN_1 = "Một "
+
+
 # ---------------------------------------------------------------- âm thanh, ghép
 def doc_loi(ma, loi):
     TAM.mkdir(exist_ok=True)
@@ -470,7 +480,7 @@ def phu_de(cau_theo_canh):
 
 def xuat_kich_ban(thoi_gian=None):
     dong = ["# Kịch bản video demo hệ thống quản lý vận hành chung cư", "",
-            "Phần 1: dạo qua chức năng cơ bản (bảng điều khiển, khu – toà – căn, cư dân, điện nước, hoá đơn, báo cáo, phân quyền, cổng cư dân). Phần 2: một luồng xuyên suốt: cư dân báo → AI phân loại, giao thợ → thợ xử lý → quản lý thu phí → cư dân nghiệm thu, chuyển khoản "
+            PHAN_1 + "luồng xuyên suốt: cư dân báo → AI phân loại, giao thợ → thợ xử lý → quản lý thu phí → cư dân nghiệm thu, chuyển khoản "
             "→ quản lý duyệt → KPI; thêm tình huống mô tả mơ hồ và tình huống mùi gas. Tên tài khoản thử ghi ở README, mục Tài khoản thử.", "",
             "| # | Vai | Thao tác trên màn hình | Lời thoại | Thời lượng |", "|---|---|---|---|---|"]
     for i, (ma, vai, loi, _, mo_ta) in enumerate(CANH):
@@ -498,7 +508,7 @@ def main():
             c = b.new_context(viewport=KHUNG, record_video_dir=str(vid / (vai or "khach")), record_video_size=KHUNG, locale="vi-VN")
             c.add_init_script(CON_TRO % json.dumps(TK[vai][2] if vai else ""))
             c.on("page", lambda pg: pg.on("dialog", lambda d: d.accept()))
-            if vai in ("quan_ly", "tho", "admin"):          # đăng nhập trước, ngoài khung hình
+            if vai in ("quan_ly", "tho", "admin") or (vai and "--ngan" in sys.argv):          # đăng nhập trước, ngoài khung hình
                 p = c.new_page()
                 p.goto(GOC + "/Home/Login")
                 p.fill("input[name=Email]", TK[vai][0])

@@ -81,7 +81,7 @@ Mở `docs/demo/ThuRangBuoc.sql` cho hội đồng xem câu lệnh, rồi gõ `s
 ## 6. Nếu có sự cố lúc demo
 
 - Ollama không chạy: vẫn làm được phần 2, 3, 4. Phần 1 chọn sẵn loại Nước thay cho Khác và nói rõ đang chạy không có AI.
-- Ứng dụng không mở được: dùng ảnh ở `docs/demo/_tam/bon_phan` và video `Demo_SuCo.mp4`. Video quay trước ngày 22/12, có hai câu thuyết minh đã cũ, xem ghi chú ở `KichBan_Demo_SuCo.md`.
+- Ứng dụng không mở được: dùng ảnh ở `docs/demo/_tam/bon_phan` và video `Demo_SuCo.mp4` (quay ngày 31/12, dài 2 phút 52 giây, chỉ có phần 1 và hai tình huống mô tả mơ hồ, mùi gas).
 
 ## 7. Phần hai thành viên cần trình bày được
 

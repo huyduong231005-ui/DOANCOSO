@@ -1,219 +1,123 @@
 1
-00:00:00,400 --> 00:00:03,562
-Đây là hệ thống quản lý vận hành chung cư của nhóm.
+00:00:00,400 --> 00:00:04,750
+Video đi trọn một sự cố trên hệ thống quản lý vận hành chung cư.
 
 2
-00:00:03,562 --> 00:00:04,678
-Video có hai phần:
-
-3
-00:00:04,678 --> 00:00:08,956
-phần một đi nhanh qua các chức năng cơ bản của Ban quản lý và cư dân;
-
-4
-00:00:08,956 --> 00:00:13,792
-phần hai đi trọn luồng nghiệp vụ chính là xử lý sự cố, có AI hỗ trợ phân loại.
-
-5
-00:00:14,992 --> 00:00:16,902
-Phần một, các chức năng cơ bản.
-
-6
-00:00:16,902 --> 00:00:19,798
-Quản lý đăng nhập và thấy ngay bảng điều khiển:
-
-7
-00:00:19,798 --> 00:00:27,808
-tỉ lệ căn có người ở, tiền đã thu trong tháng, công nợ phải thu và số sự cố đang mở, kèm biểu đồ tiền thu mười hai tháng gần nhất.
-
-8
-00:00:29,008 --> 00:00:33,197
-Dữ liệu được tổ chức theo ba cấp khu, toà và căn hộ.
-
-9
-00:00:33,197 --> 00:00:38,272
-Mỗi khu cho biết số toà, số căn, số cư dân và tỉ lệ có người ở.
-
-10
-00:00:39,472 --> 00:00:44,565
-Danh sách căn hộ lọc được theo khu, toà, tình trạng và căn đang nợ quá hạn.
-
-11
-00:00:44,565 --> 00:00:51,016
-Trang chi tiết một căn gom đủ cư dân đang ở, hoá đơn, chỉ số điện nước và các sự cố của căn đó.
-
-12
-00:00:52,216 --> 00:00:55,231
-Ban quản lý thêm cư dân ngay trên trang căn hộ.
-
-13
-00:00:55,231 --> 00:00:59,080
-Có email thì hệ thống gửi thư mời để cư dân tự đặt mật khẩu;
-
-14
-00:00:59,080 --> 00:01:02,224
-không ai tự đăng ký để gắn mình vào một căn được.
-
-15
-00:01:04,076 --> 00:01:08,151
-Mỗi tháng Ban quản lý ghi chỉ số điện nước theo toà hoặc từng căn.
-
-16
-00:01:08,151 --> 00:01:15,560
-Ở đây căn đã lập hoá đơn cho kỳ tháng mười một, nên hệ thống không cho ghi thêm chỉ số vào kỳ đó để tránh tính tiền sai.
-
-17
-00:01:15,560 --> 00:01:20,684
-Chỉ số mới cũng không được nhỏ hơn chỉ số cũ, và chỉ số đã lên hoá đơn thì bị khoá.
-
-18
-00:01:21,884 --> 00:01:28,232
-Hoá đơn tháng gồm phí quản lý theo diện tích, phí dịch vụ đăng ký và tiền điện nước theo chỉ số.
-
-19
-00:01:28,232 --> 00:01:33,126
-Quá hạn thì hệ thống cộng phí trễ hạn vào chính hoá đơn đó và nhắc cư dân.
-
-20
-00:01:33,126 --> 00:01:37,292
-Tổng tiền, số đã thu và số còn nợ đều do cơ sở dữ liệu tự tính.
-
-21
-00:01:38,492 --> 00:01:46,292
-Phần báo cáo cho quản lý xem tình trạng căn theo toà, tình hình thu tiền theo tháng và tuổi nợ của từng căn, để biết căn nào cần nhắc trước.
-
-22
-00:01:48,072 --> 00:01:54,800
-Quản trị viên quản lý tài khoản và phân quyền theo vai trò, mỗi vai trò chỉ dùng được đúng các phân hệ của mình.
-
-23
-00:01:54,800 --> 00:01:58,104
-Mọi thay đổi dữ liệu đều được ghi vào nhật ký hệ thống.
-
-24
-00:01:59,304 --> 00:02:06,120
-Ở cổng cư dân, cư dân đăng nhập để xem căn hộ của mình, các hoá đơn cần đóng và chỉ số điện nước từng tháng.
-
-25
-00:02:14,644 --> 00:02:16,890
-Phần hai, luồng nghiệp vụ chính.
-
-26
-00:02:16,890 --> 00:02:21,942
+00:00:04,750 --> 00:00:09,643
 Cư dân báo sự cố bằng lời của mình, không cần biết sự cố thuộc loại nào.
 
-27
-00:02:21,942 --> 00:02:28,468
+3
+00:00:09,643 --> 00:00:15,964
 Ở đây cư dân báo ổ cắm bếp mất điện, để loại là Khác, chọn mức ưu tiên Thấp, rồi gửi yêu cầu.
 
-28
-00:02:30,384 --> 00:02:37,706
+4
+00:00:17,500 --> 00:00:24,822
 Khoảng hai giây sau khi gửi, mô hình AI chạy trên máy chủ nội bộ đã xếp sự cố vào loại Điện và đề xuất mức ưu tiên.
 
-29
-00:02:37,706 --> 00:02:43,628
+5
+00:00:24,822 --> 00:00:30,744
 Hệ thống tự giao cho thợ điện phù hợp theo toà nhà và khối lượng việc đang mở, kèm hạn xử lý.
 
-30
-00:02:43,628 --> 00:02:47,448
+6
+00:00:30,744 --> 00:00:34,564
 Cư dân thấy ngay loại sự cố, người phụ trách và hạn dự kiến.
 
-31
-00:02:48,648 --> 00:02:52,357
+7
+00:00:35,764 --> 00:00:39,473
 Phía Ban quản lý, yêu cầu mới hiện trong danh sách sự cố.
 
-32
-00:02:52,357 --> 00:02:57,887
+8
+00:00:39,473 --> 00:00:45,003
 Trang chi tiết lưu lại kết quả phân loại của AI và toàn bộ lịch sử chuyển trạng thái.
 
-33
-00:02:57,887 --> 00:03:02,376
+9
+00:00:45,003 --> 00:00:49,492
 Nếu AI sai, quản lý luôn có thể phân loại lại hoặc giao cho thợ khác.
 
-34
-00:03:03,576 --> 00:03:07,681
+10
+00:00:50,692 --> 00:00:54,797
 Thợ điện mở danh sách việc được giao và bấm bắt đầu xử lý.
 
-35
-00:03:07,681 --> 00:03:11,856
+11
+00:00:54,797 --> 00:00:58,972
 Sửa xong, thợ ghi nguyên nhân, cách xử lý rồi báo hoàn tất.
 
-36
-00:03:16,796 --> 00:03:23,321
+12
+00:01:04,232 --> 00:01:10,757
 Hư hỏng nằm trong căn hộ, nên Ban quản lý lập hoá đơn phí sửa chữa ba trăm năm mươi nghìn đồng cho căn.
 
-37
-00:03:23,321 --> 00:03:26,108
+13
+00:01:10,757 --> 00:01:13,544
 Hoá đơn được gắn với đúng yêu cầu sự cố này.
 
-38
-00:03:27,308 --> 00:03:31,707
+14
+00:01:14,852 --> 00:01:19,251
 Cư dân xem kết quả, đánh giá năm sao và xác nhận sự cố đã xong.
 
-39
-00:03:31,707 --> 00:03:37,571
+15
+00:01:19,251 --> 00:01:25,115
 Nếu chưa ổn, cư dân bấm Báo lại, ghi lỗi còn lại để mở lại yêu cầu cho thợ làm tiếp.
 
-40
-00:03:37,571 --> 00:03:44,204
+16
+00:01:25,115 --> 00:01:31,748
 Sau đó cư dân mở hoá đơn, chuyển khoản theo mã QR và gửi mã giao dịch để Ban quản lý đối chiếu.
 
-41
-00:03:45,404 --> 00:03:48,307
+17
+00:01:35,552 --> 00:01:38,455
 Quản lý đối chiếu sao kê ngân hàng rồi duyệt.
 
-42
-00:03:48,307 --> 00:03:52,628
+18
+00:01:38,455 --> 00:01:42,776
 Hoá đơn chuyển sang Đã thanh toán và công nợ của căn được cập nhật.
 
-43
-00:03:54,784 --> 00:03:57,286
+19
+00:01:45,452 --> 00:01:47,954
 Báo cáo KPI sự cố tính từ lịch sử xử lý:
 
-44
-00:03:57,286 --> 00:04:03,854
+20
+00:01:47,954 --> 00:01:54,522
 tỉ lệ hoàn tất đúng hạn, thời gian xử lý trung bình, tỉ lệ phản hồi trong hạn và mức hài lòng của cư dân.
 
-45
-00:04:03,854 --> 00:04:08,608
+21
+00:01:54,522 --> 00:01:59,276
 Các số này đã được nhóm đối chiếu trực tiếp với truy vấn trên cơ sở dữ liệu.
 
-46
-00:04:09,808 --> 00:04:11,206
+22
+00:02:00,476 --> 00:02:01,874
 Một tình huống khác:
 
-47
-00:04:11,206 --> 00:04:13,513
+23
+00:02:01,874 --> 00:02:04,181
 cư dân chỉ viết nhà em bị hư rồi.
 
-48
-00:04:13,513 --> 00:04:17,357
+24
+00:02:04,181 --> 00:02:08,025
 Mô tả quá mơ hồ nên hệ thống không đoán bừa mà hỏi lại.
 
-49
-00:04:17,357 --> 00:04:23,368
+25
+00:02:08,025 --> 00:02:14,036
 Cư dân bổ sung là vòi nước bồn rửa bị rỉ, hệ thống phân loại lại và giao cho thợ nước.
 
-50
-00:04:30,108 --> 00:04:33,939
+26
+00:02:21,936 --> 00:02:25,767
 Khi mô tả có dấu hiệu nguy hiểm như mùi gas, hệ thống không chờ AI.
 
-51
-00:04:33,939 --> 00:04:41,772
+27
+00:02:25,767 --> 00:02:33,600
 Luật an toàn nâng ngay yêu cầu lên Khẩn cấp, chuyển thẳng cho Ban quản lý điều người và hiện cho cư dân những việc nên làm trong lúc chờ.
 
-52
-00:04:43,608 --> 00:04:49,162
+28
+00:02:36,036 --> 00:02:41,590
 Đó là trọn luồng sự cố, từ lúc cư dân báo đến lúc Ban quản lý thu phí và đo KPI.
 
-53
-00:04:49,162 --> 00:04:50,828
+29
+00:02:41,590 --> 00:02:43,256
 AI chỉ hỗ trợ phân loại;
 
-54
-00:04:50,828 --> 00:04:56,798
+30
+00:02:43,256 --> 00:02:49,226
 quy tắc nghiệp vụ, ràng buộc dữ liệu và quyết định cuối cùng vẫn thuộc về Ban quản lý.
 
-55
-00:04:56,798 --> 00:04:58,464
+31
+00:02:49,226 --> 00:02:50,892
 Cảm ơn thầy đã theo dõi.

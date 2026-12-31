@@ -2,7 +2,19 @@
 
 Đồ án chuyên ngành. Ứng dụng web cho ban quản lý, kỹ thuật viên và người dùng (cư dân): khu, toà, căn hộ, cư trú và hợp đồng; thu phí và công nợ; tiếp nhận, phân loại, giao việc và nghiệm thu sự cố; báo cáo.
 
-Công nghệ: ASP.NET Core MVC trên .NET 10, Entity Framework Core, PostgreSQL 18, Ollama chạy mô hình `qwen3-suco7`.
+Công nghệ và phiên bản:
+
+| Thành phần | Phiên bản |
+|---|---|
+| .NET SDK, ASP.NET Core MVC | 10.0 |
+| ASP.NET Core Identity, Entity Framework Core | 10.0.16 |
+| Npgsql.EntityFrameworkCore.PostgreSQL | 10.0.4 |
+| PostgreSQL | 18 |
+| QuestPDF (hoá đơn PDF), QRCoder (mã VietQR) | 2024.12.3, 1.9.0 |
+| jQuery, Chart.js | 3.7.1, 4.4.1 |
+| Ollama, mô hình `qwen3-suco7` (Qwen3-4B tinh chỉnh) | 0.40 |
+
+Các gói NuGet tự tải về khi dựng; danh sách đầy đủ ở `t/t.csproj`.
 
 | Thư mục | Nội dung |
 |---|---|
@@ -54,6 +66,29 @@ Set-Location t; dotnet run
 ```
 
 Mở `http://localhost:5073`. Ứng dụng chỉ nhận địa chỉ `localhost`; muốn mở từ máy khác thì điền `AllowedHosts` trong `t/.env` bằng tên miền hoặc địa chỉ IP của máy chủ.
+
+## Cơ sở dữ liệu
+
+Lược đồ được quản lý bằng EF Core Migration, đủ 40 migration ở `t/Migrations`. Có ba cách tạo CSDL, chọn một:
+
+1. **Để ứng dụng tự làm** (khuyên dùng): mỗi lần khởi động, ứng dụng áp các migration còn thiếu, rồi nạp dữ liệu mẫu nếu CSDL còn trống.
+2. **Áp migration bằng lệnh**, sau khi đã khai báo `t/.env`:
+
+```powershell
+dotnet tool install --global dotnet-ef --version 10.0.16
+```
+
+```powershell
+dotnet ef database update --project t
+```
+
+3. **Chạy script SQL** kèm bộ nộp, trên một CSDL trống. `Nhom06_TaoCSDL.sql` chỉ tạo bảng, khoá, ràng buộc, khung nhìn, hàm và trigger; `Nhom06_DuLieuMau.sql` là bản sao lưu gồm cả bảng và dữ liệu mẫu. Chỉ chạy một trong hai tệp:
+
+```powershell
+psql -U postgres -d <CSDL trống> -v ON_ERROR_STOP=1 -f Nhom06_DuLieuMau.sql
+```
+
+Dữ liệu mẫu là dữ liệu mô phỏng: 2 khu, 5 toà, 538 căn, 748 cư dân, hoá đơn các tháng gần nhất và gần 100 sự cố.
 
 ## Tài khoản thử
 

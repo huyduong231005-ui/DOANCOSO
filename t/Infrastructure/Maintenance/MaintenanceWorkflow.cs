@@ -280,8 +280,8 @@ public class MaintenanceWorkflow
 
     /// <summary>
     /// Ô tải ảnh trên form trả về danh sách URL cách nhau dấu phẩy; mỗi URL thành một dòng AnhSuCo.
-    /// Chỉ nhận ảnh đã tải lên hệ thống (/uploads/...) hoặc liên kết http(s): URL được in vào thẻ &lt;a href&gt;
-    /// trên trang quản lý, nhận "javascript:" là để cư dân chạy mã trong phiên của quản lý.
+    /// Chỉ nhận ảnh đã tải lên hệ thống (/uploads/...): URL được in vào thẻ &lt;a href&gt;, &lt;img&gt; trên trang quản lý, nhận "javascript:"
+    /// là để cư dân chạy mã trong phiên của quản lý, nhận trang ngoài là để trang đó biết ai đang xem và đổi ảnh sau khi báo.
     /// </summary>
     public static IEnumerable<MaintenancePhoto> PhotosFrom(string? urls, MaintenancePhotoStage stage, string? userId) =>
         (urls ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -290,8 +290,7 @@ public class MaintenanceWorkflow
             .Select(u => new MaintenancePhoto { Url = u, Stage = stage });
 
     private static bool IsSafePhotoUrl(string u) =>
-        (u.StartsWith("/uploads/", StringComparison.Ordinal) && !u.Contains("..") && !u.Contains('\\'))
-        || (Uri.TryCreate(u, UriKind.Absolute, out var abs) && (abs.Scheme == Uri.UriSchemeHttps || abs.Scheme == Uri.UriSchemeHttp));
+        u.StartsWith("/uploads/", StringComparison.Ordinal) && !u.Contains("..") && !u.Contains('\\');
 
     /// <summary>
     /// Lúc bắt đầu lần tạm dừng hiện tại: dòng "Tạm dừng" sớm nhất sau dòng cuối cùng không phải tạm dừng.

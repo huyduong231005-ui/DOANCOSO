@@ -142,7 +142,8 @@ public class MaintenanceTriageWorker : BackgroundService
             ModelCategory = triage?.Category, ModelPriority = triage?.Priority,
             RawModelJson = triage?.RawJson, LatencyMs = (int)Math.Min(clock.ElapsedMilliseconds, int.MaxValue),
             FinalCategory = category, FinalPriority = priority,
-            Detail = (bypass ? "Chuyển khẩn trực tiếp, không gọi AI." : triage != null ? "Mô hình trả kết quả hợp lệ."
+            Detail = (bypass ? "Chuyển khẩn trực tiếp, không gọi AI." : triage != null
+                    ? "Mô hình trả kết quả hợp lệ." + (triage.SuspectedDanger ? " " + TriageRecord.SuspicionNote : "")
                 : ai.IsEnabled ? "Mô hình không phản hồi hợp lệ; giữ phân loại đầu vào và luật an toàn."
                 : "AI tắt; giữ phân loại đầu vào và luật an toàn.")
                 + $" Quy tắc nguy hiểm: {hazard}."

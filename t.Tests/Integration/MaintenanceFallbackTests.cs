@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using System.Net;
+using System.Text.RegularExpressions;
 using t.Data;
 using t.Infrastructure.Ai;
 using t.Infrastructure.Maintenance;
@@ -30,6 +31,11 @@ public sealed class SafetyProbe : HttpMessageHandler, IHttpClientFactory
             throw new TaskCanceledException("Simulated Ollama timeout");
         }
         if (body.Contains("BAD-JSON")) return new(HttpStatusCode.OK){Content=new StringContent("invalid")};
+        if (body.Contains("NGHI-NGO")) return new(HttpStatusCode.OK){Content=new StringContent("""
+            {"message":{"content":"{\"category\":\"structural\",\"priority\":\"medium\",\"is_dangerous\":false}"},
+             "logprobs":[{"token":"\"is_dangerous\":","logprob":0},{"token":" false","logprob":-0.05,
+              "top_logprobs":[{"token":" false","logprob":-0.05},{"token":" true","logprob":-3}]}]}
+            """)};
         if (body.Contains("NO-SERVICE")) return new(HttpStatusCode.ServiceUnavailable);
         throw new HttpRequestException("Simulated connection failure");
     }
@@ -103,6 +109,29 @@ public sealed class MaintenanceFallbackTests(SafetyProbeFactory factory) : IClas
         var ordinary=await Result(slow);
         Assert.Equal(High,ordinary.Priority);
         Assert.All(ordinary.Triages,x=>Assert.Null(x.RawModelJson));
+    }
+
+    /// <summary>AI nghi nguy hiểm: giữ mức, quản lý thấy cảnh báo ở trang chi tiết cho tới khi xác nhận phân loại.</summary>
+    [Fact]
+    public async Task SuspectedDanger_ShowsWarning_UntilManagerConfirms()
+    {
+        var r=await Result(await QueueAsync("NGHI-NGO",Low));
+        Assert.Equal(Medium,r.Priority);
+        Assert.True(Assert.Single(r.Triages).SuspectedDanger);
+        Assert.False(Assert.Single((await Result(await QueueAsync("NO-SERVICE",Low))).Triages).SuspectedDanger);
+
+        using var manager=factory.CreateClient();
+        async Task<Dictionary<string,string>> FormAsync(string page) => new(){["__RequestVerificationToken"]=
+            Regex.Match(await manager.GetStringAsync(page),"name=\"__RequestVerificationToken\"[^>]*value=\"([^\"]+)\"").Groups[1].Value};
+        await manager.PostAsync("/Home/Login",new FormUrlEncodedContent(new Dictionary<string,string>(await FormAsync("/Home/Login"))
+            {["Email"]="quanly@luxehaven.vn",["Password"]=TestWebApplicationFactory.DemoPassword,["RememberMe"]="false"}));
+        var page=$"/Admin/Maintenance/Details/{r.Id}";
+        const string warning="AI nghi sự cố này có nguy cơ mất an toàn";
+        Assert.Contains(warning,WebUtility.HtmlDecode(await manager.GetStringAsync(page)));
+
+        await manager.PostAsync($"/Admin/Maintenance/Reclassify/{r.Id}",new FormUrlEncodedContent(new Dictionary<string,string>(await FormAsync(page))
+            {["category"]=((int)r.Category).ToString(),["priority"]=((int)r.Priority).ToString()}));
+        Assert.DoesNotContain(warning,WebUtility.HtmlDecode(await manager.GetStringAsync(page)));
     }
 
     [Theory]

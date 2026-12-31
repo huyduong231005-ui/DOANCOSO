@@ -12,7 +12,9 @@ public record MaintenanceTriage(
     // Câu hỏi lại cư dân khi mô tả quá mơ hồ; null nếu mô hình thấy mô tả đã đủ rõ.
     string? FollowUpQuestion = null,
     // Nhóm nên tiếp nhận sự cố theo mô hình (security, accounting...); null nếu mô hình không trả hoặc trả sai nhãn.
-    string? Handler = null);
+    string? Handler = null,
+    // Mô hình trả lời không nguy hiểm nhưng không chắc: chỉ để quản lý xem lại, không đổi mức ưu tiên.
+    bool SuspectedDanger = false);
 
 /// <summary>
 /// Hỏi mô hình chạy trên Ollama để phân loại mô tả sự cố của cư dân.
@@ -67,6 +69,10 @@ public class MaintenanceTriageService
     // nên bước mồi phải nạp đúng ngữ cảnh mà lời gọi phân loại dùng.
     private const int NumCtx = 2048;
     private const string KeepAlive = "24h";
+
+    // Mô hình hay trả lời "không nguy hiểm" dù chưa chắc (lúc huấn luyện ít câu nguy hiểm ở mức Trung bình). Xác suất chữ true
+    // từ mức này trở lên thì coi là nghi ngờ. Đo cho qwen3-suco7 ở ml/bo_mu2/README.md: đổi mô hình thì phải đo lại.
+    private const double SuspicionThreshold = 0.003;
 
     private static readonly string[] Categories =
         Enum.GetNames<MaintenanceCategory>().Select(n => n.ToLowerInvariant()).ToArray();
@@ -135,6 +141,8 @@ public class MaintenanceTriageService
                 // khi nhận schema (follow_up_question đứng trước need_more_info), lệch thứ tự lúc train và
                 // làm mô hình hỏi lại thừa. Bật Ollama:JsonMode cho mô hình fine-tune; Parse vẫn kiểm tra nhãn.
                 format = _config.GetValue("Ollama:JsonMode", false) ? (object)"json" : Schema,
+                logprobs = true,
+                top_logprobs = 8,
                 options = new { temperature = 0, num_ctx = NumCtx, num_predict = 300 },
             }, ct);
             response.EnsureSuccessStatusCode();
@@ -142,7 +150,8 @@ public class MaintenanceTriageService
             var content = body.RootElement.GetProperty("message").GetProperty("content").GetString();
             var triage = Parse(content);
             if (triage == null) _log.LogWarning("Maintenance triage returned output outside the schema");
-            return triage;
+            return triage is { IsDangerous: false } && DangerProbability(body.RootElement) >= SuspicionThreshold
+                ? triage with { SuspectedDanger = true } : triage;
         }
         catch (Exception ex)
         {
@@ -180,6 +189,26 @@ public class MaintenanceTriageService
         {
             return false;
         }
+    }
+
+    /// <summary>Xác suất mô hình chọn true ở is_dangerous; 0 khi Ollama không trả xác suất hoặc trả dạng lạ (vẫn giữ câu trả lời).</summary>
+    private static double DangerProbability(JsonElement root)
+    {
+        if (!root.TryGetProperty("logprobs", out var tokens) || tokens.ValueKind != JsonValueKind.Array) return 0;
+        try
+        {
+            var before = "";
+            foreach (var t in tokens.EnumerateArray())
+            {
+                var token = t.GetProperty("token").GetString() ?? "";
+                if (before.EndsWith("\"is_dangerous\":", StringComparison.Ordinal) && token.Trim() != "")
+                    return t.GetProperty("top_logprobs").EnumerateArray().Where(x => x.GetProperty("token").GetString()?.Trim() == "true")
+                        .Sum(x => Math.Exp(x.GetProperty("logprob").GetDouble()));
+                before = (before + token).TrimEnd();
+            }
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException) { }
+        return 0;
     }
 
     /// <summary>Đọc JSON mô hình trả về. Null nếu sai định dạng hoặc nhãn nằm ngoài enum.</summary>

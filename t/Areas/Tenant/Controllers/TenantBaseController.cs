@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using t.Data;
+using t.Infrastructure.Residents;
 using t.Models.Entities;
 
 namespace t.Areas.Tenant.Controllers;
@@ -24,12 +25,7 @@ public abstract class TenantBaseController : Controller
 
     protected void SetActiveNav(string key) => ViewData["ActiveNav"] = key;
 
-    /// <summary>Các lần cư trú hiện tại của người dùng (tài khoản được BQL liên kết và đã xác nhận).</summary>
-    private IQueryable<ApartmentResident> MyStays()
-    {
-        var uid = CurrentUserId;
-        return Db.ApartmentResidents.Where(r => r.UserId == uid && r.MoveOutDate == null && r.ConfirmedAt != null);
-    }
+    private IQueryable<ApartmentResident> MyStays() => Db.StaysOf(CurrentUserId);
 
     /// <summary>Id các căn mà người dùng hiện tại đang cư trú. Dữ liệu của căn thì lấy qua MyInvoices, MyReadings, MyRequests.</summary>
     protected IQueryable<int> MyApartmentIds() => MyStays().Select(r => r.ApartmentId);
@@ -52,15 +48,7 @@ public abstract class TenantBaseController : Controller
             && r.MoveInDate.Year * 100 + r.MoveInDate.Month <= x.BillingMonth));
     }
 
-    /// <summary>Yêu cầu cư dân được xem: tự gửi, hoặc của căn trong thời gian mình ở (các thành viên cùng hộ thấy của nhau).</summary>
-    protected IQueryable<MaintenanceRequest> MyRequests()
-    {
-        var uid = CurrentUserId;
-        var stays = MyStays();
-        // ReportedAt lưu UTC, ngày vào ở là ngày Việt Nam (UTC+7, không đổi giờ mùa hè).
-        return Db.MaintenanceRequests.Where(m => m.ReporterId == uid
-            || stays.Any(r => r.ApartmentId == m.ApartmentId && r.MoveInDate <= m.ReportedAt.AddHours(7)));
-    }
+    protected IQueryable<MaintenanceRequest> MyRequests() => Db.RequestsVisibleTo(CurrentUserId);
 
     /// <summary>Hợp đồng do chính người dùng ký ở căn đang ở. Người cùng nhà không xem được của nhau.</summary>
     protected IQueryable<Contract> MyContracts()

@@ -87,6 +87,11 @@
     <a href="#ai">Phân loại AI</a>
 </nav>
 
+@if (isOpen && Model.NeedsSafetyCheck)
+{
+    <div class="alert alert-warning" role="status">AI nghi sự cố này có nguy cơ mất an toàn. Đọc lại mô tả, rồi vào “Sửa loại hoặc mức ưu tiên”: nâng lên Khẩn cấp nếu đúng, hoặc lưu như cũ để tắt nhắc này.</div>
+}
+
 <div id="xu-ly" data-tab-panel>
     <div class="split wide">
         <div class="section-gap">

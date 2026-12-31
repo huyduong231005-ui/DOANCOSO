@@ -139,7 +139,7 @@ app.UseStatusCodePagesWithReExecute("/Home/Error", "?code={0}");
 app.UseHttpsRedirection();
 
 // Tiêu đề bảo mật cho mọi phản hồi: chặn nhúng khung (lừa bấm duyệt/huỷ), chặn đoán kiểu tệp tải lên, không lộ đường dẫn sang trang ngoài.
-// script-src: chỉ chạy tệp .js của ứng dụng và đúng tệp Chart.js trên CDN; script viết trong trang và onclick bị chặn,
+// script-src: chỉ chạy tệp .js của ứng dụng; script viết trong trang và onclick bị chặn,
 // nên chữ người dùng nhập lỡ lọt ra HTML cũng không chạy được. Hành vi trang gắn bằng data-* trong wwwroot/js.
 app.Use(async (ctx, next) =>
 {
@@ -147,18 +147,9 @@ app.Use(async (ctx, next) =>
     h["X-Content-Type-Options"] = "nosniff";
     h["X-Frame-Options"] = "DENY";
     h["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    h["Content-Security-Policy"] = "script-src 'self' https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js; "
+    h["Content-Security-Policy"] = "script-src 'self'; "
         + "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
     await next();
-});
-
-// MapStaticAssets chỉ phục vụ tệp có sẵn lúc dựng; ảnh người dùng tải lên sau đó phải phục vụ riêng.
-var uploads = Path.Combine(app.Environment.WebRootPath, "uploads");
-Directory.CreateDirectory(uploads);
-app.UseStaticFiles(new StaticFileOptions
-{
-    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(uploads),
-    RequestPath = "/uploads"
 });
 
 app.UseRouting();
@@ -166,7 +157,9 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+// Chế độ Development tự phục vụ mọi tệp trong wwwroot không có trong danh mục, kể cả ảnh tải lên (vd //uploads/...): tắt đi.
+app.Configuration["DisableStaticAssetNotFoundRuntimeFallback"] = "true";
+app.MapStaticAssets(); // không gồm wwwroot/uploads (t.csproj); ảnh tải lên mở qua UploadsController.Photo
 app.MapControllers();
 
 app.MapControllerRoute(

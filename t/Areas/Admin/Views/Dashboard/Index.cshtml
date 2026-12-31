@@ -1,19 +1,21 @@
 @model t.Areas.Admin.Models.DashboardViewModel
+@inject t.Infrastructure.Security.PermissionService Permissions
 @{
+    var canInvoices = await Permissions.HasAsync(User, "invoices.view");
     ViewData["Title"] = "Trang chính";
     var today = t.Infrastructure.Time.VnTime.Today;
     string Money(decimal v) => v.ToString("N0");
     // Dải số liệu hẹp: rút gọn thành "343 tr", "1,53 tỷ"; số đầy đủ ở tooltip.
     string Short(decimal v) => v >= 1_000_000_000m ? (v / 1_000_000_000m).ToString("0.##") + " tỷ"
                              : v >= 1_000_000m ? (v / 1_000_000m).ToString("0.#") + " tr" : Money(v) + " đ";
-    var hasRevenue = Model.CollectedByMonth.Any(m => m.Paid > 0);
+    var hasRevenue = canInvoices && Model.CollectedByMonth.Any(m => m.Paid > 0);
 }
 
 <section class="page-header">
     <div><h1>Việc đang chờ</h1></div>
     <div class="actions">
         <a class="btn btn-outline" asp-controller="Maintenance" asp-action="Create">Ghi sự cố</a>
-        <a class="btn btn-outline" asp-controller="Utilities" asp-action="Bulk">Ghi chỉ số</a>
+        @if (canInvoices) { <a class="btn btn-outline" asp-controller="Utilities" asp-action="Bulk">Ghi chỉ số</a> }
     </div>
 </section>
 
@@ -39,6 +41,8 @@
         <span class="kpi-label">Sự cố đang mở</span>
         <span class="kpi-value">@Model.MaintenanceOpen</span>
     </a>
+    @if (canInvoices)
+    {
     <a class="kpi-card" asp-controller="Payments" asp-action="Index">
         <span class="kpi-label">Còn phải thu</span>
         <span class="kpi-value" title="@Money(Model.Outstanding) đ">@Short(Model.Outstanding)</span>
@@ -47,8 +51,11 @@
         <span class="kpi-label">Đã thu tháng @today.Month</span>
         <span class="kpi-value" title="@Money(Model.CollectedThisMonth) đ">@Short(Model.CollectedThisMonth)</span>
     </a>
+    }
 </section>
 
+@if (canInvoices)
+{
 <section class="card">
     <div class="card-header"><h2>Tiền thu theo tháng</h2></div>
     <div class="card-body">
@@ -70,12 +77,12 @@
         }
     </div>
 </section>
+}
 
 @section Scripts {
     @if (hasRevenue)
     {
-        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
-                integrity="sha384-9nhczxUqK87bcKHh20fSQcTGD4qq5GhayNYSYWqwBkINBhOfQLg/P5HG5lF1urn4" crossorigin="anonymous"></script>
+        <script src="~/lib/chart.js/chart.umd.min.js" asp-append-version="true"></script>
         <script type="application/json" id="dashboard-chart-data">@Json.Serialize(new
         {
             labels = Model.CollectedByMonth.Select(m => m.Month.ToString("MM/yy")),

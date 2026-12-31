@@ -28,8 +28,9 @@
 
             <div class="form-field">
                 <label asp-for="FullName">Họ và tên</label>
-                <input asp-for="FullName" autocomplete="name" placeholder="Nguyễn Văn A" />
+                <input asp-for="FullName" autocomplete="name" placeholder="Nguyễn Văn A" readonly="@(ViewData["NameLocked"] is true)" aria-describedby="@(ViewData["NameLocked"] is true ? "name-hint" : null)" />
                 <span asp-validation-for="FullName"></span>
+                @if (ViewData["NameLocked"] is true) { <span class="hint" id="name-hint">Tên này đứng trên hợp đồng. Muốn đổi, liên hệ ban quản lý.</span> }
             </div>
 
             <div class="form-field">

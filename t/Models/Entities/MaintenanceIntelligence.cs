@@ -20,6 +20,9 @@ public class TriageRecord
     public string? RawModelJson { get; set; }
     public int? LatencyMs { get; set; }
     public string Detail { get; set; } = "";
+    /// <summary>Câu ghi trong Detail khi mô hình không báo nguy hiểm nhưng cũng không chắc.</summary>
+    public const string SuspicionNote = "AI nghi có nguy cơ mất an toàn, cần quản lý xem lại.";
+    public bool SuspectedDanger => Detail.Contains(SuspicionNote);
 
     public bool? Approved { get; set; }
     public string? Reviewer { get; set; }

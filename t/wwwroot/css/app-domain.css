@@ -261,7 +261,9 @@ h1 .plate { font-size: 1.25rem; line-height: 1.75rem; padding: 0.25rem 0.75rem; 
 .due h2 { font-size: var(--text-base); font-weight: var(--weight-medium); }
 .due-sum { font-size: 2rem; line-height: 2.5rem; font-weight: var(--weight-semibold); letter-spacing: -0.02em; margin: 0; font-variant-numeric: tabular-nums; }
 
-.more-panel.wide { min-width: 20rem; }
+.more-panel.wide { min-width: min(20rem, calc(100vw - 4rem)); max-width: calc(100vw - 4rem); }
+/* Màn hẹp: nút ba chấm rớt xuống dòng dưới vẫn nằm sát phải, để bảng thao tác không tràn ra ngoài mép trái */
+.person > .more { margin-left: auto; }
 .menu-form { display: flex; gap: 0.5rem; padding: 0.5rem; align-items: center; }
 .menu-form + .menu-form { border-top: 1px solid var(--border); }
 .menu-form .input { flex: 1; min-width: 0; }

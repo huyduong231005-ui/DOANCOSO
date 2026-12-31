@@ -178,6 +178,47 @@ public class MaintenanceTriageTests
             warm.RootElement.GetProperty("options").GetProperty("num_ctx").GetInt32());
     }
 
+    // Mô hình trả lời "không nguy hiểm" nhưng xác suất chữ true vẫn đáng kể: chỉ đánh dấu nghi ngờ.
+    [Theory]
+    [InlineData("false", 0.02, true)]
+    [InlineData("false", 0.0031, true)]
+    [InlineData("false", 0.001, false)]
+    [InlineData("true", 0.99, false)]   // đã báo nguy hiểm thì không cần nghi ngờ nữa
+    [InlineData("false", null, false)]  // Ollama đời cũ không trả xác suất
+    public async Task TriageAsync_marks_suspected_danger_from_token_probability(string answer, double? probability, bool suspected)
+    {
+        var handler = new RecordingHandler { Answer = answer, TrueProbability = probability };
+        var (service, _) = ServiceWith("http://ollama.test", handler);
+
+        var triage = await service.TriageAsync("Trần phòng khách có vết nứt dài");
+
+        Assert.Equal(answer == "true", triage!.IsDangerous);
+        Assert.Equal(suspected, triage.SuspectedDanger);
+        using var sent = System.Text.Json.JsonDocument.Parse(Assert.Single(handler.Bodies));
+        Assert.True(sent.RootElement.GetProperty("logprobs").GetBoolean());
+    }
+
+    [Fact]
+    public async Task TriageAsync_keeps_the_answer_when_probabilities_are_malformed()
+    {
+        var (service, _) = ServiceWith("http://ollama.test", new RecordingHandler { TrueProbability = 0.5, Malformed = true });
+
+        var triage = await service.TriageAsync("Trần phòng khách có vết nứt dài");
+
+        Assert.Equal(MaintenanceCategory.Electrical, triage!.Category);
+        Assert.False(triage.SuspectedDanger);
+    }
+
+    [Fact]
+    public void Apply_does_not_raise_priority_for_suspected_danger()
+    {
+        var triage = MaintenanceTriageService.Parse(ValidJson.Replace("\"high\"", "\"medium\""))! with { SuspectedDanger = true };
+
+        var (_, priority) = MaintenanceTriageService.Apply(MaintenanceCategory.Other, MaintenancePriority.Low, triage);
+
+        Assert.Equal(MaintenancePriority.Medium, priority);
+    }
+
     private static (MaintenanceTriageService, ServiceProvider) ServiceWith(string baseUrl, HttpMessageHandler handler)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -195,13 +236,33 @@ public class MaintenanceTriageTests
     private sealed class RecordingHandler : HttpMessageHandler
     {
         public List<string> Bodies { get; } = new();
+        public string Answer { get; init; } = "false";
+        public double? TrueProbability { get; init; }
+        public bool Malformed { get; init; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             if (request.RequestUri!.Port == 1) throw new HttpRequestException("connection refused");
             Bodies.Add(await request.Content!.ReadAsStringAsync(ct));
-            var content = System.Text.Json.JsonSerializer.Serialize(new { message = new { content = ValidJson } });
+            var text = ValidJson.Replace("\"is_dangerous\":false", $"\"is_dangerous\":{Answer}");
+            var content = System.Text.Json.JsonSerializer.Serialize(new { message = new { content = text }, logprobs = Logprobs(text) });
             return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(content) };
+        }
+
+        /// <summary>Dạng Ollama trả: mỗi token kèm các lựa chọn khác. Trường đứng sau cũng có true để bắt lỗi đọc nhầm chỗ.</summary>
+        private object[]? Logprobs(string text)
+        {
+            if (TrueProbability is not { } p) return null;
+            if (Malformed) return new object[] { new { khac = 1 } };
+            object Token(string token, params (string Token, double P)[] top) =>
+                new { token, logprob = 0.0, top_logprobs = top.Select(t => new { token = t.Token, logprob = Math.Log(t.P) }) };
+            var parts = text.Split("\"is_dangerous\":");
+            return new[]
+            {
+                Token(parts[0]), Token("\"is_d"), Token("angerous\":"),
+                Token(" " + Answer, (" true", p), (" false", 1 - p)),
+                Token(",\"need_more_info\":"), Token(" false", (" false", 0.5), (" true", 0.5))
+            };
         }
     }
 

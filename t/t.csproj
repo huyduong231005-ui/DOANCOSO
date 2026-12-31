@@ -8,6 +8,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Ảnh cư dân tải lên không phải tệp tĩnh của ứng dụng: để trong Content thì MapStaticAssets phục vụ mà không kiểm quyền. -->
+    <Content Remove="wwwroot/uploads/**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Remove="Infrastructure/Intelligence/Benchmark.json" />
     <EmbeddedResource Include="Infrastructure/Intelligence/Benchmark.json" LogicalName="LuxeHaven.Benchmark.json" />
   </ItemGroup>

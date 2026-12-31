@@ -13,7 +13,7 @@ namespace t.Infrastructure.Maintenance;
 /// <list type="bullet">
 /// <item>Thợ: thư giao việc khi được giao, thư khi việc đã báo xong bị mở lại.</item>
 /// <item>Cư dân: thư khi cần họ trả lời (mô tả mơ hồ) hoặc khi có kết quả (đã xử lý, từ chối).</item>
-/// <item>Quản lý: thư khi cần ra tay (không có thợ phù hợp, mô tả mơ hồ) hoặc cần theo dõi (khẩn cấp, cư dân báo chưa khắc phục).</item>
+/// <item>Quản lý: thư khi cần ra tay (không có thợ phù hợp, mô tả mơ hồ) hoặc cần theo dõi (khẩn cấp, AI nghi nguy hiểm, cư dân báo chưa khắc phục).</item>
 /// <item>Quản trị viên: thư về hệ thống (mô hình AI không phản hồi), và nhận thay khi chưa có quản lý nào.</item>
 /// </list>
 /// Mọi lỗi chỉ ghi log: yêu cầu của cư dân đã lưu, không được hỏng vì email.
@@ -176,6 +176,7 @@ public class MaintenanceDispatcher
             await _db.Entry(req).Reference(r => r.Apartment).LoadAsync(ct);
             await _db.Entry(req).Reference(r => r.CommonBuilding).LoadAsync(ct);
             await _db.Entry(req).Reference(r => r.Reporter).LoadAsync(ct);
+            await LoadSafetyCheckAsync(req, ct);
             var tag = req.Priority == MaintenancePriority.Urgent ? "KHẨN CẤP - " : "";
             await SendSafeAsync(new[] { assignee }, $"[Luxe Haven] {tag}Giao việc {req.RequestNumber}: {req.Title.ReplaceLineEndings(" ")}",
                 "<p>Anh/chị được giao xử lý sự cố sau.</p>" + BuildDetails(req, null), req.RequestNumber, ct);
@@ -224,6 +225,7 @@ public class MaintenanceDispatcher
             await _db.Entry(req).Reference(r => r.CommonBuilding).LoadAsync(ct);
             await _db.Entry(req).Reference(r => r.Reporter).LoadAsync(ct);
             await _db.Entry(req).Reference(r => r.AssignedTo).LoadAsync(ct);
+            await LoadSafetyCheckAsync(req, ct);
             var to = new List<AppUser>();
             if (req.AssignedTo is { } assignee && !(assignee.LockoutEnd > DateTimeOffset.UtcNow)) to.Add(assignee);
             if (!byManager)
@@ -242,13 +244,15 @@ public class MaintenanceDispatcher
         }
     }
 
-    /// <summary>Thư cho quản lý, hoặc null khi sự cố thường đã giao được thợ (quản lý xem trên trang Bảo trì).</summary>
+    /// <summary>Thư cho quản lý, hoặc null khi sự cố thường đã giao được thợ và AI không nghi nguy hiểm (quản lý xem trên trang Bảo trì).</summary>
     private static (string Subject, string Lead)? ManagerMail(AppUser? assignee, bool isVague, bool isUrgent,
         MaintenanceTriage? triage, string? suggestedHandler)
     {
         if (assignee != null)
             return isUrgent
                 ? ("Cần theo dõi", $"<p>Sự cố khẩn cấp, đã giao cho <strong>{E(assignee.FullName)}</strong>. Cần quản lý theo dõi.</p>")
+                : triage?.SuspectedDanger == true
+                ? ("Cần kiểm tra an toàn", $"<p>Đã giao cho <strong>{E(assignee.FullName)}</strong>, mức ưu tiên giữ nguyên. Mở yêu cầu để xác nhận hoặc nâng lên Khẩn cấp.</p>")
                 : null;
         return isVague
             ? ("Cần hỏi lại cư dân", $"<p>Mô tả chưa đủ rõ nên chưa giao thợ. Cần hỏi lại cư dân: <em>{E(triage!.FollowUpQuestion)}</em></p>")
@@ -285,12 +289,20 @@ public class MaintenanceDispatcher
 
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
+    /// <summary>Nạp những gì NeedsSafetyCheck cần, để thư của thợ có lưu ý khi AI nghi nguy hiểm.</summary>
+    private async Task LoadSafetyCheckAsync(MaintenanceRequest req, CancellationToken ct)
+    {
+        await _db.Entry(req).Collection(r => r.Triages).LoadAsync(ct);
+        await _db.Entry(req).Collection(r => r.History).LoadAsync(ct);
+    }
+
     private static string BuildDetails(MaintenanceRequest req, MaintenanceTriage? triage)
     {
         var reporter = req.Reporter;
         var phone = reporter?.PhoneNumber;
         var danger = triage?.IsDangerous == true || HazardRules.DetectReport(req.Title, req.Description) != Hazard.None
-            ? "<p><strong>Cảnh báo: sự cố có nguy cơ gây mất an toàn.</strong></p>" : "";
+            ? "<p><strong>Cảnh báo: sự cố có nguy cơ gây mất an toàn.</strong></p>"
+            : triage?.SuspectedDanger == true || req.NeedsSafetyCheck ? "<p><strong>AI nghi có nguy cơ mất an toàn. Kiểm tra trước khi xử lý.</strong></p>" : "";
         return $@"
 <p>Yêu cầu <strong>{E(req.RequestNumber)}</strong> · {E(req.Category.Vi())} · Ưu tiên: <strong>{E(req.Priority.Vi())}</strong></p>
 {danger}

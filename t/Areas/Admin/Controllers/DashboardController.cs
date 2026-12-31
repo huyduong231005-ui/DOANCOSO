@@ -101,8 +101,9 @@ public class DashboardController : AdminBaseController
             Add(await expiring.CountAsync(), "warn", $"Hợp đồng hết hạn trong {Contract.ExpiringDays} ngày tới",
                 $"Gần nhất: căn {next?.UnitCode}, ngày {next?.EndDate:dd/MM/yyyy}", Url.Action("Index", "Contracts", new { view = ContractView.Expiring }));
         }
-        Add(await _invoiceGen.AwaitingReadings(InvoiceGenerator.ToBillingMonth(today)).CountAsync(), "warn",
-            $"Căn chưa ghi chỉ số tháng {today.Month}", "Ghi xong mới lập được hoá đơn tháng", Url.Action("Bulk", "Utilities"));
+        if (invoices)
+            Add(await _invoiceGen.AwaitingReadings(InvoiceGenerator.ToBillingMonth(today)).CountAsync(), "warn",
+                $"Căn chưa ghi chỉ số tháng {today.Month}", "Ghi xong mới lập được hoá đơn tháng", Url.Action("Bulk", "Utilities"));
         if (residents)
             Add(await Db.ResidentsWithoutContract().CountAsync(), "", "Chủ căn, người thuê chưa có hợp đồng", "Lập hợp đồng để biết thời hạn ở",
                 Url.Action("Index", "Contracts", new { view = ContractView.Missing }));

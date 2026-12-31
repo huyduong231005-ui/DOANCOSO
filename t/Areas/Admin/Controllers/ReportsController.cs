@@ -19,6 +19,7 @@ public class ReportsController : AdminBaseController
     /// ponytail: đọc mọi yêu cầu của kỳ vào bộ nhớ rồi tính (vài nghìn dòng/tháng là nhẹ);
     /// khi dữ liệu lên hàng trăm nghìn dòng mỗi kỳ thì chuyển các phép đếm sang GROUP BY trong SQL.
     /// </summary>
+    [t.Infrastructure.Security.Permission("maintenance.manage")]
     public async Task<IActionResult> Maintenance(DateTime? from, DateTime? to, int? buildingId)
     {
         SetActiveNav("reports");
@@ -60,6 +61,7 @@ public class ReportsController : AdminBaseController
         return View(MaintenanceKpi.Compute(rows, DateTime.UtcNow));
     }
 
+    [t.Infrastructure.Security.Permission("apartments.view")]
     public async Task<IActionResult> Occupancy()
     {
         SetActiveNav("reports");
@@ -86,6 +88,7 @@ public class ReportsController : AdminBaseController
         return View(rows);
     }
 
+    [t.Infrastructure.Security.Permission("invoices.view")]
     public async Task<IActionResult> Finance()
     {
         SetActiveNav("reports");
@@ -198,6 +201,7 @@ public class ReportsController : AdminBaseController
                         && (p.Status == PaymentStatus.Succeeded || p.Status == PaymentStatus.PartiallyRefunded))
             .SumAsync(p => (decimal?)(p.Amount - p.RefundedAmount)) ?? 0m;
 
+    [t.Infrastructure.Security.Permission("invoices.view")]
     public async Task<IActionResult> Arrears(int? bucket, int page = 1)
     {
         SetActiveNav("reports");

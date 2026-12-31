@@ -7,6 +7,8 @@ using t.Models.Entities;
 
 namespace t.Areas.Admin.Controllers;
 
+// Chỉ số và đơn giá quyết định tiền trên hoá đơn nên theo quyền hoá đơn.
+[t.Infrastructure.Security.Permission("invoices.view", "invoices.issue")]
 public class UtilitiesController : AdminBaseController
 {
     public UtilitiesController(AppDbContext db) : base(db) { }

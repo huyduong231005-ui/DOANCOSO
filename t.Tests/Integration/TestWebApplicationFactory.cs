@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using t.Data;
 using t.Infrastructure.Billing;
+using t.Infrastructure.Email;
 
 namespace t.Tests.Integration;
 
@@ -52,6 +53,8 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
             // Tiến trình lập hoá đơn lúc khởi động sửa cùng hoá đơn với ca thử (tranh chấp khoá lạc quan);
             // ca thử gọi thẳng InvoiceGenerator nên không cần tiến trình này.
             services.Remove(services.Single(d => d.ImplementationType == typeof(InvoiceGenerationService)));
+            // Tiến trình nhắc nợ cũng vậy: gửi thư cho hoá đơn mẫu đúng hạn hôm nay, làm ca đếm thư đạt hay trượt tuỳ ngày.
+            services.Remove(services.Single(d => d.ImplementationType == typeof(NotificationReminderService)));
 
             // Đặt biến môi trường TEST_PG (chuỗi kết nối PostgreSQL) để chạy cả bộ test trên CSDL thật:
             // mỗi factory một CSDL tạm, có đủ migration, ràng buộc CHECK và trigger; xoá khi xong.

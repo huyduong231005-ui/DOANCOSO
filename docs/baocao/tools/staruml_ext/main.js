@@ -153,13 +153,15 @@ function buildNode (diagram, owner, n, d) {
       if (n.name !== undefined) m.name = n.name
       else if (n.kind === 'fragment') m.name = ''
       if (n.stereotype) m.stereotype = n.stereotype
+      if (n.maso !== undefined) m.id = n.maso
       if (n.abstract) m.isAbstract = true
+      if (n.goi) m.kind = 'callBehavior'
       if (n.kind === 'fragment') {
         m.interactionOperator = n.operator
         m.operands[0].guard = (n.guards || [''])[0]
       }
     },
-    viewInitializer: v => { style(v, n.size || d.fontSize) }
+    viewInitializer: v => { style(v, n.size || d.fontSize); if (n.kind === 'usecase') v.wordWrap = false }
   }
   if (n.kind === 'partition') opts['view-init'] = { isVertical: n.horizontal ? false : true }
   if (n.kind === 'pseudo') opts.pseudostateKind = 'initial'
@@ -370,8 +372,117 @@ function extensionPointsInside () {
   }
 }
 
+// StarUML cắt đầu đường xiên theo khung chữ nhật bao quanh hình, nên đường nối use case, mối kết hợp dừng giữa khoảng
+// trắng. Ở đây kéo đầu đường tới đúng viền elip, hình thoi.
+function edgesTouchShapes () {
+  const ellipse = app.type.UMLUseCaseView
+  const diamond = app.type.UMLNaryAssociationNodeView
+  const edge = app.type.EdgeView.prototype
+  const recalc = edge.recalcOblique
+  const touch = (pts, i, j, v) => {
+    if (!(v instanceof ellipse || v instanceof diamond)) return
+    const a = v.width / 2
+    const b = v.height / 2
+    const c = { x: v.left + a, y: v.top + b }
+    const q = pts.getPoint(j)
+    const dx = (q.x - c.x) / a
+    const dy = (q.y - c.y) / b
+    const t = v instanceof ellipse ? Math.hypot(dx, dy) : Math.abs(dx) + Math.abs(dy)
+    if (t <= 1) return
+    const e = pts.getPoint(i)
+    e.x = Math.round(c.x + (q.x - c.x) / t)
+    e.y = Math.round(c.y + (q.y - c.y) / t)
+    pts.setPoint(i, e)
+  }
+  edge.recalcOblique = function (canvas) {
+    recalc.call(this, canvas)
+    const n = this.points.count()
+    if (n < 2) return
+    touch(this.points, 0, 1, this.tail)
+    touch(this.points, n - 1, n - 2, this.head)
+  }
+}
+
+// Lược đồ quan hệ không ghi kiểu dữ liệu thì không vẽ cột kiểu để trống.
+function hideEmptyTypeColumn () {
+  const ent = app.type.ERDEntityView.prototype
+  const draw = ent.drawObject
+  ent.drawObject = function (canvas) {
+    if (!this.model || this.model.columns.some(c => c.type)) return draw.call(this, canvas)
+    canvas.fillRect(this.left, this.top, this.getRight(), this.getBottom())
+    canvas.rect(this.left, this.top, this.getRight(), this.getBottom())
+    const c = this.columnCompartment
+    if (c.visible && c.subViews.length > 0) {
+      const x = this.left + 5 + c._nameOffset
+      canvas.line(this.left, c.top, this.getRight(), c.top)
+      canvas.line(x, c.top, x, this.getBottom())
+    }
+    app.type.NodeView.prototype.drawObject.call(this, canvas)
+  }
+}
+
+// Tên use case nằm trọn một dòng khi elip đủ rộng (StarUML đòi elip rộng gấp 1,41 lần chữ rồi mới không xuống dòng).
+function keepUseCaseNameOnOneLine () {
+  const uc = app.type.UMLUseCaseView.prototype
+  const size = uc.sizeObject
+  uc.sizeObject = function (canvas) {
+    const [w, h] = [this.width, this.height]
+    this.wordWrap = false
+    this.nameCompartment.wordWrap = false
+    this.nameCompartment.nameLabel.wordWrap = false
+    size.call(this, canvas)
+    this.minWidth = Math.ceil(this.nameCompartment.minWidth * 1.1)
+    this.minHeight = 36
+    this.width = Math.max(w, this.minWidth)
+    this.height = Math.max(h, this.minHeight)
+  }
+}
+
+// Ô hành động thấp vừa một dòng chữ, chữ nằm giữa ô (StarUML chừa sẵn chỗ cho ngăn trigger nên ô cao thừa nửa dưới).
+function compactActions () {
+  const act = app.type.UMLActionView.prototype
+  const size = act.sizeObject
+  act.sizeObject = function (canvas) {
+    const h = this.height
+    size.call(this, canvas)
+    this.minHeight = 30
+    this.height = Math.max(h, this.minHeight)
+  }
+  const arrange = act.arrangeObject
+  act.arrangeObject = function (canvas) {
+    arrange.call(this, canvas)
+    const c = this.nameCompartment
+    c.top = this.top + Math.round((this.height - c.height) / 2)
+    c.arrange(canvas)
+  }
+}
+
+// Làn có đường đáy; nhãn thông điệp có nền trắng để đường sống nét đứt không cắt qua chữ.
+function closeLanesAndClearLabels () {
+  const lane = app.type.UMLSwimlaneView.prototype
+  const drawLane = lane.drawObject
+  lane.drawObject = function (canvas) {
+    drawLane.call(this, canvas)
+    canvas.line(this.left, this.getBottom(), this.getRight(), this.getBottom())
+  }
+  const label = app.type.EdgeLabelView.prototype
+  const drawLabel = label.draw
+  label.draw = function (canvas) {
+    if (this.visible && this._parent instanceof app.type.UMLSeqMessageView && this.text) {
+      const old = canvas.fillColor
+      canvas.fillColor = '#ffffff'
+      canvas.fillRect(this.left + 2, this.top + 2, this.getRight() - 2, this.getBottom() - 2)
+      canvas.fillColor = old
+    }
+    drawLabel.call(this, canvas)
+  }
+}
+
 function init () {
   extensionPointsInside()
+  for (const f of [edgesTouchShapes, hideEmptyTypeColumn, keepUseCaseNameOnOneLine, compactActions, closeLanesAndClearLabels]) {
+    try { f() } catch (err) { log(`LOI ${f.name}: ${err.stack}`) }
+  }
   app.commands.register('baocao:build', build)
 }
 

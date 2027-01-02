@@ -57,16 +57,16 @@ class Bpmn:
                            "host": host, "dx": dx, "nhan": nhan}
 
     def bao_tin(self, key, name, host, dx=0, nhan="tren"):
-        """Sự kiện thông điệp ngắt, gắn trên cạnh dưới của một công việc."""
+        """Sự kiện tín hiệu ngắt, gắn trên cạnh dưới của một công việc (BPMN chỉ dùng thông điệp giữa hai pool)."""
         self.hen_gio(key, name, host, dx, nhan)
         self.nodes[key]["kind"] = "tin"
 
-    def f(self, a, b, name="", off=0, off_a=0, tren=False, qua=None):
+    def f(self, a, b, name="", off=0, off_a=0, tren=False, qua=None, trai=False):
         """off/off_a: dời đoạn đứng ở nút đích/nguồn để hai đường cùng chạm một nút không chồng nhau.
         tren: đường quay ngược đi theo mép trên làn của nút nguồn (khi phía dưới đã có nút).
         qua: đường tự vạch (cạnh ra, các bước, cạnh vào); mỗi bước là ("x", cột, lệch) hoặc ("y", làn, lệch), lệch âm
         ở "y" tính từ mép dưới làn. off dời điểm vào trên cạnh trên/dưới của nút đích."""
-        self.flows.append({"a": a, "b": b, "name": name, "off": off, "off_a": off_a, "tren": tren, "qua": qua})
+        self.flows.append({"a": a, "b": b, "name": name, "off": off, "off_a": off_a, "tren": tren, "qua": qua, "trai": trai})
 
     def _msg(self, fl):
         return self.pool_of[self.nodes[fl["a"]]["lane"]] != self.pool_of[self.nodes[fl["b"]]["lane"]]
@@ -188,7 +188,7 @@ class Bpmn:
                 og = "".join(f"<bpmn:outgoing>F_{i}</bpmn:outgoing>" for i, fl in seq if fl["a"] == nk)
                 host = f' attachedToRef="{v["host"]}"' if v["kind"] in ("timer", "tin") else ""
                 gio = (f'<bpmn:timerEventDefinition id="{nk}_def"/>' if v["kind"] in ("timer", "gio", "gio_bd") else
-                       f'<bpmn:messageEventDefinition id="{nk}_def"/>' if v["kind"] == "tin" else "")
+                       f'<bpmn:signalEventDefinition id="{nk}_def"/>' if v["kind"] == "tin" else "")
                 out.append(f'<bpmn:{TAG[v["kind"]]} id="{nk}" name="{escape(v["name"])}"{host}>{inc}{og}{gio}'
                            f'</bpmn:{TAG[v["kind"]]}>')
             for i, fl in seq:
@@ -213,13 +213,17 @@ class Bpmn:
                                f'</bpmndi:BPMNShape>')
         for nk, v in self.nodes.items():
             lbl = ""
-            if v["kind"] in ("start", "end"):                 # nhãn sự kiện nằm dưới hình
-                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 74}" y="{v["y"] + v["h"] + 4}" width="148" '
+            if v["kind"] in ("start", "end", "gio_bd"):                 # nhãn sự kiện nằm dưới hình
+                ly = v["y"] - 28 if v["nhan"] == "tren_sk" else v["y"] + v["h"] + 4
+                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 74}" y="{ly}" width="148" '
                        f'height="48"/></bpmndi:BPMNLabel>')
             elif v["kind"] == "xor":                          # câu hỏi của cổng nằm trên hình, nhánh đi xuống không đè
                 cao = 24 if len(v["name"]) <= 17 else 46
-                ly = v["y"] - 4 - cao if v["nhan"] == "tren" else v["y"] + v["h"] + 4
-                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 74}" y="{ly}" width="148" '
+                ly = v["y"] + v["h"] + 4 if v["nhan"] == "duoi" else v["y"] - 4 - cao
+                lx, rong = v["cx"] - 74 + (24 if v["nhan"] == "tren_phai" else 0), 148
+                if v["nhan"] == "phai":                    # trên, dưới, trái đều có đường: câu hỏi nằm bên phải
+                    lx, ly, rong = v["cx"] + 27, v["cy"] - 23, 104
+                lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{lx}" y="{ly}" width="{rong}" '
                        f'height="{cao}"/></bpmndi:BPMNLabel>')
             elif v["kind"] == "gio":                          # hẹn giờ giữa luồng: nhãn nằm trên, phía dưới có đường vào
                 lbl = (f'<bpmndi:BPMNLabel><dc:Bounds x="{v["cx"] - 80}" y="{v["y"] - 27}" width="160" '
@@ -251,6 +255,8 @@ class Bpmn:
                 else:
                     (x1, y1), (x2, y2) = (pts[1], pts[2]) if len(pts) == 4 else (pts[0], pts[1])
                 lx, ly = (x1 + 6 + nua - 75 + 2, (y1 + y2) // 2 - 11) if x1 == x2 else (min(x1, x2) + 8 + nua - 75, y1 - 26)
+                if fl["trai"]:                        # bên phải có đường khác: chữ sang trái đường đứng
+                    lx = x1 - 10 - nua - 75
                 lbl = f'<bpmndi:BPMNLabel><dc:Bounds x="{lx}" y="{ly}" width="150" height="23"/></bpmndi:BPMNLabel>'
             out.append(f'<bpmndi:BPMNEdge id="F_{i}_di" bpmnElement="F_{i}">{wp}{lbl}</bpmndi:BPMNEdge>')
         for i, g in enumerate(self.ghi_chu):
@@ -265,32 +271,37 @@ class Bpmn:
 
 # ====================================================================== các quy trình
 def su_co_as_is() -> Bpmn:
+    """Theo mục 1.2.3. Không có thợ rảnh thì hoặc hẹn lại rồi chọn thợ lần nữa, hoặc thuê nhà thầu ngoài và xong việc ở đó."""
     p = Bpmn("AsIs", [("bql", "Xử lý sự cố hiện tại (AS-IS)",
                        [("cd", "Cư dân"), ("lt", "Lễ tân"), ("ktt", "Kỹ thuật trưởng"), ("ktv", "Kỹ thuật viên")])])
     p.n("s", "start", "Phát hiện sự cố", "cd", 0)
     p.n("goi", "task", "Gọi hotline, nhắn Zalo hoặc đến quầy", "cd", 1)
     p.n("ghi", "task", "Ghi sổ tiếp nhận hoặc Excel", "lt", 1)
     p.n("bao", "task", "Gọi điện báo kỹ thuật trưởng", "lt", 2)
-    p.n("dg", "task", "Đánh giá mức độ, chọn thợ theo kinh nghiệm", "ktt", 2)
-    p.n("g", "xor", "Có thợ nhận việc?", "ktt", 3)
-    p.n("giao", "task", "Gọi điện giao thợ", "ktt", 4)
-    p.n("hen", "task", "Hẹn lại hoặc liên hệ nhà thầu ngoài", "ktt", 3, 1)
-    p.n("sua", "task", "Đến căn hộ kiểm tra, sửa chữa", "ktv", 4)
-    p.n("xong", "task", "Báo miệng hoặc nhắn tin đã xong", "ktv", 5)
-    p.n("cn", "task", "Cập nhật sổ tiếp nhận", "lt", 5)
-    p.n("e", "end", "Kết thúc", "lt", 6)
+    p.n("hen", "task", "Hẹn lại cư dân", "ktt", 3)
+    p.n("dg", "task", "Đánh giá mức độ, chọn thợ theo kinh nghiệm", "ktt", 2, 1)
+    p.n("g", "xor", "Có thợ phù hợp đang rảnh?", "ktt", 3, 1, nhan="tren")
+    p.n("g5", "xor", "Hẹn lại được?", "ktt", 4, 1, nhan="duoi")
+    p.n("nt", "task", "Thuê nhà thầu ngoài xử lý", "ktt", 5, 1)
+    p.n("giao", "task", "Gọi điện giao thợ", "ktt", 3, 2)
+    p.n("sua", "task", "Đến căn hộ kiểm tra, sửa chữa", "ktv", 3)
+    p.n("xong", "task", "Báo miệng hoặc nhắn tin đã xong", "ktv", 6)
+    p.n("cn", "task", "Cập nhật sổ tiếp nhận", "lt", 6)
+    p.n("e", "end", "Kết thúc", "lt", 7)
     # Báo cáo cuối tháng là luồng riêng, khởi động theo lịch.
-    p.n("ct", "gio_bd", "Cuối tháng", "lt", 0, 1)
-    p.n("bc", "task", "Tổng hợp báo cáo sự cố từ sổ", "lt", 1, 1)
-    p.n("e3", "end", "Đã báo cáo", "lt", 1.65, 1)
-    p.f("ct", "bc")
-    p.f("bc", "e3")
-    for a, b in [("s", "goi"), ("goi", "ghi"), ("ghi", "bao"), ("bao", "dg"), ("dg", "g"), ("giao", "sua"),
-                 ("sua", "xong"), ("xong", "cn"), ("cn", "e")]:
-        p.f(a, b)
+    p.n("ct", "gio_bd", "Cuối tháng", "lt", 3)
+    p.n("bc", "task", "Tổng hợp báo cáo sự cố từ sổ", "lt", 4)
+    p.n("e3", "end", "Đã báo cáo", "lt", 5)
+    for a, b in [("s", "goi"), ("goi", "ghi"), ("ghi", "bao"), ("dg", "g"), ("giao", "sua"), ("sua", "xong"), ("xong", "cn"),
+                 ("cn", "e"), ("ct", "bc"), ("bc", "e3")]:
+        p.f(a, b, off=24 if a == "xong" else 0, qua=("T", [], "B") if a == "xong" else None)
+    p.f("bao", "dg")
     p.f("g", "giao", "Có")
-    p.f("g", "hen", "Không")
-    p.f("hen", "dg", qua=("L", [], "B"))       # hẹn được người rồi chọn lại thợ
+    p.f("g", "g5", "Không")
+    p.f("g5", "nt", "Không")
+    p.f("g5", "hen", "Có", qua=("T", [("y", "ktt", ROW0)], "R"))
+    p.f("hen", "dg", off=40, qua=("L", [("x", 2, 40)], "T"))
+    p.f("nt", "cn", off=-24, qua=("R", [("x", 6, -24)], "B"))
     return p
 
 
@@ -301,9 +312,9 @@ def su_co_to_be() -> Bpmn:
                        [("cd", "Người dùng"), ("ht", "Hệ thống"), ("ql", "Quản lý BQL"), ("ktv", "Kỹ thuật viên")])])
     p.n("s", "start", "Phát hiện sự cố", "cd", 0)
     p.n("gui", "user", "Gửi yêu cầu sự cố", "cd", 1)
-    # Lưu ngay theo lựa chọn của người dùng; yêu cầu khẩn cấp không chờ AI (MaintenanceTriageWorker).
-    p.n("luu", "service", "Lưu yêu cầu, áp luật nguy hiểm", "ht", 1)
-    p.n("g0", "xor", "Khẩn cấp hoặc nguy hiểm?", "ht", 2)
+    # Lưu ngay theo lựa chọn của người dùng; luật nâng mọi ca nguy hiểm lên Khẩn cấp; Khẩn cấp không chờ AI (MaintenanceTriageWorker).
+    p.n("luu", "service", "Lưu, áp luật nguy hiểm", "ht", 1)
+    p.n("g0", "xor", "Mức Khẩn cấp?", "ht", 2)
     p.n("ai", "service", "Phân loại bằng AI", "ht", 3)
     p.n("g1", "xor", "Mô tả đủ rõ?", "ht", 4, nhan="duoi")
     p.n("bs", "user", "Trả lời câu hỏi làm rõ", "cd", 4)
@@ -311,7 +322,7 @@ def su_co_to_be() -> Bpmn:
     # Người dùng chưa trả lời thì quản lý, đã nhận câu hỏi, vẫn phân công hoặc từ chối được.
     p.bao_tin("qlx", "Quản lý xử lý trước", "bs", dx=48)
     p.n("tim", "service", "Tìm thợ đúng chuyên môn", "ht", 5)
-    p.n("g2", "xor", "Giao được thợ?", "ht", 6)
+    p.n("g2", "xor", "Giao được thợ?", "ht", 6, nhan="tren_phai")
     p.n("tg", "service", "Giao thợ, gửi thư giao việc", "ht", 7)
     p.n("xet", "user", "Xem xét yêu cầu", "ql", 6)
     p.n("g3", "xor", "Tiếp nhận?", "ql", 6, 1, nhan="duoi")
@@ -327,18 +338,22 @@ def su_co_to_be() -> Bpmn:
     p.n("xn", "user", "Xác nhận, đánh giá", "cd", 10, 1)
     p.n("chua", "user", "Báo chưa khắc phục", "cd", 11)
     p.n("dong", "service", "Đóng yêu cầu", "ht", 10)
-    p.n("e", "end", "Yêu cầu đã đóng", "ht", 10, 1)
+    # Hỏng hóc trong căn: quản lý lập hoá đơn phí sửa chữa, thu theo Hình 1.4 (MaintenanceController.Charge).
+    p.n("g6", "xor", "Thu phí sửa chữa?", "ql", 10, nhan="phai")
+    p.n("phi", "user", "Lập hoá đơn phí sửa chữa", "ql", 10, 1)
+    p.n("e", "end", "Kết thúc", "ql", 9.38, 0, nhan="tren_sk")
     for a, b in [("s", "gui"), ("gui", "luu"), ("luu", "g0"), ("ai", "g1"), ("tim", "g2"), ("xet", "g3"), ("tc", "e2"),
-                 ("pc", "xl"), ("xl", "kq"), ("kq", "thu"), ("thu", "ktr"), ("ktr", "g4"), ("xn", "dong"), ("dong", "e")]:
+                 ("xl", "kq"), ("kq", "thu"), ("thu", "ktr"), ("ktr", "g4"), ("xn", "dong"), ("dong", "g6")]:
         p.f(a, b, qua=("L", [], "R") if a == "tc" else None)
+    p.f("pc", "xl", qua=("R", [("x", 8, -40)], "T"), off=-40)
     p.f("g0", "ai", "Không")
     p.f("g0", "tim", "Có", qua=("B", [("y", "ht", ROW0 + ROW_GAP)], "B"))
     p.f("g1", "tim", "Có")
-    p.f("g1", "bs", "Không")
+    p.f("g1", "bs", "Không", trai=True)
     p.f("bs", "luu", off=40, qua=("L", [("x", 2, -COL // 2 - 2), ("y", "cd", -20)], "T"))
     p.f("g2", "tg", "Có")
     p.f("g2", "xet", "Không")
-    p.f("qlx", "xet", qua=("B", [("y", "cd", -14), ("x", 5, 85)], "L"))
+    p.f("qlx", "xet", off=-46, qua=("B", [("y", "cd", -14), ("x", 6, -46)], "T"))
     p.f("g3", "pc", "Có")
     p.f("g3", "tc", "Không", qua=("L", [], "R"))
     p.f("tg", "xl", qua=("R", [("x", 8, 0)], "T"))
@@ -346,21 +361,24 @@ def su_co_to_be() -> Bpmn:
     p.f("g4", "chua", "Không")
     p.f("t3", "dong", qua=("B", [], "L"))
     p.f("chua", "xl", qua=("B", [("y", "ktv", -12)], "B"))
+    p.f("g6", "phi", "Có")
+    p.f("g6", "e", "Không", qua=("L", [], "R"))
+    p.f("phi", "e", qua=("L", [], "B"))
     return p
 
 
 def thu_phi() -> Bpmn:
-    """Hoá đơn tháng do tác vụ nền lập vào ngày lập phí của toà (InvoiceGenerationService); cùng tác vụ đó chuyển
-    hoá đơn quá ngày đến hạn sang Quá hạn và cộng phí trễ. Quản lý cũng ghi được khoản thu trực tiếp (RecordPayment)."""
+    """Hoá đơn tháng do tác vụ nền lập vào ngày lập phí của toà (InvoiceGenerationService). Quá hạn và phí trễ là một luồng
+    riêng của tác vụ hằng ngày: quá hạn thì đổi trạng thái ngay, phí trễ chỉ cộng sau số ngày ân hạn và chỉ một lần (BR-TP-04).
+    Hoá đơn phí sửa chữa, phát sinh do quản lý lập cũng đi vào bước xem hoá đơn."""
     p = Bpmn("ThuPhi", [("bql", "Thu phí và thanh toán", [("cd", "Người dùng"), ("ht", "Hệ thống"),
-                                                           ("ql", "Quản lý BQL")])])
-    p.n("s", "start", "Đến kỳ ghi chỉ số", "ql", 0)
+                                                           ("ql", "Quản lý BQL"), ("ht2", "Tác vụ nền")])])
+    p.n("s", "gio_bd", "Đến kỳ ghi chỉ số", "ql", 0)
     p.n("cs", "user", "Ghi chỉ số điện nước", "ql", 1)
     p.n("lich", "gio", "Đến ngày lập phí", "ht", 1)
     p.n("lap", "service", "Lập hoá đơn tháng", "ht", 2)
+    p.n("s2", "start", "Hoá đơn phát sinh do quản lý lập", "cd", 1)
     p.n("xem", "user", "Xem hoá đơn, lấy mã VietQR", "cd", 2)
-    p.hen_gio("qg", "Quá hạn", "xem", dx=-44, nhan="trai")
-    p.n("qh", "service", "Chuyển Quá hạn, cộng phí trễ", "ht", 0)
     p.n("cach", "xor", "Chuyển khoản?", "cd", 3)
     p.n("ck", "task", "Chuyển khoản tại ngân hàng", "cd", 4)
     p.n("gui", "user", "Gửi xác nhận chuyển khoản", "cd", 5)
@@ -373,15 +391,18 @@ def thu_phi() -> Bpmn:
     p.n("cn", "service", "Cập nhật số đã thu của hoá đơn", "ht", 7)
     p.n("g2", "xor", "Đã trả đủ?", "ht", 8, nhan="duoi")
     p.n("e", "end", "Hoá đơn đã thanh toán", "ht", 9)
-    for a, b in [("s", "cs"), ("lich", "lap"), ("lap", "xem"), ("xem", "cach"), ("ck", "gui"), ("gui", "cho"),
-                 ("cho", "dc"), ("dc", "g"), ("duyet", "cn"), ("cn", "g2")]:
+    # Tác vụ hằng ngày, chạy độc lập với từng hoá đơn.
+    p.n("ngay", "gio_bd", "Mỗi ngày", "ht2", 1)
+    p.n("qh", "service", "Chuyển hoá đơn quá hạn sang Quá hạn", "ht2", 2)
+    p.n("phi", "service", "Cộng phí trễ một lần khi hết ngày ân hạn", "ht2", 3)
+    p.n("e4", "end", "Đã cập nhật công nợ", "ht2", 4)
+    for a, b in [("s", "cs"), ("lich", "lap"), ("lap", "xem"), ("s2", "xem"), ("xem", "cach"), ("ck", "gui"), ("gui", "cho"),
+                 ("cho", "dc"), ("dc", "g"), ("duyet", "cn"), ("cn", "g2"), ("ngay", "qh"), ("qh", "phi"), ("phi", "e4")]:
         p.f(a, b)
     p.f("cs", "lich")
     p.f("cach", "ck", "Có")
     p.f("cach", "tt", "Không")
     p.f("tt", "cn", off=-40, qua=("R", [("x", 3, COL // 2), ("y", "ht", -14)], "B"))
-    p.f("qg", "qh", qua=("B", [("y", "ht", 14), ("x", 0, 0)], "T"))
-    p.f("qh", "xem", qua=("L", [("x", 0, -COL // 2 - 2), ("y", "cd", ROW0)], "L"))
     p.f("g", "duyet", "Có")
     p.f("g", "tc", "Không")
     p.f("tc", "xem", off=44, qua=("L", [("x", 2, COL // 2), ("y", "cd", -14)], "B"))

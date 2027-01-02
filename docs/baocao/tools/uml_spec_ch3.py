@@ -129,7 +129,7 @@ def deployment():
         N("mail", "component", "Gửi email (SMTP)", 400, 510, 150, 72),
         N("bg", "component", "Dịch vụ nền: lập hoá đơn tháng, nhắc hạn thanh toán, phân loại sự cố mới, báo sự cố quá hạn, nạp sẵn mô hình AI", 90, 622, 500, 52),
         N("smtp", "node", "Máy chủ email SMTP (Gmail)", 730, 190, 230, 80, stereotype="device"),
-        N("ai", "node", "Máy chủ AI: Ollama (GPU)", 730, 320, 230, 180, stereotype="device"),
+        N("ai", "node", "Máy chủ AI: Ollama (GPU)", 730, 320, 230, 196, stereotype="device"),
         N("model", "artifact", "qwen3-suco7 (Qwen3-4B tinh chỉnh QLoRA, nén 4-bit)", 750, 405, 190, 75),
         N("pg", "node", "Máy chủ CSDL PostgreSQL", 730, 560, 230, 90, stereotype="device"),
     ]
@@ -152,7 +152,7 @@ def deployment():
         E("dependency", "bg", "aic", stereotype="use", points=[[570, 622], [570, 460]], stLabelAlpha=-1.5708, stLabelDistance=22),
     ]
     return {"kind": "deployment", "model": "Kiến trúc triển khai", "name": "Hinh 3.1 Kien truc trien khai",
-            "title": "Kiến trúc triển khai", "fontSize": 13, "nodes": nodes, "edges": edges}
+            "title": "Kiến trúc triển khai", "fontSize": 15, "nodes": nodes, "edges": edges}
 
 
 # ------------------------------------------------------------------ Hình 3.2 – 3.5 use case chi tiết

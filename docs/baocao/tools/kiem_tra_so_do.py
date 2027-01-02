@@ -114,6 +114,10 @@ def check_rd(d):
         for c in sd.SCHEMA[n["key"]]["columns"]:
             if (c["pk"] or c["fk"]) and c["name"] not in shown:
                 err(d, f"bảng {n['key']} thiếu khoá {c['name']}")
+        # Thuộc tính đã ghi trên ERD thì lược đồ phải có cột tương ứng.
+        for a in next((v for k, v in sd.ATTR.items() if sd._table(k) == n["key"]), []):
+            if a.strip("/*") not in shown:
+                err(d, f"bảng {n['key']} thiếu cột {a.strip('/*')} có trên ERD")
     b = boxes(d, ("entity",))
     center = {k: (x + w / 2, y + h / 2) for k, (x, y, w, h) in b.items()}
     seen = {}
@@ -155,7 +159,7 @@ def check_overlaps(d, kinds):
 
 
 HOP = ("class", "enum", "entity", "nary", "usecase", "actor")
-CHU_NHO_NHAT = 5.0     # pt, cỡ chữ in trên trang A4
+CHU_NHO_NHAT = 6.0     # pt, cỡ chữ khi in
 
 
 def check_lines(d):
@@ -191,7 +195,9 @@ def check_font(d):
         err(d, "chưa có ảnh xuất ra")
         return
     w, h = (v / 4 for v in Image.open(png).size)
-    ty_le = max(min(453 / w, 610 / h), min(700 / w, 430 / h))
+    # Bốn hình lớn nằm trên trang A3 ngang; hình còn lại trên trang A4 dọc hoặc ngang.
+    a3 = d["name"].startswith(("Hinh 2.1", "Hinh 2.2", "Hinh 3.8", "Hinh 3.11"))
+    ty_le = min(1045 / w, 665 / h) if a3 else max(min(453 / w, 610 / h), min(700 / w, 430 / h))
     co = d.get("fontSize", 13) * ty_le
     CO_CHU[d["name"]] = co
     if co < CHU_NHO_NHAT:
@@ -240,6 +246,8 @@ def check_activity(d):
                 err(d, f"trước nút quyết định {k} phải là hành động 'Kiểm tra ...' (đang là {prev})")
             if k + "_q" not in kind:
                 err(d, f"nút quyết định {k} thiếu câu hỏi")
+            elif re.search(r" hoặc | và |[,;]", name[k + "_q"]):
+                err(d, f"nút quyết định {k} gộp hai câu hỏi: {name[k + '_q']}")
         elif kd == "merge":
             if len(inc[k]) < 2 or len(out[k]) != 1:
                 err(d, f"nút gộp {k}: {len(inc[k])} vào, {len(out[k])} ra (phải >= 2 vào, 1 ra)")
@@ -343,8 +351,7 @@ def check_usecase(d):
     for k, n in ucs.items():
         bare = re.sub(r"^UC\d+b?\s+", "", n)
         # UC11 là việc quản lý chủ động làm (phân công, giao lại, từ chối), không phải bước tự giao thợ của hệ thống.
-        # Sơ đồ chi tiết phân rã tới chức năng bên trong nên không xét luật này.
-        if bare.startswith(INTERNAL) and k != "uc11" and "chi tiet" not in d["name"]:
+        if bare.startswith(INTERNAL) and k != "uc11":
             err(d, f"use case '{n}' là bước nội bộ của hệ thống, không phải mục tiêu của tác nhân")
         if k not in linked:
             err(d, f"use case '{n}' không nối tới tác nhân hay use case nào")

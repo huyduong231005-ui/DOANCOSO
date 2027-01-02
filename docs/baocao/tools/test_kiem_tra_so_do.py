@@ -18,10 +18,8 @@ def find(prefix, ds):
 
 
 def drop_check_before_decision(ds):
-    d = find("Hinh 1.1", ds)
-    for e in d["edges"]:
-        if e["to"] == "d1":
-            e["from"] = "c1"          # nối thẳng từ "Đánh giá mức độ sự cố" vào nút quyết định
+    d = find("Hinh 3.15", ds)
+    next(n for n in d["nodes"] if n["key"] == "w1")["name"] = "Áp luật nguy hiểm"   # trước nút quyết định không còn là hành động kiểm tra
 
 
 def diamond_to_diamond(ds):
@@ -82,7 +80,7 @@ def rd_missing_key(ds):
 
 
 def internal_use_case(ds):
-    d = find("Hinh 3.2", ds)
+    d = find("Hinh 1.6", ds)
     next(n for n in d["nodes"] if n["key"] == "uc22")["name"] = "Hỏi lại AI"
 
 
@@ -91,8 +89,17 @@ def stale_attribute(ds):
     next(n for n in d["nodes"] if n["key"] == "TOA_NHA")["attrs"].append({"name": "SoLuongTang"})
 
 
+def two_questions_in_one_decision(ds):
+    next(n for n in find("Hinh 3.15", ds)["nodes"] if n["key"] == "d2_q")["name"] = "Khẩn cấp hoặc mô tả rõ?"
+
+
+def rd_missing_erd_column(ds):
+    n = next(n for n in find("Hinh 2.2", ds)["nodes"] if n["key"] == "HoSoTho")
+    n["columns"] = [c for c in n["columns"] if c["name"] != "SanSang"]
+
+
 def use_case_outside_frame(ds):
-    next(n for n in find("Hinh 1.6", ds)["nodes"] if n["key"] == "uc03")["x"] -= 30
+    next(n for n in find("Hinh 1.6", ds)["nodes"] if n["key"] == "uc03")["x"] -= 60
 
 
 def test_clean():
@@ -107,6 +114,7 @@ def test_each_injected_bug_is_caught():
                            (use_case_line_through_ellipse, "đi xuyên"), (isolated_entity, "đứng lẻ"), (tiny_text, "chữ chỉ còn"),
                            (rd_missing_key, "thiếu khoá LoaiDichVuId"),
                            (one_to_one_as_many, "HoSoTho.NguoiDungId"),
+                           (two_questions_in_one_decision, "gộp hai câu hỏi"), (rd_missing_erd_column, "thiếu cột SanSang"),
                            (use_case_outside_frame, "chạm khung")]:
         errs = run(mutate)
         assert any(needle in e for e in errs), (mutate.__name__, errs)
@@ -115,4 +123,4 @@ def test_each_injected_bug_is_caught():
 if __name__ == "__main__":
     test_clean()
     test_each_injected_bug_is_caught()
-    print("ok: sơ đồ sạch, 14/14 lỗi cấy đều bị bắt")
+    print("ok: sơ đồ sạch, 16/16 lỗi cấy đều bị bắt")

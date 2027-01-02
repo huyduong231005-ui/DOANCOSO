@@ -621,3 +621,30 @@ Bảng so sánh mẫu/tiêu chí với bản 05/12: `SoSanh_MauBaoCao_TieuChi_20
   số trang so với "không quá 50"; CV từng người.
 - 29/12/2026 người dùng chọn "Làm trang A3": Hình 2.1, 2.2, 3.3 nằm trên trang A3 ngang (trang in 28, 30, 46), ảnh to
   hơn 1,56 lần. Sao lưu `Downloads/SaoLuu_BoNop_20261229_truoc_a3`; script scratchpad `sua_a3.py`. Vẫn 86 trang.
+- 30/12/2026 theo yêu cầu "test từng cái chạy ổn rồi thì cập nhật lại báo cáo": bộ nộp mới `Downloads/NopDoAn_DACN_Nhom6_20261230`,
+  sửa tại chỗ từ bản 20261227 (bản cũ giữ nguyên). Thêm hợp đồng cư dân: 20 thực thể, 24 bảng, BR-CD-03, FR-19, UC25, RB17, LB17, LB18,
+  Bảng PL.9 và PL.33; vẽ lại Hình 1.5, 2.1, 2.2, 3.1, 3.3; chụp lại toàn bộ Hình 4.1–4.8 theo giao diện mới (Hình 4.2 mới, các hình sau lùi
+  một số). Kiểm thử chạy lại trên mã băm d7fc0db4ee9b: 352/352 lượt (237 ca), trình duyệt 33/33. Dựng lại TaoCSDL.sql, hồ sơ kiểm thử, zip
+  mã nguồn, 6_SoDo, slide. Hướng dẫn sử dụng sửa tại chỗ, không dựng đè bằng `huong_dan_su_dung.py`. Bản chính 88 trang PDF, phần nội dung
+  đánh số tới 76; phụ lục 31; hướng dẫn 28. Dòng "Hợp đồng thuê căn" ở Bảng 1.4 là giả định, chưa khảo sát. Video demo chưa quay lại.
+- 30/12/2026 theo yêu cầu "Cập nhật bộ nộp": bộ mới `Downloads/NopDoAn_DACN_Nhom6_20261230_v2`, sửa tại chỗ từ bản 20261230 (bản cũ giữ
+  nguyên), theo giao diện commit 1ba188e. Hướng dẫn sử dụng thay 25 hình và 6 câu; Hình 4.1–4.8 của báo cáo không đổi vì các trang đó
+  không đổi. Kiểm thử chạy lại trên mã băm 7c9c91fc0eb4: 362/362 lượt (242 ca, 28 nhóm), trình duyệt 33/33; sổ lỗi thêm GD-03, GD-04.
+  Số trang giữ nguyên 88/31/28. TaoCSDL.sql, sơ đồ, mô hình không đổi. Video demo chưa quay lại.
+- 31/12/2026 theo thông báo nộp cuối của thầy (7 thư mục, bảng tiếp thu góp ý): bộ nộp mới ở `Downloads/NHOM_06_QUAN_LY_VAN_HANH_CHUNG_CU`,
+  bản `NopDoAn_DACN_Nhom6_20261231` giữ nguyên. Hình 3.2 bỏ thao tác nhập liệu (góp ý tuần 8), Hình 3.7 thêm hai bước nhập,
+  Hình 3.2 và 3.8 thêm nhánh AI nghi nguy hiểm, Hình 3.1 nối Dịch vụ email với UC06, UC10, UC13. Bảng 3.1, mục 3.1.1, 3.1.2, 3.4 sửa theo.
+  Báo cáo vẫn 88 trang, mọi đề mục, bảng, hình giữ nguyên trang. Slide 7, 10, 12–15 sửa. Video quay lại bản ngắn (`quay_demo.py --ngan`).
+- 31/12/2026 theo yêu cầu "nộp bộ AI mới, đã rà nhãn": thêm một đoạn ở mục 5.2, một ý ở Kết luận, hai đoạn ở Phụ lục 5 về mức nghi nguy hiểm
+  (64/84 → 70/84, nhầm 4 → 8/122); đề mục 5.3 lùi từ trang 73 sang 74, vẫn 88 trang; phụ lục 31 trang.
+- 31/12/2026 rà bộ nộp lần cuối: hướng dẫn sử dụng sửa ba tên mục cho đúng thanh bên của cư dân; phụ lục thêm VaiTro vào câu về cột Identity,
+  tuần 10 khoá phiên bản 31/12; lời cam đoan ngày 31/12. Số trang 88/31/28 giữ nguyên.
+- 02/01/2027 theo yêu cầu "Sửa hết" (danh sách `Downloads/RaSoat_BoNop_DACN_20270102.md`): sửa tại chỗ bộ `NHOM_06_QUAN_LY_VAN_HANH_CHUNG_CU`, bản trước khi sửa
+  ở `Downloads/SaoLuu_BoNop_20270102_truoc_sua`. Bỏ Hình 3.2 use case chi tiết nên lớp thành 3.2, tuần tự thành 3.3–3.6 (thanh toán tách gửi xác nhận và
+  duyệt/từ chối), 3.7–3.9 giữ số; vẽ lại mọi sơ đồ; Hình 4.3 chụp trên dữ liệu mẫu. HoaDon 2NF nên 22/24 BCNF; thêm LB19–LB21. Từ chối thanh toán bắt buộc
+  có lý do (TD-262). Kiểm thử mã băm 97013919ab7f: 389/389 lượt (262 ca), trình duyệt 33/33. Bìa và cam đoan đổi sang 2027. Ảnh trong PDF báo cáo thay bằng bản
+  gốc sau khi xuất (WPS hạ còn 200 dpi). Số trang 88/31/28 giữ nguyên. Bảng tiếp thu 32 ý: 28 đã sửa, 2 một phần, 2 chưa.
+- 02/01/2027 theo yêu cầu "rà lại toàn bộ một lần nữa, quay demo giống thao tác máy tính thật": Bảng 4.4 hai dòng lập bù, phí trễ lấy theo lần chạy hiện tại;
+  mục 3.3 tả lại khung break; Bảng PL.2 tuần 4 bỏ use case chi tiết; kịch bản bảo vệ trả lời đúng 22/24 BCNF. Mã sửa thêm DC-02 (lăn chuột làm đổi số tiền),
+  DC-03 (chữ tiếng Anh trong nhật ký AI), DC-04 (phím Tab ở trang đăng nhập); mục 5.1 thành 68 mục. Video quay liền một mạch trên Chrome thật bằng
+  `docs/demo/cong_cu/quay_may_that.py`.

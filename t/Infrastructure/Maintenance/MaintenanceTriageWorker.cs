@@ -4,6 +4,7 @@ using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
 using t.Data;
 using t.Infrastructure.Ai;
+using t.Infrastructure.Localization;
 using t.Models.Entities;
 
 namespace t.Infrastructure.Maintenance;
@@ -146,7 +147,7 @@ public class MaintenanceTriageWorker : BackgroundService
                     ? "Mô hình trả kết quả hợp lệ." + (triage.SuspectedDanger ? " " + TriageRecord.SuspicionNote : "")
                 : ai.IsEnabled ? "Mô hình không phản hồi hợp lệ; giữ phân loại đầu vào và luật an toàn."
                 : "AI tắt; giữ phân loại đầu vào và luật an toàn.")
-                + $" Quy tắc nguy hiểm: {hazard}."
+                + $" Luật an toàn: {hazard.Vi()}."
         };
         var error = await new MaintenanceWorkflow(db).ReclassifyAsync(r, category, priority, ct, record);
         if (error != null)

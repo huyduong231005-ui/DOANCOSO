@@ -292,10 +292,14 @@ public class InvoicesController : AdminBaseController
             return RedirectToAction(nameof(Details), new { id = payment.InvoiceId });
         }
 
-        var note = string.IsNullOrWhiteSpace(reason) ? payment.Note
-            : string.IsNullOrEmpty(payment.Note) ? "Từ chối: " + reason.Trim() : payment.Note + "\nTừ chối: " + reason.Trim();
         var invoiceId = payment.InvoiceId;
-        if (note?.Length > MaxNote)
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            TempData["Danger"] = "Ghi lý do từ chối để cư dân biết cần sửa gì.";
+            return RedirectToAction(nameof(Details), new { id = invoiceId });
+        }
+        var note = string.IsNullOrEmpty(payment.Note) ? "Từ chối: " + reason.Trim() : payment.Note + "\nTừ chối: " + reason.Trim();
+        if (note.Length > MaxNote)
         {
             TempData["Danger"] = $"Lý do từ chối dài quá, ghi chú thanh toán chỉ chứa {MaxNote} ký tự.";
             return RedirectToAction(nameof(Details), new { id = invoiceId });

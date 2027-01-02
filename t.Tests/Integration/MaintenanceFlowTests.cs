@@ -34,6 +34,9 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         var triage = Assert.Single(r.Triages);
         Assert.NotNull(triage.FinalCategory);
         Assert.Contains("Điều phối: Chọn ", triage.Detail);
+        Assert.Contains("thợ nước.", triage.Detail);                      // quản lý đọc dòng này: tên nghề, tên dấu hiệu bằng tiếng Việt
+        Assert.DoesNotContain("None", triage.Detail);
+        Assert.DoesNotContain("Plumber", triage.Detail);
         Assert.Contains(r.History, h => h.Event == MaintenanceEvent.Assigned && h.ChangedById == null);
         Assert.NotNull(r.DueAt);                                          // có hạn SLA
         Assert.Equal("tho.nuoc@luxehaven.vn", await EmailOfAsync(r.AssignedToId));

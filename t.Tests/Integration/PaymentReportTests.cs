@@ -58,6 +58,23 @@ public sealed class PaymentReportTests(TestWebApplicationFactory factory) : ICla
         Assert.Contains("Sai ma giao dich", await resident.GetStringAsync($"/Tenant/Invoices/Details/{invoice}"));
     }
 
+    [Fact]
+    public async Task RejectPayment_WithoutReason_KeepsPaymentPending()
+    {
+        var invoice = await OneOffAsync(300_000);
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
+        await PostAsync(resident, "/Tenant/Invoices/SubmitPayment", new() { ["InvoiceId"] = $"{invoice}", ["Amount"] = "300000", ["Method"] = "1" });
+        using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
+        var payment = await PaymentIdAsync(invoice);
+
+        await PostAsync(admin, "/Admin/Invoices/RejectPayment", new() { ["paymentId"] = $"{payment}" });
+        await PostAsync(admin, "/Admin/Invoices/RejectPayment", new() { ["paymentId"] = $"{payment}", ["reason"] = "   " });
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.Equal(PaymentStatus.Pending, (await db.Payments.SingleAsync(p => p.Id == payment)).Status);
+    }
+
     private async Task<FinanceDashboardVm> FinanceAsync()
     {
         using var scope = factory.Services.CreateScope();

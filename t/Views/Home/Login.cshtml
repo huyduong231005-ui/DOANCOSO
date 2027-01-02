@@ -32,10 +32,7 @@
             </div>
 
             <div class="form-field">
-                <div class="label-row">
-                    <label for="login-password">Mật khẩu</label>
-                    <a class="link text-xs" asp-controller="Home" asp-action="ForgotPassword">Quên mật khẩu?</a>
-                </div>
+                <label for="login-password">Mật khẩu</label>
                 <div class="input-wrap">
                     <input asp-for="Password" id="login-password" autocomplete="current-password" />
                     <button class="input-action" type="button" data-password-toggle="login-password" aria-label="Hiện mật khẩu" aria-pressed="false">
@@ -43,6 +40,8 @@
                     </button>
                 </div>
                 <span asp-validation-for="Password"></span>
+                @* Đứng sau ô mật khẩu để phím Tab từ ô Email vào thẳng ô mật khẩu; CSS đưa lên cạnh nhãn. *@
+                <a class="link text-xs label-link" asp-controller="Home" asp-action="ForgotPassword">Quên mật khẩu?</a>
             </div>
 
             <label class="check-row">

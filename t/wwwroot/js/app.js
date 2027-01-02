@@ -586,6 +586,12 @@
         if (bad) { bad.focus({ preventScroll: true }); bad.scrollIntoView({ block: 'center' }); }
     }
 
+    // Chrome tăng giảm giá trị khi lăn chuột trong ô số đang nhập: rời ô trước để số tiền, chỉ số không tự đổi.
+    document.addEventListener('wheel', () => {
+        const el = document.activeElement;
+        if (el && el.type === 'number') el.blur();
+    }, { passive: true, capture: true });
+
     document.addEventListener('DOMContentLoaded', () => {
         focusFirstError();
         document.querySelectorAll('form.filter-bar').forEach(initFilterChips);

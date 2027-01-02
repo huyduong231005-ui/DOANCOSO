@@ -1,3 +1,4 @@
+using t.Infrastructure.Maintenance;
 using t.Models.Entities;
 
 namespace t.Infrastructure.Localization;
@@ -45,6 +46,18 @@ public static class VietnameseLabels
         t.Data.SeedData.RoleCarpenter => "Thợ mộc",
         t.Data.SeedData.RoleGlazier => "Thợ nhôm kính",
         _ => role
+    };
+
+    /// <summary>Dấu hiệu nguy hiểm luật từ khoá tìm thấy, ghi trong nhật ký phân loại.</summary>
+    public static string Vi(this Hazard h) => h switch
+    {
+        Hazard.Gas => "rò gas",
+        Hazard.Trapped => "có người mắc kẹt",
+        Hazard.Fire => "cháy, khói",
+        Hazard.Electric => "điện nguy hiểm",
+        Hazard.Flood => "nước tràn lan rộng",
+        Hazard.Injury => "nguy cơ gây thương tích",
+        _ => "không thấy dấu hiệu nguy hiểm"
     };
 
     /// <summary>Tên đối tượng trong nhật ký hệ thống (nhật ký lưu tên lớp C#, kể cả lớp đã bỏ như Floor, Region).</summary>

@@ -97,7 +97,7 @@ public class MaintenanceDispatcher
             var rankingText = string.Join("\n", ranked.Select(c => $"{c.Name}: {(c.Eligible ? c.Score + " điểm" : "Không phù hợp")} — {c.Reason}"));
             // Lý do chọn (hoặc không chọn) thợ là phần cuối của lần phân loại vừa ghi.
             if (req.Triages.LastOrDefault() is { } record)
-                record.Detail += "\nĐiều phối: " + (assignee != null ? $"Chọn {assignee.FullName} ({role})."
+                record.Detail += "\nĐiều phối: " + (assignee != null ? $"Chọn {assignee.FullName}, {VietnameseLabels.RoleVi(role!).ToLowerInvariant()}."
                     : isVague ? "Chờ cư dân bổ sung thông tin."
                     : HazardRules.NeedsManager(hazard) ? "Chuyển quản lý do quy tắc nguy hiểm."
                     : "Không có kỹ thuật viên phù hợp; chuyển quản lý.")

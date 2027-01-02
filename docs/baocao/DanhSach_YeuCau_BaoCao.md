@@ -648,3 +648,7 @@ Bảng so sánh mẫu/tiêu chí với bản 05/12: `SoSanh_MauBaoCao_TieuChi_20
   mục 3.3 tả lại khung break; Bảng PL.2 tuần 4 bỏ use case chi tiết; kịch bản bảo vệ trả lời đúng 22/24 BCNF. Mã sửa thêm DC-02 (lăn chuột làm đổi số tiền),
   DC-03 (chữ tiếng Anh trong nhật ký AI), DC-04 (phím Tab ở trang đăng nhập); mục 5.1 thành 68 mục. Video quay liền một mạch trên Chrome thật bằng
   `docs/demo/cong_cu/quay_may_that.py`.
+- 02/01/2027 (chiều) theo yêu cầu "Làm luôn" bốn việc tăng bằng chứng: kiểm thử tự chạy trên GitHub, so AI với cách chỉ dùng từ khoá, đo tải có thao tác ghi, bộ dùng thử
+  cho người thật. Mục 5.1 thêm đoạn đo tải, mục 5.2 thêm đoạn so từ khoá, Phụ lục 5 thêm Bảng PL.31 nên ma trận nhầm lẫn thành PL.32, hai bảng kiểm thử thành PL.33,
+  PL.34. Kiểm thử 264 ca, 391 lượt; mục 5.1 thành 71 mục (TA-01 cấp trùng số, TA-02 chữ nhạt, DC-05 tên vai trò tiếng Anh). Báo cáo 89 trang (đánh số tới 79), phụ lục 32.
+  Bộ dùng thử ở `Downloads/BoDungThu_DACN`, chưa có người thử; có kết quả thì sửa NFR-07 ở Bảng 5.5, mục 5.3, Kết luận, slide 16–17, bảng tiếp thu ý 21.

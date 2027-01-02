@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -36,11 +37,22 @@ public static class BillingRules
         ((pg.SqlState == "P0001" && pg.Where?.Contains("fn_kiem_tra_tong_thanh_toan", StringComparison.Ordinal) == true)
         || (pg.SqlState == PostgresErrorCodes.CheckViolation && pg.ConstraintName == "CK_HoaDon_DaThu"));
 
+    // Mỗi loại số một hàng chờ trong bộ nhớ: người chờ chưa mở kết nối nên đông người gửi cùng lúc không làm cạn kết nối CSDL.
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Turns = new();
+
     // Lấy số và ghi trong cùng một giao dịch có khoá riêng cho từng loại số: người sau đợi người trước ghi xong
-    // mới lấy số nên không trùng. Vẫn thử lại khi đụng đúng chỉ mục số, phòng số được ghi ngoài hàm này.
+    // mới lấy số nên không trùng, kể cả khi chạy nhiều máy chủ. Vẫn thử lại khi đụng đúng chỉ mục số, phòng số được ghi ngoài hàm này.
     // Một lần lưu có thể gồm cả bước bổ sung khóa thật vào nhật ký sau khi PostgreSQL sinh ID.
     public static async Task<bool> SaveNumberedAsync(AppDbContext db, string index,
         Func<Task> nextNumber, CancellationToken ct = default)
+    {
+        var turn = Turns.GetOrAdd(index, _ => new SemaphoreSlim(1, 1));
+        await turn.WaitAsync(ct);
+        try { return await SaveInTurnAsync(db, index, nextNumber, ct); }
+        finally { turn.Release(); }
+    }
+
+    private static async Task<bool> SaveInTurnAsync(AppDbContext db, string index, Func<Task> nextNumber, CancellationToken ct)
     {
         for (var attempt = 0; ; attempt++)
         {

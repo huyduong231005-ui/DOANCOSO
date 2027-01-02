@@ -3,7 +3,8 @@
     python do_tai.py --web <bản dựng> --ra <tệp kết quả .json> [--muc 50,100,200] [--giay 20]
 
 Cần TEST_PG như chay_ca_trinh_duyet.py và: pip install httpx psutil psycopg2-binary. Tự tạo CSDL tạm rồi xoá, không gửi thư.
-Mỗi cư dân là một tài khoản ở một căn khác nhau: xem trang, báo một sự cố, gửi một xác nhận chuyển khoản.
+Mỗi cư dân là một tài khoản ở một căn khác nhau: báo một sự cố, gửi một xác nhận chuyển khoản rồi xem các trang. Mọi người bắt đầu
+trong 2 giây đầu nên các lượt báo sự cố dồn lại cùng lúc. Trượt nếu có lượt lỗi, số liệu sai hoặc ứng dụng mở quá nhiều kết nối CSDL.
 Năm phiên quản lý xem danh sách và cùng duyệt các khoản chờ, nên nhiều người duyệt trúng một khoản. AI trỏ tới địa chỉ không phản hồi.
 """
 import argparse
@@ -14,12 +15,14 @@ import platform
 import random
 import re
 import sys
+import threading
 import time
 from collections import defaultdict
 from pathlib import Path
 
 import httpx
 import psutil
+import psycopg2
 
 import chay_ca_trinh_duyet as tb
 from dong_goi import ma_bam
@@ -27,6 +30,7 @@ from dong_goi import ma_bam
 XEM_CU_DAN = ["/Tenant", "/Tenant/Invoices", "/Tenant/Maintenance", "/Tenant/Utilities"]
 XEM_QUAN_LY = ["/Admin", "/Admin/Maintenance", "/Admin/Invoices", "/Admin/Apartments", "/Admin/Reports/Finance", "/Admin/Reports/Maintenance?from=2026-10-01"]
 SO_QUAN_LY = 5
+KET_NOI_TOI_DA = 50      # một nửa mức mặc định của PostgreSQL, chừa chỗ cho chương trình khác
 THE = re.compile(r'name="__RequestVerificationToken"[^>]*value="([^"]+)"')
 
 CAP_TAI_KHOAN = """
@@ -92,7 +96,6 @@ class Do:
 
 async def cu_dan(n: Nguoi, d: Do, het: float, so: int, dem: dict) -> None:
     viec = ["bao", "tra"] + XEM_CU_DAN * 50
-    random.shuffle(viec[:6])
     await asyncio.sleep(random.uniform(0, 2))
     for v in viec:
         if time.perf_counter() > het and v not in ("bao", "tra"):
@@ -148,6 +151,28 @@ async def mot_muc(may: tb.May, so: int, giay: int, dot: int) -> dict:
             "bao_thanh_cong": dem["bao"], "gui_thanh_cong": dem["tra"], "duyet_thanh_cong": dem["duyet"], "duyet_bi_tu_choi_vi_nguoi_khac_vua_duyet": dem["trung"]}
 
 
+class DemKetNoi(threading.Thread):
+    """Đếm kết nối CSDL của ứng dụng 10 lần mỗi giây, bằng một kết nối riêng mở sẵn."""
+
+    def __init__(self, may: tb.May) -> None:
+        super().__init__(daemon=True)
+        self.db, self.cao_nhat, self.dung = may.db, 0, threading.Event()
+        self.c = psycopg2.connect(host=may.pg["Host"], port=may.pg.get("Port", 5432), user=may.pg["Username"], password=may.pg["Password"], dbname="postgres")
+        self.c.autocommit = True
+
+    def run(self) -> None:
+        with self.c.cursor() as k:
+            while not self.dung.wait(0.1):
+                k.execute("SELECT count(*) FROM pg_stat_activity WHERE datname = %s", (self.db,))
+                self.cao_nhat = max(self.cao_nhat, k.fetchone()[0])
+
+    def ket_qua(self) -> int:
+        self.dung.set()
+        self.join()
+        self.c.close()
+        return self.cao_nhat
+
+
 def main() -> int:
     a = argparse.ArgumentParser()
     a.add_argument("--web", required=True)
@@ -163,7 +188,10 @@ def main() -> int:
         assert may.sql(CAP_TAI_KHOAN, max(muc))[0][0] >= max(muc) - SO_QUAN_LY
         truoc = may.sql('SELECT (SELECT count(*) FROM "YeuCauSuCo"), (SELECT count(*) FROM "ThanhToan")')[0]
         for dot, so in enumerate(muc, 1):
+            dem = DemKetNoi(may)
+            dem.start()
             kq.append(asyncio.run(mot_muc(may, so, a.giay, dot)))
+            kq[-1]["ket_noi_cao_nhat"] = dem.ket_qua()
             print(json.dumps(kq[-1], ensure_ascii=False), flush=True)
         sau = may.sql('SELECT (SELECT count(*) FROM "YeuCauSuCo"), (SELECT count(*) FROM "ThanhToan")')[0]
         soat = {ten: may.sql(q)[0][0] for ten, q in SOAT.items()}
@@ -178,7 +206,7 @@ def main() -> int:
           "ghi_chu": "Ứng dụng, PostgreSQL và công cụ đo chạy trên cùng một máy; AI không phản hồi", "bo_nho_mb": bo_nho, "muc": kq, "soat_du_lieu": soat}
     Path(a.ra).write_text(json.dumps(ra, ensure_ascii=False, indent=1), encoding="utf8")
     print("lỗi:", loi, "| soát dữ liệu:", soat)
-    return 1 if loi or any(soat.values()) else 0
+    return 1 if loi or any(soat.values()) or max(k["ket_noi_cao_nhat"] for k in kq) > KET_NOI_TOI_DA else 0
 
 
 if __name__ == "__main__":

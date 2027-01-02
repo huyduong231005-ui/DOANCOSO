@@ -17,7 +17,7 @@ namespace t.Tests.Integration;
 
 // Force two real HTTP requests to read before either starts writing.
 // This interceptor exists only in the isolated test host.
-// Thao tác cần cấp số xin khoá rồi mới lưu, nên hai lượt gặp nhau ngay trước khoá; các thao tác khác gặp ở SaveChanges.
+// Thao tác cần cấp số phải xếp hàng trước khi lưu, nên hai lượt gặp nhau lúc xem số kế tiếp (đã đọc xong số dư); các thao tác khác gặp ở SaveChanges.
 public sealed class FinanceGate : SaveChangesInterceptor, IDbCommandInterceptor
 {
     public string? LastFailure { get; private set; }
@@ -45,21 +45,20 @@ public sealed class FinanceGate : SaveChangesInterceptor, IDbCommandInterceptor
     {
         var gate = release;
         if (gate == null || gate.Task.IsCompleted || data.Context == null) return result;
-        await MeetAsync(gate, data.Context, ct);
+        if (data.Context.ChangeTracker.Entries().Any(x => x.Entity is Payment or Invoice && x.State is (EntityState.Modified or EntityState.Added)))
+            await MeetAsync(gate, ct);
         return result;
     }
-    public async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
-        DbCommand command, CommandEventData data, InterceptionResult<int> result, CancellationToken ct = default)
+    public async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+        DbCommand command, CommandEventData data, InterceptionResult<DbDataReader> result, CancellationToken ct = default)
     {
         var gate = release;
-        if (gate != null && !gate.Task.IsCompleted && data.Context != null && command.CommandText.Contains("pg_advisory_xact_lock"))
-            await MeetAsync(gate, data.Context, ct);
+        if (gate != null && !gate.Task.IsCompleted && Regex.IsMatch(command.CommandText, "\"So(ThanhToan|HoaDon)\" LIKE"))
+            await MeetAsync(gate, ct);
         return result;
     }
-    private async Task MeetAsync(TaskCompletionSource gate, DbContext db, CancellationToken ct)
+    private async Task MeetAsync(TaskCompletionSource gate, CancellationToken ct)
     {
-        if (!db.ChangeTracker.Entries().Any(x => x.Entity is Payment or Invoice && x.State is (EntityState.Modified or EntityState.Added)))
-            return;
         var order = Interlocked.Increment(ref arrivals);
         if (hold && order > 1) return;
         if (order == 2) gate.TrySetResult();

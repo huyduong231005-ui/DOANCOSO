@@ -54,6 +54,7 @@ def bang_tai(t: dict) -> list[Dong]:
     for m in t["muc"]:
         bang += [[m["nguoi"], ten, x["so_lan"], x["trung_vi_ms"], x["p95_ms"], x["cham_nhat_ms"], len(x["loi"])] for ten, x in m["thao_tac"].items()]
         bang += [[m["nguoi"], "Duyệt trúng khoản người khác vừa duyệt (bị chặn)", m["duyet_bi_tu_choi_vi_nguoi_khac_vua_duyet"], "", "", "", ""]]
+        bang += [[m["nguoi"], "Kết nối CSDL ứng dụng mở nhiều nhất cùng lúc", m["ket_noi_cao_nhat"], "", "", "", ""]]
     bang += [["Soát sau khi đo", ten, v, "", "", "", "Đúng" if v == 0 else "Sai"] for ten, v in t["soat_du_lieu"].items()]
     return bang + [["Máy đo", f"{t['may']}. {t['ghi_chu']}. Phiên bản {t['phien_ban']}, ngày {t['ngay']}.", "", "", "", "", ""]]
 

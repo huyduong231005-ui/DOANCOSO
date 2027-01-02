@@ -306,3 +306,5 @@ Suspected_danger_keeps_priority_and_asks_managers_to_check | D | Hệ thống | 
 Later_job_mails_keep_the_suspicion_until_a_manager_confirms | D | Hệ thống | Giao tay và mở lại khi quản lý chưa xem, khi AI tắt ở lần sau, khi quản lý đã xác nhận | Hai trường hợp đầu thư có lưu ý an toàn, trường hợp cuối không có
 ## MaintenanceFallbackTests | Mức nghi nguy hiểm
 SuspectedDanger_ShowsWarning_UntilManagerConfirms | A | Quản lý | Máy chủ AI giả lập trả lời không chắc; quản lý mở trang chi tiết rồi lưu lại phân loại | Có cảnh báo trước khi lưu, hết cảnh báo sau khi lưu
+## PaymentReportTests | Thu phí, thanh toán, hoàn tiền
+RejectPayment_WithoutReason_KeepsPaymentPending | H | Quản trị, người dùng | Gửi xác nhận 300.000 đ; quản trị gửi lệnh từ chối không có lý do, rồi lý do chỉ có khoảng trắng | Bị chặn, khoản thanh toán vẫn ở trạng thái Chờ xác nhận

@@ -121,7 +121,8 @@ class Phien:
             p = self.bw.new_context(viewport={"width": 1366, "height": 768}, locale="vi-VN").new_page()
             p.goto(self.m.goc + "/Home/Login")
             p.fill("input[name=Email]", TK[ten])
-            p.fill("input[name=Password]", mat_khau(ten))
+            p.press("input[name=Email]", "Tab")      # phải vào thẳng ô mật khẩu, không dừng ở liên kết quên mật khẩu
+            p.keyboard.type(mat_khau(ten))
             with p.expect_navigation():
                 p.click("button[type=submit]")
             assert "/Home/Login" not in p.url, f"không đăng nhập được {TK[ten]}"
@@ -458,16 +459,21 @@ def _(s, ma):
     return all(kq) and s.m.sql('SELECT count(*) FROM "ThanhToan" WHERE "HoaDonId"=%s', s.d["hd"])[0][0] == 0, " / ".join(kq)
 
 
-@ca("TT-44-08", "Quản lý", "Hoá đơn TP-01.01 còn nợ 1.095.000 đ", "Ghi nhận 500.000 đ, sau đó huỷ hoá đơn", "Hoá đơn chuyển Trả một phần, còn 595.000 đ; huỷ bị chặn")
+@ca("TT-44-08", "Quản lý", "Hoá đơn TP-01.01 còn nợ 1.095.000 đ", "Ghi nhận 500.000 đ, lăn chuột trong ô số tiền trước khi lưu; sau đó huỷ hoá đơn", "Số tiền không tự đổi; hoá đơn chuyển Trả một phần, còn 595.000 đ; huỷ bị chặn")
 def _(s, ma):
     p = s.mo("quan_ly", f"/Admin/Invoices/Details/{s.d['hd']}")
     dien(p, "#pay-amount", "500000")
+    p.locator("#pay-amount").click()
+    for d in (100, -100, -100):      # lăn chuột trong ô đang nhập không được làm đổi số tiền
+        p.mouse.wheel(0, d)
+        p.wait_for_timeout(150)
+    giu = p.locator("#pay-amount").input_value() == "500000"
     a = bam(p, "form[action*='RecordPayment'] button")
     s.chup(p, ma, "thu")
     con, mot = tien(p, "Còn lại"), "Trả một phần" in chu(p)
     b = bam(p, "form[action*='/Cancel'] button") if p.locator("form[action*='/Cancel'] button").count() else gui(p, s.m.goc, f"/Admin/Invoices/Cancel/{s.d['hd']}")[1]
     s.chup(p, ma, "huy")
-    return con == 595000 and mot and "hoàn tiền trước khi huỷ" in b, f"{a} Trả một phần: {'có' if mot else 'không'}, còn lại {vnd(con)}. Huỷ: {b}"
+    return giu and con == 595000 and mot and "hoàn tiền trước khi huỷ" in b, f"Lăn chuột, số tiền giữ nguyên: {'có' if giu else 'không'}. {a} Trả một phần: {'có' if mot else 'không'}, còn lại {vnd(con)}. Huỷ: {b}"
 
 
 @ca("TT-44-06", "Quản lý", "Hoá đơn 1.095.000 đ, đã thu 500.000 đ", "Bỏ dòng gửi xe 120.000 đ; sau đó giảm số lượng để tổng còn 150.000 đ", "Tổng còn 975.000 đ; lần giảm dưới số đã thu bị chặn")

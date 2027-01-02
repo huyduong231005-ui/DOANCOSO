@@ -1,123 +1,135 @@
 1
-00:00:00,400 --> 00:00:04,750
-Video đi trọn một sự cố trên hệ thống quản lý vận hành chung cư.
+00:00:00,850 --> 00:00:04,968
+Đây là hệ thống quản lý vận hành chung cư của nhóm 6.
 
 2
-00:00:04,750 --> 00:00:09,643
-Cư dân báo sự cố bằng lời của mình, không cần biết sự cố thuộc loại nào.
+00:00:04,968 --> 00:00:09,552
+Video đi trọn một sự cố, từ lúc cư dân báo đến lúc thu phí.
 
 3
-00:00:09,643 --> 00:00:15,964
-Ở đây cư dân báo ổ cắm bếp mất điện, để loại là Khác, chọn mức ưu tiên Thấp, rồi gửi yêu cầu.
+00:00:09,552 --> 00:00:11,650
+Đầu tiên, cư dân đăng nhập.
 
 4
-00:00:17,500 --> 00:00:24,822
-Khoảng hai giây sau khi gửi, mô hình AI chạy trên máy chủ nội bộ đã xếp sự cố vào loại Điện và đề xuất mức ưu tiên.
+00:00:15,517 --> 00:00:18,613
+Cư dân báo sự cố bằng lời của mình.
 
 5
-00:00:24,822 --> 00:00:30,744
-Hệ thống tự giao cho thợ điện phù hợp theo toà nhà và khối lượng việc đang mở, kèm hạn xử lý.
+00:00:18,613 --> 00:00:21,445
+Ở đây, ổ cắm trong bếp mất điện.
 
 6
-00:00:30,744 --> 00:00:34,564
-Cư dân thấy ngay loại sự cố, người phụ trách và hạn dự kiến.
+00:00:29,533 --> 00:00:32,898
+Không rõ thuộc loại nào thì cứ để là Khác.
 
 7
-00:00:35,764 --> 00:00:39,473
-Phía Ban quản lý, yêu cầu mới hiện trong danh sách sự cố.
+00:00:32,898 --> 00:00:35,221
+Cư dân chọn mức Thấp rồi gửi.
 
 8
-00:00:39,473 --> 00:00:45,003
-Trang chi tiết lưu lại kết quả phân loại của AI và toàn bộ lịch sử chuyển trạng thái.
+00:00:36,117 --> 00:00:37,560
+Yêu cầu được lưu ngay.
 
 9
-00:00:45,003 --> 00:00:49,492
-Nếu AI sai, quản lý luôn có thể phân loại lại hoặc giao cho thợ khác.
+00:00:37,560 --> 00:00:43,331
+Khoảng hai giây sau, AI chạy trên máy nội bộ xếp vào loại Điện, nâng mức lên Trung bình.
 
 10
-00:00:50,692 --> 00:00:54,797
-Thợ điện mở danh sách việc được giao và bấm bắt đầu xử lý.
+00:00:43,331 --> 00:00:49,365
+Hệ thống chọn thợ điện phù hợp rồi giao việc, cư dân thấy luôn người phụ trách và hạn xử lý.
 
 11
-00:00:54,797 --> 00:00:58,972
-Sửa xong, thợ ghi nguyên nhân, cách xử lý rồi báo hoàn tất.
+00:00:50,183 --> 00:00:54,234
+Bên Ban quản lý, yêu cầu mới nằm trong danh sách sự cố.
 
 12
-00:01:04,232 --> 00:01:10,757
-Hư hỏng nằm trong căn hộ, nên Ban quản lý lập hoá đơn phí sửa chữa ba trăm năm mươi nghìn đồng cho căn.
+00:00:54,234 --> 00:00:58,210
+Trang chi tiết giữ kết quả phân loại và lịch sử xử lý.
 
 13
-00:01:10,757 --> 00:01:13,544
-Hoá đơn được gắn với đúng yêu cầu sự cố này.
+00:00:58,210 --> 00:01:02,039
+Nếu AI sai, quản lý sửa loại hoặc giao cho thợ khác.
 
 14
-00:01:14,852 --> 00:01:19,251
-Cư dân xem kết quả, đánh giá năm sao và xác nhận sự cố đã xong.
+00:01:02,850 --> 00:01:06,522
+Thợ điện mở việc được giao, bấm bắt đầu xử lý.
 
 15
-00:01:19,251 --> 00:01:25,115
-Nếu chưa ổn, cư dân bấm Báo lại, ghi lỗi còn lại để mở lại yêu cầu cho thợ làm tiếp.
+00:01:09,100 --> 00:01:13,516
+Sửa xong, thợ ghi nguyên nhân, cách xử lý rồi báo hoàn tất.
 
 16
-00:01:25,115 --> 00:01:31,748
-Sau đó cư dân mở hoá đơn, chuyển khoản theo mã QR và gửi mã giao dịch để Ban quản lý đối chiếu.
+00:01:18,150 --> 00:01:23,278
+Hư hỏng nằm trong căn hộ nên quản lý lập hoá đơn phí sửa chữa ba trăm năm mươi nghìn đồng,
 
 17
-00:01:35,552 --> 00:01:38,455
-Quản lý đối chiếu sao kê ngân hàng rồi duyệt.
+00:01:23,278 --> 00:01:24,702
+gắn với đúng yêu cầu này.
 
 18
-00:01:38,455 --> 00:01:42,776
-Hoá đơn chuyển sang Đã thanh toán và công nợ của căn được cập nhật.
+00:01:28,717 --> 00:01:32,875
+Cư dân xem kết quả, chấm năm sao và xác nhận đã xong.
 
 19
-00:01:45,452 --> 00:01:47,954
-Báo cáo KPI sự cố tính từ lịch sử xử lý:
+00:01:32,875 --> 00:01:36,013
+Nếu chưa ổn thì báo lại để thợ làm tiếp.
 
 20
-00:01:47,954 --> 00:01:54,522
-tỉ lệ hoàn tất đúng hạn, thời gian xử lý trung bình, tỉ lệ phản hồi trong hạn và mức hài lòng của cư dân.
+00:01:40,567 --> 00:01:45,271
+Cư dân mở hoá đơn, chuyển khoản theo mã QR và gửi mã giao dịch.
 
 21
-00:01:54,522 --> 00:01:59,276
-Các số này đã được nhóm đối chiếu trực tiếp với truy vấn trên cơ sở dữ liệu.
+00:01:52,383 --> 00:01:57,035
+Quản lý đối chiếu sao kê rồi duyệt, hoá đơn chuyển sang Đã thanh toán.
 
 22
-00:02:00,476 --> 00:02:01,874
-Một tình huống khác:
+00:01:57,035 --> 00:02:00,423
+Khoản nào không khớp thì từ chối và phải ghi lý do.
 
 23
-00:02:01,874 --> 00:02:04,181
-cư dân chỉ viết nhà em bị hư rồi.
+00:02:01,383 --> 00:02:06,447
+Báo cáo sự cố được tính từ lịch sử xử lý, chọn được theo ngày và theo toà.
 
 24
-00:02:04,181 --> 00:02:08,025
-Mô tả quá mơ hồ nên hệ thống không đoán bừa mà hỏi lại.
+00:02:09,567 --> 00:02:14,463
+Quản lý xem tỉ lệ xong đúng hạn, tiếp nhận đúng hạn và điểm cư dân chấm.
 
 25
-00:02:08,025 --> 00:02:14,036
-Cư dân bổ sung là vòi nước bồn rửa bị rỉ, hệ thống phân loại lại và giao cho thợ nước.
+00:02:15,283 --> 00:02:19,339
+Tình huống thứ hai, cư dân chỉ viết nhà em bị hư rồi.
 
 26
-00:02:21,936 --> 00:02:25,767
-Khi mô tả có dấu hiệu nguy hiểm như mùi gas, hệ thống không chờ AI.
+00:02:30,000 --> 00:02:33,311
+Mô tả quá mơ hồ nên hệ thống hỏi lại.
 
 27
-00:02:25,767 --> 00:02:33,600
-Luật an toàn nâng ngay yêu cầu lên Khẩn cấp, chuyển thẳng cho Ban quản lý điều người và hiện cho cư dân những việc nên làm trong lúc chờ.
+00:02:33,311 --> 00:02:36,264
+Cư dân bổ sung là vòi nước bị rỉ.
 
 28
-00:02:36,036 --> 00:02:41,590
-Đó là trọn luồng sự cố, từ lúc cư dân báo đến lúc Ban quản lý thu phí và đo KPI.
+00:02:40,200 --> 00:02:43,488
+Hệ thống phân loại lại và giao cho thợ nước.
 
 29
-00:02:41,590 --> 00:02:43,256
-AI chỉ hỗ trợ phân loại;
+00:02:44,317 --> 00:02:47,605
+Tình huống thứ ba, mô tả có mùi gas.
 
 30
-00:02:43,256 --> 00:02:49,226
-quy tắc nghiệp vụ, ràng buộc dữ liệu và quyết định cuối cùng vẫn thuộc về Ban quản lý.
+00:02:55,967 --> 00:02:59,018
+Luật an toàn nâng ngay lên Khẩn cấp, không chờ AI,
 
 31
-00:02:49,226 --> 00:02:50,892
+00:02:59,018 --> 00:03:02,375
+báo Ban quản lý điều người và hiện việc cư dân nên làm.
+
+32
+00:03:03,183 --> 00:03:06,339
+Ban quản lý thấy ngay yêu cầu khẩn cấp này.
+
+33
+00:03:06,339 --> 00:03:11,550
+AI chỉ hỗ trợ phân loại, quyết định cuối cùng vẫn thuộc về Ban quản lý.
+
+34
+00:03:11,550 --> 00:03:13,311
 Cảm ơn thầy đã theo dõi.

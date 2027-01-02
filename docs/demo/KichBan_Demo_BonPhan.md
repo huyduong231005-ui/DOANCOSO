@@ -4,7 +4,7 @@ Cả buổi tối đa 15 phút. Demo khoảng 8 phút, phần còn lại để g
 
 ## 1. Chuẩn bị
 
-Demo chạy trên một CSDL tạm tên `kiemthu_<giờ>`, tạo lúc mở và xoá lúc thoát. Không đụng CSDL chính, không gửi thư. Cần PostgreSQL và Ollama đang chạy (có mô hình `qwen3-suco7`), cùng bản dựng `ban-dung` trong gói `out/HoSoKiemThu_*` mới nhất (hiện là `HoSoKiemThu_20261223`).
+Demo chạy trên một CSDL tạm tên `kiemthu_<giờ>`, tạo lúc mở và xoá lúc thoát. Không đụng CSDL chính, không gửi thư. Cần PostgreSQL và Ollama đang chạy (có mô hình `qwen3-suco7`), cùng bản dựng `ban-dung` trong gói `out/HoSoKiemThu_*` mới nhất (hiện là `HoSoKiemThu_20270102`).
 
 Thử trước cả bốn phần (khoảng một phút, tự thao tác và chụp ảnh vào `docs/demo/_tam/bon_phan`):
 
@@ -81,7 +81,7 @@ Mở `docs/demo/ThuRangBuoc.sql` cho hội đồng xem câu lệnh, rồi gõ `s
 ## 6. Nếu có sự cố lúc demo
 
 - Ollama không chạy: vẫn làm được phần 2, 3, 4. Phần 1 chọn sẵn loại Nước thay cho Khác và nói rõ đang chạy không có AI.
-- Ứng dụng không mở được: dùng ảnh ở `docs/demo/_tam/bon_phan` và video `Demo_SuCo.mp4` (quay ngày 31/12, dài 2 phút 52 giây, chỉ có phần 1 và hai tình huống mô tả mơ hồ, mùi gas).
+- Ứng dụng không mở được: dùng ảnh ở `docs/demo/_tam/bon_phan` và video `Demo_SuCo.mp4` (quay ngày 02/01/2027, hơn 3 phút, chỉ có phần 1 và hai tình huống mô tả mơ hồ, mùi gas).
 
 ## 7. Phần hai thành viên cần trình bày được
 
@@ -120,11 +120,11 @@ Một số lỗi dễ minh hoạ bằng demo:
 
 **Vì sao mã căn là phụ thuộc hàm còn mã toà thì không?** Mã căn duy nhất trên mọi dòng, kể cả dòng đã xoá. Mã toà chỉ duy nhất giữa các toà chưa xoá nên không xác định được một dòng của cả quan hệ; đó là ràng buộc, không phải khoá ứng viên.
 
-**Có bảng nào không đạt BCNF?** Trong lược đồ logic, 22 trên 23 bảng đạt. `NhatKyPhanLoai` chỉ đạt 2NF vì giữ cả kết quả gốc của mô hình lẫn loại, mức ưu tiên đọc ra từ kết quả đó. Nhóm chấp nhận vì cần bản gốc để truy vết, cần hai cột để lọc, và cả ba cột được ghi cùng lúc, không bao giờ sửa lại.
+**Có bảng nào không đạt BCNF?** Trong lược đồ logic, 22 trên 24 bảng đạt. `HoaDon` chỉ đạt 2NF: hoá đơn phí sửa chữa luôn thuộc căn của yêu cầu sự cố nên có `YeuCauSuCoId → CanHoId`, mà `YeuCauSuCoId` không phải khoá vì một yêu cầu có thể có hoá đơn đã huỷ và hoá đơn lập lại. Nhóm giữ `CanHoId` vì hoá đơn nào cũng phải biết căn nợ, kể cả hoá đơn tháng; ràng buộc LB19 giữ cho hai nơi khớp nhau. `NhatKyPhanLoai` cũng chỉ đạt 2NF vì giữ cả kết quả gốc của mô hình lẫn loại, mức ưu tiên đọc ra từ kết quả đó. Nhóm chấp nhận vì cần bản gốc để truy vết, cần hai cột để lọc, và cả ba cột được ghi cùng lúc, không bao giờ sửa lại.
 
 **Nhóm sự cố lưu ở đâu khi không có bảng riêng?** Mỗi yêu cầu trong nhóm trỏ về một yêu cầu gốc qua cột `YeuCauGocId`. Nhóm không có thông tin nào của riêng nó; ai gộp, lúc nào đã có trong `LichSuYeuCau`. Tách yêu cầu gốc thì thành viên kế tiếp thành gốc mới.
 
-**HoaDon có cột tự tính, vậy còn đạt BCNF không?** Ở lược đồ logic thì đạt. Khi cài đặt, HoaDon và ChiTietHoaDon có thêm cột tổng tiền, còn nợ, thành tiền nên hai bảng này không còn đạt. Đây là chủ ý, và CSDL tự tính các cột đó nên không thể lệch.
+**HoaDon có cột tự tính, vậy còn đạt BCNF không?** Không. Lược đồ logic đã chỉ đạt 2NF vì `YeuCauSuCoId → CanHoId` (câu trên), chưa kể cột tự tính. Khi cài đặt, HoaDon và ChiTietHoaDon còn có thêm cột tổng tiền, còn nợ, thành tiền phụ thuộc vào cột không khoá. Đây là chủ ý, và CSDL tự tính các cột đó nên không thể lệch.
 
 **Vì sao email không phải khoá ứng viên?** Email không được trùng nhưng cho phép để trống, nên không xác định được mọi dòng. Đó là ràng buộc duy nhất.
 

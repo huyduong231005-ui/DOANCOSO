@@ -1,7 +1,7 @@
 """Quay video demo luồng sự cố có lồng tiếng và phụ đề.
 
     python quay_demo.py            # quay + đọc lời + ghép -> docs/demo/Demo_SuCo.mp4, .srt, kịch bản .md
-    python quay_demo.py --ngan     # chỉ phần luồng sự cố, khoảng ba phút (bản nộp)
+    python quay_demo.py --ngan     # chỉ phần luồng sự cố (bản nộp quay bằng quay_may_that.py)
     python quay_demo.py --kich-ban # chỉ xuất kịch bản
 
 Ứng dụng phải đang chạy ở http://localhost:5073 (nên chạy cấu hình không gửi thư) và Ollama có qwen3-suco7.
@@ -431,12 +431,12 @@ def doc_loi(ma, loi):
     k = hashlib.md5((GIONG + TOC_DO + loi).encode()).hexdigest()[:10]
     mp3, wav = TAM / f"{ma}_{k}.mp3", TAM / f"{ma}_{k}.wav"
     if not wav.exists():
-        for lan in range(4):          # dịch vụ đọc đôi khi trả rỗng: thử lại
+        for lan in range(15):          # dịch vụ đọc hay trả rỗng: thử lại
             try:
                 asyncio.run(edge_tts.Communicate(loi, GIONG, rate=TOC_DO).save(str(mp3)))
                 break
             except edge_tts.exceptions.NoAudioReceived:
-                if lan == 3:
+                if lan == 14:
                     raise
                 time.sleep(3)
         subprocess.run([FF, "-y", "-loglevel", "error", "-i", str(mp3), "-ar", "48000", "-ac", "2", str(wav)], check=True)

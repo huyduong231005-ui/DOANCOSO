@@ -218,6 +218,30 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         Assert.Equal(100, (await db.TechnicianDispatchProfiles.FindAsync(user.Id))?.MaxActive);
     }
 
+    /// <summary>Nhiều người báo trong cùng một lúc thì số yêu cầu dễ trùng: không ai được nhận trang lỗi, không mất yêu cầu nào.</summary>
+    [PgFact]
+    public async Task ManyReportsAtOnce_AllSaved_WithDistinctNumbers()
+    {
+        const int count = 16;
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
+        var token = await TokenAsync(resident, "/Tenant/Maintenance/Create");
+
+        var responses = await Task.WhenAll(Enumerable.Range(1, count).Select(i => resident.PostAsync("/Tenant/Maintenance/Create", Form(token, new()
+        {
+            ["Title"] = $"Báo cùng lúc {i}", ["Description"] = $"Vòi nước số {i} rỉ nước.", ["CommonArea"] = "false",
+            ["Category"] = ((int)MaintenanceCategory.Plumbing).ToString(), ["Priority"] = ((int)MaintenancePriority.Medium).ToString()
+        }))));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.Redirect, r.StatusCode));
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var saved = await db.MaintenanceRequests.Where(r => r.Title.StartsWith("Báo cùng lúc ")).Select(r => new { r.Id, r.RequestNumber }).ToListAsync();
+        Assert.Equal(count, saved.Count);
+        Assert.Equal(count, saved.Select(r => r.RequestNumber).Distinct().Count());
+        var ids = saved.Select(r => r.Id.ToString()).ToList();
+        Assert.Equal(count, await db.AuditLogs.CountAsync(a => a.EntityName == nameof(MaintenanceRequest) && a.Action == AuditAction.Create && ids.Contains(a.EntityKey!)));
+    }
+
     private async Task<int> ReportAsync(HttpClient resident, string title, string description, bool commonArea, string? location = null,
         MaintenanceCategory category = MaintenanceCategory.Plumbing)
     {

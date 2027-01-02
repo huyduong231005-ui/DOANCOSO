@@ -90,4 +90,4 @@ Kết quả gửi đi là tệp XML đã lược từ TRX, chỉ giữ tên ca, 
 - 33 ca gốc do nhóm thử tay, không còn bằng chứng riêng. Bằng chứng hiện có là của lần chạy lại ngày 23/12 bằng công cụ tự động trên Chromium.
 - Ca phí trễ lùi hạn hoá đơn bằng lệnh SQL vì không thể chờ 15 ngày thật.
 - T7 (biểu mẫu không báo lỗi từng ô) chạy lại trên biểu mẫu thêm toà và nhập chỉ số, chưa chạy hết các biểu mẫu còn lại.
-- Chưa đo tải nhiều người dùng và chưa thử trên máy chủ thật.
+- Đo tải nhiều người dùng chỉ làm trên một máy với dữ liệu mẫu (ngày 02/01/2027, `cong_cu/do_tai.py`); chưa thử trên máy chủ thật.

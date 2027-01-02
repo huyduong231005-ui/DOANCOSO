@@ -36,8 +36,9 @@ public static class BillingRules
         ((pg.SqlState == "P0001" && pg.Where?.Contains("fn_kiem_tra_tong_thanh_toan", StringComparison.Ordinal) == true)
         || (pg.SqlState == PostgresErrorCodes.CheckViolation && pg.ConstraintName == "CK_HoaDon_DaThu"));
 
-    // Chỉ cấp lại số chứng từ khi đụng đúng chỉ mục số. Một lần lưu có thể
-    // gồm cả bước bổ sung khóa thật vào nhật ký sau khi PostgreSQL sinh ID.
+    // Lấy số và ghi trong cùng một giao dịch có khoá riêng cho từng loại số: người sau đợi người trước ghi xong
+    // mới lấy số nên không trùng. Vẫn thử lại khi đụng đúng chỉ mục số, phòng số được ghi ngoài hàm này.
+    // Một lần lưu có thể gồm cả bước bổ sung khóa thật vào nhật ký sau khi PostgreSQL sinh ID.
     public static async Task<bool> SaveNumberedAsync(AppDbContext db, string index,
         Func<Task> nextNumber, CancellationToken ct = default)
     {
@@ -47,6 +48,11 @@ public static class BillingRules
             {
                 await using var tx = db.Database.IsRelational() && db.Database.CurrentTransaction == null
                     ? await db.Database.BeginTransactionAsync(ct) : null;
+                if (db.Database.IsRelational())
+                {
+                    await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtext({index}))", ct);
+                    await nextNumber();
+                }
                 await db.SaveChangesAsync(ct);
                 if (tx != null) await tx.CommitAsync(ct);
                 return true;
@@ -63,7 +69,6 @@ public static class BillingRules
                 // Lần ghi trước đã rollback. SaveChanges sẽ tạo lại nhật ký.
                 foreach (var log in db.ChangeTracker.Entries<AuditLog>().Where(x=>x.State==EntityState.Added).ToArray())
                     log.State=EntityState.Detached;
-                await nextNumber();
             }
         }
     }

@@ -58,6 +58,24 @@ public sealed class PaymentReportTests(TestWebApplicationFactory factory) : ICla
         Assert.Contains("Sai ma giao dich", await resident.GetStringAsync($"/Tenant/Invoices/Details/{invoice}"));
     }
 
+    /// <summary>Nhiều người gửi xác nhận chuyển khoản cùng lúc: mỗi khoản một số riêng, không khoản nào bị mất.</summary>
+    [PgFact]
+    public async Task ManyPaymentsAtOnce_AllSaved_WithDistinctNumbers()
+    {
+        var invoices = new List<int>();
+        for (var i = 0; i < 12; i++) invoices.Add(await OneOffAsync(100_000));
+        using var resident = await ClientAsync("renter@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
+
+        await Task.WhenAll(invoices.Select(id => PostAsync(resident, "/Tenant/Invoices/SubmitPayment",
+            new() { ["InvoiceId"] = $"{id}", ["Amount"] = "100000", ["Method"] = "1" })));
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var saved = await db.Payments.Where(p => invoices.Contains(p.InvoiceId)).Select(p => p.PaymentNumber).ToListAsync();
+        Assert.Equal(invoices.Count, saved.Count);
+        Assert.Equal(invoices.Count, saved.Distinct().Count());
+    }
+
     [Fact]
     public async Task RejectPayment_WithoutReason_KeepsPaymentPending()
     {

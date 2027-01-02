@@ -70,7 +70,7 @@
 .unit:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .unit.selected { box-shadow: 0 0 0 2px var(--ring); }
 .unit .u-code { font-weight: var(--weight-semibold); line-height: 1; font-variant-numeric: tabular-nums; }
-.unit .u-meta { font-size: 0.6875rem; line-height: 1rem; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unit .u-meta { font-size: 0.6875rem; line-height: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .unit .u-flags { position: absolute; top: 0.375rem; right: 0.375rem; display: flex; gap: 0.1875rem; align-items: center; }
 .unit .u-flags .debt { width: 0.5rem; height: 0.5rem; border-radius: var(--radius-full); background: var(--st-debt); box-shadow: 0 0 0 2px var(--card); }
 .unit .u-flags .material-symbols-outlined { font-size: 0.875rem; }

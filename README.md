@@ -1,5 +1,7 @@
 # Hệ thống quản lý vận hành chung cư tích hợp AI phân loại và điều phối sự cố
 
+[![Kiểm thử](https://github.com/huyduong231005-ui/DOANCOSO/actions/workflows/kiem-thu.yml/badge.svg)](https://github.com/huyduong231005-ui/DOANCOSO/actions/workflows/kiem-thu.yml)
+
 Đồ án chuyên ngành. Ứng dụng web cho ban quản lý, kỹ thuật viên và người dùng (cư dân): khu, toà, căn hộ, cư trú và hợp đồng; thu phí và công nợ; tiếp nhận, phân loại, giao việc và nghiệm thu sự cố; báo cáo.
 
 Công nghệ và phiên bản:
@@ -97,6 +99,8 @@ Dữ liệu mẫu là dữ liệu mô phỏng: 2 khu, 5 toà, 538 căn, 748 cư 
 Các tài khoản này **mặc định bị tắt**, mã nguồn không chứa mật khẩu. Muốn đăng nhập thử thì điền `Demo__Password` trong `t/.env` (tự chọn, từ 6 ký tự, có chữ thường và chữ số) rồi chạy lại ứng dụng; cả 11 tài khoản dùng chung mật khẩu này. Không đặt giá trị này khi chạy thật.
 
 ## Kiểm thử
+
+Mỗi lần đẩy mã lên GitHub, toàn bộ kiểm thử tự động chạy lại trên PostgreSQL 18 (`.github/workflows/kiem-thu.yml`); hai ca gọi mô hình AI thật được bỏ qua vì máy chạy không có Ollama.
 
 Kiểm thử trong bộ nhớ, không cần PostgreSQL, khoảng 4 phút (cần Python 3.12 trở lên):
 

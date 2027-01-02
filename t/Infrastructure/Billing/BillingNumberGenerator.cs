@@ -5,14 +5,14 @@ using t.Infrastructure.Time;
 namespace t.Infrastructure.Billing;
 
 /// <summary>
-/// Race-safe sequence generators for InvoiceNumber / PaymentNumber.
-/// Uses MAX(seq)+1 per prefix (per billing month / per VN day). Callers must
-/// retry on unique-constraint violation in case two requests pick the same
-/// number concurrently — the unique index on InvoiceNumber/PaymentNumber is
-/// the source of truth. Số của dòng đã xoá mềm vẫn chiếm chỗ trong unique index nên phải tính cả (IgnoreQueryFilters).
+/// Số kế tiếp của hoá đơn, thanh toán, yêu cầu sự cố: số lớn nhất theo tiền tố (tháng hoặc ngày) cộng một.
+/// Hai người lấy cùng lúc sẽ ra cùng một số, nên phải lưu qua <see cref="BillingRules.SaveNumberedAsync"/>.
+/// Số của dòng đã xoá mềm vẫn chiếm chỗ trong chỉ mục duy nhất nên phải tính cả (IgnoreQueryFilters).
 /// </summary>
 public static class BillingNumberGenerator
 {
+    public const string MaintenanceIndex = "IX_YeuCauSuCo_SoYeuCau";
+
     public static async Task<string> NextInvoiceNumberAsync(AppDbContext db, int billingMonth, CancellationToken ct = default)
     {
         var prefix = $"HD-{billingMonth}-";
@@ -52,13 +52,5 @@ public static class BillingNumberGenerator
             .DefaultIfEmpty(0)
             .Max();
         return Task.FromResult(prefix + (max + 1).ToString("0000"));
-    }
-
-    /// <summary>True if the exception is a SQL unique-constraint violation.</summary>
-    public static bool IsUniqueConstraintError(DbUpdateException ex)
-    {
-        var msg = ex.InnerException?.Message ?? ex.Message;
-        return msg.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase)
-            || msg.Contains("duplicate key", StringComparison.OrdinalIgnoreCase);
     }
 }

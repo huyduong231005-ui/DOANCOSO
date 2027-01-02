@@ -310,11 +310,13 @@ public class MaintenanceController : AdminBaseController
         await _workflow.InitializeNewAsync(req, Me, chosen: input.Priority);
         Db.MaintenanceRequests.Add(req);
 
-        try { await Db.SaveChangesAsync(); }
-        catch (DbUpdateException ex) when (BillingNumberGenerator.IsUniqueConstraintError(ex))
+        var typed = !string.IsNullOrWhiteSpace(input.RequestNumber);      // số quản lý tự nhập thì giữ nguyên
+        if (!await BillingRules.SaveNumberedAsync(Db, BillingNumberGenerator.MaintenanceIndex,
+                async () => { if (!typed) req.RequestNumber = await BillingNumberGenerator.NextMaintenanceNumberAsync(Db); }))
         {
-            req.RequestNumber = await BillingNumberGenerator.NextMaintenanceNumberAsync(Db);
-            await Db.SaveChangesAsync();
+            ModelState.AddModelError(nameof(input.RequestNumber), "Số yêu cầu đã tồn tại.");
+            await PopulateLookupsAsync(input);
+            return View(input);
         }
         TempData["Success"] = "Đã tạo yêu cầu.";
         return RedirectToAction(nameof(Details), new { id = req.Id });

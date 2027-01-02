@@ -158,11 +158,11 @@ public class MaintenanceController : TenantBaseController
         req.Photos.AddRange(MaintenanceWorkflow.PhotosFrom(input.PhotoUrls, MaintenancePhotoStage.Report, CurrentUserId));
         await _workflow.InitializeNewAsync(req, CurrentUserId, chosen: input.Priority);
         Db.MaintenanceRequests.Add(req);
-        try { await Db.SaveChangesAsync(); }
-        catch (DbUpdateException ex) when (BillingNumberGenerator.IsUniqueConstraintError(ex))
+        if (!await BillingRules.SaveNumberedAsync(Db, BillingNumberGenerator.MaintenanceIndex,
+                async () => { req.RequestNumber = await BillingNumberGenerator.NextMaintenanceNumberAsync(Db); }))
         {
-            req.RequestNumber = await BillingNumberGenerator.NextMaintenanceNumberAsync(Db);
-            await Db.SaveChangesAsync();
+            TempData["Danger"] = "Chưa lưu được yêu cầu, vui lòng gửi lại.";
+            return RedirectToAction(nameof(Create));
         }
 
         _queue.Enqueue(req.Id, req.Priority == MaintenancePriority.Urgent);

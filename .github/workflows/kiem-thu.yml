@@ -30,11 +30,11 @@ jobs:
       TEST_PG: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=chi-dung-tren-may-chay-thu
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Kiểm gói có lỗ hổng đã biết
@@ -49,7 +49,7 @@ jobs:
       - name: Ghi tóm tắt
         if: always()
         run: tail -n 1 ra.txt >> "$GITHUB_STEP_SUMMARY" || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: ket-qua-kiem-thu

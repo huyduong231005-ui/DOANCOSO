@@ -61,6 +61,18 @@ Khoảng 2 phút. Công cụ tự mở ứng dụng, thao tác bằng Chromium v
 python ma-nguon/docs/kiem-thu/cong_cu/chay_ca_trinh_duyet.py --web ban-dung --ra ket-qua-moi/trinh-duyet
 ```
 
+## Đo tải nhiều người dùng
+
+Khoảng 4 phút. Công cụ cho 50, 100 rồi 200 tài khoản cư dân cùng xem trang, báo sự cố và gửi xác nhận chuyển khoản, trong khi năm phiên quản lý cùng duyệt. Đo xong, nó soát lại số liệu trong CSDL tạm rồi xoá CSDL đó. Nên đóng bớt ứng dụng khác khi đo. Kết quả của nhóm nằm ở `minh-chung/tai.json` và trang “Đo tải” trong `HoSo_KiemThu.xlsx`.
+
+```powershell
+pip install httpx psutil psycopg2-binary
+```
+
+```powershell
+python ma-nguon/docs/kiem-thu/cong_cu/do_tai.py --web ban-dung --ra ket-qua-moi/tai.json
+```
+
 ## 4. Mở ứng dụng để xem trực tiếp
 
 Tạo một CSDL trống (ví dụ `chungcu_xem`), khai báo chuỗi kết nối rồi chạy. Lần đầu ứng dụng tự tạo bảng và dữ liệu mẫu. Nếu muốn tạo bảng trước bằng tệp `TaoCSDL.sql` thì chạy `psql -d chungcu_xem -v ON_ERROR_STOP=1 -f TaoCSDL.sql`; tệp này được sinh bằng `ma-nguon/docs/kiem-thu/cong_cu/tao_csdl.py`.

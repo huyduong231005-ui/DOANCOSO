@@ -308,3 +308,6 @@ Later_job_mails_keep_the_suspicion_until_a_manager_confirms | D | Hệ thống |
 SuspectedDanger_ShowsWarning_UntilManagerConfirms | A | Quản lý | Máy chủ AI giả lập trả lời không chắc; quản lý mở trang chi tiết rồi lưu lại phân loại | Có cảnh báo trước khi lưu, hết cảnh báo sau khi lưu
 ## PaymentReportTests | Thu phí, thanh toán, hoàn tiền
 RejectPayment_WithoutReason_KeepsPaymentPending | H | Quản trị, người dùng | Gửi xác nhận 300.000 đ; quản trị gửi lệnh từ chối không có lý do, rồi lý do chỉ có khoảng trắng | Bị chặn, khoản thanh toán vẫn ở trạng thái Chờ xác nhận
+ManyPaymentsAtOnce_AllSaved_WithDistinctNumbers | S | Người dùng | 12 hoá đơn 100.000 đ của một căn; gửi 12 xác nhận chuyển khoản cùng một lúc | Cả 12 khoản được lưu, mỗi khoản một số riêng
+## MaintenanceFlowTests | Luồng sự cố
+ManyReportsAtOnce_AllSaved_WithDistinctNumbers | S | Người dùng | Gửi 16 yêu cầu sự cố khác nhau cùng một lúc | Không lượt nào gặp trang lỗi; đủ 16 yêu cầu, 16 số khác nhau, mỗi yêu cầu một dòng nhật ký

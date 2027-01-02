@@ -157,7 +157,8 @@ class DemKetNoi(threading.Thread):
     def __init__(self, may: tb.May) -> None:
         super().__init__(daemon=True)
         self.db, self.cao_nhat, self.dung = may.db, 0, threading.Event()
-        self.c = psycopg2.connect(host=may.pg["Host"], port=may.pg.get("Port", 5432), user=may.pg["Username"], password=may.pg["Password"], dbname="postgres")
+        khoa = {"Host": "host", "Port": "port", "Username": "user", "Password": "password"}
+        self.c = psycopg2.connect(dbname="postgres", **{khoa[k]: v for k, v in may.pg.items() if k in khoa})
         self.c.autocommit = True
 
     def run(self) -> None:

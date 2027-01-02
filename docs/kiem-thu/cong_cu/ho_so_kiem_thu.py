@@ -159,7 +159,7 @@ def main(minh_chung: Path, ra: Path) -> None:
     trang(wb, "Ca tự động", bang_td, [9, 24, 20, 16, 48, 48, 9, 13, 13, 50])
     trang(wb, "Lỗi và ca chạy lại", bang_loi, [9, 20, 13, 12, 14, 42, 38, 40, 13, 18])
     trang(wb, "Đối chiếu Bảng 5.2", bang_52, [12, 9, 14, 48, 48, 20], loc=False)
-    tai = Path(tep_goc) / "tai.json"
+    tai = minh_chung / "tai.json"
     if tai.exists():
         t = json.loads(tai.read_text(encoding="utf-8"))
         if t["phien_ban"] != ban:

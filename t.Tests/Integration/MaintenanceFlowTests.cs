@@ -190,6 +190,7 @@ public sealed partial class MaintenanceFlowTests : IClassFixture<TestWebApplicat
         var second = await ReportAsync(resident, "Cúp điện hành lang R2", "Cúp điện cả khu vực hành lang R2.", true, "Hành lang R2", MaintenanceCategory.Electrical);
         using var admin = await ClientAsync("admin@luxehaven.vn", TestWebApplicationFactory.DemoPassword);
         var html = await admin.GetStringAsync($"/Admin/Maintenance/Details/{first}");
+        Assert.DoesNotContain("· " + SeedData.RoleGlazier, System.Net.WebUtility.HtmlDecode(html)); // danh sách thợ hiện tên vai trò tiếng Việt
         Assert.Contains("Nhật ký phân loại AI", html);
         Assert.Contains((await LoadAsync(second)).RequestNumber, html);
         Assert.Contains("Xác nhận liên kết", html);

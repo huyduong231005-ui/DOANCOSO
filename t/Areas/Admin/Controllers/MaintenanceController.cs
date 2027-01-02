@@ -460,7 +460,7 @@ public class MaintenanceController : AdminBaseController
                 join ro in Db.Roles on ur.RoleId equals ro.Id
                 where roles.Contains(ro.Name!) && (u.LockoutEnd == null || u.LockoutEnd < now) // tài khoản bị khoá không nhận việc
                 orderby u.FullName
-                select new HostOption { Id = u.Id, Label = u.FullName + " · " + ro.Name })
+                select new HostOption { Id = u.Id, Label = u.FullName + " · " + VietnameseLabels.RoleVi(ro.Name!) })
             .ToListAsync();
     }
 

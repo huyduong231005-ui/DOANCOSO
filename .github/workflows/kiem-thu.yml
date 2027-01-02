@@ -1,0 +1,56 @@
+name: Kiểm thử
+
+on:
+  push:
+    branches: [main, "ci/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kiem-thu-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kiem-thu:
+    name: Dựng và chạy trên PostgreSQL 18
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: chi-dung-tren-may-chay-thu
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TEST_PG: Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=chi-dung-tren-may-chay-thu
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kiểm gói có lỗ hổng đã biết
+        run: |
+          dotnet restore t.slnx
+          dotnet list t/t.csproj package --vulnerable --include-transitive | tee goi.txt
+          ! grep -q "has the following vulnerable packages" goi.txt
+      # Hai ca gọi mô hình AI thật được bỏ qua vì máy chạy thử không có Ollama.
+      - name: Chạy toàn bộ kiểm thử tự động
+        run: python docs/kiem-thu/cong_cu/chay_kiem_thu.py --ra ket-qua | tee ra.txt
+        shell: bash
+      - name: Ghi tóm tắt
+        if: always()
+        run: tail -n 1 ra.txt >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ket-qua-kiem-thu
+          path: ket-qua
